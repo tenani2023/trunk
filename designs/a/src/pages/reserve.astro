@@ -1,0 +1,60 @@
+---
+/** 予約について。デモでは予約先が未設定のため、送信は一切しない。設定された予約方法だけを表示する。 */
+import Base from '~/layouts/Base.astro';
+import { reserveChannels, hours, contact } from '@/data/site';
+import { menuNotes } from '@/data/menu';
+import { staff } from '@/data/staff';
+const nominatable = staff.filter((s) => s.nominatable);
+---
+<Base title="予約について" description="TRUNK の予約方法。（デモ：予約は送信されません）">
+  <section class="rs wrap">
+    <p class="lbl mute">Reservation</p>
+    <h1 class="rs__h hd">予約について</h1>
+    <div class="rs__state">
+      {reserveChannels.length > 0 ? (
+        <ul class="rs__ch">{reserveChannels.map((c) => <li><a class="btn" href={c.href} rel="noopener"><span>{c.label}で予約</span><span class="arrow lbl" aria-hidden="true"></span></a></li>)}</ul>
+      ) : (
+        <p class="rs__none"><span class="lbl">Demo</span>このサイトはデモのため、予約の受付先（LINE・予約サイト・電話）はまだ設定していません。このページから予約が送信されることはありません。</p>
+      )}
+    </div>
+    <ol class="rs__steps">
+      <li><span class="dsp">01</span><h2 class="hd">メニューを決める</h2><p class="mute">迷っていれば「カット」だけで大丈夫です。カラーやパーマは当日に相談して追加できます。</p></li>
+      <li><span class="dsp">02</span><h2 class="hd">担当を選ぶ</h2><p class="mute">指名できるのは {nominatable.map((s) => s.name).join('・')} の{nominatable.length}人です。指名なしでも、得意なスタッフが担当します。</p></li>
+      <li><span class="dsp">03</span><h2 class="hd">なりたい写真を用意する</h2><p class="mute">ルックブックの「LOOK 番号」を伝えていただくのが一番早いです。避けたい髪型の写真もあると助かります。</p></li>
+    </ol>
+    <dl class="rs__dl">
+      <div><dt>営業時間</dt><dd>平日 <span class="num">{hours.weekdays.value}</span>／土日祝 <span class="num">{hours.weekends.value}</span></dd></div>
+      <div><dt>最終受付</dt><dd>{hours.lastEntry.value}</dd></div>
+      <div><dt>定休日</dt><dd>{hours.closed.value}</dd></div>
+      <div><dt>電話</dt><dd>{contact.phoneDisplay.value}</dd></div>
+    </dl>
+    <ul class="rs__notes">{menuNotes.map((n) => <li>{n}</li>)}</ul>
+    <p class="rs__links"><a class="tl" href="/works">スタイルを見る</a>　<a class="tl" href="/menu">料金表</a>　<a class="tl" href="/staff">スタイリスト</a></p>
+  </section>
+</Base>
+<style>
+  .rs { padding-top: calc(var(--hh) + 36px); }
+  .rs__h { font-size: 32px; letter-spacing: 0.12em; margin: 12px 0 24px; }
+  .rs__none { font-size: 14px; line-height: 1.9; padding: 16px 18px; box-shadow: inset 0 0 0 1px var(--p40); }
+  .rs__none .lbl { display: block; margin-bottom: 6px; }
+  .rs__ch { display: grid; gap: 8px; }
+  .rs__steps { margin-top: 56px; display: grid; gap: 28px; }
+  .rs__steps li { display: grid; grid-template-columns: 56px 1fr; column-gap: 12px; }
+  .rs__steps .dsp { grid-row: 1 / span 2; font-size: 48px; line-height: 0.8; color: var(--p40); }
+  .rs__steps h2 { font-size: 17px; margin-bottom: 4px; }
+  .rs__steps p { font-size: 13.5px; line-height: 1.9; }
+  .rs__dl { margin-top: 56px; font-size: 14px; border-top: 1px solid var(--rule); }
+  .rs__dl div { display: grid; grid-template-columns: 88px 1fr; padding: 12px 0; border-bottom: 1px solid var(--rule); }
+  .rs__dl dt { color: var(--p60); }
+  .rs__notes { margin-top: 24px; display: grid; gap: 6px; font-size: 12.5px; color: var(--p60); }
+  .rs__links { margin-top: 36px; font-size: 14px; }
+  @media (min-width: 1024px) {
+    .rs { display: grid; grid-template-columns: repeat(12, 1fr); column-gap: var(--g); }
+    .rs > * { grid-column: 1 / span 5; }
+    .rs__h { font-size: 52px; }
+    .rs__steps { grid-column: 7 / -1; grid-row: 1 / span 4; margin-top: 0; }
+    .rs__steps li { grid-template-columns: 110px 1fr; }
+    .rs__steps .dsp { font-size: 96px; }
+    .rs__steps h2 { font-size: 22px; }
+  }
+</style>

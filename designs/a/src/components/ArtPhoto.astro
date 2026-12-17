@@ -1,0 +1,23 @@
+---
+/** スマホと PC で別の切り抜きの写真を出す <picture>（両方を読み込まない） */
+import type { ImageMetadata } from 'astro';
+import { getImage } from 'astro:assets';
+interface Props {
+  sp: ImageMetadata; pc: ImageMetadata; alt: string;
+  spSizes?: string; pcSizes?: string; focus?: string; focusPc?: string; class?: string; priority?: boolean;
+}
+const { sp, pc, alt, spSizes = '100vw', pcSizes = '50vw', focus = '50% 30%', focusPc = focus, class: cls, priority = false } = Astro.props;
+const a = await getImage({ src: sp, widths: [640, 900, 1280].filter((w) => w <= sp.width), format: 'webp', quality: 74 });
+const b = await getImage({ src: pc, widths: [900, 1280, 1600, 1920].filter((w) => w <= pc.width), format: 'webp', quality: 74 });
+---
+<div class:list={['ph', cls]} style={`--f:${focus};--fp:${focusPc}`}>
+  <picture>
+    <source media="(min-width: 768px)" srcset={b.srcSet.attribute} sizes={pcSizes} />
+    <img src={a.src} srcset={a.srcSet.attribute} sizes={spSizes} alt={alt} width={sp.width} height={sp.height}
+      loading={priority ? 'eager' : 'lazy'} decoding={priority ? 'sync' : 'async'} fetchpriority={priority ? 'high' : 'auto'} />
+  </picture>
+</div>
+<style>
+  picture { display: contents; }
+  @media (min-width: 768px) { .ph :global(img) { object-position: var(--fp); } }
+</style>

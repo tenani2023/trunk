@@ -1,0 +1,176 @@
+---
+/**
+ * コラム詳細（第二のトップ）。問いを大きな題に、冒頭の答えを先に。本文は読める組み（15px・行送り2.05・34字前後）。
+ * 写真は関連するスタイル（スタイルイメージ）を「この話の LOOK」として添える。
+ */
+import Base from '~/layouts/Base.astro';
+import Photo from '~/components/Photo.astro';
+import { render } from 'astro:content';
+import type { GetStaticPaths } from 'astro';
+import { getJournal, formatDate, findMenuItem } from '@/lib/works';
+import { journalTopicLabel } from '@/data/works';
+import { getStaff } from '@/data/staff';
+import { staffPhoto } from '@/data/r5';
+import { formatPrice } from '@/data/menu';
+import { reserveHref } from '@/data/site';
+import { getLooks, sampleLabel } from '~/lib/looks';
+
+export const getStaticPaths = (async () => (await getJournal()).map((a) => ({ params: { slug: a.id }, props: { article: a } }))) satisfies GetStaticPaths;
+const { article } = Astro.props;
+const { Content, headings } = await render(article);
+const d = article.data;
+const author = getStaff(d.authorId);
+const reviewer = d.reviewerId ? getStaff(d.reviewerId) : undefined;
+const aph = author ? staffPhoto(author) : undefined;
+const looks = await getLooks();
+const rel = d.relatedWorks.map((slug) => looks.find((l) => l.slug === slug)).filter(Boolean) as typeof looks;
+const lead = rel[0];
+const menuItems = d.relatedMenu.map((n) => findMenuItem(n)).filter(Boolean) as NonNullable<ReturnType<typeof findMenuItem>>[];
+const all = await getJournal();
+const others = all.filter((a) => a.id !== article.id);
+const no = all.findIndex((a) => a.id === article.id) + 1;
+---
+<Base title={d.title} description={d.answer}>
+  <article class="jr">
+    <header class="jr__head">
+      <div class="jr__meta wrap">
+        <p class="lbl mute">Notes {String(no).padStart(2, '0')} — {d.topics.map(journalTopicLabel).join('・')}</p>
+        <p class="lbl faint num">{formatDate(d.date)}</p>
+      </div>
+      <h1 class="jr__t wrap">{d.title}</h1>
+      {lead && (
+        <figure class="jr__fig">
+          <a href={`/works/${lead.slug}`} aria-label={`LOOK ${lead.nn} ${lead.title}`}>
+            <Photo src={lead.cover.src} alt={lead.cover.alt} sizes="(min-width: 1024px) 34vw, 72vw" widths={[480, 720, 960]} focus={lead.cover.focus ?? '50% 30%'} priority class="jr__ph" />
+          </a>
+          <figcaption><span class="lbl">Look {lead.nn}</span> {lead.title}<span class="jr__cn">{sampleLabel}</span></figcaption>
+        </figure>
+      )}
+      <div class="jr__ans wrap">
+        <p class="lbl mute">先に答えを</p>
+        <p class="jr__a">{d.answer}</p>
+      </div>
+    </header>
+
+    <div class="jr__wrap wrap">
+      {headings.filter((h) => h.depth === 2).length > 1 && (
+        <ol class="jr__toc" aria-label="この記事の見出し">
+          {headings.filter((h) => h.depth === 2).map((h, k) => <li><a href={`#${h.slug}`}><span class="num faint">{String(k + 1).padStart(2, '0')}</span>{h.text}</a></li>)}
+        </ol>
+      )}
+      <div class="jr__body"><Content /></div>
+
+      <aside class="jr__by">
+        {author && (
+          <a class="jr__au" href={`/staff/${author.id}`} data-r5="staff-link">
+            {aph && <Photo src={aph.src} alt="" sizes="56px" widths={[160]} focus={aph.focus} class="jr__aph" />}
+            <span><span class="lbl mute">Text</span><span class="jr__an">{author.name}</span><span class="jr__ar mute">{author.role}・{author.specialties.slice(0, 2).join('・')}</span></span>
+          </a>
+        )}
+        {reviewer && <p class="mute jr__rv">確認：{reviewer.name}</p>}
+        <p class="jr__demo">デモの記事です。執筆者はデモプロフィールです。</p>
+      </aside>
+
+      {menuItems.length > 0 && (
+        <section class="jr__menu" aria-labelledby="jm-h">
+          <h2 class="hd jr__mh" id="jm-h">この話に関係するメニュー</h2>
+          <dl>{menuItems.map((m) => <div><dt>{m.name}</dt><dd class="num">{formatPrice(m)}</dd></div>)}</dl>
+          <p class="mute jr__mn">税込・仮の料金です。<a class="tl" href="/menu">料金表</a></p>
+        </section>
+      )}
+
+      <div class="jr__cta">
+        <a class="btn" href={reserveHref} data-r5="reserve"><span>この内容で相談・予約</span><span class="arrow lbl" aria-hidden="true"></span></a>
+      </div>
+    </div>
+  </article>
+
+  {rel.length > 1 && (
+    <section class="jr__rel wrap" aria-labelledby="jrl-h">
+      <h2 class="hd jr__mh" id="jrl-h">この話のスタイル</h2>
+      <ul>
+        {rel.map((l) => (
+          <li><a href={`/works/${l.slug}`} data-r5="work-link">
+            <Photo src={l.cover.src} alt={l.cover.alt} sizes="(min-width: 1024px) 18vw, 44vw" widths={[320, 480]} focus={l.cover.focus ?? '50% 30%'} class="jr__rph rv" />
+            <span class="lbl">Look {l.nn}</span><span class="jr__rt">{l.title}</span>
+          </a></li>
+        ))}
+      </ul>
+    </section>
+  )}
+
+  <nav class="jr__more wrap" aria-label="ほかのコラム">
+    <p class="lbl faint">More notes</p>
+    <ul>{others.map((a) => <li><a href={`/journal/${a.id}`}><span class="lbl faint num">{formatDate(a.data.date)}</span><span class="jr__ot">{a.data.title}</span></a></li>)}</ul>
+    <p class="jr__all"><a class="tl" href="/journal">コラムの一覧</a></p>
+  </nav>
+</Base>
+
+<style>
+  .jr__head { padding-top: calc(var(--hh) + 32px); }
+  .jr__meta { display: flex; justify-content: space-between; gap: 12px; }
+  .jr__t { font-weight: 700; font-size: 29px; line-height: 1.5; letter-spacing: 0.06em; margin: 18px 0 32px; text-wrap: balance; }
+  .jr__fig { margin: 0 0 0 22vw; }
+  .jr__fig :global(.jr__ph) { aspect-ratio: 4 / 5; }
+  .jr__fig figcaption { font-size: 12px; color: var(--p60); padding: 8px var(--m) 0 0; line-height: 1.7; }
+  .jr__fig .lbl { color: var(--paper); margin-right: 6px; }
+  .jr__cn { display: block; font-size: 10.5px; }
+  .jr__ans { margin-top: 36px; padding-top: 18px; border-top: 1px solid var(--rule); }
+  .jr__a { font-weight: 700; font-size: 18px; line-height: 1.85; letter-spacing: 0.05em; margin-top: 8px; }
+
+  .jr__wrap { margin-top: 48px; }
+  .jr__toc { display: grid; gap: 2px; margin-bottom: 40px; font-size: 13.5px; border-top: 1px solid var(--rule); }
+  .jr__toc a { display: grid; grid-template-columns: 32px 1fr; padding: 10px 0; border-bottom: 1px solid var(--rule); }
+  .jr__body { font-size: 15px; line-height: 2.05; max-width: 34em; }
+  .jr__body :global(h2) { font-size: 19px; line-height: 1.6; letter-spacing: 0.06em; margin: 52px 0 14px; padding-top: 14px; border-top: 1px solid var(--paper); width: fit-content; min-width: 6em; scroll-margin-top: calc(var(--hh) + 16px); }
+  .jr__body :global(p) { margin-bottom: 1.2em; }
+  .jr__body :global(ul) { margin: 1.4em 0; border-left: 1px solid var(--p40); padding-left: 16px; display: grid; gap: 6px; }
+  .jr__body :global(li) { font-size: 14px; line-height: 1.85; }
+  .jr__by { margin-top: 56px; }
+  .jr__au { display: grid; grid-template-columns: 52px 1fr; gap: 14px; align-items: center; padding: 14px 0; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); }
+  .jr__au :global(.jr__aph) { aspect-ratio: 3 / 4; }
+  .jr__au :global(.jr__aph img) { filter: grayscale(1); }
+  .jr__au > span { display: grid; }
+  .jr__an { font-weight: 700; letter-spacing: 0.1em; }
+  .jr__ar { font-size: 12px; }
+  .jr__rv { font-size: 12px; margin-top: 8px; }
+  .jr__demo { font-size: 11px; color: var(--p60); margin-top: 8px; }
+  .jr__menu { margin-top: 56px; }
+  .jr__mh { font-size: 17px; margin-bottom: 12px; }
+  .jr__menu dl div { display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid var(--rule); font-size: 14px; }
+  .jr__menu dl div:first-child { border-top: 1px solid var(--rule); }
+  .jr__mn { font-size: 12px; margin-top: 8px; }
+  .jr__cta { margin-top: 40px; }
+  .jr__cta .btn { width: 100%; }
+  .jr__rel { margin-top: 96px; }
+  .jr__rel ul { display: grid; grid-template-columns: 1fr 1fr; gap: var(--g); }
+  .jr__rel a { display: grid; gap: 4px; }
+  .jr__rel :global(.jr__rph) { aspect-ratio: 3 / 4; margin-bottom: 6px; }
+  .jr__rt { font-size: 12px; color: var(--p60); line-height: 1.6; }
+  .jr__more { margin-top: 96px; }
+  .jr__more ul { margin-top: 10px; border-top: 1px solid var(--rule); }
+  .jr__more li a { display: grid; gap: 4px; padding: 16px 0; border-bottom: 1px solid var(--rule); }
+  .jr__ot { font-weight: 700; font-size: 15px; letter-spacing: 0.05em; line-height: 1.6; }
+  .jr__all { margin-top: 16px; font-size: 13px; }
+
+  @media (min-width: 1024px) {
+    .jr__head { display: grid; grid-template-columns: repeat(12, 1fr); column-gap: var(--g); padding-inline: var(--m); padding-top: calc(var(--hh) + 64px); }
+    .jr__head > * { padding-inline: 0; }
+    .jr__meta { grid-column: 1 / -1; }
+    .jr__t { grid-column: 1 / span 7; grid-row: 2; font-size: 46px; line-height: 1.4; margin: 28px 0 0; align-self: start; }
+    .jr__fig { grid-column: 9 / span 4; grid-row: 2 / span 2; margin: 28px 0 0; }
+    .jr__ans { grid-column: 1 / span 6; grid-row: 3; align-self: end; margin-top: 64px; }
+    .jr__a { font-size: 21px; }
+    .jr__wrap { display: grid; grid-template-columns: repeat(12, 1fr); column-gap: var(--g); margin-top: 96px; }
+    .jr__toc { grid-column: 1 / span 3; align-self: start; position: sticky; top: calc(var(--hh) + 24px); }
+    .jr__body { grid-column: 5 / span 6; }
+    .jr__by, .jr__menu, .jr__cta { grid-column: 5 / span 6; }
+    .jr__cta .btn { width: auto; min-width: 340px; }
+    .jr__rel { display: grid; grid-template-columns: 1fr 2fr; gap: var(--g); }
+    .jr__rel ul { grid-template-columns: repeat(3, 1fr); }
+    .jr__more { display: grid; grid-template-columns: 1fr 2fr; gap: var(--g); }
+    .jr__more ul { margin-top: 0; }
+    .jr__more li a { grid-template-columns: 140px 1fr; }
+    .jr__all { grid-column: 2; }
+  }
+</style>
