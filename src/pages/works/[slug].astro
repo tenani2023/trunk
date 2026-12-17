@@ -65,19 +65,8 @@ const jsonLd = [{
           <h1 class="h-xl wd__title">{d.title}</h1>
           <p class="wd__lead">{d.lead}</p>
           {isSample && showDemoNotes && <p class="note-sample">{SAMPLE_LABEL}</p>}
-          <a href="#wd-cta" class="link wd__jump">{isSample ? 'この髪型を相談する' : 'この事例を見せて相談する'}<span class="arrow" aria-hidden="true">↓</span></a>
+          {!isSample && d.isDemo && showDemoNotes && <p class="note-sample">デモ投稿です（スタッフ用LINEの動作確認で作成。写真は素材写真、内容はテスト入力）。</p>}
         </header>
-
-        <dl class="wd__story">
-          {!isSample && d.request && <div><dt>ご希望</dt><dd>{d.request}</dd></div>}
-          <div><dt>{isSample ? 'つくり方' : '担当の判断'}</dt><dd>{d.judgment}</dd></div>
-          {d.finish && <div><dt>仕上がり</dt><dd>{d.finish}</dd></div>}
-          {d.care && <div><dt>お手入れ</dt><dd>{d.care}</dd></div>}
-        </dl>
-
-        {d.concerns.length > 0 && (
-          <p class="wd__concerns small"><span class="muted">こんな相談に</span>{d.concerns.map((c) => <a href={`/works?concern=${c}`} class="chip">{getConcern(c).short}</a>)}</p>
-        )}
 
         <dl class="wd__facts">
           {menuLinks.length > 0 && <div><dt>メニュー</dt><dd>{menuLinks.map((m, i) => <>{m.item ? <a href={`/menu#${m.item.categoryId}`}>{m.name}</a> : m.name}{i < menuLinks.length - 1 && '、'}</>)}</dd></div>}
@@ -92,6 +81,18 @@ const jsonLd = [{
           {staff?.nominatable && <ReserveLink variant="link" label={`${staff.name}を指名して予約`} staffId={staff.id} />}
         </div>
         <p class="small muted wd__hint">予約のときに、このページを見せてください。似た仕上がりを目指せるか、髪の状態を見て一緒に決めます。{staff?.nominatable && `担当を決めたい場合は「${staff.name}を指名」を選んでください（指名料 ¥550）。`}</p>
+
+        <dl class="wd__story">
+          {!isSample && d.request && <div><dt>ご希望</dt><dd>{d.request}</dd></div>}
+          <div><dt>{isSample ? 'つくり方' : '担当の判断'}</dt><dd>{d.judgment}</dd></div>
+          {d.finish && <div><dt>仕上がり</dt><dd>{d.finish}</dd></div>}
+          {d.care && <div><dt>お手入れ</dt><dd>{d.care}</dd></div>}
+        </dl>
+
+        {d.concerns.length > 0 && (
+          <p class="wd__concerns small"><span class="muted">こんな相談に</span>{d.concerns.map((c) => <a href={`/works?concern=${c}`} class="chip">{getConcern(c).short}</a>)}</p>
+        )}
+
       </div>
     </div>
 

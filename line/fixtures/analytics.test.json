@@ -1,0 +1,7 @@
+{
+  "_label": "TEST FIXTURE — アクセス解析は未接続。欠測として扱う例です。",
+  "source": "analytics",
+  "fetchedAt": "2026-12-16T09:00:00+09:00",
+  "missing": true,
+  "reason": "アクセス解析は未接続（承認後に有効化）"
+}

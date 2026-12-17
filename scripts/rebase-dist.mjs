@@ -28,6 +28,8 @@ for (const file of files) {
   if (file.endsWith('.html')) {
     s = s.replace(/(\s(?:href|src|poster|action)=)"([^"]*)"/g, (_, a, u) => `${a}"${fix(u)}"`);
     s = s.replace(/(\s(?:srcset|imagesrcset)=)"([^"]*)"/g, (_, a, v) => `${a}"${fixSrcset(v)}"`);
+    // meta refresh of redirect pages: content="0;url=/x"
+    s = s.replace(/(content="\d+;\s*url=)(\/[^"]*)"/gi, (_, a, u) => `${a}${fix(u)}"`);
   }
   s = s.replace(/url\((['"]?)(\/[^)'"]*)\1\)/g, (_, q, u) => `url(${q}${fix(u)}${q})`);
   // Quoted asset paths inside inline/bundled scripts (e.g. the deferred font loader).

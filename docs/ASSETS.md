@@ -18,9 +18,24 @@
 
 取得方法: 各写真ページの Download 機能（`https://unsplash.com/photos/{id}/download`）で保存し、原本を `src/assets/photos/_raw/` に保持しています。ホットリンクや実行時のランダム画像サービスには依存していません。
 
-## 加工内容
+## R3 での変更（2026-12-17）
 
-施術事例（`src/assets/works/`、3:4、`node scripts/process-photos.mjs works`）のビフォー／アフターは**別人物の素材写真**の組み合わせで、実際の施術前後ではありません。各事例は `isDemo: true` で、ページ上にその旨を表示しています。
+- **別人物を組み合わせた「ビフォー／アフター」を廃止**し、施術前の写真ファイル（`src/assets/works/*-before.jpg`）を削除。施術事例は `kind: sample`（スタイルイメージ）として仕上がり写真1枚だけを載せ、ページ上に「スタイルイメージ／実際の施術例ではありません」と表示する。
+- 新規の素材調達は行っていない。Unsplash のサイト内検索・ダウンロードがボット対策（Anubis）で拒否されたため、アクセス制限を回避せず、**手持ちの原本（`src/assets/photos/_raw/`、34点）から選び直し**、トリミングと共通の色調整で世界観を揃えた。
+- 用途の割り当て（R3）:
+
+| 用途 | 原本 ID |
+|---|---|
+| 表紙（SP 9:16 / PC 4:5 / 予備 16:10） | CwDiph-y_TQ |
+| スタッフ 01〜04 | kmFsL9-e5bs / QGECZ9lT8F0 / JddS3Gig2kU / OFSQ6bHjFjs |
+| スタイルイメージ（12点） | HjxY9EE9eVY, 0NN4f10YE5g, 0b_7r_dNjFs, Phz4l-BWJnY, B6urSV4bhLA, qMclM6hzlCI, -67sdrvMjx4, bm-ySgfMeAc, n4KewLKFOZw, lxsduAdWXy4, G9f4Enb8XVM, Defp8o9qtJQ |
+| 店内 | Obm20i8OEX4, wmS0POWkVrg, QjUsb_ir3II, gI9rvJK61L8, EIk0I03OrEo |
+
+  同じ原本を複数の用途に使っていない（表紙の3トリミングを除く）。被写体の肖像権・掲載許諾は未取得（デモ限定）で、公開前に実写真へ差し替える。
+
+## 加工内容（R1〜R2 の記録）
+
+R2 までの施術事例は別人物の素材写真の組み合わせでした（R3 で廃止、上記）。
 
 
 `scripts/process-photos.mjs` にて次を実施:

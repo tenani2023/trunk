@@ -1,0 +1,36 @@
+{
+  "_label": "TEST FIXTURE — スタッフの相談メモの見本です。実際の相談記録ではありません。",
+  "source": "consult-notes",
+  "fetchedAt": "2026-12-16T09:00:00+09:00",
+  "missing": false,
+  "notes": [
+    {
+      "id": "n1", "staffId": "aoi", "count28": 4, "count28prev": 2, "topics": ["cut", "concern"],
+      "question": "耳を出すショートと隠すショート、どう選ぶ？",
+      "worry": "ショートにしたいけれど、耳を出すと似合わない気がする",
+      "answer": "耳を出すかどうかは、耳まわりの髪の生え方と、メガネをよく使うかで決めます。",
+      "conditions": "耳の上の髪が浮きやすい方は、少しかぶせたほうが乾かすだけでまとまります。",
+      "beforeConsult": "普段メガネをかけるか、耳にかけるクセがあるかを教えてください。"
+    },
+    {
+      "id": "n2", "staffId": "rin", "count28": 5, "count28prev": 1, "topics": ["homecare", "season"], "season": [11, 12, 1, 2],
+      "question": "冬にパサつく髪、家でできることは？",
+      "worry": "冬になると毛先がパサついて広がる",
+      "answer": "乾かす前に毛先へ洗い流さないトリートメントをなじませ、根元から先に乾かすと、パサつきが目立ちにくくなります。",
+      "care": "毛先は最後に、風を上から当てて乾かしてください。"
+    },
+    {
+      "id": "n3", "staffId": "rin", "count28": 3, "count28prev": 3, "topics": ["straight", "concern"],
+      "question": "前髪だけ縮毛矯正したいけど、全体とどう選ぶ？",
+      "worry": "前髪のうねりだけが気になる",
+      "answer": "うねりが前髪と顔まわりだけなら、部分の施術で足りることが多いです。",
+      "conditions": "前回の矯正から伸びた根元が5cm以上あるときは、部分だけだと境目が出やすくなります。"
+    },
+    {
+      "id": "n4", "staffId": "yuto", "count28": 2, "count28prev": 0, "topics": ["perm", "homecare"],
+      "question": "メンズパーマ、朝はどう乾かす？",
+      "worry": "パーマをかけたのに、朝うまく動きが出ない",
+      "answer": "根元を指でこするように乾かし、毛先は最後に手でにぎって形を戻します。"
+    }
+  ]
+}

@@ -103,6 +103,34 @@ const og = ogImage && Astro.site ? await getImage({ src: ogImage, width: 1200, h
     <ReserveBar />
 
     <script>
+      // 計測（R3-C）: クリックを分類して CustomEvent 'trunk:track' を出すだけ。送信は analytics.enabled（承認後）まで行わない。
+      // 個人情報・LINE ID は扱わない。localStorage 'trunk-debug-track' = '1' のときだけ console に出す（確認用）。
+      import { analytics } from '@/data/analytics';
+      const classify = (a: HTMLAnchorElement): { name: string; to: string } | null => {
+        const here = location.pathname, url = new URL(a.href, location.href), to = url.pathname;
+        if (a.hasAttribute('data-reserve-link')) {
+          const ch = url.protocol === 'tel:' ? 'tel' : url.origin !== location.origin ? url.hostname : 'guide';
+          return { name: here.startsWith('/journal/') ? 'journal_to_reserve' : 'reserve_click', to: ch };
+        }
+        if (here.startsWith('/works/') && to.startsWith('/staff/')) return { name: 'work_to_staff', to };
+        if (here.startsWith('/works/') && to.startsWith('/menu')) return { name: 'work_to_menu', to };
+        if (here.startsWith('/journal/') && to.startsWith('/works/')) return { name: 'journal_to_work', to };
+        if (to === '/reserve' || to.startsWith('/reserve')) return { name: 'reserve_guide', to };
+        return null;
+      };
+      document.addEventListener('click', (e) => {
+        const a = (e.target as HTMLElement).closest<HTMLAnchorElement>('a[href]');
+        if (!a) return;
+        const ev = classify(a);
+        if (!ev) return;
+        const detail = { ...ev, from: location.pathname };
+        window.dispatchEvent(new CustomEvent('trunk:track', { detail }));
+        try { if (localStorage.getItem('trunk-debug-track') === '1') console.info('[track]', detail); } catch {}
+        if (analytics.enabled && analytics.provider) { /* 承認後にここで送信（provider ごとの最小実装）。現在は未実装・無効 */ }
+      });
+    </script>
+
+    <script>
       // Scroll reveal — small, once, disabled under reduced motion (CSS handles the fallback).
       const els = document.querySelectorAll<HTMLElement>('[data-reveal]');
       const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;

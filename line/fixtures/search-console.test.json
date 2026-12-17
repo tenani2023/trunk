@@ -1,0 +1,18 @@
+{
+  "_label": "TEST FIXTURE — Search Console の形式を模したテストデータです。実測値ではありません。",
+  "source": "search-console",
+  "fetchedAt": "2026-12-16T09:00:00+09:00",
+  "missing": false,
+  "periods": {
+    "current": { "start": "2026-11-19", "end": "2026-12-16" },
+    "previous": { "start": "2026-10-22", "end": "2026-11-18" }
+  },
+  "queries": [
+    { "query": "前髪 縮毛矯正 部分", "impressions": { "current": 140, "previous": 90 }, "clicks": { "current": 6, "previous": 3 } },
+    { "query": "冬 髪 パサつく 家", "impressions": { "current": 60, "previous": 20 }, "clicks": { "current": 1, "previous": 0 } },
+    { "query": "結べる ボブ 長さ", "impressions": { "current": 80, "previous": 85 }, "clicks": { "current": 2, "previous": 2 } }
+  ],
+  "pages": [
+    { "page": "/journal/bangs-straight", "impressions": { "current": 150, "previous": 95 }, "clicks": { "current": 7, "previous": 3 } }
+  ]
+}

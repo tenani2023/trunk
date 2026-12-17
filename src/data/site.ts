@@ -104,6 +104,24 @@ export function getProductionBlockers(): string[] {
 export const showDemoNotes = true;
 
 export const productionBlockers = getProductionBlockers();
+
+/**
+ * 店舗の構造化データ（HairSalon）。表示している内容と一致する「確認済み」の情報だけで作る。
+ * 住所・電話・営業時間のどれかが未確認なら null（出さない）。デモ中は BaseLayout 側でも出さない。
+ */
+export function hairSalonJsonLd(site: URL | undefined): object | null {
+  const ok = [location.address, location.postal, hours.weekdays, hours.weekends, hours.closed, contact.phoneDisplay].every((c: { status: Status }) => c.status === 'confirmed');
+  if (!ok || !site || !contact.phone) return null;
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'HairSalon',
+    name: brand.name,
+    url: new URL('/', site).href,
+    telephone: contact.phone,
+    address: { '@type': 'PostalAddress', postalCode: location.postal.value.replace('〒', ''), streetAddress: location.address.value, addressRegion: area.pref, addressLocality: area.city, addressCountry: 'JP' },
+    ...(location.mapUrl ? { hasMap: location.mapUrl } : {}),
+  };
+}
 /** true の間はデモ扱い（noindex、DEMO表示、予約は送信されない） */
 export const isDemo = productionBlockers.length > 0;
 

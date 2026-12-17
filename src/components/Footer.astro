@@ -64,7 +64,7 @@ import { brand, nav, location, hours, contact, showDemoNotes, area } from '@/dat
     display: grid; grid-template-columns: 1fr; gap: 32px;
     padding-block: clamp(32px, 5vw, 56px);
   }
-  .footer__nav ul { display: flex; flex-direction: column; gap: 2px; }
+  .footer__nav ul { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 16px; }
   .footer__nav a { display: inline-flex; align-items: center; min-height: 40px; font-size: 0.9375rem; letter-spacing: 0.04em; }
   .footer__nav a:hover { text-decoration: underline; text-underline-offset: 4px; }
   .footer__info { display: flex; flex-direction: column; gap: 16px; color: var(--on-ink); }

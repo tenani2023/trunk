@@ -15,7 +15,10 @@
     "fonts": "node scripts/build-fonts-css.mjs",
     "predev": "node scripts/build-fonts-css.mjs",
     "prebuild": "node scripts/build-fonts-css.mjs",
-    "shots:states": "node scripts/screenshot-states.mjs"
+    "shots:states": "node scripts/screenshot-states.mjs",
+    "line:dev": "node --disable-warning=ExperimentalWarning line/server.mjs",
+    "line:test": "node --disable-warning=ExperimentalWarning --test --test-concurrency=1 line/test/*.test.mjs",
+    "line:capture": "node --disable-warning=ExperimentalWarning scripts/line-capture.mjs"
   },
   "dependencies": {
     "@fontsource-variable/noto-sans-jp": "5.3.0",

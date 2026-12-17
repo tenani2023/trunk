@@ -16,7 +16,7 @@ import { treatmentIds, hairstyleIds, concernIds, journalTopicIds } from './data/
  * スタッフ用LINE の「デモ反映」では、公開済みの投稿を加えた隔離コピー（.private/stage）を
  * TRUNK_CONTENT_ROOT で指定してビルドする（リポジトリの src/content には書き込まない）。
  */
-const ROOT = process.env.TRUNK_CONTENT_ROOT ?? './src';
+const ROOT = (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env?.TRUNK_CONTENT_ROOT ?? './src';
 
 const works = defineCollection({
   loader: glob({ pattern: '**/*.md', base: `${ROOT}/content/works` }),

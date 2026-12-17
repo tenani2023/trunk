@@ -10,7 +10,9 @@
 | `src/data/site.ts` | 店名・コピー・住所・営業時間・電話・予約URL・SNS・支払い方法 | `brand.tagline` / `brand.lead` / `brand.concept`、`location.*`、`hours.*`、`contact.*` |
 | `src/data/staff.ts` | スタッフ4人 | `name` / `kana` / `nameEn` / `role` / `tagline` / `bio` / `specialties` / `nominatable` / `image` / `styleIds` / `isDemo` |
 | `src/data/menu.ts` | メニューと料金 | `menu[]` の `items`、`menuNotes`、`menuStatus` |
-| `src/data/styles.ts` | スタイル（施術例） | `name` / `category` / `description` / `staffId` / `image` / `featured` / `isDemo` |
+| `src/data/works.ts` | 施術・髪型・悩みの分類（事例とコラムで共通） | `treatments`（実メニューに合わせて編集）/ `hairstyles` / `concerns` |
+| `src/content/works/*.md` | 施術事例・スタイルイメージ（1件1ファイル） | §7 |
+| `src/content/journal/*.md` | コラム（1本1ファイル） | §8 |
 | `src/data/media.ts` | 画像の参照・alt・比率・焦点 | 各キーの `src` import 先、`alt`、`focus`、`status` |
 | `src/assets/photos/*.jpg` | 写真本体 | 同名ファイルを上書きすれば `media.ts` の変更も最小で済む |
 | `scripts/subset-font.py` / `scripts/build-fonts-css.mjs` | 日本語フォントのサブセット生成 | 差し替え後の `pnpm build` で自動再生成。手動は `pnpm fonts` |
@@ -32,11 +34,10 @@
 
 | ファイル名 | 用途 | 比率 | 推奨 |
 |---|---|---|---|
-| `hero-portrait.jpg` | トップ主役（SP/PC共通） | 4:5 | **髪型・毛先・質感が主題**になる縦位置（顔は主役でなくてよい）。自然光。文字は重ねないので余白不要。SPでは上下が少し切れる（高さ 46svh）ので主題は中央寄りに |
-| `hero-wide.jpg` | 予備（横位置が必要になった場合） | 4:3 | 同上の横位置 |
-| `concept-hair.jpg` | 髪の質感ディテール | 4:5 | 毛先・ツヤ・動きが分かる寄り |
-| `concept-light.jpg` | 空間の光 | 3:4 | 窓・光・椅子など静物 |
-| `style-*.jpg`（6〜9点） | 施術例 | 3:4 | 背景・光・トーンを揃える。正面〜横顔、髪型全体が入る。同じ人物の使い回しは避ける |
+| `hero-sp.jpg` | 表紙（スマホ） | 9:16 | **髪型・毛先・質感が主題**の縦位置。下 1/4 は墨色の帯に文字が載るので、髪の毛先は上 3/4 に収める。自然光 |
+| `hero-split.jpg` | 表紙（PC） | 4:5 | 同じ撮影の縦位置。画面右 56% に全高で置く。頭頂〜肩まで入れ、顔を左右中央より右に |
+| `hero-pc.jpg` | 予備（横位置） | 16:10 | 横位置が必要になった場合。被写体を右に、左に余白 |
+| `src/assets/works/*.jpg` | 施術事例（`src/content/works/*.md` から参照） | 4:5 | 仕上がりの正面・横・後ろ・毛先の寄り。施術前は**同じ椅子・高さ・角度・光**で |
 | `staff-01..04.jpg` | スタッフ4人 | 4:5 | **4人とも同じ場所（淡い無地の壁）・柔らかい光・胸上の同じ距離で撮る。強い日差しの影を避ける**。頭の幅が枠の40〜45%、目線が枠の上から35〜45%に来るように。上半身、頭上に少し余白 |
 | `salon-main.jpg` / `salon-main-wide.jpg` | 内観メイン | 4:5 / 16:10 | セット面と窓の光。人物なしでも可 |
 | `salon-detail.jpg` | 内観ディテール | 4:3 | 道具・棚・植物など |
@@ -85,42 +86,74 @@ export const contact = {
 
 `scripts/swap-test.mjs` で、別の仮データ（店名・住所・料金・スタッフ名・予約URL・写真1点）に一時的に差し替えてビルドし、ページのコードを触らずに反映されることを確認しています。実行: `node scripts/swap-test.mjs`（終了後に自動で元へ戻します）。
 
-## 7. 施術事例（Works）の投稿
+## 7. 施術事例（Works）— R3 の形式
 
-事例は **1件 = 1ファイル**（`src/content/works/<slug>.md`）です。ページのコードを触らずに増やせます。URL は `/works/<slug>`（ファイル名がそのまま URL。英数字とハイフンで）。
-
-1. 写真を `src/assets/works/` に置く（JPEG、3:4 推奨、長辺 2000px 程度）。アフターは必須、ビフォーは任意。
-2. `src/content/works/` に既存ファイルをコピーして内容を書き換える。
-3. `pnpm build`（本文の新しい漢字が日本語フォントのサブセットに入る）。
+ふだんの投稿は **スタッフ用LINE**（`line/README.md`）から行い、公開済みの事例だけがこの形式の Markdown になります。手で書く場合も同じ形式です。1件 = 1ファイル、URL は `/works/<ファイル名>`（正規URLは1つ）。
 
 ```md
 ---
-title: ロングから、乾かすだけで決まるワンレングスボブへ   # 検索される言葉（長さ・施術名）を自然に
-category: cut            # cut / color / perm / straight / kids（src/data/works.ts）
-tags: [ボブ, 30代]        # 補助の言葉。詳細ページに #タグ として表示
-date: 2026-10-08         # 施術日。新しい順に並ぶ
-staffId: aoi             # staff.ts の id。null で非表示
-lead: 1〜2文の要約。一覧と meta description に使う。
-after: ../../assets/works/bob-after.jpg
-afterAlt: 写真の説明（検索・読み上げ用）
-before: ../../assets/works/bob-before.jpg   # 省略可
-beforeAlt: 来店時の状態の説明
-menu: [カット]           # menu.ts の品名と一致させると料金・所要時間が自動表示
-minutes: 60              # 省略するとメニューの所要時間の合計
-concerns: [毛先のパサつき, 乾かす時間を短くしたい]
-result: 仕上がりを一言で
-featured: true           # トップの「最近の施術事例」に優先して載せる
-isDemo: false            # 実際の施術例なら false（true だと DEMO 表示と noindex）
-draft: false             # true で非公開
+title: 結べる長さを残して、首もとは軽く      # 髪型と施術が伝わる見出し
+kind: case            # case = 実際の施術例（掲載許諾済み） / sample = スタイルイメージ（素材写真）
+treatments: [cut, color]   # 複数可・先頭が主施術（cut/color/bleach/straight/perm/treatment/spa/other）
+hairstyle: bob        # short/bob/medium/long/mens/kids
+concerns: [frizz, time]    # frizz/damage/time/length/volume/tone/gray
+date: 2027-01-10
+staffId: aoi
+lead: 1〜2文の要約（一覧・説明文に使う）
+photos:               # 仕上がり（先頭が表紙）。正面・横・後ろ・寄りなど
+  - src: ../../assets/works/xxx-front.jpg
+    alt: 写真の説明
+    angle: front
+before:               # 任意。本人が「同じお客様・同じ施術」と確認したペアのみ
+  src: ../../assets/works/xxx-before.jpg
+  alt: 施術前の説明
+  sameAngle: true     # 同じ角度ならスライダーも使える
+  pairConfirmed: true # false のままだと表示されない
+request: 一番のご希望（担当が聞き取った内容）
+judgment: 今回いちばん工夫したこと
+finish: 仕上がり
+care: お手入れ
+menu: [カット, カラー（全体）]
+approvedPrice: { price: 14850, from: true }   # 担当が承認した金額。不明なら書かない（表示されない）
+exposure: face        # face / face-hidden / back-only（同意記録そのものは非公開のDBにある）
+isDemo: false
 ---
-
-## ご要望
-## 施術のポイント
-## 自宅でのスタイリング
 ```
 
-- 一覧 `/works`、カテゴリ別 `/works/category/<category>`（「草津 カット」のような検索の受け皿。見出し文は `src/data/works.ts`）、12件を超えると `/works/2` のようにページが分かれます。
-- 検索で狙う地名は `src/data/site.ts` の `area`（草津・湖南エリア）。住所とは別に持っています。
-- 構造化データ（Article / BreadcrumbList）とパンくずは実装済みですが、**デモ中（`isDemo`）は出力しません**。`astro.config.mjs` に `site` を設定すると canonical / OGP 画像の絶対 URL も出ます。
-- お客様の写真は掲載許諾を得てから。顔が写らない構図（後ろ姿・横顔・毛先の寄り）でも事例として成立します。
-- **ビフォーとアフターは同じ場所・同じ距離・同じ向きで撮る**（1枚のフレームに重ねて比較するため。背景がずれると継ぎ目が目立ちます）。片方だけでも掲載できます。
+- **施術前の写真を、別のお客様・生成画像・加工した写真で代用しない。** 送信順から前後を推測しない。
+- トップの「今月の一例」は `pick: 1..3` の手動選出が優先。実例（`kind: case`）が1件でもあれば実例だけを出し、無い間は「スタイルイメージ」特集になる。
+- `/styles`（髪型から探す）は事例の索引で、本文は詳細ページにだけ置く（同じ文章を二重に載せない）。
+- 施術カテゴリのページ（`/works/category/<施術>`）は掲載がある施術だけ生成される。
+
+## 8. コラム（Journal）
+
+`src/content/journal/<slug>.md`。読者の問いをタイトルにし、冒頭に短い答えを置く。
+
+```md
+---
+title: 前髪だけの縮毛矯正と全体施術、どう選ぶ？
+answer: 冒頭の短い答え（2文程度）
+topics: [straight, concern]     # 施術 + concern / season / homecare
+date: 2027-01-12
+authorId: rin                   # 書いた人
+reviewerId: aoi                 # 実際に読んで確認した人だけ（任意）
+relatedWorks: [straight-long]
+relatedMenu: [縮毛矯正]
+isDemo: false
+---
+本文（判断が分かれる条件 → 実例 → 手入れ → 相談の前に）
+```
+
+医療的な断定、架空の体験談、読んでいない人の監修名は書かない。見出しの型や文字数、地名の回数は機械的に揃えない。
+
+## 9. 公開前の追加チェック（R3）
+
+- [ ] `src/content/works` / `journal` に `isDemo: true` が残っていない（一覧・コラムは1件でも残ると noindex のまま）
+- [ ] スタイルイメージ（`kind: sample`）を実際の施術例に置き換えた／残すなら表示のままでよいか確認
+- [ ] 実際の事例の写真はお客様の掲載許諾済み（未成年は保護者の確認）・位置情報などのメタデータ除去済み
+- [ ] `site.ts` の店舗情報と Google ビジネスプロフィールの表記（店名・住所・電話・営業時間）が一致
+- [ ] `astro.config.mjs` の `site` を設定 → canonical・OGP・sitemap.xml・robots.txt（許可）が出る。**noindex の解除は自動では起きない**（`productionBlockers` が空、かつ各コンテンツの isDemo が false のときだけ）
+- [ ] 構造化データ（HairSalon / Article / BreadcrumbList）は確認済みの情報だけで出る。表示内容と一致しているか
+- [ ] 計測（`src/data/analytics.ts`）は所有者の承認後に `enabled: true`。顧客情報・LINE ID を送らない
+- [ ] 予約先（`contact.*`）は実際に使うものだけ設定。お客様向け LINE とスタッフ用投稿 LINE を混同しない
+- [ ] `showDemoNotes` とデモ帯の扱いを決める（実情報に置き換わるまで表示を維持）

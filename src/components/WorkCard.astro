@@ -24,8 +24,11 @@ const cover = coverOf(work);
 
 <article class="wcard" data-concerns={d.concerns.join(' ')} data-staff={d.staffId ?? ''} data-treatments={d.treatments.join(' ')}>
   <a href={workPath(work.id)} class="wcard__link">
-    <Photo src={cover.src} alt={cover.alt} ratio={ratio} focus="50% 40%" sizes={sizes} loading={loading} transitionName={`work-${work.id}`} />
-    <p class="wcard__meta"><span class="wcard__len">{getHairstyle(d.hairstyle).label}</span>{d.treatments.map((t) => getTreatment(t).label).join(' ＋ ')}{d.kind === 'sample' && <span class="wcard__sample">イメージ</span>}</p>
+    <div class="wcard__media">
+      <Photo src={cover.src} alt={cover.alt} ratio={ratio} focus="50% 40%" sizes={sizes} loading={loading} transitionName={`work-${work.id}`} />
+      {d.kind === 'sample' && <span class="wcard__sample">イメージ</span>}
+    </div>
+    <p class="wcard__meta">{getHairstyle(d.hairstyle).label}<span aria-hidden="true">／</span>{getTreatment(d.treatments[0]!).label}{d.treatments.length > 1 && ` ほか${d.treatments.length - 1}`}</p>
     <H class="wcard__title">{d.title}</H>
     {showStaff && staff && <p class="wcard__staff">{staff.name}</p>}
   </a>
@@ -33,13 +36,12 @@ const cover = coverOf(work);
 
 <style>
   .wcard__link { display: flex; flex-direction: column; gap: 6px; }
-  .wcard__link :global(.photo) { margin-bottom: 8px; }
-  .wcard__meta { display: flex; align-items: center; gap: 8px; font-size: 0.75rem; letter-spacing: 0.08em; color: var(--ink-2); }
-  .wcard__len { color: var(--ink); font-weight: 500; }
-  .wcard__len::after { content: '／'; margin-left: 8px; color: var(--ink-3); font-weight: 400; }
-  .wcard__sample { font-size: 0.6875rem; letter-spacing: 0.06em; padding: 0 6px; border: 1px solid var(--line-strong); border-radius: 2px; color: var(--ink-2); }
+  .wcard__media { position: relative; margin-bottom: 8px; }
+  .wcard__meta { font-size: 0.75rem; letter-spacing: 0.08em; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; contain: inline-size; }
+  .wcard__meta span { margin-inline: 0.4em; color: var(--ink-3); }
+  .wcard__sample { position: absolute; left: 8px; top: 8px; font-size: 0.6875rem; letter-spacing: 0.08em; padding: 1px 7px; background: rgba(244, 242, 237, 0.88); color: var(--ink-2); border-radius: 2px; }
   .wcard__title { font-size: 1rem; font-weight: 500; line-height: 1.6; letter-spacing: 0.03em; }
   .wcard__staff { font-size: 0.8125rem; color: var(--ink-2); }
   .wcard__link:hover .wcard__title { text-decoration: underline; text-underline-offset: 5px; text-decoration-thickness: 1px; }
-  @media (min-width: 900px) { .wcard__title { font-size: 1.0625rem; } }
+  @media (min-width: 900px) { .wcard__title { font-size: 1.0625rem; } .wcard__meta { font-size: 0.8125rem; } .wcard__staff { font-size: 0.875rem; color: var(--ink); } }
 </style>

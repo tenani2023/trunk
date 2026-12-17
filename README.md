@@ -3,6 +3,30 @@
 Astro 7 + TypeScript + 独自CSS（CSS変数）で制作した、美容室「TRUNK」のブランドサイトのデモです。
 住所・電話・営業時間・ロゴ・スタッフ・料金・予約先・写真はすべて **仮** で、差し替え前提の構造になっています（→ `CONTENT_GUIDE.md`）。
 
+## R3（2026-12-17）で追加・変更したもの
+
+- デザイン刷新（表紙・トップ構成・施術事例・髪型から探す・コラム新設ほか）: `DESIGN.md` 冒頭「R3 の決定」
+- スタッフ用LINE投稿（ローカルの模擬LINE＋将来の Webhook）: `line/README.md`
+- 検索・計測の土台（robots / sitemap / 構造化データの制御 / クリック分類）: `CONTENT_GUIDE.md` §9
+- 比較画像・完成画面・模擬LINEの流れ・報告: `docs/review/r3/`（Git 管理外）
+- 撮影メモ: `docs/SHOOTING_MEMO.md`
+
+```bash
+pnpm line:dev        # スタッフ用LINE（模擬画面）http://127.0.0.1:8787/ ※ポートは line/README.md 参照
+pnpm line:test       # 投稿シナリオの自動テスト（デモ反映のビルドを含む）
+pnpm line:capture    # 模擬LINEの操作を撮影 → docs/review/r3/line/
+node scripts/seo-audit.mjs   # dist/ の title・description・h1・alt・noindex・robots・sitemap 点検
+```
+
+### スマホ実機で確認する（同じ Wi-Fi 内のみ。外部公開はしない）
+
+```bash
+pnpm build
+pnpm exec astro preview --host 0.0.0.0 --port 4321
+```
+
+PC の IP アドレス（PowerShell で `ipconfig` → IPv4 アドレス）を確認し、同じ Wi-Fi のスマホで `http://<PCのIP>:4321/` を開く。Windows のファイアウォールの確認が出たら「プライベート ネットワーク」のみ許可。終わったら Ctrl+C で止める。スマホから `localhost` は開けない。
+
 ## 必要環境
 
 - Node.js 22.12 以上（確認済み: v22.21.0）
@@ -59,4 +83,4 @@ CONTENT_GUIDE.md  差し替え手順と公開前チェック
 - 全ページ `noindex`。`src/data/site.ts` の `getProductionBlockers()` が空になるまで外れません。
 - 予約は送信されません。外部予約URL未設定のため、全「予約する」は `/reserve` の案内ページへ。
 - 写真は Unsplash License の素材（`docs/ASSETS.md`）。実店舗・実スタッフ・実施術例ではありません。
-- 本番公開・デプロイ・Git push は行っていません（このフォルダは Git 管理外です）。
+- 本番公開・デプロイ・Git push は R3 では行っていません。R3 の作業はローカルの `r3` ブランチ（基点タグ `r2-live-baseline`）。`main` へ push すると GitHub Pages に自動公開されるので注意。

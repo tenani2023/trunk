@@ -10,7 +10,7 @@ import Cover from '@/components/Cover.astro';
 import Photo from '@/components/Photo.astro';
 import ReserveLink from '@/components/ReserveLink.astro';
 import StaffCard from '@/components/StaffCard.astro';
-import { location, hours, isDemo, showDemoNotes, reserveChannels } from '@/data/site';
+import { location, hours, isDemo, showDemoNotes, reserveChannels, hairSalonJsonLd } from '@/data/site';
 import { staff, getStaff } from '@/data/staff';
 import { priceGuide, menuStatus } from '@/data/menu';
 import { hairstyles, concerns, getTreatment, SAMPLE_LABEL, workPath, journalPath, journalTopicLabel } from '@/data/works';
@@ -41,7 +41,7 @@ const priceRows = [
 const treatLabel = (w: (typeof picks)[number]) => w.data.treatments.map((t) => getTreatment(t).label).join(' ＋ ');
 ---
 
-<BaseLayout cover>
+<BaseLayout cover jsonLd={[hairSalonJsonLd(Astro.site)].filter((x): x is object => !!x)}>
   <Cover variant={COVER} />
 
   <!-- 01 — 今月の一例 / スタイルイメージ -->
@@ -91,7 +91,7 @@ const treatLabel = (w: (typeof picks)[number]) => w.data.treatments.map((t) => g
     <div class="wrap find__grid">
       <div class="find__head" data-reveal>
         <p class="kicker"><span class="num">02</span><span class="kicker__rule"></span>探す</p>
-        <h2 id="find-title" class="h-sec">髪型から、悩みから。</h2>
+        <h2 id="find-title" class="h-sec find__title">髪型から、悩みから。</h2>
         <p class="find__lead muted">なりたい形が決まっていなくても大丈夫です。気になっていることから、近い事例を探せます。</p>
       </div>
       <nav class="find__col" aria-label="髪型から探す" data-reveal>
@@ -118,7 +118,7 @@ const treatLabel = (w: (typeof picks)[number]) => w.data.treatments.map((t) => g
     <div class="wrap">
       <div class="people__head" data-reveal>
         <p class="kicker"><span class="num">03</span><span class="kicker__rule"></span>スタッフ</p>
-        <h2 id="people-title" class="h-sec">4人でやっている、小さな店です。</h2>
+        <h2 id="people-title" class="h-xl">4人でやっている、小さな店です。</h2>
         <p class="people__lead">スタイリスト3人とアシスタント1人。得意なことと、相談しやすさで選んでください。</p>
       </div>
       <ul class="people__grid">
@@ -138,7 +138,7 @@ const treatLabel = (w: (typeof picks)[number]) => w.data.treatments.map((t) => g
     <div class="wrap price__grid">
       <div class="price__head" data-reveal>
         <p class="kicker"><span class="num">04</span><span class="kicker__rule"></span>料金</p>
-        <h2 id="price-title" class="h-sec">はじめての方の目安</h2>
+        <h2 id="price-title" class="h-sec price__title">はじめての方の目安</h2>
         <p class="muted price__lead">すべて税込。「〜」は髪の長さ・量で変わり、施術の前に金額をお伝えします。</p>
         {menuStatus === 'demo' && <p class="note-sample">仮の料金です。</p>}
       </div>
@@ -260,6 +260,7 @@ const treatLabel = (w: (typeof picks)[number]) => w.data.treatments.map((t) => g
   .find__grid { display: grid; grid-template-columns: 1fr; row-gap: 40px; }
   .find__head { display: flex; flex-direction: column; gap: 12px; }
   .find__lead { max-width: 26em; }
+  .find__title, .price__title { font-size: clamp(1.25rem, 1.05rem + 0.8vw, 1.625rem); }
   .find__label { font-size: 0.8125rem; letter-spacing: 0.1em; color: var(--ink-2); font-weight: 500; margin-bottom: 8px; }
   .find__list { border-top: 1px solid var(--line); }
   .find__row { display: grid; grid-template-columns: auto 1fr auto; align-items: baseline; gap: 14px; min-height: 56px; padding: 12px 0; border-bottom: 1px solid var(--line); }

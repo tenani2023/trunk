@@ -8,12 +8,12 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
 import Breadcrumbs from '@/components/Breadcrumbs.astro';
 import Photo from '@/components/Photo.astro';
 import ReserveLink from '@/components/ReserveLink.astro';
-import { brand, location, hours, contact, area, isDemo, showDemoNotes } from '@/data/site';
+import { brand, location, hours, contact, area, isDemo, showDemoNotes, hairSalonJsonLd } from '@/data/site';
 
 const tag = (s: string) => s === 'demo';
 ---
 
-<BaseLayout title="サロン・アクセス" description={`${brand.name}（${area.cityShort}の${brand.kind}）の店舗情報とアクセス。住所、営業時間、定休日、支払い方法。`}>
+<BaseLayout jsonLd={[hairSalonJsonLd(Astro.site)].filter((x): x is object => !!x)} title="サロン・アクセス" description={`${brand.name}（${area.cityShort}の${brand.kind}）の店舗情報とアクセス。住所、営業時間、定休日、支払い方法。`}>
   <section class="sa">
     <div class="wrap">
       <Breadcrumbs items={[{ href: '/', label: 'トップ' }, { label: 'サロン・アクセス' }]} />

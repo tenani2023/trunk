@@ -8,8 +8,8 @@ import path from 'node:path';
 import os from 'node:os';
 
 const files = ['src/data/site.ts', 'src/data/staff.ts', 'src/data/menu.ts', 'src/data/media.ts'];
-const photo = 'src/assets/photos/hero-portrait.jpg';
-const altPhoto = 'src/assets/photos/style-long.jpg';
+const photo = 'src/assets/photos/hero-sp.jpg';
+const altPhoto = 'src/assets/photos/salon-main.jpg'; // 2000×2500 — 表紙(SP)の固有サイズ 2000×3555 と区別できる
 const backup = mkdtempSync(path.join(os.tmpdir(), 'trunk-swap-'));
 const fontBefore = existsSync('src/data/fonts.generated.ts') ? readFileSync('src/data/fonts.generated.ts', 'utf8') : '';
 const bak = (f) => path.join(backup, f.replace(/[\\/]/g, '__'));
@@ -51,7 +51,7 @@ try {
     ['予約リンクが外部URLへ', top.includes('href="https://example.com/reserve"') && top.includes('target="_blank"')],
     ['内部予約案内へのリンクが予約ボタンから消えた', !/data-reserve-link[^>]*href="\/reserve"/.test(top) && !/href="\/reserve"[^>]*data-reserve-link/.test(top)],
     // 差し替えた写真は 3:4（2000×2667）なので、ヒーローの img の固有サイズが変わっていれば反映されている
-    ['ヒーロー写真が差し替わった（固有サイズ 2000×2667 で判定）', /class="hero__media"[\s\S]*?<img[^>]*width="2000" height="2667"/.test(top)],
+    ['表紙の写真が差し替わった（固有サイズ 2000×2500 で判定）', /cover__media[\s\S]*?<img[^>]*width="2000" height="2500"/.test(top)],
     ['日本語フォントのサブセットが新しい文字（高円寺）を含めて再生成された', readFileSync('src/data/fonts.generated.ts', 'utf8') !== fontBefore],
   ];
   for (const [label, pass] of checks) { console.log(`${pass ? '✓' : '✗'} ${label}`); if (!pass) ok = false; }
