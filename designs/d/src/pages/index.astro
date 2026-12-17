@@ -215,8 +215,8 @@ const single = priceGuide.single.map((n) => menu.flatMap((c) => c.items).find((i
   .s0-stage { position: relative; height: 100svh; min-height: 560px; overflow: hidden; background: var(--ink); }
   .s0-stage { --band-top: calc(var(--bar) + 6svh); }
   /* SP: 黒い画面の中に、横長（16:9）の一枚。髪が広がる幅をそのまま見せる */
-  .s0-win { position: absolute; left: 0; right: 0; top: var(--band-top); aspect-ratio: 16 / 9; }
-  .s0-cap { position: absolute; z-index: 3; right: var(--pad); top: calc(var(--band-top) + 56.25vw + 10px); font-size: 10.5px; letter-spacing: 0.2em; color: rgba(232,235,236,.55); }
+  .s0-win { position: absolute; left: 0; right: 0; top: var(--band-top); aspect-ratio: 4 / 3; }
+  .s0-cap { position: absolute; z-index: 3; right: var(--pad); top: calc(var(--band-top) + 75vw + 10px); font-size: 10.5px; letter-spacing: 0.2em; color: rgba(232,235,236,.55); }
   .bar { position: absolute; left: 0; right: 0; background: var(--ink); z-index: 2; }
   .bar-t { top: 0; height: var(--bar); }
   .bar-b { bottom: 0; height: var(--bar); display: flex; flex-direction: column; justify-content: center; gap: 4px; padding: 0 var(--pad) env(safe-area-inset-bottom); }
@@ -227,8 +227,16 @@ const single = priceGuide.single.map((n) => menu.flatMap((c) => c.items).find((i
   .s0-mark { font-family: var(--la); font-weight: 400; font-size: clamp(44px, 14vw, 120px); line-height: 1; letter-spacing: 0.34em; margin: 10px -0.34em 14px 0; }
   .cr1 { font-size: 17px; color: #b9c2c7; }
   .cr2 { font-size: 13px; letter-spacing: 0.26em; color: #c9d0d3; }
-  .s0-narr { position: absolute; z-index: 3; right: calc(var(--pad) - 4px); top: calc(var(--band-top) + 56.25vw + 52px); font-size: clamp(17px, 4.8vw, 24px); color: #eef1f2; }
-  @media (max-height: 700px) and (max-width: 1023px) { .s0-narr { font-size: 16px; top: calc(var(--band-top) + 56.25vw + 40px); } .s0-mark { font-size: 40px; } }
+  .s0-narr { position: absolute; z-index: 3; right: calc(var(--pad) - 4px); top: calc(var(--band-top) + 75vw + 52px); font-size: clamp(17px, 4.8vw, 24px); color: #eef1f2; }
+  /* 背の低い画面（375×667 など）: 映像を 16:9 に戻し、語りを小さく */
+  @media (max-height: 760px) and (max-width: 1023px) {
+    .s0-stage { --band-top: calc(var(--bar) + 2svh); }
+    .s0-win { aspect-ratio: 16 / 9; }
+    .s0-cap { top: calc(var(--band-top) + 56.25vw + 8px); }
+    .s0-narr { font-size: 16px; top: calc(var(--band-top) + 56.25vw + 36px); }
+    .s0-mark { font-size: 44px; }
+    .s0-title { bottom: calc(var(--bar) + 3svh); }
+  }
   /* 入場：枠が細い隙間から開き（夜明け）、クレジットが順に出る。2.6 秒で終わり、操作は妨げない */
   :global(html:not(.seen)) .s0-win { animation: cr 0.6s ease-out both; }
   :global(html:not(.seen)) .s0-mark { animation: mark 1.4s var(--ease) 0.15s both; }

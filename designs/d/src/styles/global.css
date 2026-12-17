@@ -43,6 +43,8 @@ a:focus-visible, button:focus-visible, summary:focus-visible { outline: 1px soli
 button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
 h1, h2, h3, p, figure, ul, ol, dl, dd { margin: 0; padding: 0; }
 ul, ol { list-style: none; }
+/* 和文の見出し・短い文は文節で折り返す（対応ブラウザのみ） */
+h1, h2, h3, .lede, .pk-t, .sh-t, .n-t, .cm-tag, .m-tag { word-break: auto-phrase; text-wrap: pretty; }
 ::selection { background: rgba(200, 170, 120, 0.4); }
 
 .skip { position: absolute; left: 12px; top: -60px; z-index: 100; background: #fff; color: #000; padding: 8px 12px; font-size: 13px; }

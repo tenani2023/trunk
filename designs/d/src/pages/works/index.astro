@@ -17,7 +17,7 @@ const hasSample = works.some((w) => w.data.kind === 'sample');
   <section class="head" data-tone="dawn" data-time="08:00" data-word="場面集">
     <ol class="contact" aria-label="全場面のコンタクトシート">
       {works.map((w) => { const c = coverOf(w); return (
-        <li><a href={workPath(w.id)} data-r5="work-link" aria-label={`Sc. ${no.get(w.id)} ${w.data.title}`}>
+        <li><a href={workPath(w.id)} aria-label={`Sc. ${no.get(w.id)} ${w.data.title}`}>
           <Photo class="ct-ph" src={c.src} alt="" focus={c.focus ?? '50% 32%'} sizes="7vw" widths={[160, 240]} />
           <span class="la">{no.get(w.id)}</span>
         </a></li>
