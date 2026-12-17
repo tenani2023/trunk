@@ -134,6 +134,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
   letter-spacing: 0.14em;
   margin-right: -0.14em;
 }
+@media (min-width: 1024px) { .t-moment { font-size: clamp(56px, 6.2vw, 92px); } }
 
 .paren::before { content: '( '; }
 .paren::after { content: ' )'; }
