@@ -48,7 +48,9 @@ function init(root: HTMLElement) {
   let returnFocus: HTMLElement | null = null;
   let ratio = 0.8;
 
-  const background = () => [...document.body.children].filter((el) => el !== root && el.tagName !== 'SCRIPT') as HTMLElement[];
+  // 目次（#menu）は自分で inert を管理するので触らない
+  const background = () => [...document.body.children].filter((el) => el !== root && el.id !== 'menu' && el.tagName !== 'SCRIPT') as HTMLElement[];
+  let reopen: { g: string; slug: string } | null = null;
   const visibleAnchors = (g: string) =>
     [...document.querySelectorAll<HTMLAnchorElement>(`a[data-viewer="${g}"]`)].filter((a) => !a.hidden && a.offsetParent !== null);
   const item = () => data[Number(anchors[pos]!.dataset.index)]!;
@@ -171,9 +173,10 @@ function init(root: HTMLElement) {
 
   function close(fromHistory = false) {
     if (state === 'closed' || state === 'closing') return;
+    // 切り替えの途中なら、表示を行き先の写真にそろえてから縮める
+    if (state === 'switching') { img.getAnimations().forEach((x) => x.cancel()); img.style.opacity = ''; fill(); fit(); info.classList.remove('is-swap'); }
     const my = ++gen;
     state = 'closing';
-    document.removeEventListener('keydown', onKey);
     removeEventListener('resize', onResize);
     const a = anchors[pos]!;
     let r0 = thumbOf(a).getBoundingClientRect();
@@ -218,6 +221,8 @@ function init(root: HTMLElement) {
     removeEventListener('resize', onResize);
     info.classList.remove('is-swap');
     returnFocus?.focus({ preventScroll: true });
+    // 閉じている途中に「進む」が押されていたら、その写真で開き直す
+    if (reopen) { const v = reopen; reopen = null; if (load(v.g)) { const i = anchors.findIndex((a) => a.dataset.slug === v.slug); if (i >= 0) { pos = i; open(false); } } }
   }
 
   function go(delta: number, fromX = 0) {
@@ -246,6 +251,7 @@ function init(root: HTMLElement) {
       fit();
       out.cancel();
       info.classList.remove('is-swap');
+      if (still()) { state = 'open'; return; }
       img.animate([{ transform: `translateX(${delta * 48}px)`, opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: T_REVEAL, easing: EASE })
         .finished.then(() => { if (gen === my) state = 'open'; }, () => {});
     }, () => {});
@@ -257,6 +263,7 @@ function init(root: HTMLElement) {
   }
 
   function onKey(e: KeyboardEvent) {
+    if (state === 'closing' && e.key !== 'Tab') return;
     if (e.key === 'Escape') { e.preventDefault(); close(); }
     else if (e.key === 'ArrowRight') { e.preventDefault(); go(1); }
     else if (e.key === 'ArrowLeft') { e.preventDefault(); go(-1); }
@@ -276,7 +283,8 @@ function init(root: HTMLElement) {
   // 戻る＝閉じる、進む＝同じ写真で開き直す
   addEventListener('popstate', (e) => {
     const v = (e.state as { viewer?: { g: string; slug: string } } | null)?.viewer;
-    if (!v && state !== 'closed') close(true);
+    if (!v && state !== 'closed') { reopen = null; close(true); }
+    else if (v && state === 'closing') reopen = v;
     else if (v && state === 'closed' && load(v.g)) {
       const i = anchors.findIndex((a) => a.dataset.slug === v.slug);
       if (i >= 0) { pos = i; open(false); }
@@ -322,10 +330,13 @@ function init(root: HTMLElement) {
   stage.addEventListener('click', (e) => { if (e.target === stage && Math.abs(dx) < 4 && Math.abs(dy) < 4) close(); });
 
   // 動き抑制に切り替わったら、途中の動きを終わらせる
-  rm.addEventListener?.('change', () => { if (rm.matches) img.getAnimations().forEach((x) => x.finish()); });
+  rm.addEventListener?.('change', () => { if (rm.matches) { img.getAnimations().forEach((x) => x.finish()); img.style.transform = ''; } });
 
   // bfcache から戻ったとき、開いたままにしない
   addEventListener('pageshow', (e) => {
-    if ((e as PageTransitionEvent).persisted && state !== 'closed') { gen++; img.getAnimations().forEach((x) => x.cancel()); img.style.transform = ''; reset(); }
+    if (!(e as PageTransitionEvent).persisted) return;
+    if (state !== 'closed') { gen++; reopen = null; img.getAnimations().forEach((x) => x.cancel()); img.style.transform = ''; reset(); }
+    // 履歴に「開いている」が残っていたら、閉じた状態に書き換える
+    if (history.state?.viewer) history.replaceState({ ...history.state, viewer: undefined }, '');
   });
 }

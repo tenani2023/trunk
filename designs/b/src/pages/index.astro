@@ -218,6 +218,7 @@ const staffSlots = [
       if (e!.isIntersecting) { v.preload = 'auto'; v.play().catch(() => {}); } else v.pause();
     });
     io.observe(v);
+    rm.addEventListener?.('change', () => { if (rm.matches) v.pause(); });
   }
 </script>
 

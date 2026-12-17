@@ -108,7 +108,7 @@ const no = String(total - i).padStart(2, '0');
   .ja__front { grid-column: 3 / -1; }
   /* SP：題 → 短い答え → 扉の写真 → 本文 の順に読む */
   @media (max-width: 767px) {
-    .ja > * { order: 4; }
+    .ja__side, .ja__body, .ja__rel, .ja__foot { order: 4; }
     .ja__head { order: 1; }
     .ja__answer { order: 2; }
     .ja__front { order: 3; }

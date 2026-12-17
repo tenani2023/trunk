@@ -31,7 +31,8 @@ const opener = document.querySelector<HTMLAnchorElement>('[data-r5="menu-open"]'
 const closer = document.querySelector<HTMLAnchorElement>('[data-r5="menu-close"]');
 if (menu && opener && closer) {
   let open = false;
-  const background = () => [...document.body.children].filter((el) => el !== menu && el.tagName !== 'SCRIPT' && !el.contains(menu)) as HTMLElement[];
+  // ビューア（#viewer）は自分で inert を管理するので触らない
+  const background = () => [...document.body.children].filter((el) => el !== menu && el.id !== 'viewer' && el.tagName !== 'SCRIPT' && !el.contains(menu)) as HTMLElement[];
   const set = (v: boolean, focus = true) => {
     open = v;
     menu.classList.toggle('is-open', v);
@@ -50,13 +51,13 @@ if (menu && opener && closer) {
   opener.setAttribute('role', 'button');
   opener.setAttribute('aria-controls', 'menu');
   closer.setAttribute('role', 'button');
-  set(location.hash === '#menu', false);
+  set(location.hash === '#menu', location.hash === '#menu');
   const act = (v: boolean) => (e: Event) => { e.preventDefault(); set(v); };
   opener.addEventListener('click', act(true));
   closer.addEventListener('click', act(false));
   // role="button" のリンクは Space でも押せるように
   [opener, closer].forEach((el) => el.addEventListener('keydown', (e) => { if (e.key === ' ') { e.preventDefault(); el.click(); } }));
-  addEventListener('hashchange', () => { if (location.hash === '#menu') set(true); });
+  addEventListener('hashchange', () => { if (location.hash === '#menu') set(true); else if (open) set(false, false); });
   document.addEventListener('keydown', (e) => {
     if (!open) return;
     if (e.key === 'Escape') set(false);
