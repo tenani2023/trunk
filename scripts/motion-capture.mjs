@@ -1,4 +1,5 @@
-// 操作動画の撮影（R4）。静止画では分からない動き（入場・スクロール・遷移・メニュー・予約バー・ホバー）を確かめる。
+// 操作動画の撮影（R4・R5）。R5 の各案は data-r5="menu-open|menu-close|work-link|staff-link|reserve|nav" の目印で操作する。
+//静止画では分からない動き（入場・スクロール・遷移・メニュー・予約バー・ホバー）を確かめる。
 //   node scripts/motion-capture.mjs <baseUrl> <outDir> [--device sp|pc|both] [--prefix name-] [--reduce] [--frames]
 // - Playwright の recordVideo（webm）で撮り、ffmpeg があれば mp4（H.264）に変換する。
 // - --frames: 主要な瞬間（入場・遷移・メニュー）を 10fps のコマ送り画像（1枚の帳票）にする。評価用。
@@ -78,25 +79,25 @@ async function run(kind) {
     // PC hovers on the way back up
     mark('PC：ホバー');
     await page.evaluate(() => scrollTo(0, 0)); await sleep(500);
-    for (const sel of ['.header a[href="/works"]', '.cover__btn', '.cover__link']) { const l = page.locator(sel).first(); if (await l.count()) { await l.hover(); await sleep(700); } }
+    for (const sel of ['[data-r5="nav"] a', '[data-r5="reserve"]', '.header a[href="/works"]', '.cover__btn', '.cover__link']) { const l = page.locator(sel).first(); if (await l.count()) { await l.hover(); await sleep(700); } }
     await page.evaluate(() => document.querySelector('#feat-title')?.scrollIntoView({ block: 'start' })); await sleep(900);
-    const cards = page.locator('.feat a, .wcard a, .staff-card a').filter({ has: page.locator('img') });
+    const cards = page.locator('[data-r5="work-link"], [data-r5="staff-link"], .feat a, .wcard a, .staff-card a').filter({ has: page.locator('img') });
     for (let k = 0; k < Math.min(3, await cards.count()); k++) { await cards.nth(k).hover(); await sleep(800); }
     await page.mouse.move(5, 5); await sleep(400);
   }
   // 3. menu (SP)
   if (sp) {
     await page.evaluate(() => scrollTo(0, 0)); await sleep(600);
-    mark('メニューを開く'); await page.locator('[data-menu-open]').tap(); await burst('メニュー開', 900, 90);
+    mark('メニューを開く'); await page.locator('[data-r5="menu-open"], [data-menu-open]').first().tap(); await burst('メニュー開', 900, 90);
     await sleep(500);
-    mark('メニューを閉じる'); await page.locator('[data-menu-close]').tap(); await burst('メニュー閉', 700, 90);
+    mark('メニューを閉じる'); await page.locator('[data-r5="menu-close"], [data-menu-close]').first().tap(); await burst('メニュー閉', 700, 90);
     await sleep(400);
   }
   // 4. works list → detail → back
   mark('施術事例の一覧'); await page.goto(new URL('/works', base).href); await sleep(1200);
   await glide(page, sp ? 420 : 300, 900); await sleep(500);
   mark('一覧→詳細');
-  const card = page.locator('.wcard a').nth(1);
+  const card = page.locator('[data-r5="work-link"], .wcard a').nth(1);
   if (sp) { await card.scrollIntoViewIfNeeded(); await sleep(300); await card.tap(); } else { await card.hover(); await sleep(400); await card.click(); }
   await burst('一覧→詳細', 1200, 80);
   await sleep(600); await glide(page, sp ? 700 : 500, 1400); await sleep(800);
@@ -104,7 +105,7 @@ async function run(kind) {
   // 5. staff list → detail
   mark('スタッフ一覧'); await page.goto(new URL('/staff', base).href); await sleep(1000);
   mark('スタッフ一覧→詳細');
-  const st = page.locator('.staff-card a').nth(2);
+  const st = page.locator('[data-r5="staff-link"], .staff-card a').nth(2);
   if (sp) { await st.scrollIntoViewIfNeeded(); await sleep(300); await st.tap(); } else { await st.hover(); await sleep(400); await st.click(); }
   await burst('スタッフ→詳細', 1200, 80);
   await sleep(900); await glide(page, sp ? 600 : 400, 1200); await sleep(700);
