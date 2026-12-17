@@ -28,6 +28,7 @@ export interface Plate {
   sample: boolean;
   sampleLabel: string;
   full: string;
+  thumb: string;
   reserve: string;
   work: Work;
 }
@@ -44,6 +45,7 @@ export async function getPlates(): Promise<Plate[]> {
       const p = workPrice(w);
       const min = workMinutes(w);
       const full = await getImage({ src: cover.src, width: 1600, format: 'webp', quality: 78 });
+      const thumb = await getImage({ src: cover.src, width: 480, format: 'webp', quality: 74 });
       const hs = getHairstyle(w.data.hairstyle);
       return {
         slug: w.id,
@@ -65,6 +67,7 @@ export async function getPlates(): Promise<Plate[]> {
         sample: w.data.kind === 'sample',
         sampleLabel: SAMPLE_LABEL,
         full: full.src,
+        thumb: thumb.src,
         reserve: `${reserveHref}?work=${encodeURIComponent(w.id)}`,
         work: w,
       } satisfies Plate;

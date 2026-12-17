@@ -25,10 +25,10 @@
         <dl class="vw__dl">
           <div><dt class="t-label">担当</dt><dd data-vw-staff></dd></div>
           <div><dt class="t-label">メニュー</dt><dd data-vw-menu></dd></div>
-          <div><dt class="t-label">料金の目安</dt><dd data-vw-price></dd></div>
+          <div><dt class="t-label">料金の目安</dt><dd><span data-vw-price></span><span class="vw__tax t-label">税込・指名料は別</span></dd></div>
         </dl>
         <p class="vw__links">
-          <a class="go ln" data-vw-more href="/works">詳しく見る</a>
+          <a class="go ln" data-vw-more data-r5="work-link" href="/works">詳しく見る</a>
           <a class="go ln" data-vw-reserve data-r5="reserve" href="/reserve">この髪型で相談・予約</a>
         </p>
       </div>
@@ -51,7 +51,7 @@
   .vw__x::before, .vw__x::after { content: ''; position: absolute; left: 0; top: 50%; width: 14px; height: 1px; background: currentColor; transform: rotate(45deg); }
   .vw__x::after { transform: rotate(-45deg); }
   .vw__main { flex: 1; min-height: 0; display: flex; flex-direction: column; }
-  .vw__stage { flex: 1; min-height: 0; display: grid; place-items: center; padding: var(--v1) var(--m) 0; touch-action: pan-y; z-index: 2; }
+  .vw__stage { flex: 1; min-height: 0; display: grid; place-items: center; padding: var(--v1) var(--m) 0; touch-action: none; z-index: 2; }
   .vw__img { display: block; aspect-ratio: 4 / 5; object-fit: cover; background: var(--photo-bg); transform-origin: 0 0; will-change: transform; user-select: none; -webkit-user-drag: none; }
   .vw__side { flex: none; padding: var(--v3) var(--m) max(var(--v2), env(safe-area-inset-bottom)); display: grid; gap: var(--v2); }
   .vw__info { display: grid; gap: var(--v2); }
@@ -65,13 +65,15 @@
   .vw__dl dd a { border-bottom: 1px solid var(--line); }
   .vw__links { display: flex; flex-wrap: wrap; gap: 6px var(--v3); padding-left: var(--ind); font-size: var(--fs-cap); }
   .vw__nav { display: flex; justify-content: space-between; }
-  .vw__nav button { padding: 10px 0; min-width: 44px; }
+  .vw__nav button { min-height: 44px; min-width: 44px; padding: 0 4px; }
+  .vw__close { min-height: 44px; }
+  .vw__tax { display: block; color: var(--ink-3); }
   .vw__nav button:disabled { opacity: 0.3; cursor: default; }
 
   @media (min-width: 900px) {
     .vw__main { flex-direction: row; justify-content: center; align-items: center; gap: 88px; padding: var(--v2) var(--m) var(--v5); }
     .vw__stage { flex: none; padding: 0; }
-    .vw__side { width: 300px; padding: 0; align-self: end; gap: var(--v5); }
+    .vw__side { width: 320px; padding: 0; align-self: center; gap: var(--v5); }
     .vw__dl { grid-template-columns: 1fr; gap: var(--v1); }
     .vw__dl > div { display: block; }
     .vw__links { flex-direction: column; align-items: flex-start; gap: var(--v1); }
@@ -85,6 +87,6 @@
   .vw:global(.is-open) .vw__bar, .vw:global(.is-open) .vw__side { opacity: 1; transform: none; transition-delay: 0.35s; }
   .vw:global(.is-closing) .vw__bar, .vw:global(.is-closing) .vw__side { transition-delay: 0s; transition-duration: var(--t-hover); }
   .vw__info { transition: opacity var(--t-reveal) var(--ease); }
-  .vw:global(.is-open) .vw__info:global(.is-swap) { opacity: 0; transition: opacity 0.2s var(--ease); }
+  .vw:global(.is-open) .vw__info:global(.is-swap) { opacity: 0; transition: opacity var(--t-hover) var(--ease); }
   .vw:global(.is-open) .vw__img { view-transition-name: plate-hero; }
 </style>

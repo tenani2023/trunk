@@ -12,9 +12,9 @@
 :root {
   --wall: #f4f2ed;
   --wall-2: #ecE9e2;
-  --ink: #2b2a26;
-  --ink-2: #5f5c55;
-  --ink-3: #8a867d;
+  --ink: #2a2925;
+  --ink-2: #56534c;
+  --ink-3: #7f7b72;
   --line: rgba(42, 41, 37, 0.16);
   --photo-bg: #d9d6cf;
 
@@ -41,9 +41,9 @@
   --t-reveal: 0.8s;
   --t-photo: 1.2s;
 
-  --fs-label: 10.5px;
-  --fs-cap: 12.5px;
-  --fs-body: 14.5px;
+  --fs-label: 11px;
+  --fs-cap: 13px;
+  --fs-body: 15px;
   --fs-lead: 16px;
   --fs-h: 19px;
   --ind: 36px;
@@ -54,8 +54,8 @@
     --cols: 12;
     --fs-label: 11px;
     --fs-cap: 13px;
-    --fs-body: 15px;
-    --fs-lead: 16.5px;
+    --fs-body: 15.5px;
+    --fs-lead: 17px;
     --fs-h: 22px;
     --ind: 40px;
     --v13: 128px;
@@ -87,7 +87,9 @@ body {
 h1, h2, h3, h4, p, ul, ol, dl, dd, figure, blockquote { margin: 0; padding: 0; }
 h1, h2, h3, h4 { font-weight: 400; font-size: inherit; }
 /* 和文の改行は文節で（対応ブラウザ）。行末に一字だけ残さない */
-h1, h2, h3, .plate__title, .t-lead, .t-cap, .t-label, dd { word-break: auto-phrase; text-wrap: pretty; }
+h1, h2, h3, p, .plate__title, .plate__src, .t-lead, .t-cap, .t-label, dd, li { word-break: auto-phrase; text-wrap: pretty; }
+/* 長い本文は文節で切らず、行を満たす（右端が不揃いにならないように） */
+.prose p, .prose li, .wd__notes p, .sd__bio p { word-break: normal; text-wrap: wrap; }
 ul, ol { list-style: none; }
 img, video { display: block; max-width: 100%; height: auto; }
 a { color: inherit; text-decoration: none; }
@@ -162,6 +164,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 
 /* ---- plate（額のない写真と、壁のラベル） */
 .plate { display: block; position: relative; container-type: inline-size; }
+.plate[hidden] { display: none; }
 .plate__img {
   position: relative;
   overflow: hidden;
@@ -172,12 +175,13 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .plate__cap { display: grid; grid-template-columns: var(--ind) 1fr; margin-top: 12px; }
 .plate__cap .t-no { padding-top: 0.32em; position: relative; }
 .plate__title { font-size: var(--fs-cap); line-height: 1.75; letter-spacing: 0.06em; }
-.plate__meta { grid-column: 2; font-size: 11px; line-height: 1.7; letter-spacing: 0.06em; color: var(--ink-2); margin-top: 2px; }
+.plate__meta { grid-column: 2; font-size: 11.5px; line-height: 1.7; letter-spacing: 0.06em; color: var(--ink-2); margin-top: 2px; }
+.plate__src { grid-column: 2; font-size: 10.5px; line-height: 1.6; letter-spacing: 0.04em; color: var(--ink-3); margin-top: 1px; }
 /* 細い写真（約 220px 以下）では、番号を上の段に置き、題に写真の幅をすべて使う */
 @container (max-width: 220px) {
   .plate__cap { grid-template-columns: 1fr; row-gap: 2px; }
   .plate__cap .t-no { padding-top: 0; }
-  .plate__meta { grid-column: 1; }
+  .plate__meta, .plate__src { grid-column: 1; }
 }
 .plate__meta .sep { margin-inline: 0.5em; color: var(--ink-3); }
 .plate__meta > span:not(.sep), .nw { white-space: nowrap; }
@@ -205,7 +209,7 @@ html.js [data-reveal='photo'].is-in img { transform: none; transition: transform
 /* ---- page transitions（対応ブラウザだけ。同じ名前の写真は伸び縮みでつながる） */
 @view-transition { navigation: auto; }
 ::view-transition-group(*) { animation-duration: var(--t-photo); animation-timing-function: var(--ease); }
-::view-transition-old(root) { animation: vt-out 0.5s var(--ease) both; }
+::view-transition-old(root) { animation: vt-out var(--t-hover) var(--ease) both; }
 ::view-transition-new(root) { animation: vt-in var(--t-photo) var(--ease) both; }
 @keyframes vt-out { to { opacity: 0; } }
 @keyframes vt-in { from { opacity: 0; transform: translateY(10px); } }
@@ -215,3 +219,6 @@ html.js [data-reveal='photo'].is-in img { transform: none; transition: transform
   html.js [data-reveal], html.js [data-reveal] img { opacity: 1 !important; transform: none !important; }
   ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
 }
+
+/* ビューア・目次を開いている間は、背景の写真の遷移名を外す（名前の重複を防ぐ） */
+html.is-modal [style*='view-transition-name'] { view-transition-name: none !important; }

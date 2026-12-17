@@ -8,9 +8,8 @@
 import '@fontsource-variable/hanken-grotesk/wght.css';
 import '@fontsource/zen-kaku-gothic-new/300.css';
 import '@fontsource/zen-kaku-gothic-new/400.css';
-import '@fontsource/zen-kaku-gothic-new/500.css';
 import '~/styles/global.css';
-import { brand, isDemo } from '@/data/site';
+import { brand } from '@/data/site';
 import Header from '~/components/Header.astro';
 import Footer from '~/components/Footer.astro';
 import Viewer from '~/components/Viewer.astro';
@@ -25,7 +24,8 @@ const fullTitle = title ? `${title} — ${brand.name}（草津の美容室）` :
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>{fullTitle}</title>
     <meta name="description" content={description} />
-    {isDemo && <meta name="robots" content="noindex, nofollow" />}
+    {/* 比較用の案は、共有データの設定に関係なく常に noindex */}
+    <meta name="robots" content="noindex, nofollow" />
     <meta name="theme-color" content="#f4f2ed" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <script is:inline>

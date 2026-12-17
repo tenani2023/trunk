@@ -4,7 +4,10 @@
  * フォームは置かない（個人情報を入力させない）。?work=<slug> / ?staff=<id> で来たときは、その写真・担当を示す。
  */
 import Base from '~/layouts/Base.astro';
-import { hours, area, reserveChannels, isDemo } from '@/data/site';
+import { hours, area } from '@/data/site';
+// 比較用の案では、予約の窓口を出さない（どこにもつながない）
+const isDemo = true;
+const reserveChannels: { id: string; label: string; href: string }[] = [];
 import { staff } from '@/data/staff';
 import { getPlates } from '~/lib/plates';
 const plates = await getPlates();
@@ -15,12 +18,11 @@ const steps = [
   { t: '日時', d: `最終受付は ${hours.lastEntry.value}。はじめての方は 15分ほど余裕を見てください。` },
   { t: '見せたい写真', d: 'このサイトの写真を見せてもらえると、イメージを合わせやすくなります。' },
 ];
-const lookup = Object.fromEntries(plates.map((p) => [p.slug, { no: p.no, title: p.title, img: p.full, href: p.href, sample: p.sample }]));
+const lookup = Object.fromEntries(plates.map((p) => [p.slug, { no: p.no, title: p.title, img: p.thumb, href: p.href, sample: p.sample }]));
 const names = Object.fromEntries(staff.filter((s) => s.nominatable).map((s) => [s.id, s.name]));
 ---
 <Base page="reserve" title="予約について" description={`${area.cityShort}の美容室 TRUNK の予約方法。`}>
   <header class="lh wall grid">
-    <p class="lh__no t-label"><a class="ln" href="/">TRUNK</a></p>
     <h1 class="lh__t">予約について</h1>
     <p class="lh__lead t-cap t-sub">はじめての方も、髪の相談だけでも、どうぞ。</p>
   </header>
@@ -30,7 +32,7 @@ const names = Object.fromEntries(staff.filter((s) => s.nominatable).map((s) => [
       <figure class="rv__fig"><div class="plate__img"><img data-pick-img alt="" width="400" height="500" /></div></figure>
       <div class="rv__pick-t t-cap">
         <p class="t-label">見せたい写真</p>
-        <p><span class="t-no" data-pick-no></span>　<a class="ln" data-pick-a href="/works"></a></p>
+        <p><span class="t-no" data-pick-no></span>　<a class="ln" data-pick-a data-r5="work-link" href="/works"></a></p>
         <p class="t-label t-mute" data-pick-sample>スタイルイメージ（実際の施術例ではありません）</p>
       </div>
     </div>
@@ -73,15 +75,15 @@ const names = Object.fromEntries(staff.filter((s) => s.nominatable).map((s) => [
 </script>
 
 <style>
-  .lh { padding-top: var(--v5); margin-bottom: var(--v8); row-gap: var(--v1); align-items: baseline; }
+  .lh { padding-top: var(--v3); margin-bottom: var(--v5); row-gap: var(--v1); align-items: baseline; }
   .lh__no { grid-column: 1 / -1; }
   .lh__t { grid-column: 1 / -1; font-size: var(--fs-h); letter-spacing: 0.16em; line-height: 1.5; margin-top: var(--v2); }
   .lh__lead { grid-column: 1 / -1; margin-top: var(--v2); }
   @media (min-width: 768px) {
     .lh { padding-top: var(--v8); margin-bottom: var(--v8); }
     .lh__no { grid-column: 1 / span 2; grid-row: 1; padding-top: 0.5em; }
-    .lh__t { grid-column: 3 / span 4; grid-row: 1; margin: 0; }
-    .lh__lead { grid-column: 3 / span 5; }
+    .lh__t { grid-column: 1 / span 6; grid-row: 1; margin: 0; }
+    .lh__lead { grid-column: 1 / span 6; }
   }
   .rv { row-gap: var(--v8); align-items: start; }
   .rv > * { grid-column: 1 / -1; }

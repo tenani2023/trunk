@@ -25,30 +25,38 @@ else {
   targets.forEach((t) => io.observe(t));
 }
 
-// ---- menu
+// ---- menu（目次）。JS が無いときは #menu の :target で開く。JS があるときは状態を一つにまとめる
 const menu = document.getElementById('menu');
 const opener = document.querySelector<HTMLAnchorElement>('[data-r5="menu-open"]');
 const closer = document.querySelector<HTMLAnchorElement>('[data-r5="menu-close"]');
 if (menu && opener && closer) {
   let open = false;
-  const set = (v: boolean) => {
+  const background = () => [...document.body.children].filter((el) => el !== menu && el.tagName !== 'SCRIPT' && !el.contains(menu)) as HTMLElement[];
+  const set = (v: boolean, focus = true) => {
     open = v;
     menu.classList.toggle('is-open', v);
+    menu.inert = !v;
     menu.setAttribute('aria-hidden', String(!v));
     opener.setAttribute('aria-expanded', String(v));
     document.documentElement.style.overflow = v ? 'hidden' : '';
-    if (v) { menu.inert = false; closer.focus({ preventScroll: true }); }
-    else { menu.inert = true; opener.focus({ preventScroll: true }); }
+    document.documentElement.classList.toggle('is-modal', v);
+    // 目次の外（本文・フッター）を操作できないようにする。ヘッダーの中の目次は外さない
+    background().forEach((el) => (el.inert = v));
+    menu.parentElement && [...menu.parentElement.children].forEach((el) => { if (el !== menu && el.tagName === 'HEADER') (el as HTMLElement).inert = v; });
+    if (location.hash === '#menu') history.replaceState(history.state, '', location.pathname + location.search);
+    if (focus) (v ? closer : opener).focus({ preventScroll: true });
   };
-  menu.inert = true;
-  menu.setAttribute('aria-hidden', 'true');
   menu.classList.add('is-js');
   opener.setAttribute('role', 'button');
   opener.setAttribute('aria-controls', 'menu');
-  opener.setAttribute('aria-expanded', 'false');
   closer.setAttribute('role', 'button');
-  opener.addEventListener('click', (e) => { e.preventDefault(); set(true); });
-  closer.addEventListener('click', (e) => { e.preventDefault(); set(false); });
+  set(location.hash === '#menu', false);
+  const act = (v: boolean) => (e: Event) => { e.preventDefault(); set(v); };
+  opener.addEventListener('click', act(true));
+  closer.addEventListener('click', act(false));
+  // role="button" のリンクは Space でも押せるように
+  [opener, closer].forEach((el) => el.addEventListener('keydown', (e) => { if (e.key === ' ') { e.preventDefault(); el.click(); } }));
+  addEventListener('hashchange', () => { if (location.hash === '#menu') set(true); });
   document.addEventListener('keydown', (e) => {
     if (!open) return;
     if (e.key === 'Escape') set(false);
@@ -59,9 +67,9 @@ if (menu && opener && closer) {
       else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first?.focus(); }
     }
   });
-  // 目次の中のリンクで同じページ内に移るときは閉じる
-  menu.querySelectorAll<HTMLAnchorElement>('a[href]').forEach((a) => a.addEventListener('click', () => { if (a !== closer && open) { menu.classList.remove('is-open'); document.documentElement.style.overflow = ''; } }));
-  addEventListener('pageshow', (e) => { if ((e as PageTransitionEvent).persisted && open) { open = false; menu.classList.remove('is-open'); menu.inert = true; document.documentElement.style.overflow = ''; } });
+  // 目次の中のリンクで移るときは、閉じた状態で履歴に残す
+  menu.querySelectorAll<HTMLAnchorElement>('a[href]').forEach((a) => a.addEventListener('click', () => { if (a !== closer && open) set(false, false); }));
+  addEventListener('pageshow', (e) => { if ((e as PageTransitionEvent).persisted) set(false, false); });
 }
 
 // ---- header: 写真の上を通るときだけ壁色の下地を敷く

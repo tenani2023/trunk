@@ -11,7 +11,6 @@ const ph = ['space-shoji', 'space-floor-light', 'detail-tools'].map((k) => media
 ---
 <Base page="salon" title="サロンと行き方" description={`${brand.name}（${area.pref}${area.city}の${brand.kind}）の営業時間・定休日・場所。`}>
   <header class="lh wall grid">
-    <p class="lh__no t-label"><a class="ln" href="/">TRUNK</a></p>
     <h1 class="lh__t">サロンと行き方</h1>
     <p class="lh__c t-label">{area.cityShort}</p>
     <p class="lh__lead t-cap t-sub">{area.pref}{area.city}にある、スタッフ4人の美容室です。{area.nearby.slice(0, 3).join('・')}からも来ていただいています。</p>
@@ -43,19 +42,19 @@ const ph = ['space-shoji', 'space-floor-light', 'detail-tools'].map((k) => media
   </section>
 </Base>
 <style>
-  .lh { padding-top: var(--v5); margin-bottom: var(--v8); row-gap: var(--v1); align-items: baseline; }
+  .lh { padding-top: var(--v3); margin-bottom: var(--v5); row-gap: var(--v1); align-items: baseline; }
   .lh__no { grid-column: 1 / -1; }
-  .lh__t { grid-column: 1 / span 4; font-size: var(--fs-h); letter-spacing: 0.16em; line-height: 1.5; margin-top: var(--v2); }
+  .lh__t { grid-column: 1 / span 4; font-size: var(--fs-h); letter-spacing: 0.16em; line-height: 1.5; margin-top: 0; }
   .lh__c { grid-column: 5 / span 2; justify-self: end; }
   .lh__lead { grid-column: 1 / -1; margin-top: var(--v2); }
   .lh__note { grid-column: 1 / -1; color: var(--ink-3); }
   @media (min-width: 768px) {
     .lh { padding-top: var(--v8); margin-bottom: var(--v8); }
     .lh__no { grid-column: 1 / span 2; grid-row: 1; padding-top: 0.5em; }
-    .lh__t { grid-column: 3 / span 4; grid-row: 1; margin: 0; }
+    .lh__t { grid-column: 1 / span 6; grid-row: 1; margin: 0; }
     .lh__c { grid-column: 11 / span 2; grid-row: 1; }
-    .lh__lead { grid-column: 3 / span 5; }
-    .lh__note { grid-column: 3 / span 6; }
+    .lh__lead { grid-column: 1 / span 6; }
+    .lh__note { grid-column: 1 / span 6; }
   }
   .sg { row-gap: var(--v5); align-items: end; }
   .sg__f--0 { grid-column: 1 / span 5; }

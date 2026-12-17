@@ -117,7 +117,7 @@ const notes = [
   .wd__head .t-no { padding-top: 0.55em; }
   .wd__t { font-size: var(--fs-h); line-height: 1.7; letter-spacing: 0.1em; }
   .wd__sample { margin-top: var(--v1); }
-  .wd__lead, .wd__dl, .wd__notes, .wd__rsv { margin-left: var(--ind); }
+  @media (min-width: 768px) { .wd__lead, .wd__dl, .wd__notes, .wd__rsv { margin-left: var(--ind); } }
   .wd__dl { display: grid; gap: 0; border-top: 1px solid var(--line); }
   .wd__dl div { display: grid; grid-template-columns: 6.5em 1fr; padding: 10px 0 9px; border-bottom: 1px solid var(--line); align-items: baseline; }
   .wd__dl .num { font-family: var(--latin), var(--jp); font-variant-numeric: tabular-nums; }
@@ -129,7 +129,7 @@ const notes = [
   @media (min-width: 768px) {
     .wd { margin-top: var(--v8); }
     .wd__fig { grid-column: 1 / span 6; position: sticky; top: calc(64px + var(--v3)); }
-    .wd__label { grid-column: 8 / span 5; padding-top: var(--v13); }
+    .wd__label { grid-column: 8 / span 5; padding-top: var(--v3); }
   }
   @media (min-width: 1024px) {
     .wd__fig { grid-column: 2 / span 5; }

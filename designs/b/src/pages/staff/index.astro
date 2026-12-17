@@ -19,7 +19,6 @@ const slots = [
 ---
 <Base page="staff" title="スタッフ" description={`${area.pref}${area.city}の美容室 TRUNK のスタッフ4人。得意なこと、相談してほしいこと。`}>
   <header class="lh wall grid">
-    <p class="lh__no t-label"><a class="ln" href="/">TRUNK</a></p>
     <h1 class="lh__t">スタッフ</h1>
     <p class="lh__c t-label">{staff.length} 人</p>
     <p class="lh__lead t-cap t-sub">4人とも、カウンセリングから仕上げまで同じ人が担当します。</p>
@@ -55,19 +54,19 @@ const slots = [
 </Base>
 
 <style>
-  .lh { padding-top: var(--v5); margin-bottom: var(--v8); row-gap: var(--v1); align-items: baseline; }
+  .lh { padding-top: var(--v3); margin-bottom: var(--v5); row-gap: var(--v1); align-items: baseline; }
   .lh__no { grid-column: 1 / -1; }
-  .lh__t { grid-column: 1 / span 4; font-size: var(--fs-h); letter-spacing: 0.16em; line-height: 1.5; margin-top: var(--v2); }
+  .lh__t { grid-column: 1 / span 4; font-size: var(--fs-h); letter-spacing: 0.16em; line-height: 1.5; margin-top: 0; }
   .lh__c { grid-column: 5 / span 2; justify-self: end; }
   .lh__lead { grid-column: 1 / -1; margin-top: var(--v2); }
   .lh__note { grid-column: 1 / -1; color: var(--ink-3); }
   @media (min-width: 768px) {
     .lh { padding-top: var(--v8); margin-bottom: var(--v8); }
     .lh__no { grid-column: 1 / span 2; grid-row: 1; padding-top: 0.5em; }
-    .lh__t { grid-column: 3 / span 4; grid-row: 1; margin: 0; }
+    .lh__t { grid-column: 1 / span 6; grid-row: 1; margin: 0; }
     .lh__c { grid-column: 11 / span 2; grid-row: 1; }
-    .lh__lead { grid-column: 3 / span 5; }
-    .lh__note { grid-column: 3 / span 6; }
+    .lh__lead { grid-column: 1 / span 6; }
+    .lh__note { grid-column: 1 / span 6; }
   }
   .people { align-items: start; row-gap: var(--v5); }
   .person { grid-column: var(--sp); margin-top: var(--mt); }

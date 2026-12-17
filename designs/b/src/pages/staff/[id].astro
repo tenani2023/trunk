@@ -55,7 +55,8 @@ const no = String(i + 1).padStart(2, '0');
 
   {plates.length > 0 && (
     <section class="sw wall" aria-labelledby="sw-h">
-      <h2 class="sw__h" id="sw-h"><span class="t-no">—</span><span class="sw__t">担当した写真</span><span class="t-label">{plates.length} 点</span></h2>
+      <h2 class="sw__h" id="sw-h"><span class="t-no">—</span><span class="sw__t">担当の写真</span><span class="t-label">{plates.length} 点</span></h2>
+      <p class="t-label sw__note">いまはスタイルイメージです（実際の施術例ではありません）</p>
       <Hang plates={plates} group="staff-works" pattern="list" />
     </section>
   )}
@@ -84,7 +85,7 @@ const no = String(i + 1).padStart(2, '0');
   .sd__head { display: grid; grid-template-columns: var(--ind) 1fr; }
   .sd__head .t-no { padding-top: 0.7em; }
   .sd__n { font-size: var(--fs-h); letter-spacing: 0.18em; line-height: 1.6; }
-  .sd__tag, .sd__bio, .sd__dl, .sd__rsv { margin-left: var(--ind); }
+  @media (min-width: 768px) { .sd__tag, .sd__bio, .sd__dl, .sd__rsv { margin-left: var(--ind); } }
   .sd__bio { display: grid; gap: var(--v2); }
   .sd__dl { border-top: 1px solid var(--line); }
   .sd__dl div { display: grid; grid-template-columns: 9em 1fr; padding: 10px 0 9px; border-bottom: 1px solid var(--line); align-items: baseline; }
@@ -96,7 +97,8 @@ const no = String(i + 1).padStart(2, '0');
   }
   @media (min-width: 1024px) { .sd__label { grid-column: 7 / span 4; } }
   .sw { margin-top: var(--v21); }
-  .sw__h { display: grid; grid-template-columns: auto 1fr auto; gap: var(--v2); align-items: baseline; margin-bottom: var(--v8); padding-top: var(--v2); border-top: 1px solid var(--line); }
+  .sw__h { display: grid; grid-template-columns: var(--ind) 1fr auto; align-items: baseline; padding-top: var(--v2); border-top: 1px solid var(--line); }
+  .sw__note { margin: 4px 0 var(--v8) var(--ind); color: var(--ink-3); }
   .sw__t { font-size: var(--fs-h); letter-spacing: 0.14em; }
   .st2 { margin-top: var(--v21); row-gap: var(--v2); }
   .st2__h { grid-column: 1 / -1; }

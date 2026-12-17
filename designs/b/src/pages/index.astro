@@ -29,13 +29,13 @@ const combo = priceGuide.combos.map((c) => {
 const yen = (n: number, from?: boolean) => `¥${n.toLocaleString('ja-JP')}${from ? '〜' : ''}`;
 const lightVideo = videoR5.find((v) => v.key === 'light-window')!;
 const poster = await getImage({ src: windowStill, width: 640, format: 'webp', quality: 72 });
-const visit = mediaR5ByKey['space-shoji']!;
-// 4 枚の肖像は同じ大きさ。上端の差は 0 / 64 / 24 / 88px（SP は 2 列で 0 / 40）
+const visit = mediaR5ByKey['detail-scissors']!;
+// 4 人の肖像は同じ大きさ・同じ高さで一列に（人の間に序列をつけない。作品の掛け方とは分ける）
 const staffSlots = [
   { sp: '1 / span 3', pc: '1 / span 3', mt: '0', pmt: '0' },
-  { sp: '4 / span 3', pc: '4 / span 3', mt: 'var(--v5)', pmt: 'var(--v8)' },
-  { sp: '1 / span 3', pc: '7 / span 3', mt: '0', pmt: 'var(--v3)' },
-  { sp: '4 / span 3', pc: '10 / span 3', mt: 'var(--v5)', pmt: 'calc(var(--v8) + var(--v3))' },
+  { sp: '4 / span 3', pc: '4 / span 3', mt: '0', pmt: '0' },
+  { sp: '1 / span 3', pc: '7 / span 3', mt: 'var(--v5)', pmt: '0' },
+  { sp: '4 / span 3', pc: '10 / span 3', mt: 'var(--v5)', pmt: '0' },
 ];
 ---
 <Base page="top">
@@ -55,10 +55,15 @@ const staffSlots = [
         <p class="t-lead">{brand.lead}</p>
         <p class="fv__sub t-sub">{brand.concept[0]}</p>
         <p class="fv__rsv2 t-cap"><a class="go ln" href={reserveHref} data-r5="reserve">予約について</a></p>
+        <nav class="fv__idx t-cap" aria-label="このページの中">
+          <a class="ln" href="#r-works">施術事例 {plates.length}点</a>
+          <a class="ln" href="#r-price">料金</a>
+          <a class="ln" href="#r-visit">場所と営業時間</a>
+        </nav>
       </div>
     </div>
     <div class="fv__foot">
-      <p class="fv__kind t-cap"><span>美容室</span><span class="t-mute">／</span><span>{area.pref}{area.city}</span></p>
+      <p class="fv__kind t-cap"><span>スタッフ4人の美容室</span></p>
       <p class="fv__rsv t-cap"><a class="go ln" href={reserveHref} data-r5="reserve">予約について</a></p>
     </div>
   </section>
@@ -69,7 +74,7 @@ const staffSlots = [
       <p class="rh__no t-no">01</p>
       <h2 class="rh__t" id="r-works">施術事例</h2>
       <p class="rh__c t-label">{plates.length} 点</p>
-      <p class="rh__note t-label">いまはスタイルイメージを掛けています（実際の施術例ではありません）</p>
+      <p class="rh__note t-label">写真をタップすると、担当と料金の目安が出ます。いまはスタイルイメージです（実際の施術例ではありません）。</p>
     </header>
     <Hang plates={hung} group="top" pattern="top" indexOffset={1} emit={false} />
     <p class="room__more t-cap"><a class="go ln" href="/works">{plates.length}点すべてを見る</a></p>
@@ -179,7 +184,7 @@ const staffSlots = [
     <div class="vi grid">
       <figure class="vi__fig" data-reveal="photo">
         <div class="plate__img"><Image src={visit.src} alt={visit.alt} widths={[320, 480, 640, 800]} sizes="(min-width: 768px) 25vw, 50vw" loading="lazy" style={`object-position:${visit.focus}`} /></div>
-        <figcaption class="plate__cap"><span class="t-no">—</span><span class="plate__title">障子越しの光</span><span class="plate__meta"><span>イメージ（店舗ではありません）</span></span></figcaption>
+        <figcaption class="plate__cap"><span class="t-no">—</span><span class="plate__title">耳まわりにはさみを入れる手元</span><span class="plate__meta"><span>イメージ（施術例ではありません）</span></span></figcaption>
       </figure>
       <div class="vi__info" data-reveal>
         <h2 class="vi__h" id="r-visit"><span class="t-no">05</span><span>サロンと行き方</span></h2>
@@ -187,6 +192,7 @@ const staffSlots = [
           <div><dt class="t-label">営業</dt><dd>平日 {hours.weekdays.value}<br />土日祝 {hours.weekends.value}<br /><span class="t-sub">最終受付 {hours.lastEntry.value}</span></dd></div>
           <div><dt class="t-label">定休日</dt><dd>{hours.closed.value}</dd></div>
           <div><dt class="t-label">場所</dt><dd>{area.pref}{area.city}<br /><span class="t-sub">{location.address.value}（仮）</span></dd></div>
+          <div><dt class="t-label">行き方</dt><dd>{location.access.value}<span class="t-sub">（仮）</span><br /><span class="t-sub">駐車場の有無は確認中です</span></dd></div>
         </dl>
       </div>
       <div class="vi__end" data-reveal>
@@ -216,7 +222,7 @@ const staffSlots = [
 
 <style>
   /* ---- FV */
-  .fv { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); column-gap: var(--g); padding-top: var(--v5); }
+  .fv { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); column-gap: var(--g); padding-top: var(--v3); }
   .fv > * { min-width: 0; }
   .fv__words { display: contents; }
   .fv__v {
@@ -224,10 +230,12 @@ const staffSlots = [
     writing-mode: vertical-rl; font-size: var(--fs-cap); letter-spacing: 0.42em; line-height: 1; color: var(--ink-2);
   }
   .fv__plate { grid-column: 2 / span 5; grid-row: 1; justify-self: end; width: min(100%, calc((100svh - 400px) * 0.8)); }
-  .fv__h { grid-column: 1 / -1; grid-row: 2; margin-top: var(--v5); }
-  .fv__foot { grid-column: 1 / -1; grid-row: 3; display: flex; justify-content: space-between; align-items: baseline; margin-top: var(--v5); }
+  .fv__h { grid-column: 1 / -1; grid-row: 2; margin-top: var(--v3); }
+  .fv__foot { grid-column: 1 / -1; grid-row: 3; display: flex; justify-content: space-between; align-items: baseline; margin-top: var(--v3); }
   .fv__kind { display: flex; gap: 0.4em; letter-spacing: 0.12em; }
-  .fv__body { grid-column: 2 / -1; grid-row: 4; display: grid; gap: var(--v3); margin-top: var(--v13); }
+  .fv__body { grid-column: 2 / -1; grid-row: 4; display: grid; gap: var(--v3); margin-top: var(--v8); }
+  .fv__idx { display: flex; flex-wrap: wrap; gap: 4px var(--v3); color: var(--ink-2); }
+  .fv__idx a { padding: 8px 0; }
   .fv__kind2, .fv__rsv2 { display: none; }
   .fv__sub { font-size: var(--fs-body); }
   @media (min-width: 768px) {
@@ -249,6 +257,7 @@ const staffSlots = [
     .fv__words { display: grid; grid-column: 1 / span 6; grid-row: 2; align-self: end; padding-bottom: calc(56px + 12px); gap: var(--v3); grid-template-columns: minmax(0, 1fr); }
     .fv__words > * { grid-column: 1; grid-row: auto; }
     .fv__kind2, .fv__rsv2 { display: block; }
+    .fv__idx { display: none; }
     .fv__h { margin: 0 0 var(--v2) -0.06em; }
     .fv__body { margin: 0 0 0 calc(var(--col) + var(--g)); max-width: 26em; }
     .fv__rsv2 { margin-top: var(--v1); }
@@ -256,8 +265,7 @@ const staffSlots = [
 
   /* ---- rooms：前の部屋から遠く、自分の中身に近く */
   .room { margin-top: var(--v13); }
-  .room--works { margin-top: var(--v21); }
-  @media (min-width: 768px) { .room { margin-top: var(--v21); } .room--price { margin-top: var(--v13); } }
+  @media (min-width: 768px) { .room { margin-top: 180px; } .room--price, .room--texts { margin-top: 120px; } }
   .rh { align-items: baseline; margin-bottom: var(--v5); row-gap: 2px; }
   .rh__no { grid-column: 1; position: relative; padding-top: var(--v2); }
   .rh__no::before { content: ''; position: absolute; left: 0; top: 0; width: 24px; height: 1px; background: var(--ink); }
@@ -286,7 +294,7 @@ const staffSlots = [
   .ip__text { grid-column: 1 / span 6; display: grid; gap: var(--v2); }
   .ip__sub { font-size: var(--fs-body); }
   @media (min-width: 768px) {
-    .ip { margin-top: var(--v21); }
+    .ip { margin-top: 180px; }
     .ip__fig { grid-column: 8 / span 3; grid-row: 1; }
     .ip__text { grid-column: 3 / span 4; grid-row: 1; padding-bottom: calc(var(--v8) + 44px); }
   }

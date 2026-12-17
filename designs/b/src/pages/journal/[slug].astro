@@ -37,6 +37,11 @@ const no = String(total - i).padStart(2, '0');
   </nav>
 
   <article class="ja wall grid">
+    {rel[0] && (
+      <figure class="ja__front">
+        <Plate plate={rel[0]} group="article" index={0} sizes="(min-width: 768px) 24vw, 56vw" eager />
+      </figure>
+    )}
     <header class="ja__head">
       <p class="t-label ja__meta">{formatDate(a.data.date)}<span class="t-mute">　/　</span>{a.data.topics.map(journalTopicLabel).join('・')}</p>
       <h1 class="ja__t">{a.data.title}</h1>
@@ -66,16 +71,15 @@ const no = String(total - i).padStart(2, '0');
       <Content />
     </div>
 
-    {rel.length > 0 && (
+    {rel.length > 1 && (
       <div class="ja__rel">
         <p class="t-label ja__rel-k">この記事に近い写真</p>
         <div class="ja__plates">
-          {rel.slice(0, 2).map((p, k) => <Plate plate={p} group="article" index={k} sizes="(min-width: 768px) 20vw, 44vw" />)}
+          {rel.slice(1, 3).map((p, k) => <Plate plate={p} group="article" index={k + 1} sizes="(min-width: 768px) 20vw, 44vw" />)}
         </div>
-        <p class="t-label ja__rel-n">{SAMPLE_LABEL}</p>
-        <script type="application/json" data-plates="article" set:html={JSON.stringify(viewerData(rel.slice(0, 2)))} />
       </div>
     )}
+    <script type="application/json" data-plates="article" set:html={JSON.stringify(viewerData(rel.slice(0, 3)))} />
 
     <footer class="ja__foot">
       {relMenu.length > 0 && (
@@ -98,6 +102,11 @@ const no = String(total - i).padStart(2, '0');
 <style>
   .crumb { padding-top: var(--v3); }
   .ja { margin-top: var(--v8); row-gap: var(--v8); align-items: start; }
+  .ja__front { grid-column: 3 / -1; }
+  @media (min-width: 768px) {
+    .ja__front { grid-column: 10 / span 3; grid-row: 1 / span 2; align-self: start; }
+  }
+
   .ja__head { grid-column: 1 / -1; display: grid; gap: var(--v2); }
   .ja__t { font-size: clamp(22px, 5.6vw, 34px); line-height: 1.6; letter-spacing: 0.12em; font-weight: 400; }
   .ja__answer { grid-column: 1 / -1; display: grid; gap: var(--v1); padding-left: var(--v2); border-left: 1px solid var(--ink); }
@@ -117,8 +126,8 @@ const no = String(total - i).padStart(2, '0');
   .ja__rsv { font-size: var(--fs-lead); letter-spacing: 0.12em; }
   @media (min-width: 768px) {
     .ja { margin-top: var(--v13); }
-    .ja__head { grid-column: 3 / span 8; }
-    .ja__answer { grid-column: 3 / span 6; }
+    .ja__head { grid-column: 3 / span 6; grid-row: 1; }
+    .ja__answer { grid-column: 3 / span 6; grid-row: 2; }
     .ja__side { grid-column: 1 / span 2; grid-row: 3 / span 3; position: sticky; top: calc(64px + var(--v3)); }
     .ja__body { grid-column: 3 / span 6; grid-row: 3; }
     .ja__rel { grid-column: 10 / span 3; grid-row: 3; }
@@ -126,7 +135,7 @@ const no = String(total - i).padStart(2, '0');
     .ja__plates > :global(:nth-child(2)) { margin: var(--v3) 0 0 calc(var(--col) * 0.5); }
     .ja__foot { grid-column: 3 / span 6; grid-row: 4; }
   }
-  @media (min-width: 1024px) { .ja__body, .ja__answer, .ja__foot { grid-column: 4 / span 5; } .ja__head { grid-column: 4 / span 7; } }
+  @media (min-width: 1024px) { .ja__body, .ja__answer, .ja__foot { grid-column: 4 / span 5; } .ja__head { grid-column: 4 / span 5; } }
 
   .prose { font-size: var(--fs-body); line-height: 2.1; letter-spacing: 0.06em; max-width: 34em; }
   .prose :global(h2) { font-size: var(--fs-lead); letter-spacing: 0.12em; line-height: 1.8; margin: var(--v8) 0 var(--v2); scroll-margin-top: 88px; }

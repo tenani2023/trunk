@@ -1,6 +1,8 @@
 ---
 /**
- * 一枚の写真と、壁のラベル（番号・題・施術と担当・スタイルイメージの別）。
+ * 一枚の写真と、壁のラベル。ラベルの規則は一つ：
+ *   番号 ／ 題 ／ 施術・担当 ／ 出どころ（スタイルイメージなら SAMPLE_LABEL）
+ * 幅が約 220px 未満のときだけ、番号を題の上の段に置く（global.css の container query）。
  * JS が無ければ事例ページへのリンク。JS があればタップでビューアが開く（data-viewer）。
  */
 import { Image } from 'astro:assets';
@@ -11,11 +13,10 @@ interface Props {
   index: number;
   sizes: string;
   eager?: boolean;
-  caption?: 'full' | 'short';
   style?: string;
   delay?: number;
 }
-const { plate: p, group, index, sizes, eager = false, caption = 'full', style, delay = 0 } = Astro.props;
+const { plate: p, group, index, sizes, eager = false, style, delay = 0 } = Astro.props;
 ---
 <a
   class="plate"
@@ -23,9 +24,9 @@ const { plate: p, group, index, sizes, eager = false, caption = 'full', style, d
   data-r5="work-link"
   data-viewer={group}
   data-index={index}
+  data-slug={p.slug}
   style={`${style ?? ''};--d:${delay}s`}
   data-reveal="photo"
-  aria-label={`${p.no} ${p.title}（${p.sample ? 'スタイルイメージ' : '施術事例'}）`}
 >
   <div class="plate__img">
     <Image
@@ -39,13 +40,10 @@ const { plate: p, group, index, sizes, eager = false, caption = 'full', style, d
       style={`object-position:${p.focus}`}
     />
   </div>
-  <div class="plate__cap" aria-hidden="true">
+  <span class="plate__cap">
     <span class="t-no">{p.no}</span>
     <span class="plate__title">{p.title}</span>
-    {caption === 'full' && (
-      <span class="plate__meta">
-        <span>{p.treatment}</span>{p.staffName && <><span class="sep">/</span><span>{p.staffName}</span></>}{p.sample && <><span class="sep">/</span><span>イメージ</span></>}
-      </span>
-    )}
-  </div>
+    <span class="plate__meta"><span>{p.treatment}</span>{p.staffName && <><span class="sep">/</span><span>{p.staffName}</span></>}</span>
+    {p.sample && <span class="plate__src">{p.sampleLabel}</span>}
+  </span>
 </a>
