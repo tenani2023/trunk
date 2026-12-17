@@ -47,6 +47,7 @@
   :root {
     --gutter: clamp(40px, 5vw, 72px);
     --fs-body: 1.0625rem;
+    --fs-small: 0.875rem;
     --header-h: 72px;
   }
 }
@@ -118,6 +119,8 @@ address { font-style: normal; }
   outline-offset: 3px;
 }
 .on-ink :focus-visible { outline-color: var(--on-ink); }
+
+html.has-rbar { scroll-padding-bottom: calc(80px + env(safe-area-inset-bottom)); }
 
 ::selection { background: var(--ink); color: var(--paper); }
 
@@ -207,6 +210,10 @@ address { font-style: normal; }
   color: var(--ink-2); border-left: 2px solid var(--moss); padding-left: 0.6em;
 }
 .on-ink .note-sample { color: var(--on-ink-2); border-color: var(--on-ink-2); }
+@media (min-width: 900px) {
+  .note-sample { font-size: 0.8125rem; }
+  .kicker { font-size: 0.875rem; }
+}
 
 /* chips (filters) */
 .chip {

@@ -22,6 +22,6 @@ const list = all.filter((w) => w.data.treatments.includes(t.id));
 const works = list.slice((n - 1) * WORKS_PER_PAGE, n * WORKS_PER_PAGE);
 ---
 
-<BaseLayout title={`${t.label}の施術事例`} description={t.description}>
+<BaseLayout noindex={list.some((w) => w.data.isDemo)} title={`${t.label}の施術事例`} description={t.description}>
   <WorksIndex works={works} all={all} current={t} page={{ current: n, last, prev: n > 1 ? treatmentPath(t.id, n - 1) : undefined, next: n < last ? treatmentPath(t.id, n + 1) : undefined }} />
 </BaseLayout>

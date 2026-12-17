@@ -16,6 +16,17 @@ export default defineConfig({
     objectFit: 'cover',
     objectPosition: 'center',
   },
+  // R3: 旧URL（R2 のデモ事例・旧カテゴリ）を近い掲載へ案内（静的出力では meta refresh のページを生成）
+  redirects: {
+    '/works/bob': '/works/bob-window',
+    '/works/grad-color': '/works/color-gradation',
+    '/works/highlight': '/works/color-gradation',
+    '/works/perm': '/works/perm-curl',
+    '/works/mens-perm': '/works/category/perm',
+    '/works/straight': '/works/straight-long',
+    '/works/kids': '/styles',
+    '/works/category/kids': '/styles',
+  },
   devToolbar: { enabled: false },
   vite: {
     // 外出先からの確認用 Cloudflare Quick Tunnel（*.trycloudflare.com）を preview で受け付ける。

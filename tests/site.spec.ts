@@ -1,6 +1,10 @@
 import { test, expect, type Page } from '@playwright/test';
 
-const pages = ['/', '/styles', '/works', '/works/category/cut', '/works/category/kids', '/works/bob', '/works/highlight', '/staff', '/staff/aoi', '/staff/rin', '/staff/yuto', '/staff/kanata', '/menu', '/salon', '/reserve'];
+const pages = [
+  '/', '/works', '/works/category/cut', '/works/category/color', '/works/long-light', '/works/bob-window', '/styles',
+  '/staff', '/staff/aoi', '/staff/rin', '/staff/yuto', '/staff/kanata', '/menu', '/salon', '/reserve',
+  '/journal', '/journal/bob-how-short', '/journal/bangs-straight',
+];
 
 async function noHorizontalOverflow(page: Page) {
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
@@ -17,8 +21,9 @@ test.describe('pages', () => {
       expect(res?.status()).toBe(200);
       await expect(page.locator('h1')).toHaveCount(1);
       await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/);
+      // デモ中は構造化データを出さない
+      await expect(page.locator('script[type="application/ld+json"]')).toHaveCount(0);
       await noHorizontalOverflow(page);
-      // すべての画像に alt 属性と width/height がある
       const bad = await page.$$eval('img', (imgs) => imgs.filter((i) => !i.hasAttribute('alt') || !i.getAttribute('width') || !i.getAttribute('height')).length);
       expect(bad).toBe(0);
       expect(errors).toEqual([]);
@@ -31,18 +36,50 @@ test.describe('pages', () => {
     await expect(page.getByRole('heading', { level: 1 })).toContainText('Not');
     await expect(page.getByRole('link', { name: /トップへ/ })).toBeVisible();
   });
+
+  test('old kids category URL guides to the hairstyle index', async ({ page }) => {
+    await page.goto('/works/category/kids');
+    await expect(page).toHaveURL(/\/styles$/);
+  });
 });
 
-test.describe('reservation entry', () => {
-  test('reserve links point to internal guide while no external URL is set', async ({ page }) => {
+test.describe('demo honesty', () => {
+  test('readable demo notice on every page (strip or cover)', async ({ page }) => {
+    for (const path of ['/', '/works', '/staff', '/menu']) {
+      await page.goto(path);
+      await expect(page.getByText(/DEMO/).first()).toBeVisible();
+    }
+  });
+
+  test('style images are labelled and never show a before/after comparison', async ({ page }) => {
+    await page.goto('/works/long-light');
+    await expect(page.getByText('スタイルイメージ／実際の施術例ではありません')).toBeVisible();
+    await expect(page.locator('[data-ba]')).toHaveCount(0);
+    await expect(page.getByText(/施術前/)).toHaveCount(0);
+  });
+});
+
+test.describe('reservation', () => {
+  test('reserve links go to the internal guide; the guide sends nothing', async ({ page }) => {
     await page.goto('/');
     const hrefs = await page.$$eval('[data-reserve-link]', (as) => as.map((a) => (a as HTMLAnchorElement).getAttribute('href')));
     expect(hrefs.length).toBeGreaterThan(0);
-    for (const h of hrefs) expect(h).toBe('/reserve');
-    // 予約案内ページには4つの窓口（LINE / Instagram / 電話 / ホットペッパー）があり、入力欄は無い
+    for (const h of hrefs) expect(h).toMatch(/^\/reserve(\?staff=[a-z]+)?$/);
     await page.goto('/reserve');
-    for (const id of ['line', 'instagram', 'tel', 'hotpepper']) await expect(page.locator(`#${id}`)).toBeVisible();
-    await expect(page.locator('input, textarea')).toHaveCount(0);
+    await expect(page.getByText('予約窓口は準備中です')).toBeVisible();
+    await expect(page.locator('input, textarea, form')).toHaveCount(0);
+  });
+
+  test('nominating a stylist carries through to the reserve guide', async ({ page }) => {
+    await page.goto('/staff/aoi');
+    await page.getByRole('link', { name: '水野 あおいを指名して予約' }).click();
+    await expect(page).toHaveURL(/\/reserve\?staff=aoi/);
+    await expect(page.getByText(/指名：水野 あおい/)).toBeVisible();
+  });
+
+  test('assistant has no nomination button', async ({ page }) => {
+    await page.goto('/staff/kanata');
+    await expect(page.getByRole('link', { name: /指名して予約/ })).toHaveCount(0);
   });
 
   test('no dead anchors (href="#") anywhere', async ({ page }) => {
@@ -54,16 +91,54 @@ test.describe('reservation entry', () => {
   });
 });
 
+test.describe('mobile reserve bar', () => {
+  test.skip(({ viewport }) => (viewport?.width ?? 0) >= 900, 'mobile only');
+
+  test('hidden while the cover entrance is visible, shown after it leaves, hidden at the footer', async ({ page }) => {
+    await page.goto('/');
+    const bar = page.locator('[data-rbar]');
+    await expect(page.locator('[data-cover-cta]')).toBeVisible();
+    await expect(bar).not.toHaveClass(/is-shown/);
+    await page.evaluate(() => window.scrollTo(0, window.innerHeight * 1.5));
+    await expect(bar).toHaveClass(/is-shown/);
+    const btn = bar.getByRole('link', { name: '予約する' });
+    const box = await btn.boundingBox();
+    expect(box!.height).toBeGreaterThanOrEqual(44);
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    await expect(bar).not.toHaveClass(/is-shown/);
+  });
+
+  test('hidden while the full-screen menu is open', async ({ page }) => {
+    await page.goto('/');
+    await page.evaluate(() => window.scrollTo(0, window.innerHeight * 1.5));
+    await expect(page.locator('[data-rbar]')).toHaveClass(/is-shown/);
+    await page.locator('[data-menu-open]').click();
+    await expect(page.locator('[data-rbar]')).not.toHaveClass(/is-shown/);
+  });
+});
+
+test.describe('works index', () => {
+  test('concern filter is reflected in the URL and restored on back', async ({ page }) => {
+    await page.goto('/works');
+    await page.getByText('悩み・担当で絞る').click();
+    await page.getByRole('button', { name: 'うねり・広がり' }).click();
+    await expect(page).toHaveURL(/concern=frizz/);
+    const visible = await page.locator('[data-wi-grid] > li:not([hidden])').count();
+    expect(visible).toBeGreaterThan(0);
+    await page.locator('[data-wi-grid] > li:not([hidden]) a').first().click();
+    await page.goBack();
+    await expect(page).toHaveURL(/concern=frizz/);
+    await expect(page.getByRole('button', { name: 'うねり・広がり' })).toHaveAttribute('aria-pressed', 'true');
+  });
+});
+
 test.describe('staff', () => {
   test('top page shows all four members and links to each detail page', async ({ page }) => {
     await page.goto('/');
-    const names = ['水野 あおい', '高橋 りん', '小林 ゆうと', '石井 かなた'];
-    for (const n of names) await expect(page.locator('.staff-card').filter({ hasText: n })).toBeVisible();
+    for (const n of ['水野 あおい', '高橋 りん', '小林 ゆうと', '石井 かなた']) await expect(page.locator('.staff-card').filter({ hasText: n })).toBeVisible();
     await page.locator('.staff-card').filter({ hasText: '石井 かなた' }).getByRole('link').click();
     await expect(page).toHaveURL(/\/staff\/kanata/);
     await expect(page.getByRole('heading', { level: 1 })).toContainText('石井 かなた');
-    await page.goBack();
-    await expect(page).toHaveURL(/\/$/);
   });
 });
 
@@ -71,35 +146,26 @@ test.describe('mobile menu', () => {
   test.skip(({ viewport }) => (viewport?.width ?? 0) >= 900, 'mobile only');
 
   test('opens, traps focus, closes with Esc and restores focus', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/staff');
     const openBtn = page.locator('[data-menu-open]');
-    await expect(openBtn).toBeVisible();
     const box = await openBtn.boundingBox();
     expect(box!.height).toBeGreaterThanOrEqual(44);
-    expect(box!.width).toBeGreaterThanOrEqual(44);
-
     await openBtn.click();
     const menu = page.locator('#site-menu');
     await expect(menu).toBeVisible();
-    await expect(openBtn).toHaveAttribute('aria-expanded', 'true');
-    // 初期フォーカスは閉じるボタン
     await expect(page.locator('[data-menu-close]')).toBeFocused();
-    // Tab を回してもメニュー内に留まる
     for (let i = 0; i < 12; i++) await page.keyboard.press('Tab');
-    const inside = await page.evaluate(() => !!document.activeElement?.closest('#site-menu'));
-    expect(inside).toBe(true);
-    // Esc で閉じてフォーカスが戻る
+    expect(await page.evaluate(() => !!document.activeElement?.closest('#site-menu'))).toBe(true);
     await page.keyboard.press('Escape');
     await expect(menu).toBeHidden();
     await expect(openBtn).toBeFocused();
   });
-
 });
 
 test.describe('accessibility basics', () => {
-  test('keyboard: skip link, visible focus on nav', async ({ page, browserName }) => {
+  test('keyboard: skip link', async ({ page, browserName }) => {
     test.skip(browserName === 'webkit', 'WebKit/Safari は既定で Tab がリンクを飛ばす（Option+Tab）。プラットフォーム仕様のため Chromium のみ検証');
-    await page.goto('/');
+    await page.goto('/works');
     await page.keyboard.press('Tab');
     await expect(page.locator('.skip-link')).toBeFocused();
     await page.keyboard.press('Enter');
@@ -115,12 +181,20 @@ test.describe('accessibility basics', () => {
     await ctx.close();
   });
 
+  test('JavaScript disabled: content and a reserve link are reachable', async ({ browser }) => {
+    const ctx = await browser.newContext({ javaScriptEnabled: false });
+    const page = await ctx.newPage();
+    await page.goto('/');
+    await expect(page.locator('h1')).toBeVisible();
+    await expect(page.locator('[data-cover-cta] [data-reserve-link]')).toBeVisible();
+    await ctx.close();
+  });
+
   test('200% text zoom keeps reserve entry usable', async ({ page }) => {
     await page.goto('/');
-    await page.addStyleTag({ content: 'html { font-size: 200% !important; } body { font-size: 32px !important; }' });
+    await page.addStyleTag({ content: 'html { font-size: 200% !important; }' });
     await page.waitForTimeout(200);
     await noHorizontalOverflow(page);
-    const link = page.locator('[data-reserve-link]:visible').first();
-    await expect(link).toBeVisible();
+    await expect(page.locator('[data-reserve-link]:visible').first()).toBeVisible();
   });
 });

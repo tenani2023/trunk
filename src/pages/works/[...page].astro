@@ -16,6 +16,6 @@ const all = await getWorks();
 const works = all.slice((n - 1) * WORKS_PER_PAGE, n * WORKS_PER_PAGE);
 ---
 
-<BaseLayout title={n > 1 ? `施術事例（${n}ページ目）` : '施術事例'} description="草津の美容室 TRUNK の施術事例。カット・カラー・縮毛矯正・パーマなど、担当の判断と仕上がりを写真で紹介します。">
+<BaseLayout noindex={all.some((w) => w.data.isDemo)} title={n > 1 ? `施術事例（${n}ページ目）` : '施術事例'} description="草津の美容室 TRUNK の施術事例。カット・カラー・縮毛矯正・パーマなど、担当の判断と仕上がりを写真で紹介します。">
   <WorksIndex works={works} all={all} page={{ current: n, last, prev: n > 1 ? worksPath(n - 1) : undefined, next: n < last ? worksPath(n + 1) : undefined }} />
 </BaseLayout>

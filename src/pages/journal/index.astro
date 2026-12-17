@@ -16,7 +16,7 @@ const rest = list.filter((a) => a !== main);
 const topics = [...new Set(list.flatMap((a) => a.data.topics))];
 ---
 
-<BaseLayout title="コラム" description="草津の美容室 TRUNK のコラム。髪のことで迷ったときの判断の分かれ目を、担当スタッフが書いています。">
+<BaseLayout noindex={list.some((a) => a.data.isDemo)} title="コラム" description="草津の美容室 TRUNK のコラム。髪のことで迷ったときの判断の分かれ目を、担当スタッフが書いています。">
   <section class="jl">
     <div class="wrap">
       <Breadcrumbs items={[{ href: '/', label: 'トップ' }, { label: 'コラム' }]} />

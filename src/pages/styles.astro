@@ -14,7 +14,7 @@ const all = await getWorks();
 const groups = hairstyles.map((h) => ({ h, works: all.filter((w) => w.data.hairstyle === h.id) })).filter((g) => g.works.length);
 ---
 
-<BaseLayout title="髪型から探す" description="ショート、ボブ、ミディアム、ロング、メンズ。長さとデザインから、草津の美容室 TRUNK の施術事例を探せます。">
+<BaseLayout noindex={all.some((w) => w.data.isDemo)} title="髪型から探す" description="ショート、ボブ、ミディアム、ロング、メンズ。長さとデザインから、草津の美容室 TRUNK の施術事例を探せます。">
   <section class="st">
     <div class="wrap">
       <Breadcrumbs items={[{ href: '/', label: 'トップ' }, { label: '髪型から探す' }]} />

@@ -44,7 +44,7 @@ const jsonLd = [{
     </div>
     <div class="wrap wd__grid">
       <div class="wd__media">
-        {d.before && !isSample ? (
+        {d.before && d.before.pairConfirmed && !isSample && !d.isDemo ? (
           <BeforeAfter before={d.before} after={cover} />
         ) : (
           <Photo src={cover.src} alt={cover.alt} ratio="4 / 5" focus="50% 40%" sizes="(min-width: 900px) 52vw, 100vw" loading="eager" fetchpriority="high" transitionName={`work-${work.id}`} class="wd__cover" />
@@ -65,6 +65,7 @@ const jsonLd = [{
           <h1 class="h-xl wd__title">{d.title}</h1>
           <p class="wd__lead">{d.lead}</p>
           {isSample && showDemoNotes && <p class="note-sample">{SAMPLE_LABEL}</p>}
+          <a href="#wd-cta" class="link wd__jump">{isSample ? 'この髪型を相談する' : 'この事例を見せて相談する'}<span class="arrow" aria-hidden="true">↓</span></a>
         </header>
 
         <dl class="wd__story">
@@ -86,11 +87,11 @@ const jsonLd = [{
           <div><dt>{isSample ? '掲載' : '施術'}</dt><dd><time datetime={isoDate(d.date)}>{formatMonth(d.date)}</time></dd></div>
         </dl>
 
-        <div class="wd__cta">
+        <div class="wd__cta" id="wd-cta">
           <ReserveLink variant="btn" label={isSample ? 'この髪型を相談する' : 'この事例を見せて相談する'} />
           {staff?.nominatable && <ReserveLink variant="link" label={`${staff.name}を指名して予約`} staffId={staff.id} />}
         </div>
-        <p class="small muted wd__hint">予約のときに、このページを見せてください。似た仕上がりを目指せるか、髪の状態を見て一緒に決めます。</p>
+        <p class="small muted wd__hint">予約のときに、このページを見せてください。似た仕上がりを目指せるか、髪の状態を見て一緒に決めます。{staff?.nominatable && `担当を決めたい場合は「${staff.name}を指名」を選んでください（指名料 ¥550）。`}</p>
       </div>
     </div>
 

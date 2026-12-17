@@ -86,11 +86,13 @@ const isActive = (href: string) => path === href || path.startsWith(href + '/');
 
   /* overlay on the cover: transparent, paper-coloured, no small wordmark (the cover carries the big one).
      Becomes the normal paper header once the cover has scrolled away. */
-  .header--overlay .header__logo { opacity: 0; pointer-events: none; transition: opacity 0.4s var(--ease); }
-  .header--overlay.is-solid .header__logo { opacity: 1; pointer-events: auto; }
+  .header--overlay.is-armed:not(.is-solid) .header__logo { opacity: 0; visibility: hidden; }
+  .header--overlay .header__logo { transition: opacity 0.4s var(--ease), visibility 0.4s; }
   @media (max-width: 899px) {
-    .header--overlay { position: fixed; left: 0; right: 0; color: var(--paper); background: transparent; backdrop-filter: none; -webkit-backdrop-filter: none; transition: background 0.4s var(--ease), color 0.4s var(--ease), border-color 0.4s var(--ease); }
-    .header--overlay :global(.header__reserve) { background: transparent; color: var(--paper); border-color: rgba(244, 242, 237, 0.7); }
+    /* the overlay header takes no room in the flow (no layout shift when JS arms the transparent state) */
+    .header--overlay { margin-bottom: calc(var(--header-h) * -1); }
+    .header--overlay.is-armed:not(.is-solid) { color: var(--paper); background: transparent; backdrop-filter: none; -webkit-backdrop-filter: none; transition: background 0.4s var(--ease), color 0.4s var(--ease), border-color 0.4s var(--ease); }
+    .header--overlay.is-armed:not(.is-solid) :global(.header__reserve) { background: transparent; color: var(--paper); border-color: rgba(244, 242, 237, 0.7); }
     .header--overlay.is-solid { color: var(--ink); background: color-mix(in srgb, var(--paper) 94%, transparent); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); border-bottom-color: var(--line); }
     .header--overlay.is-solid :global(.header__reserve) { background: var(--ink); color: var(--paper); border-color: var(--ink); }
   }
@@ -197,6 +199,7 @@ const isActive = (href: string) => path === href || path.startsWith(href + '/');
     const hh = () => header.offsetHeight;
     const io = new IntersectionObserver(([e]) => header.classList.toggle('is-solid', !e!.isIntersecting), { rootMargin: `-${hh() + 1}px 0px 0px 0px`, threshold: 0 });
     io.observe(coverEl);
+    header.classList.add('is-armed');
   }
 
   if (menu && panel && openBtn && closeBtn) {

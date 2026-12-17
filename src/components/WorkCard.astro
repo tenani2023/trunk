@@ -5,7 +5,7 @@
  */
 import Photo from './Photo.astro';
 import { getStaff } from '@/data/staff';
-import { getTreatment, workPath } from '@/data/works';
+import { getTreatment, getHairstyle, workPath } from '@/data/works';
 import { coverOf, type Work } from '@/lib/works';
 
 interface Props {
@@ -25,7 +25,7 @@ const cover = coverOf(work);
 <article class="wcard" data-concerns={d.concerns.join(' ')} data-staff={d.staffId ?? ''} data-treatments={d.treatments.join(' ')}>
   <a href={workPath(work.id)} class="wcard__link">
     <Photo src={cover.src} alt={cover.alt} ratio={ratio} focus="50% 40%" sizes={sizes} loading={loading} transitionName={`work-${work.id}`} />
-    <p class="wcard__meta">{d.treatments.map((t) => getTreatment(t).label).join(' ＋ ')}{d.kind === 'sample' && <span class="wcard__sample">イメージ</span>}</p>
+    <p class="wcard__meta"><span class="wcard__len">{getHairstyle(d.hairstyle).label}</span>{d.treatments.map((t) => getTreatment(t).label).join(' ＋ ')}{d.kind === 'sample' && <span class="wcard__sample">イメージ</span>}</p>
     <H class="wcard__title">{d.title}</H>
     {showStaff && staff && <p class="wcard__staff">{staff.name}</p>}
   </a>
@@ -35,6 +35,8 @@ const cover = coverOf(work);
   .wcard__link { display: flex; flex-direction: column; gap: 6px; }
   .wcard__link :global(.photo) { margin-bottom: 8px; }
   .wcard__meta { display: flex; align-items: center; gap: 8px; font-size: 0.75rem; letter-spacing: 0.08em; color: var(--ink-2); }
+  .wcard__len { color: var(--ink); font-weight: 500; }
+  .wcard__len::after { content: '／'; margin-left: 8px; color: var(--ink-3); font-weight: 400; }
   .wcard__sample { font-size: 0.6875rem; letter-spacing: 0.06em; padding: 0 6px; border: 1px solid var(--line-strong); border-radius: 2px; color: var(--ink-2); }
   .wcard__title { font-size: 1rem; font-weight: 500; line-height: 1.6; letter-spacing: 0.03em; }
   .wcard__staff { font-size: 0.8125rem; color: var(--ink-2); }

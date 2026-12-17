@@ -15,3 +15,8 @@ docs/review/
 docs/screenshots/
 docs/lighthouse/
 src/assets/photos/_raw/
+
+# R3-B: スタッフ用LINE の非公開領域（DB・原本・同意記録・下書き・鍵・デモ反映の生成物）
+.private/
+.env
+.env.*

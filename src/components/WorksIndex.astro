@@ -44,6 +44,8 @@ const crumbs = current ? [{ href: '/', label: 'トップ' }, { href: '/works', l
     </nav>
 
     {(usedConcerns.length > 1 || usedStaff.length > 1) && (
+      <details class="wi__more" data-wi-more>
+        <summary class="wi__summary"><span>悩み・担当で絞る</span><span class="wi__active" data-wi-active></span></summary>
       <div class="wi__filters" data-wi-filters hidden>
         {usedConcerns.length > 1 && (
           <div class="wi__group" role="group" aria-label="悩みで絞り込む">
@@ -58,6 +60,7 @@ const crumbs = current ? [{ href: '/', label: 'トップ' }, { href: '/works', l
           </div>
         )}
       </div>
+      </details>
     )}
 
     {anySample && showDemoNotes && <p class="note-sample wi__note">現在の掲載はすべて{SAMPLE_LABEL.replace('／', '（')}）。</p>}
@@ -83,7 +86,7 @@ const crumbs = current ? [{ href: '/', label: 'トップ' }, { href: '/works', l
     </div>
 
     {page.last > 1 && (
-      <nav class="wi__pager" aria-label="ページ">
+      <nav class="wi__pager" aria-label="ページ" data-wi-pager>
         {page.prev ? <a href={page.prev} class="link"><span class="arrow" aria-hidden="true">←</span>前へ</a> : <span></span>}
         <span class="num">{page.current} / {page.last}</span>
         {page.next ? <a href={page.next} class="link">次へ<span class="arrow" aria-hidden="true">→</span></a> : <span></span>}
@@ -98,7 +101,13 @@ const crumbs = current ? [{ href: '/', label: 'トップ' }, { href: '/works', l
   .wi__lead { max-width: 30em; font-size: 0.9375rem; }
   .wi__treat, .wi__group { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; margin-inline: calc(var(--gutter) * -1); padding-inline: var(--gutter); padding-block: 2px; }
   .wi__treat::-webkit-scrollbar, .wi__group::-webkit-scrollbar { display: none; }
-  .wi__filters { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+  .wi__more { margin-top: 12px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+  .wi__summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; cursor: pointer; list-style: none; font-size: 0.875rem; font-weight: 500; letter-spacing: 0.06em; }
+  .wi__summary::-webkit-details-marker { display: none; }
+  .wi__summary::after { content: '+'; font-family: var(--font-display); font-size: 1.5rem; line-height: 1; color: var(--ink-2); }
+  .wi__more[open] .wi__summary::after { content: '−'; }
+  .wi__active { margin-left: auto; font-size: 0.8125rem; color: var(--moss); font-weight: 500; }
+  .wi__filters { display: flex; flex-direction: column; gap: 8px; padding-bottom: 14px; }
   .wi__glabel { flex: none; display: inline-flex; align-items: center; min-width: 2.5em; font-size: 0.75rem; letter-spacing: 0.1em; color: var(--ink-2); }
   .wi__group .chip { min-height: 36px; font-size: 0.8125rem; padding: 0 12px; }
   .wi__note { margin-top: 18px; }
@@ -126,8 +135,9 @@ const crumbs = current ? [{ href: '/', label: 'トップ' }, { href: '/works', l
     const status = document.querySelector<HTMLElement>('[data-wi-status]');
     const empty = document.querySelector<HTMLElement>('[data-wi-empty]');
     const state: Record<string, string | null> = { concern: null, staff: null };
+    const valid = (k: string, v: string | null) => !!v && !!box.querySelector(`[data-filter="${k}"][data-value="${CSS.escape(v)}"]`);
     const url = new URL(location.href);
-    for (const k of Object.keys(state)) state[k] = url.searchParams.get(k);
+    for (const k of Object.keys(state)) { const v = url.searchParams.get(k); state[k] = valid(k, v) ? v : null; }
 
     const apply = (push = false) => {
       let shown = 0;
@@ -141,10 +151,16 @@ const crumbs = current ? [{ href: '/', label: 'トップ' }, { href: '/works', l
       box.querySelectorAll<HTMLButtonElement>('[data-filter]').forEach((b) => b.setAttribute('aria-pressed', String(state[b.dataset.filter!] === b.dataset.value)));
       const active = Object.values(state).some(Boolean);
       if (status) status.textContent = active ? `${shown}件` : '';
+      const act = document.querySelector<HTMLElement>('[data-wi-active]');
+      if (act) act.textContent = active ? box.querySelectorAll('[aria-pressed="true"]').length + '件の条件' : '';
+      const more = document.querySelector<HTMLDetailsElement>('[data-wi-more]');
+      if (more && active && !push) more.open = true;
       if (empty) empty.hidden = shown > 0;
       const u = new URL(location.href);
       for (const [k, v] of Object.entries(state)) v ? u.searchParams.set(k, v) : u.searchParams.delete(k);
       if (push) history.replaceState(history.state, '', u);
+      // carry the conditions to the pager so paging does not drop them
+      document.querySelectorAll<HTMLAnchorElement>('[data-wi-pager] a').forEach((a) => { const t = new URL(a.href); for (const [k, v] of Object.entries(state)) v ? t.searchParams.set(k, v) : t.searchParams.delete(k); a.href = t.pathname + t.search; });
     };
     box.addEventListener('click', (e) => {
       const b = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-filter]');

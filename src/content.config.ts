@@ -11,8 +11,15 @@ import { glob } from 'astro/loaders';
 import { z } from 'astro/zod';
 import { treatmentIds, hairstyleIds, concernIds, journalTopicIds } from './data/works';
 
+/**
+ * コンテンツの置き場所。通常は src/content。
+ * スタッフ用LINE の「デモ反映」では、公開済みの投稿を加えた隔離コピー（.private/stage）を
+ * TRUNK_CONTENT_ROOT で指定してビルドする（リポジトリの src/content には書き込まない）。
+ */
+const ROOT = process.env.TRUNK_CONTENT_ROOT ?? './src';
+
 const works = defineCollection({
-  loader: glob({ pattern: '**/*.md', base: './src/content/works' }),
+  loader: glob({ pattern: '**/*.md', base: `${ROOT}/content/works` }),
   schema: ({ image }) =>
     z.object({
       title: z.string(),
@@ -35,7 +42,9 @@ const works = defineCollection({
        * 施術前の写真。kind='case' かつ本人が「同一施術・同一人物」と確認したペアのみ。
        * sameAngle が true のときだけ比較スライダーを使う（別角度は並べて表示）。
        */
-      before: z.object({ src: image(), alt: z.string(), sameAngle: z.boolean().default(false) }).optional(),
+      before: z
+        .object({ src: image(), alt: z.string(), sameAngle: z.boolean().default(false), pairConfirmed: z.boolean().default(false) })
+        .optional(),
       /** 一番のご希望（case のみ。担当が聞き取った内容） */
       request: z.string().optional(),
       /** 今回いちばん工夫したこと／つくり方の判断 */
@@ -64,7 +73,7 @@ const works = defineCollection({
 });
 
 const journal = defineCollection({
-  loader: glob({ pattern: '**/*.md', base: './src/content/journal' }),
+  loader: glob({ pattern: '**/*.md', base: `${ROOT}/content/journal` }),
   schema: ({ image }) =>
     z.object({
       /** 読者の問い */

@@ -65,6 +65,12 @@ import ReserveLink from './ReserveLink.astro';
       const onScroll = () => { const p = window.scrollY > 240; if (p !== pastStart) { pastStart = p; update(); } };
       onScroll(); window.addEventListener('scroll', onScroll, { passive: true });
     }
+    // keep focused elements clear of the bar
+    document.addEventListener('focusin', (e) => {
+      if (!bar.classList.contains('is-shown') || bar.contains(e.target as Node)) return;
+      const r = (e.target as HTMLElement).getBoundingClientRect(); const top = bar.getBoundingClientRect().top;
+      if (r.bottom > top) window.scrollBy({ top: r.bottom - top + 16 });
+    });
     new MutationObserver(update).observe(document.querySelector('[data-menu]') ?? document.body, { attributes: true, attributeFilter: ['class'] });
   }
 </script>

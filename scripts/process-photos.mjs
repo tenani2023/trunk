@@ -44,7 +44,7 @@ function grade(img, { warmth = 1, sat = 0.92, gamma = 1.0, bright = 1.0 } = {}) 
 /** @type {Job[]} */
 const jobs = [
   // ---- R3 cover (表紙). One photograph, three crops: SP tall, PC wide (案1), PC split (案2).
-  { id: 'CwDiph-y_TQ', out: 'hero-sp', ratio: [9, 16], cx: 0.6, cy: 0.42, zoom: 1.0, tone: { sat: 0.9 } },
+  { id: 'CwDiph-y_TQ', out: 'hero-sp', ratio: [9, 16], cx: 0.5, cy: 0.42, zoom: 1.0, tone: { sat: 0.9 } },
   { id: 'CwDiph-y_TQ', out: 'hero-pc', ratio: [16, 10], cx: 0.5, cy: 0.43, zoom: 1.0, tone: { sat: 0.9 }, width: 2400 },
   { id: 'CwDiph-y_TQ', out: 'hero-split', ratio: [4, 5], cx: 0.6, cy: 0.42, zoom: 1.12, tone: { sat: 0.9 } },
 
@@ -56,7 +56,7 @@ const jobs = [
   { id: 'OFSQ6bHjFjs', out: 'staff-04', ratio: [4, 5], cx: 0.48, cy: 0.475, zoom: 1.22, tone: { sat: 0.84, bright: 1.02 } },
 
   // ---- Salon / light
-  { id: 'Obm20i8OEX4', out: 'salon-light', ratio: [4, 5], cx: 0.5, cy: 0.55, tone: { sat: 0.9 } },
+  { id: 'Obm20i8OEX4', out: 'salon-light', ratio: [4, 5], cx: 0.5, cy: 0.55, tone: { sat: 0.72, warmth: 0 } },
   { id: 'wmS0POWkVrg', out: 'salon-main', ratio: [4, 5], cx: 0.5, cy: 0.5, tone: { sat: 0.88 } },
   { id: 'wmS0POWkVrg', out: 'salon-main-wide', ratio: [16, 10], cx: 0.5, cy: 0.55, tone: { sat: 0.88 }, width: 2400 },
   { id: 'QjUsb_ir3II', out: 'salon-detail', ratio: [4, 3], cx: 0.5, cy: 0.5, tone: { sat: 0.9 } },
@@ -67,16 +67,16 @@ const jobs = [
   // never paired with a "before". Written to src/assets/works/ so the content collection can reference them.
   { id: 'HjxY9EE9eVY', out: 'works/long-light', ratio: [4, 5], cx: 0.5, cy: 0.62, zoom: 1.25, tone: { sat: 0.9 } },
   { id: '0NN4f10YE5g', out: 'works/medium-profile', ratio: [4, 5], cx: 0.45, cy: 0.45, zoom: 1.0, tone: { sat: 0.9 } },
-  { id: '0b_7r_dNjFs', out: 'works/long-wave', ratio: [4, 5], cx: 0.5, cy: 0.55, zoom: 1.0, tone: { sat: 0.9 } },
+  { id: '0b_7r_dNjFs', out: 'works/long-wave', ratio: [4, 5], cx: 0.5, cy: 0.55, zoom: 1.0, tone: { sat: 0.7 } },
   { id: 'Phz4l-BWJnY', out: 'works/bob-window', ratio: [4, 5], cx: 0.5, cy: 0.45, zoom: 1.0, tone: { sat: 0.86 } },
   { id: 'B6urSV4bhLA', out: 'works/short-layer', ratio: [4, 5], cx: 0.45, cy: 0.42, zoom: 1.0, tone: { sat: 0.88 } },
   { id: 'qMclM6hzlCI', out: 'works/color-gradation', ratio: [4, 5], cx: 0.5, cy: 0.5, zoom: 1.0, tone: { sat: 0.9 } },
-  { id: '-67sdrvMjx4', out: 'works/medium-layer', ratio: [4, 5], cx: 0.42, cy: 0.42, zoom: 1.0, tone: { sat: 0.82 } },
-  { id: 'bm-ySgfMeAc', out: 'works/mens-part', ratio: [4, 5], cx: 0.5, cy: 0.38, zoom: 1.0, tone: { sat: 0.82 } },
+  { id: '-67sdrvMjx4', out: 'works/medium-layer', ratio: [4, 5], cx: 0.42, cy: 0.42, zoom: 1.0, tone: { sat: 0.7 } },
+  { id: 'bm-ySgfMeAc', out: 'works/mens-part', ratio: [4, 5], cx: 0.5, cy: 0.38, zoom: 1.0, tone: { sat: 0.68 } },
   { id: 'n4KewLKFOZw', out: 'works/mens-short', ratio: [4, 5], cx: 0.5, cy: 0.5, zoom: 1.0, tone: { sat: 0.95 } },
-  { id: 'lxsduAdWXy4', out: 'works/perm-curl', ratio: [4, 5], cx: 0.5, cy: 0.45, zoom: 1.0, tone: { sat: 0.86 } },
+  { id: 'lxsduAdWXy4', out: 'works/perm-curl', ratio: [4, 5], cx: 0.5, cy: 0.45, zoom: 1.0, tone: { sat: 0.74 } },
   { id: 'G9f4Enb8XVM', out: 'works/straight-long', ratio: [4, 5], cx: 0.5, cy: 0.45, zoom: 1.0, tone: { sat: 0.88, bright: 1.04 } },
-  { id: 'Defp8o9qtJQ', out: 'works/short-fringe', ratio: [4, 5], cx: 0.45, cy: 0.5, zoom: 1.0, tone: { sat: 0.86 } },
+  { id: 'Defp8o9qtJQ', out: 'works/short-fringe', ratio: [4, 5], cx: 0.45, cy: 0.5, zoom: 1.0, tone: { sat: 0.74 } },
 ];
 
 // `node scripts/process-photos.mjs works` → only the works/ jobs (keeps the other files' mtimes untouched).

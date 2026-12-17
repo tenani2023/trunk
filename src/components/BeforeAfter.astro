@@ -36,6 +36,7 @@ const { before, after } = Astro.props;
   :global(.js) .ba[data-mode='slider'] .ba__layer--before { opacity: 1; clip-path: inset(0 calc(100% - var(--split, 50%)) 0 0); transition: none; }
   .ba__range { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: ew-resize; margin: 0; }
   .ba[data-mode='slider'] .ba__stage::after { content: ''; position: absolute; top: 0; bottom: 0; left: var(--split, 50%); width: 1px; background: var(--paper); pointer-events: none; }
+  .ba__stage:has(.ba__range:focus-visible) { outline: 2px solid var(--moss); outline-offset: 3px; }
   .ba__ctrl { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
   @media (prefers-reduced-motion: reduce) { :global(.js) .ba__layer--before { transition: none; } }
 </style>

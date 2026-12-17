@@ -77,7 +77,7 @@ export const workPath = (slug: string) => `/works/${slug}`;
 export const journalPath = (slug?: string) => (slug ? `/journal/${slug}` : '/journal');
 
 /** 一覧の 1 ページあたりの件数 */
-export const WORKS_PER_PAGE = 12;
+export const WORKS_PER_PAGE = 36;
 
 /** 事例の種類。sample は素材写真による「スタイルイメージ」で、実際の施術例ではない */
 export const SAMPLE_LABEL = 'スタイルイメージ／実際の施術例ではありません';
