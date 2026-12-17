@@ -683,3 +683,4 @@ html:not(.js) .win__kicker time { display: none; }
 .js .ix--limit:not(.is-all) .mon[data-over] { display: flex; }
 .filt:not(.filt--collapse) .filt__body { display: contents; }
 .filt--collapse .filt__state { margin-left: auto; }
+@media (max-width: 767px) { html.js .ix--limit.is-enhanced:not(.is-all) .mon[data-over] { display: none; } }

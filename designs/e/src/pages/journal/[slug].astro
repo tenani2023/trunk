@@ -100,6 +100,11 @@ const otherQs = all.filter((x) => x.kind === 'journal' && x.id !== article.id);
   .jr__fig img { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; }
   .jr__fig figcaption { margin-top: 6px; font-size: 10.5px; color: var(--ink-2); line-height: 1.5; }
   .jr__fig .jp { font-family: var(--jp); }
+  @media (max-width: 1023px) {
+    .ans { grid-template-columns: 1fr; }
+    .jr__fig { grid-column: 1; grid-row: auto; display: grid; grid-template-columns: 72px 1fr; gap: 12px; align-items: end; margin-top: 18px; }
+    .jr__fig figcaption { margin: 0; }
+  }
   .ans__t { margin-top: 10px; font-size: 18px; line-height: 1.85; font-weight: 500; letter-spacing: 0.02em; }
   .jr__grid { display: grid; gap: 36px; padding: 32px var(--m) 0; }
   .toc ol { margin-top: 10px; border-top: 1px solid var(--rule-2); }
