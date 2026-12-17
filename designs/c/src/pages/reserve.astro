@@ -7,13 +7,13 @@ import { menuNotes } from '@/data/menu';
 <Base title="予約について" description="美容室 TRUNK の予約方法・営業時間・最終受付のご案内（デモ表示・予約は送信されません）。" current="/reserve">
   <div class="page rv">
     <header class="rv-hd">
-      <p class="lbl">Reservation — 予約</p>
+      <p class="lbl">予約</p>
       <h1 class="jp-h rv-h">予約について</h1>
       <p class="rv-lead">はじめての方も、相談だけの方も。担当を決めていなくても大丈夫です。</p>
     </header>
 
     <section class="rv-ch" aria-labelledby="rv-ch-h">
-      <h2 class="lbl" id="rv-ch-h">Channels — 予約の方法</h2>
+      <h2 class="lbl" id="rv-ch-h">予約の方法</h2>
       {reserveChannels.length > 0 ? (
         <ul class="rv-list">{reserveChannels.map((c) => <li><a href={c.href} rel="noopener">{c.label}<i aria-hidden="true">→</i></a></li>)}</ul>
       ) : (
@@ -25,7 +25,7 @@ import { menuNotes } from '@/data/menu';
     </section>
 
     <section class="rv-steps" aria-labelledby="rv-s-h">
-      <h2 class="lbl" id="rv-s-h">Before you book — 予約の前に</h2>
+      <h2 class="lbl" id="rv-s-h">予約の前に</h2>
       <ol>
         <li><span class="n">1</span><b>メニューを決めなくても大丈夫です</b>「短くしたい」「色を明るくしたい」くらいで構いません。時間は長めに見込んでおきます。</li>
         <li><span class="n">2</span><b>担当は相談の内容で</b>指名がなければ、{staff.filter((s) => s.nominatable).length}人のスタイリストから相談に合う担当を決めます。</li>
@@ -34,7 +34,7 @@ import { menuNotes } from '@/data/menu';
     </section>
 
     <section class="rv-hours" aria-labelledby="rv-h-h">
-      <h2 class="lbl" id="rv-h-h">Hours — 営業時間（仮）</h2>
+      <h2 class="lbl" id="rv-h-h">営業時間（仮）</h2>
       <dl class="sd-dl">
         <div><dt>平日</dt><dd>{hours.weekdays.value}</dd></div>
         <div><dt>土日祝</dt><dd>{hours.weekends.value}</dd></div>

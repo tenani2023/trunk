@@ -7,10 +7,8 @@
  */
 import '@fontsource/zen-old-mincho/400.css';
 import '@fontsource/zen-old-mincho/600.css';
-import '@fontsource/libre-caslon-text/400.css';
-import '@fontsource/libre-caslon-text/400-italic.css';
+import '@fontsource/ibm-plex-sans-jp/400.css';
 import '@fontsource/libre-caslon-display/400.css';
-import '@fontsource/ibm-plex-mono/latin-400.css';
 import '../styles/global.css';
 import { sections } from '../lib/mono';
 import { brand, reserveHref, location, hours, area } from '@/data/site';
@@ -30,7 +28,7 @@ const isCur = (h: string) => current === h || current.startsWith(h + '/');
     <title>{fullTitle}</title>
     <meta name="description" content={description} />
     <meta name="robots" content="noindex, nofollow" />
-    <meta name="theme-color" content="#ebe4d6" />
+    <meta name="theme-color" content="#e9e6df" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <script is:inline>document.documentElement.classList.add('js');</script>
     <slot name="head" />
@@ -43,7 +41,7 @@ const isCur = (h: string) => current === h || current.startsWith(h + '/');
       <nav class="hd__nav" data-r5="nav" aria-label="主要なページ">
         {sections.map((s) => <a href={s.href} aria-current={isCur(s.href) ? 'page' : undefined}><span class="num">{s.n}</span>{s.jp}</a>)}
       </nav>
-      <a class="btn-res" href={reserveHref} data-r5="reserve">予約<span class="lbl">Book</span></a>
+      <a class="btn-res" href={reserveHref} data-r5="reserve">予約の方法</a>
       <a class="btn-menu btn-menu--open" href="#index" data-r5="menu-open" aria-controls="index" aria-expanded="false" data-menu-open>目次<i aria-hidden="true"></i></a>
     </header>
 
@@ -53,13 +51,13 @@ const isCur = (h: string) => current === h || current.startsWith(h + '/');
         <a class="btn-menu" href="#" data-r5="menu-close" data-menu-close>閉じる</a>
       </div>
       <div class="idx__body">
-        <p class="idx__title vert" aria-hidden="true">目次</p>
+        <p class="idx__title" aria-hidden="true">目次</p>
         <ul class="idx__list" data-r5="nav">
           <li style="--i:0"><a href="/"><span class="t">表紙<small>トップ</small></span><span class="num">00</span></a></li>
           {sections.map((s, i) => <li style={`--i:${i + 1}`}><a href={s.href}><span class="t">{s.jp}<small>{s.sub}</small></span><span class="num">{s.n}</span></a></li>)}
         </ul>
         <div class="idx__foot">
-          <a class="btn-res" href={reserveHref} data-r5="reserve">予約の方法<span class="lbl">Book →</span></a>
+          <a class="btn-res" href={reserveHref} data-r5="reserve">予約の方法<span aria-hidden="true">→</span></a>
           <p class="small">{hours.weekdays.value}（平日）／{hours.weekends.value}（土日祝）<br />定休 {hours.closed.value}<br />{location.access.value}<br /><span class="lbl">仮の情報です</span></p>
         </div>
       </div>

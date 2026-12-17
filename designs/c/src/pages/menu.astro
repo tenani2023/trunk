@@ -10,7 +10,7 @@ const figs = ['detail-tools', 'detail-cut', 'detail-comb-light', 'detail-bottles
 <Base title="メニュー・料金" description="草津の美容室 TRUNK のメニューと料金（税込）。カット・カラー・パーマ・トリートメントの時間と料金の目安。" current="/menu">
   <div class="page mx">
     <header class="mx-hd">
-      <p class="lbl">§ 5 <span class="lbl--jp">料金</span> — Schedule of fees</p>
+      <p class="lbl">メニューと料金</p>
       <h1 class="jp-h mx-h">料金表</h1>
       <p class="mx-lead">すべて税込。「〜」の付いた料金は、長さと髪の状態で変わります。施術の前に、合計をお伝えしてから始めます。</p>
       <p class="sample">料金・時間は仮のものです（デモ）。</p>
@@ -23,8 +23,7 @@ const figs = ['detail-tools', 'detail-cut', 'detail-comb-light', 'detail-bottles
         <section class={`mx-sec mx-sec${i % 2}`} id={c.id} aria-labelledby={`mh-${c.id}`}>
           <div class="mx-sec__k">
             <span class="num">{pad(i + 1)}</span>
-            <h2 class="vert jp-h" id={`mh-${c.id}`}>{c.label}</h2>
-            <span class="lbl">{c.en}</span>
+            <h2 class="jp-h" id={`mh-${c.id}`}>{c.label}</h2>
           </div>
           <div class="mx-sec__b">
             {c.lead && <p class="small mx-sec__lead">{c.lead}</p>}
@@ -41,7 +40,7 @@ const figs = ['detail-tools', 'detail-cut', 'detail-comb-light', 'detail-bottles
               </tbody>
             </table>
           </div>
-          <figure class="mx-fig" data-rv="clip">
+          <figure class="mx-fig" data-rv>
             <Image src={f.src} alt={f.alt} widths={[240, 400, 640]} sizes="(min-width: 1024px) 16vw, 30vw" style={`object-position:${f.focus}`} />
           </figure>
         </section>
@@ -49,33 +48,32 @@ const figs = ['detail-tools', 'detail-cut', 'detail-comb-light', 'detail-bottles
     })}
 
     <section class="mx-notes" aria-labelledby="mx-n-h">
-      <h2 class="lbl" id="mx-n-h">Notes — 注記</h2>
+      <h2 class="lbl" id="mx-n-h">注記</h2>
       <ol>{menuNotes.map((n, i) => <li><span class="num">{pad(i + 1)}</span>{n}</li>)}</ol>
-      <a class="shop__res" href={reserveHref} data-r5="reserve"><span class="lbl">Reservation</span><span class="t jp-h">予約の方法</span><span class="small">予約の窓口と、はじめての方へのご案内</span><i aria-hidden="true">→</i></a>
+      <a class="shop__res" href={reserveHref} data-r5="reserve"><span class="t jp-h">予約の方法</span><span class="small">予約の窓口と、はじめての方へのご案内</span><i aria-hidden="true">→</i></a>
     </section>
   </div>
 </Base>
 
 <style is:global>
   .mx-hd { display: grid; gap: 14px; padding: 40px 0 30px; border-bottom: 1px solid var(--ink); }
-  .mx-h { font-size: 44px; letter-spacing: 0.22em; }
+  .mx-h { font-size: 30px; letter-spacing: 0.08em; }
   .mx-lead { font-size: 14px; }
   .mx-toc { display: flex; flex-wrap: wrap; gap: 4px 18px; margin-top: 6px; font-size: 14px; letter-spacing: 0.1em; }
   .mx-toc a { display: inline-flex; gap: 6px; align-items: baseline; padding: 6px 0; }
   .mx-toc .num { color: var(--ink-3); }
   .mx-toc a:hover { color: var(--shu); }
-  .mx-sec { display: grid; grid-template-columns: 40px 1fr; gap: 0 12px; padding-top: 56px; }
-  .mx-sec__k { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+  .mx-sec { display: grid; grid-template-columns: 1fr; gap: 10px; padding-top: 56px; }
+  .mx-sec__k { display: flex; align-items: baseline; gap: 10px; }
   .mx-sec__k .num { color: var(--ink-2); }
-  .mx-sec__k h2 { font-size: 26px; letter-spacing: 0.24em; line-height: 1.1; }
-  .mx-sec__k .lbl { writing-mode: vertical-rl; font-size: 9.5px; }
+  .mx-sec__k h2 { font-size: 22px; letter-spacing: 0.08em; line-height: 1.3; }
   .mx-sec__lead { margin-bottom: 8px; }
   .mx-t { font-size: 14px; }
   .mx-t td { text-align: right; white-space: nowrap; padding-left: 12px; }
   .mx-t td.num { font-size: 12.5px; }
   .mx-t .mx-p { font-size: 13.5px; }
   .mx-note { display: block; font-size: 11px; }
-  .mx-fig { grid-column: 2; width: 46%; margin-top: 18px; }
+  .mx-fig { width: 46%; margin-top: 8px; }
   .mx-sec1 .mx-fig { margin-left: auto; }
   .mx-fig img { width: 100%; aspect-ratio: 3 / 4; object-fit: cover; }
   .mx-notes { margin-top: 88px; display: grid; gap: 16px; }
@@ -86,13 +84,14 @@ const figs = ['detail-tools', 'detail-cut', 'detail-comb-light', 'detail-bottles
     .mx { display: grid; grid-template-columns: repeat(12, 1fr); column-gap: var(--gap); }
     .mx-hd { grid-column: 1 / -1; grid-template-columns: repeat(12, 1fr); column-gap: var(--gap); padding-top: 72px; align-items: end; }
     .mx-hd > .lbl { grid-column: 1 / 4; }
-    .mx-h { grid-column: 1 / 6; font-size: clamp(56px, 6vw, 100px); }
+    .mx-h { grid-column: 1 / 6; font-size: clamp(36px, 3.4vw, 56px); }
     .mx-lead { grid-column: 7 / 11; }
     .mx-hd .sample { grid-column: 7 / 11; }
     .mx-toc { grid-column: 7 / 13; }
     .mx-sec { grid-column: 1 / -1; grid-template-columns: repeat(12, 1fr); column-gap: var(--gap); padding-top: 110px; }
     .mx-sec__k { grid-column: 3; }
-    .mx-sec__k h2 { font-size: 40px; }
+    .mx-sec__k h2 { font-size: 26px; }
+    .mx-sec__k { flex-direction: column; gap: 4px; }
     .mx-sec__b { grid-column: 4 / 10; }
     .mx-fig { grid-column: 11 / 13; width: auto; margin: 0; grid-row: 1; }
     .mx-sec1 .mx-sec__k { grid-column: 5; }
