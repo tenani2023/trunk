@@ -10,7 +10,7 @@
  * 応答: { rows: [{ dimensionValues: [{value}], metricValues: [{value}, {value}] }], rowCount }。offset を進めて rowCount まで取る。
  * 閲覧（screenPageViews）とセッションは検索のクリックとは別の数として持つ（混ぜない）。
  */
-import { fetchWithTimeout, readJson, HttpError } from './http-limits.mjs';
+import { fetchWithTimeout, readJson, HttpError, metricNum, prevValue } from './http-limits.mjs';
 import { tokenProviderFromEnv, periodsFor } from './google-auth.mjs';
 
 export const GA4_SCOPE = 'https://www.googleapis.com/auth/analytics.readonly';
@@ -62,8 +62,9 @@ export class Ga4DataClient {
       total = Number(j.rowCount ?? 0);
       const got = (j.rows ?? []).map((r) => ({
         page: String(r.dimensionValues?.[0]?.value ?? ''),
-        views: Number(r.metricValues?.[0]?.value ?? 0),
-        sessions: Number(r.metricValues?.[1]?.value ?? 0),
+        // 指標が無い・数でない → null（欠測）。0 にしない
+        views: metricNum(r.metricValues?.[0]?.value),
+        sessions: metricNum(r.metricValues?.[1]?.value),
       })).filter((r) => r.page);
       rows.push(...got);
       offset += (j.rows ?? []).length;
@@ -80,11 +81,13 @@ export class Ga4DataClient {
     return {
       source: 'analytics', real: true, label: '実データ（GA4 Data API）', fetchedAt: new Date().toISOString(), missing: false, periods,
       truncated: cur.truncated || prev.truncated,
-      pages: cur.rows.map((r) => ({
-        page: r.page,
-        views: { current: r.views, previous: pm.get(r.page)?.views ?? (prev.truncated ? null : 0) },
-        sessions: { current: r.sessions, previous: pm.get(r.page)?.sessions ?? (prev.truncated ? null : 0) },
-      })),
+      // 指標の欠けた行の数（その値は null）
+      incompleteRows: [...cur.rows, ...prev.rows].filter((r) => r.views == null || r.sessions == null).length,
+      pages: cur.rows.map((r) => {
+        const views = { current: r.views, previous: prevValue(pm.get(r.page), 'views', prev.truncated) };
+        const sessions = { current: r.sessions, previous: prevValue(pm.get(r.page), 'sessions', prev.truncated) };
+        return { page: r.page, views, sessions, ...([views.current, views.previous, sessions.current, sessions.previous].includes(null) ? { incomplete: true } : {}) };
+      }),
     };
   }
 }

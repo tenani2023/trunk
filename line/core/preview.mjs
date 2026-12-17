@@ -7,6 +7,7 @@ import { createHmac } from 'node:crypto';
 import { concernLabel, hairstyleLabel, staffById, treatmentLabel, yen, journalTopicLabel, findMenuItem } from '../site-data.mjs';
 import { bodyMarkdown } from './markdown.mjs';
 import { pairValid, FOCUS } from './case-images.mjs';
+import { classifyPair, PAIR_KIND } from './pair-kind.mjs';
 
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
@@ -62,11 +63,18 @@ const page = (title, bar, body) => `<!doctype html><html lang="ja"><head><meta c
  * @param {(imageId: string) => string} o.mediaUrl
  * @param {any[]} o.images
  */
-export function renderCasePreview({ snap, mediaUrl, images }) {
+export function renderCasePreview({ snap, mediaUrl, images, isDemo = true }) {
   const { draft: d, data } = snap;
   const order = data.afterOrder ?? images.filter((i) => i.role === 'after').map((i) => i.id);
   const after = order.map((id) => images.find((i) => i.id === id)).filter(Boolean);
-  const before = pairValid(data) ? images.find((i) => i.id === data.pair.beforeId) : null;
+  // 比較はサイトと同じ規則（pair-kind.mjs）で出す: デモは同じ原本のときだけ、実運用は確認済みで原本が別のときだけ
+  const candidate = pairValid(data) ? images.find((i) => i.id === data.pair.beforeId) : null;
+  const srcOf = (img) => img && (data.pins?.[img.id]?.source ?? img.source ?? undefined);
+  const pair = candidate ? classifyPair({ isDemo, pair: data.pair, before: { source: srcOf(candidate) }, cover: { source: srcOf(after[0]) } }) : { kind: null, reason: '' };
+  const before = pair.kind ? candidate : null;
+  const pairNote = candidate && !pair.kind
+    ? `<p class="note">${isDemo ? '比較は表示しません（デモでは同じ原本の場合だけ）。' : `比較は表示しません（${esc(pair.reason)}）。`}</p>`
+    : pair.kind === PAIR_KIND.DEMO ? '<p class="note">比較はデモの表示確認です（仕上がりと同じ写真。実際の施術前ではありません）。</p>' : '';
   const staff = staffById(data.staffId);
   const price = data.price?.decision === 'approved' ? data.price : null;
   const media = before
@@ -76,7 +84,7 @@ export function renderCasePreview({ snap, mediaUrl, images }) {
   const pos = (id) => (data.focus?.[id] ? ` style="object-position:${FOCUS[data.focus[id]]}"` : '');
   const more = after.length > 1 ? `<div class="more">${after.slice(1).map((i) => `<img src="${mediaUrl(i.id)}"${pos(i.id)} alt="">`).join('')}</div>` : '';
   const body = `<p class="crumb">トップ ／ 施術事例 ／ ${esc(treatmentLabel(data.treatments[0]))}</p>
-  <div>${media}${more}</div>
+  <div>${media}${more}</div>${pairNote}
   <div class="wrap">
     <p class="meta">${data.treatments.map((t) => esc(treatmentLabel(t))).join(' ＋ ')}　／　${esc(hairstyleLabel(data.hairstyle))}</p>
     <h1>${esc(d.title)}</h1>
@@ -95,7 +103,7 @@ export function renderCasePreview({ snap, mediaUrl, images }) {
       ${staff ? `<div><dt>担当</dt><dd>${esc(staff.name)}（${esc(staff.role)}）</dd></div>` : ''}
     </dl>
     <a class="cta" href="#">この事例を見せて相談する</a>
-    <p class="note">掲載範囲：${esc({ face: '顔出し可', 'face-hidden': '顔を隠す', 'back-only': '後ろ姿のみ' }[data.consent?.scope] ?? '')}${before ? '・施術前は担当が同一の方・同一施術と確認済み' : ''}。このページは確認用で、公開されていません。</p>
+    <p class="note">掲載範囲：${esc({ face: '顔出し可', 'face-hidden': '顔を隠す', 'back-only': '後ろ姿のみ' }[data.consent?.scope] ?? '')}${pair.kind === PAIR_KIND.REAL ? '・施術前は担当が同一の方・同一施術と確認済み' : ''}。このページは確認用で、公開されていません。</p>
   </div>`;
   return page(d.title, `版 ${snap.revision}`, body);
 }

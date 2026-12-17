@@ -209,7 +209,14 @@ export class ExternalFetcher {
     this.last.set(origin, this.now());
   }
 
-  async #get(url, accept) {
+  /**
+   * ネットワークに出る唯一の入口（robots.txt を含むすべての要求がここを通る）。無効・許可リストの外なら、要求を出さずに断る
+   */
+  async #get(url, accept, { robots = false } = {}) {
+    if (!this.enabled) throw new HttpError('外部情報の取得は無効です', { code: 'disabled' });
+    // robots.txt は許可リストの発行元（origin）のものだけ。本文は origin とパスの先頭まで一致するものだけ
+    const allowed = robots ? this.config.sources.some((x) => { try { return new URL(x.origin).origin === new URL(url).origin && new URL(url).pathname === '/robots.txt'; } catch { return false; } }) : !!this.sourceFor(url);
+    if (!allowed) throw new HttpError(`許可リストにない発行元です（${safeOrigin(url)}）`, { code: 'not-allowed' });
     return fetchWithTimeout(this.fetchImpl, url, {
       timeoutMs: this.config.timeoutMs, redirect: 'manual',
       headers: { 'user-agent': this.config.userAgent, accept },
@@ -217,13 +224,13 @@ export class ExternalFetcher {
   }
 
   /** robots.txt の確認（発行元ごとに保存） */
-  async robotsFor(origin) {
+  async #robotsFor(origin) {
     const c = this.robots.get(origin);
     if (c && this.now() - c.at < this.config.robotsTtlMs) return c;
     let entry;
     try {
       await this.#wait(origin, null);
-      const res = await this.#get(`${origin}/robots.txt`, 'text/plain');
+      const res = await this.#get(`${origin}/robots.txt`, 'text/plain', { robots: true });
       if (res.status === 404 || res.status === 410) {
         await res.body?.cancel().catch(() => {});
         entry = { at: this.now(), groups: [] };
@@ -253,7 +260,7 @@ export class ExternalFetcher {
       const src = this.sourceFor(target);
       if (!src) return { ok: false, reason: `許可リストにない発行元です（${safeOrigin(target)}）` };
       const u = new URL(target);
-      const rb = await this.robotsFor(u.origin);
+      const rb = await this.#robotsFor(u.origin);
       if (!rb.groups) return { ok: false, reason: rb.blocked };
       const { allowed, crawlDelaySec } = robotsAllows(rb.groups, this.config.userAgent, u.pathname + u.search);
       if (!allowed) return { ok: false, reason: 'robots.txt で取得が許可されていません' };

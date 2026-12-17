@@ -9,7 +9,7 @@
  * 応答: { rows: [{ keys: [...], clicks, impressions, ctr, position }] }。行が rowLimit と同じ数なら startRow を進めて続きを取る。
  * 結果は sources.mjs の importSearchConsoleExport と同じ形（今期・前期の表示回数とクリックを分けて持つ）にする。
  */
-import { fetchWithTimeout, readJson, HttpError } from './http-limits.mjs';
+import { fetchWithTimeout, readJson, HttpError, metricNum, prevValue } from './http-limits.mjs';
 import { tokenProviderFromEnv, periodsFor } from './google-auth.mjs';
 import { mergePeriods } from '../core/sources.mjs';
 
@@ -74,8 +74,9 @@ export class SearchConsoleClient {
    */
   async loadEvidence({ end, days = 28 }) {
     const periods = periodsFor(end, days);
-    const toQ = (r) => ({ query: String(r.keys?.[0] ?? ''), clicks: Number(r.clicks ?? 0), impressions: Number(r.impressions ?? 0) });
-    const toP = (r) => ({ page: String(r.keys?.[0] ?? ''), clicks: Number(r.clicks ?? 0), impressions: Number(r.impressions ?? 0), ctr: Number(r.ctr ?? 0), position: Number(r.position ?? 0) });
+    // 指標が無い・数でない → null（欠測）。0 にしない
+    const toQ = (r) => ({ query: String(r.keys?.[0] ?? ''), clicks: metricNum(r.clicks), impressions: metricNum(r.impressions) });
+    const toP = (r) => ({ page: String(r.keys?.[0] ?? ''), clicks: metricNum(r.clicks), impressions: metricNum(r.impressions), ctr: metricNum(r.ctr), position: metricNum(r.position) });
     const [qc, qp, pc, pp] = [
       await this.query({ startDate: periods.current.start, endDate: periods.current.end, dimensions: ['query'] }),
       await this.query({ startDate: periods.previous.start, endDate: periods.previous.end, dimensions: ['query'] }),
@@ -86,12 +87,13 @@ export class SearchConsoleClient {
     return {
       source: 'search-console', real: true, label: '実データ（Search Console API）', fetchedAt: new Date().toISOString(), missing: false, periods,
       truncated: qc.truncated || qp.truncated || pc.truncated || pp.truncated,
+      incompleteRows: [qc, qp, pc, pp].flatMap((x) => x.rows).filter((r) => metricNum(r.clicks) == null || metricNum(r.impressions) == null).length,
       queries: mergeKnown(qc, qp, toQ),
       pages: pc.rows.map(toP).filter((r) => r.page).map((r) => ({
         page: r.page,
         // 前期の行が無い = その期間の表示なし（API は表示0の行を返さない）。ただし前期が途中までしか取れていなければ不明（null）
-        impressions: { current: r.impressions, previous: prevPages.get(r.page)?.impressions ?? (pp.truncated ? null : 0) },
-        clicks: { current: r.clicks, previous: prevPages.get(r.page)?.clicks ?? (pp.truncated ? null : 0) },
+        impressions: { current: r.impressions, previous: prevValue(prevPages.get(r.page), 'impressions', pp.truncated) },
+        clicks: { current: r.clicks, previous: prevValue(prevPages.get(r.page), 'clicks', pp.truncated) },
         ctr: r.ctr, position: r.position,
       })),
     };

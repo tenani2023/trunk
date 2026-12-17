@@ -19,6 +19,7 @@ import { createHmac, timingSafeEqual } from 'node:crypto';
 import { writeFile, unlink } from 'node:fs/promises';
 import path from 'node:path';
 import { audit, hashUser, now, tx, SimulatedCrash } from './db.mjs';
+import { redactPersonal } from './core/content/memos.mjs';
 
 /**
  * @param {Buffer|string} rawBody
@@ -95,6 +96,11 @@ export class WebhookReceiver {
         const oneToOne = ev.source?.type === 'user' && !!userId;
         const auth = oneToOne ? this.staffFor(userId) : { ok: false, reason: 'ignored' };
         const status = auth.ok ? 'pending' : auth.reason === 'ignored' ? 'ignored' : `refused:${auth.reason}`;
+        // 相談メモの入力中（memo の流れ）の文は、保存の前に個人情報を伏せる（処理の前に落ちても、元の文が DB に残らない）。
+        // 処理も伏せた文で行う（同じ ev を使う）
+        if (auth.ok && ev.type === 'message' && ev.message?.type === 'text' && this.engine.getSession(userId).flow === 'memo') {
+          ev.message = { ...ev.message, text: redactPersonal(String(ev.message.text ?? '')).text };
+        }
         const r = ins.run(id, hashUser(userId), auth.ok ? userId : null, ev.type, ev.timestamp ?? 0, ev.deliveryContext?.isRedelivery ? 1 : 0, status, auth.ok ? JSON.stringify(ev) : null, now());
         if (r.changes === 0) {
           audit(this.db, { actor: userId, action: 'webhook.duplicate', detail: { id } });

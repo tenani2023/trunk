@@ -244,7 +244,7 @@ export function createApp(over = {}) {
     let html;
     if (post.kind === 'case') {
       const variant = snap.data.consent?.scope === 'face-hidden' ? 'hidden' : 'clean';
-      html = renderCasePreview({ post, snap, images: posts.images(postId), mediaUrl: (id) => mediaUrl(id, variant, snap.data.pins?.[id]?.path) });
+      html = renderCasePreview({ post, snap, images: posts.images(postId), isDemo: config.markDemo !== false, mediaUrl: (id) => mediaUrl(id, variant, snap.data.pins?.[id]?.path) });
     } else {
       const titles = livePosts().cases.filter((c) => snap.draft.relatedWorks?.includes(c.slug)).map((c) => c.title);
       html = renderColumnPreview({ snap, caseTitles: titles });

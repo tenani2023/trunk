@@ -49,12 +49,17 @@ const RULES = [
   ['URL', /https?:\/\/\S+/g, '（URLは伏せました）'],
   ['LINE ID', /(?:LINE\s*ID|ライン\s*ID|ID)\s*[:：]?\s*@?[A-Za-z0-9._-]{3,}|@[A-Za-z0-9._-]{4,}/gi, '（IDは伏せました）'],
   ['生年月日', /(?:19|20)\d{2}\s*[年/.-]\s*\d{1,2}\s*[月/.-]\s*\d{1,2}\s*日?(?:生まれ|生)?/g, '（日付は伏せました）'],
-  ['電話番号', /(?:\+81[-\s]?|0)\d{1,4}[-‐−ー\s]?\d{1,4}[-‐−ー\s]?\d{3,4}|\d{10,11}/g, '（電話番号は伏せました）'],
+  // 090-1234-5678・090 1234 5678・090(1234)5678・(090)1234-5678・+81 90-1234-5678・09012345678（全角は先に半角へ）
+  ['電話番号', /(?:\+81[-‐−ー\s()（）]{0,2}|[(（]?0)\d{1,4}[-‐−ー\s()（）]{0,2}\d{1,4}[-‐−ー\s()（）]{0,2}\d{3,4}|\d{10,11}/g, '（電話番号は伏せました）'],
   ['郵便番号', /〒?\s?\d{3}[-‐−]\d{4}/g, '（郵便番号は伏せました）'],
   ['住所', /(?:[一-龥]{2,3}[都道府県])?[一-龥]{1,6}[市区町村][一-龥ぁ-んァ-ヶ]{0,8}\d{1,4}(?:丁目|番地?|[-‐−])(?:\d{1,4}(?:番地?|号)?(?:[-‐−]\d{1,4}号?)?)?/g, '（住所は伏せました）'],
   ['年齢', /\d{1,3}\s*(?:歳|才)/g, '（年齢は伏せました）'],
 ];
 const HONORIFIC = /([一-龥ァ-ヶーぁ-んA-Za-z]{1,8})(さん|様|さま|ちゃん|くん|君|氏)/g;
+/** 空白で区切った姓名（「山田 太郎さん」「ヤマダ　タロウ様」）。姓らしい語（漢字1〜4字・カタカナ）も一緒に伏せる */
+const SPACED_NAME = /([一-龥]{1,4}|[ァ-ヶー]{2,8}|[A-Za-z]{2,12})[ \u3000]+([一-龥ァ-ヶーぁ-んA-Za-z]{1,8})(さん|様|さま|ちゃん|くん|君|氏)/g;
+/** 伏せたあとの目印 → 種類（集計は最後の文から数える。伏せ済みの文をもう一度通しても件数を失わない） */
+const PLACEHOLDER = { 'メール': /（メールは伏せました）/g, URL: /（URLは伏せました）/g, 'LINE ID': /（IDは伏せました）/g, '生年月日': /（日付は伏せました）/g, '電話番号': /（電話番号は伏せました）/g, '郵便番号': /（郵便番号は伏せました）/g, '住所': /（住所は伏せました）/g, '年齢': /（年齢は伏せました）/g, '名前': /〇〇/g };
 
 /**
  * 個人情報らしき部分を伏せる
@@ -64,21 +69,23 @@ const HONORIFIC = /([一-龥ァ-ヶーぁ-んA-Za-z]{1,8})(さん|様|さま|ち
 export function redactPersonal(s) {
   // 全角の英数字・記号（０-９ Ａ-Ｚ ＠ － ＋ ． ＿）だけを半角にして照合する（句読点・かなは変えない）
   let text = String(s ?? '').replace(/[０-９Ａ-Ｚａ-ｚ＠－＋．＿]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0));
-  /** @type {Record<string, number>} */
-  const redactions = {};
-  for (const [kind, re, rep] of RULES) {
-    text = text.replace(re, (m) => {
-      redactions[kind] = (redactions[kind] ?? 0) + 1;
-      return typeof rep === 'string' ? rep : rep(m);
-    });
-  }
+  for (const [, re, rep] of RULES) text = text.replace(re, rep);
+  text = text.replace(SPACED_NAME, (m, first, word, hon) => {
+    const { name } = splitName(word);
+    if (!name) return /^[一-龥]{1,4}$|^[ァ-ヶー]{2,8}$/.test(first) ? `〇〇 ${word}${hon}` : m;
+    return `〇〇${hon}`;
+  });
   text = text.replace(HONORIFIC, (m, word, hon) => {
     // 「お客様」「娘さん」などは名前ではない。名前らしいものだけ伏せる（迷うものは伏せる側に倒す）
     const { keep, name } = splitName(word);
-    if (!name) return m;
-    redactions['名前'] = (redactions['名前'] ?? 0) + 1;
-    return `${keep}${hon}`;
+    return name ? `${keep}${hon}` : m;
   });
+  /** @type {Record<string, number>} */
+  const redactions = {};
+  for (const [kind, re] of Object.entries(PLACEHOLDER)) {
+    const n = (text.match(re) ?? []).length;
+    if (n) redactions[kind] = n;
+  }
   return { text, redactions };
 }
 

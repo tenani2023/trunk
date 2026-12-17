@@ -80,3 +80,17 @@ export async function readJson(res, maxBytes = 20 * 1024 * 1024, timeoutMs = 30_
     throw new HttpError('JSON として読めません', { code: 'parse' });
   }
 }
+
+/**
+ * API の数値（文字列のこともある）。無い・空・数でないものは null（欠測。0 にしない）
+ * @param {unknown} v
+ * @returns {number|null}
+ */
+export function metricNum(v) {
+  if (v == null || (typeof v === 'string' && v.trim() === '')) return null;
+  const n = typeof v === 'number' ? v : Number(v);
+  return Number.isFinite(n) ? n : null;
+}
+
+/** 前期の値: 行があればその値（null のこともある）、行が無ければ 期間が完全に取れていれば 0（API は0の行を返さない）・途中までなら null */
+export const prevValue = (row, key, truncated) => (row ? row[key] : truncated ? null : 0);

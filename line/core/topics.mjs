@@ -239,7 +239,7 @@ export class TopicPlanner {
       if (pg) {
         testData ||= !ev.analytics.real;
         const per = ev.analytics.periods?.current;
-        why.push(`閲覧（${ev.analytics.label}${per ? ` ${per.start}〜${per.end}` : ''}）：/journal/${related.slug} ${pg.views.current}回（前期間 ${pg.views.previous == null ? "不明" : `${pg.views.previous}回`}）`);
+        why.push(`閲覧（${ev.analytics.label}${per ? ` ${per.start}〜${per.end}` : ''}）：/journal/${related.slug} ${pg.views.current == null ? '不明（欠測）' : `${pg.views.current}回`}（前期間 ${pg.views.previous == null ? "不明" : `${pg.views.previous}回`}）`);
         if (dup) { score += 1; now.push([3, '既存の記事が読まれている']); }
       }
     }
