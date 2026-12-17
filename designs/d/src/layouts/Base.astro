@@ -33,7 +33,6 @@ const fullTitle = title ? `${title} — ${brand.name}` : `${brand.name} — 草�
       (function () {
         var d = document.documentElement;
         d.classList.add('js');
-        d.classList.add('ambient');
         var c = navigator.connection; if (c && c.saveData) d.classList.add('no-film');
         try { if (sessionStorage.getItem('d-seen')) d.classList.add('seen'); sessionStorage.setItem('d-seen', '1'); } catch (e) {}
       })();

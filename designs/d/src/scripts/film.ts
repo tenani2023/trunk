@@ -9,6 +9,8 @@
 import { palette, toneWord, type Tone } from '~/lib/film';
 
 const root = document.documentElement;
+// 時刻で色が移る表示は、このスクリプトが動いた時だけ（失敗したら場面ごとの色のまま）
+root.classList.add('ambient');
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const saveData = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData === true;
 
@@ -61,20 +63,25 @@ function frame() {
   }
   // 時計: 場面の中の進み具合で、その場面の時刻から次の場面の時刻へ
   if (clock && cur.dataset.time) {
-    const m0 = toMin(cur.dataset.time);
-    const m1 = next?.dataset.time ? toMin(next.dataset.time) : m0;
-    // 場面の上端が画面の上端にある時 0、場面の下端が画面の中央に来た時 1
-    const p = Math.min(1, Math.max(0, -r.top / Math.max(1, r.height - c)));
-    clock.textContent = fmt(reduce ? m0 : m0 + (m1 - m0) * p);
-    if (clockWord) clockWord.textContent = cur.dataset.word ?? toneWord[a] ?? '';
+    // 時計は今いる場面の時刻（場面の札と同じ値）。場面が変わった時だけ書き換える
+    const label = fmt(toMin(cur.dataset.time));
+    if (clock.textContent !== label) {
+      clock.textContent = label;
+      if (clockWord) clockWord.textContent = cur.dataset.word ?? toneWord[a] ?? '';
+      if (!reduce) clock.parentElement?.animate([{ opacity: 0.2 }, { opacity: 0.86 }], { duration: 500, easing: 'ease-out' });
+    }
   }
   // ヘッダーが全面の写真・映像の上にある時は、明るい文字に
   if (hdr) {
     // ヘッダーの下（中央と左右）にあるのが全面の写真・映像のときだけ
     const y = hdr.offsetHeight + 4;
     const under = (x: number) => document.elementsFromPoint(x, y).find((el) => !hdr.contains(el));
-    const onMedia = [innerWidth * 0.08, innerWidth * 0.5, innerWidth * 0.92].every((x) => !!under(x)?.closest('[data-frame="full"]'));
-    hdr.classList.toggle('on-media', onMedia);
+    // 下が全面の写真・映像なら背景なしで明るい文字、映像の黒い舞台（帯）なら黒い背景、それ以外は場面の色
+    const els = [innerWidth * 0.08, innerWidth * 0.5, innerWidth * 0.92].map(under);
+    const stage = els.every((el) => !!el?.closest('[data-frame="full"]'));
+    const media = stage && els.every((el) => !!el?.closest('.grade, .film-poster, video'));
+    hdr.classList.toggle('on-media', stage);
+    hdr.dataset.under = media ? 'media' : stage ? 'ink' : '';
   }
   // 字幕
   for (const s of subs) {
@@ -100,14 +107,12 @@ function addToggle(v: HTMLVideoElement) {
   const fig = v.closest('figure');
   if (!fig || !v.loop || fig.querySelector('.film-toggle')) return;
   const b = document.createElement('button');
-  b.type = 'button'; b.className = 'film-toggle la'; b.textContent = 'Pause';
-  b.setAttribute('aria-label', '映像を止める');
+  b.type = 'button'; b.className = 'film-toggle'; b.textContent = '映像を止める';
   b.addEventListener('click', () => {
     const paused = v.dataset.user === 'paused';
     v.dataset.user = paused ? '' : 'paused';
     if (paused) v.play().catch(() => {}); else v.pause();
-    b.textContent = paused ? 'Pause' : 'Play';
-    b.setAttribute('aria-label', paused ? '映像を止める' : '映像を再生する');
+    b.textContent = paused ? '映像を止める' : '映像を再生する';
   });
   fig.appendChild(b);
 }
@@ -117,7 +122,7 @@ if (canPlay()) {
       const v = e.target as HTMLVideoElement;
       if (e.isIntersecting) {
         load(v);
-        if (v.dataset.user === 'paused') continue;
+        if (v.dataset.user === 'paused' || !canPlay()) continue;
         if (v.dataset.once && v.dataset.played === '1') continue;
         v.play().catch(() => {});
       } else if (!v.paused) v.pause();

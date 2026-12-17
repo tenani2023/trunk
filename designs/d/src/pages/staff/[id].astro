@@ -57,7 +57,7 @@ const role = member.role === 'アシスタント' ? 'Assistant' : 'Stylist';
           return (
             <li><a href={workPath(w.id)} data-r5="work-link">
               <Photo class="sg-ph" src={c.src} alt={c.alt} focus={c.focus ?? '50% 32%'} sizes="(min-width: 1024px) 22vw, 44vw" widths={[360, 600, 900]} />
-              <span class="la sg-no">Sc. {no(w.id)}</span><span class="sg-t">{w.data.title}</span>
+              <span class="la sg-no">No. {no(w.id)}</span><span class="sg-t">{w.data.title}</span>
             </a></li>
           );
         })}

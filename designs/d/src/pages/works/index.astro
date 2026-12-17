@@ -17,7 +17,7 @@ const hasSample = works.some((w) => w.data.kind === 'sample');
   <section class="head" data-tone="dawn" data-time="08:00" data-word="場面集">
     <ol class="contact" aria-label="全場面のコンタクトシート">
       {works.map((w) => { const c = coverOf(w); return (
-        <li><a href={workPath(w.id)} aria-label={`Sc. ${no.get(w.id)} ${w.data.title}`}>
+        <li><a href={workPath(w.id)} aria-label={`No. ${no.get(w.id)} ${w.data.title}`}>
           <Photo class="ct-ph" src={c.src} alt="" focus={c.focus ?? '50% 32%'} sizes="7vw" widths={[160, 240]} />
           <span class="la">{no.get(w.id)}</span>
         </a></li>
@@ -48,7 +48,7 @@ const hasSample = works.some((w) => w.data.kind === 'sample');
               <a href={workPath(w.id)} data-r5="work-link">
                 <Photo class="sh-ph" src={c.src} alt={c.alt} focus={c.focus ?? '50% 32%'} sizes={wide ? '100vw' : '(min-width: 1024px) 30vw, 46vw'} widths={wide ? [768, 1080, 1440, 1920] : [360, 600, 900]} />
                 <span class="sh-cap">
-                  <span class="la sh-no">Sc. {no.get(w.id)}</span>
+                  <span class="la sh-no">No. {no.get(w.id)}</span>
                   <span class="sh-t">{w.data.title}</span>
                   <span class="sh-cr"><span class="la">Hair</span> {staffName(w.data.staffId)}</span>
                   {w.data.kind === 'sample' && <span class="demo-tag">{SAMPLE_LABEL}</span>}

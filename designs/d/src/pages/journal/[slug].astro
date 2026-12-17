@@ -50,7 +50,7 @@ const no = (id: string) => String(all.findIndex((w) => w.id === id) + 1).padStar
             return (
               <li><a href={workPath(w.id)} data-r5="work-link">
                 <Photo class="rw-ph" src={c.src} alt={c.alt} focus={c.focus ?? '50% 32%'} sizes="(min-width: 1024px) 18vw, 40vw" widths={[360, 600]} />
-                <span><span class="la rw-no">Sc. {no(w.id)}</span><span class="rw-t">{w.data.title}</span>{w.data.kind === 'sample' && <span class="demo-tag">{SAMPLE_LABEL}</span>}</span>
+                <span><span class="la rw-no">No. {no(w.id)}</span><span class="rw-t">{w.data.title}</span>{w.data.kind === 'sample' && <span class="demo-tag">{SAMPLE_LABEL}</span>}</span>
               </a></li>
             );
           })}

@@ -9,7 +9,6 @@ import { staff } from '@/data/staff';
   <section class="wrap" data-tone="night" data-time="19:30" data-word="予約">
     <p class="slate"><b>Reserve</b>予約</p>
     <h1 class="h1">予約について</h1>
-    <p class="tate h" aria-hidden="true">明日の光の<span class="ws">時間に。</span></p>
     <div class="tx">
       {reserveChannels.length > 0 ? (
         <ul class="ch">{reserveChannels.map((c) => <li><a class="cue" href={c.href} rel="noopener">{c.label}<span class="arr" aria-hidden="true">→</span></a></li>)}</ul>
@@ -25,10 +24,11 @@ import { staff } from '@/data/staff';
       <ul class="notes">{menuNotes.slice(3).concat(menuNotes.slice(1, 2)).map((n) => <li>{n}</li>)}</ul>
       <p class="small">営業時間・料金・スタッフはすべて仮の情報です。</p>
     </div>
+    <p class="tate h" aria-hidden="true">明日の光の<span class="ws">時間に。</span></p>
   </section>
 </Base>
 <style>
-  .wrap { padding: calc(64px + 14vh) var(--pad) 16vh; display: grid; grid-template-columns: 1fr auto; gap: 40px 20px; min-height: 100svh; }
+  .wrap { padding: calc(64px + 40px) var(--pad) 14vh; display: grid; grid-template-columns: 1fr auto; gap: 40px 20px; min-height: 100svh; }
   .wrap > .slate, .h1 { grid-column: 1 / -1; }
   .h1 { font-weight: 500; font-size: clamp(24px, 6.8vw, 40px); letter-spacing: 0.18em; line-height: 1.5; }
   .h { grid-column: 1 / -1; justify-self: end; font-size: clamp(20px, 5.6vw, 32px); color: var(--mute); }
@@ -44,6 +44,7 @@ import { staff } from '@/data/staff';
     .wrap { padding: calc(76px + 20vh) 8vw 18vh; grid-template-columns: 1fr 34em 1fr; }
     .h1 { grid-column: 2; }
     .tx { grid-column: 2; grid-row: 3; }
+    .wrap { padding-top: calc(76px + 14vh); }
     .h { grid-column: 3; grid-row: 3; justify-self: center; font-size: 36px; }
   }
 </style>

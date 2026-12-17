@@ -39,7 +39,7 @@ const script = [
       <div class="st-bar st-top" aria-hidden="true"></div>
       <Photo class="st-ph" src={c.src} alt={c.alt} focus={c.focus ?? '50% 32%'} sizes="(min-width: 1024px) 40vw, 100vw" eager widths={[480, 768, 1080, 1440]} />
       <div class="st-bar st-bot">
-        <p class="slate"><b>Sc. {no}</b>{reel.time}<span class="jp">{getHairstyle(d.hairstyle).label}</span></p>
+        <p class="slate"><b>No. {no}</b>{reel.time}<span class="jp">{getHairstyle(d.hairstyle).label}</span></p>
         <h1 class="st-sub">{d.title}</h1>
         {isSample && <p class="st-demo">{SAMPLE_LABEL}</p>}
       </div>
@@ -84,7 +84,7 @@ const script = [
             <li>
               <a href={workPath(w.id)} data-r5="work-link">
                 <Photo class="nx-ph" src={rc.src} alt={rc.alt} focus={rc.focus ?? '50% 32%'} sizes="(min-width: 1024px) 22vw, 42vw" widths={[360, 600, 900]} />
-                <span class="la nx-no">Sc. {relNo(w.id)}</span>
+                <span class="la nx-no">No. {relNo(w.id)}</span>
                 <span class="nx-t">{w.data.title}</span>
                 {w.data.kind === 'sample' && <span class="demo-tag">スタイルイメージ</span>}
               </a>
