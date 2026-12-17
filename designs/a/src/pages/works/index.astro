@@ -24,7 +24,7 @@ const sizes = [
     <header class="wk__head wrap">
       <p class="lbl mute">Lookbook {COLLECTION.season}</p>
       <h1 class="wk__h"><span class="dsp wk__n" data-filter-count>{String(looks.length).padStart(2, '0')}</span><span class="wk__ja hd">{COLLECTION.title}</span></h1>
-      <p class="wk__lead mute">長さと質感で選べる{looks.length}のスタイル。写真の下の名前が、そのスタイルの担当です。<br />掲載写真はすべてスタイルイメージで、実際の施術例ではありません。</p>
+      <p class="wk__lead mute">長さと質感で選べる{looks.length}のスタイル。写真の下の名前は、そのスタイルを相談できる担当です。<br />掲載写真はすべてスタイルイメージで、実際の施術例ではありません（担当の割り当てもデモの設定です）。</p>
       <div class="wk__filter" data-filter hidden role="group" aria-label="長さで絞り込む">
         <button type="button" data-v="all" aria-pressed="true">すべて</button>
         {lens.map((h) => <button type="button" data-v={h.id} aria-pressed="false">{h.label}</button>)}
@@ -97,8 +97,8 @@ const sizes = [
     .wk__grid { grid-template-columns: repeat(12, 1fr); row-gap: 72px; }
     /* 3枚で1段。段ごとに写真の下端をそろえ（共通の線）、大・中・小の差だけを残す */
     .wk__grid { align-items: end; row-gap: 120px; }
-    .p0 { grid-column: 1 / span 6; }
-    .p1 { grid-column: 8 / span 3; margin-top: 0; }
+    .p0 { grid-column: 1 / span 5; }
+    .p1 { grid-column: 7 / span 3; margin-top: 0; }
     .p2 { grid-column: 11 / span 2; }
     .p3 { grid-column: 1 / span 2; }
     .p4 { grid-column: 4 / span 5; }
@@ -106,9 +106,9 @@ const sizes = [
     .p5 { grid-column: 10 / span 3; }
     .wk__cap { min-height: 4.6em; }
     [data-filtered='on'] .wk__it { grid-column: auto / span 3; }
-    .wk__n { font-size: 200px; }
+    .wk__n { font-size: 160px; }
     .wk__ja { font-size: 28px; }
-    .wk__head { display: grid; grid-template-columns: repeat(12, 1fr); column-gap: var(--g); margin-bottom: 72px; }
+    .wk__head { display: grid; grid-template-columns: repeat(12, 1fr); column-gap: var(--g); margin-bottom: 48px; }
     .wk__head > :global(*) { grid-column: 1 / span 7; }
     .wk__h { grid-row: 2; }
     .wk__lead { grid-column: 8 / -1; grid-row: 2; align-self: end; padding-bottom: 6px; font-size: 13.5px; }

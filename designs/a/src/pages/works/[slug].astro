@@ -54,6 +54,7 @@ const notes = [
             <span class="lbl mute">{member.role === 'アシスタント' ? 'Assist' : 'Hair'}</span>
             <span class="lk__cn">{member.name}</span>
             <span class="lk__cs">{member.tagline}</span>
+            <span class="lk__cd">このスタイルの相談先（デモの設定）</span>
           </span>
           <span class="arrow lbl" aria-hidden="true"></span>
         </a>
@@ -137,6 +138,7 @@ const notes = [
   .lk__cw { display: grid; gap: 1px; }
   .lk__cn { font-weight: 700; font-size: 16px; letter-spacing: 0.1em; }
   .lk__cs { font-size: 12px; color: var(--p60); line-height: 1.6; }
+  .lk__cd { font-size: 10.5px; color: var(--p40); }
   .lk__spec { margin-top: 24px; font-size: 13.5px; }
   .lk__spec div { display: grid; grid-template-columns: 96px 1fr; padding: 9px 0; border-bottom: 1px solid var(--rule); }
   .lk__spec dt { color: var(--p60); }

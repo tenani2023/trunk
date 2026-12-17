@@ -35,6 +35,12 @@ const coverLook = looks[3]!;
       </ol>
     </nav>
     <div class="menu__side">
+      <a class="menu__res" href={reserveHref}><span>予約する</span><span class="lbl">Reserve →</span></a>
+      <dl class="menu__hours">
+        <div><dt>平日</dt><dd class="num">{hours.weekdays.value}</dd></div>
+        <div><dt>土日祝</dt><dd class="num">{hours.weekends.value}</dd></div>
+        <div><dt>定休日</dt><dd>{hours.closed.value}</dd></div>
+      </dl>
       <a class="menu__look" href={`/works/${coverLook.slug}`}>
         <Photo src={coverLook.cover.src} alt="" sizes="(min-width: 1024px) 200px, 84px" widths={[240, 400]} focus={coverLook.cover.focus ?? '50% 30%'} class="menu__ph" />
         <span>
@@ -43,12 +49,6 @@ const coverLook = looks[3]!;
           <span class="menu__note">スタイルイメージ／実際の施術例ではありません</span>
         </span>
       </a>
-      <dl class="menu__hours">
-        <div><dt>平日</dt><dd class="num">{hours.weekdays.value}</dd></div>
-        <div><dt>土日祝</dt><dd class="num">{hours.weekends.value}</dd></div>
-        <div><dt>定休日</dt><dd>{hours.closed.value}</dd></div>
-      </dl>
-      <a class="menu__res" href={reserveHref}><span>予約する</span><span class="lbl">Reserve →</span></a>
       <p class="menu__demo">デモサイト：営業時間・料金・写真は仮のものです。</p>
     </div>
   </div>

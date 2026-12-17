@@ -45,7 +45,7 @@ const credit = (l: Look) => (l.stylist ? `Hair — ${l.stylist.nameEn}` : 'Hair 
     <ol class="ls__ticks" aria-label="LOOK へ移動">
       {looks.map((l) => <li><a href={`/works/${l.slug}`} data-tick aria-label={`LOOK ${l.nn}`}><i></i></a></li>)}
     </ol>
-    <p class="ls__note">写真はすべてスタイルイメージで、実際の施術例ではありません。</p>
+    <p class="ls__note">写真はすべてスタイルイメージで、実際の施術例ではありません。担当名はデモの設定です。<a class="tl ls__all" href="/works">一覧で見る</a></p>
   </div>
 </section>
 
@@ -92,6 +92,7 @@ const credit = (l: Look) => (l.stylist ? `Hair — ${l.stylist.nameEn}` : 'Hair 
   .ls__ticks i { display: block; width: 1px; height: 10px; background: var(--p40); transition: height var(--t1) var(--cut), background-color var(--t1) linear; }
   .ls__ticks a:global(.on) i { height: 26px; background: var(--paper); }
   .ls__note { margin-top: 12px; font-size: 11px; color: var(--p60); }
+  .ls__all { color: var(--paper); margin-left: 10px; font-size: 12px; white-space: nowrap; }
 
   @media (hover: hover) {
     .ls__item a:hover :global(.ls__ph img) { transform: scale(1.035); }

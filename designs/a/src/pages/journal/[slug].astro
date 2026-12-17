@@ -47,7 +47,7 @@ const no = all.findIndex((a) => a.id === article.id) + 1;
           <a href={`/works/${lead.slug}`} aria-label={`LOOK ${lead.nn} ${lead.title}`}>
             <Photo src={lead.cover.src} alt={lead.cover.alt} sizes="(min-width: 1024px) 34vw, 72vw" widths={[480, 720, 960]} focus={lead.cover.focus ?? '50% 30%'} priority class="jr__ph" />
           </a>
-          <figcaption><span class="lbl">Look {lead.nn}</span> {lead.title}<span class="jr__cn">{sampleLabel}</span></figcaption>
+          <figcaption>関連するスタイル　<span class="lbl">Look {lead.nn}</span> {lead.title}<span class="jr__cn">{sampleLabel}</span></figcaption>
         </figure>
       )}
     </header>
