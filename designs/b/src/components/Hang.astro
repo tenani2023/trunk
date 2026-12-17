@@ -1,54 +1,56 @@
 ---
 /**
- * 掛け方（hang）。写真を均等に並べず、格子の上で大きさを測って掛ける。
- * 決まりは一つ：同じ段の写真は「中心線」をそろえる（展示で目の高さに中心を合わせるのと同じ）。
- * 大きさの違う写真が並ぶと、小さいほうが中心線に合わせて下がる。段と段の間は 8px 単位（--v5 / --v8 / --v13）で緩急をつける。
+ * 掛け方（hang）。写真の大きさは 3 種類だけ：L（100%）・M（76%）・S（54%）。
+ * 似た大きさを続けて掛けない（L→S→M→S→L→M）。大きな写真のすぐ後に小さな写真を置き、スクロールの速さを変える。
  *
- * 各型は [開始列, 列数, その段で一番大きい写真の列数, 段の上の余白] を SP（6列）と PC（12列）で持つ。
- * 開始列が前の写真より左なら、自然に次の段になる（grid の自動配置）。
+ * SP：一列。幅は本文幅に対する割合、左右どちらかに寄せる。
+ * PC：24 列。L=12 列・M=9 列・S=6 列。同じ段の写真は中心線をそろえる（展示で目の高さに中心を合わせるのと同じ）。
+ *   [開始列, 列数, 段で一番大きい写真の列数, 段の上の余白]
  */
 import Plate from './Plate.astro';
 import { viewerData, type Plate as P } from '~/lib/plates';
 
-type Cell = [start: number, span: number, rowMax: number, space: string];
-type Slot = { sp: Cell; pc: Cell };
+type Size = 'L' | 'M' | 'S';
+type Slot = { sp: [Size, 'l' | 'r' | 'c', string]; pc: [number, number, number, string] };
+const W: Record<Size, number> = { L: 1, M: 0.76, S: 0.54 };
 const patterns: Record<string, Slot[]> = {
-  // 一覧：8 枚で一巡。SP は 5 / 4 / 3+3 / 4 / 6 / 3+3、PC は 5+3 / 3+4 / 3+6 / 4+3
+  // 3 枚でひと区切り。区切りの前だけ大きく空ける（SP 64 / 136px、PC 128 / 208px）
   list: [
-    { sp: [1, 5, 5, '0'], pc: [1, 5, 5, '0'] },
-    { sp: [3, 4, 4, 'var(--v5)'], pc: [8, 3, 5, '0'] },
-    { sp: [1, 3, 3, 'var(--v8)'], pc: [3, 3, 4, 'var(--v13)'] },
-    { sp: [4, 3, 3, 'var(--v8)'], pc: [7, 4, 4, 'var(--v13)'] },
-    { sp: [2, 4, 4, 'var(--v8)'], pc: [2, 3, 6, 'var(--v8)'] },
-    { sp: [1, 6, 6, 'var(--v8)'], pc: [6, 6, 6, 'var(--v8)'] },
-    { sp: [1, 3, 3, 'var(--v13)'], pc: [4, 4, 4, 'var(--v13)'] },
-    { sp: [4, 3, 3, 'var(--v13)'], pc: [10, 3, 4, 'var(--v13)'] },
+    { sp: ['L', 'l', '0'], pc: [1, 12, 12, '0'] },
+    { sp: ['S', 'r', 'var(--v8)'], pc: [17, 6, 12, '0'] },
+    { sp: ['M', 'l', 'var(--v8)'], pc: [7, 9, 9, 'var(--v13)'] },
+    { sp: ['S', 'c', 'calc(var(--v13) + 32px)'], pc: [2, 6, 12, 'var(--v21)'] },
+    { sp: ['L', 'l', 'var(--v8)'], pc: [11, 12, 12, 'var(--v21)'] },
+    { sp: ['M', 'r', 'var(--v8)'], pc: [14, 9, 9, 'var(--v13)'] },
   ],
-  // トップ：6 枚。SP は 4 / 4 / 3+3 / 5 / 4、PC は 4+3 / 5+3 / 3+4
   top: [
-    { sp: [1, 4, 4, '0'], pc: [2, 4, 4, '0'] },
-    { sp: [3, 4, 4, 'var(--v5)'], pc: [8, 3, 4, '0'] },
-    { sp: [1, 3, 3, 'var(--v8)'], pc: [4, 5, 5, 'var(--v13)'] },
-    { sp: [4, 3, 3, 'var(--v8)'], pc: [10, 3, 5, 'var(--v13)'] },
-    { sp: [2, 5, 5, 'var(--v8)'], pc: [1, 3, 4, 'var(--v8)'] },
-    { sp: [1, 4, 4, 'var(--v8)'], pc: [6, 4, 4, 'var(--v8)'] },
+    { sp: ['L', 'l', '0'], pc: [1, 12, 12, '0'] },
+    { sp: ['S', 'r', 'var(--v8)'], pc: [17, 6, 12, '0'] },
+    { sp: ['M', 'l', 'var(--v8)'], pc: [7, 9, 9, 'var(--v13)'] },
+    { sp: ['S', 'c', 'calc(var(--v13) + 32px)'], pc: [2, 6, 12, 'var(--v21)'] },
+    { sp: ['L', 'l', 'var(--v8)'], pc: [11, 12, 12, 'var(--v21)'] },
+    { sp: ['M', 'r', 'var(--v8)'], pc: [14, 9, 9, 'var(--v13)'] },
   ],
-  // 関連：3 枚（同じ大きさ。PC は一段、SP は 3+3 と 3）
+  // 関連：3 枚（M・S・S。PC は 9 + 6 + 6）
   related: [
-    { sp: [1, 3, 3, '0'], pc: [1, 3, 3, '0'] },
-    { sp: [4, 3, 3, '0'], pc: [5, 3, 3, '0'] },
-    { sp: [2, 3, 3, 'var(--v5)'], pc: [9, 3, 3, '0'] },
+    { sp: ['M', 'l', '0'], pc: [1, 9, 9, '0'] },
+    { sp: ['S', 'r', 'var(--v3)'], pc: [11, 6, 9, '0'] },
+    { sp: ['S', 'l', 'var(--v3)'], pc: [19, 6, 9, '0'] },
   ],
 };
 interface Props { plates: P[]; group: string; pattern?: keyof typeof patterns; eagerFirst?: number; indexOffset?: number; emit?: boolean }
 const { plates, group, pattern = 'list', eagerFirst = 0, indexOffset = 0, emit = true } = Astro.props;
 const slots = patterns[pattern]!;
-const vars = (s: Slot) =>
-  `--sc:${s.sp[0]};--ss:${s.sp[1]};--sm:${s.sp[2]};--sv:${s.sp[3]};--pc:${s.pc[0]};--ps:${s.pc[1]};--pm:${s.pc[2]};--pv:${s.pc[3]}`;
-// 画像の表示幅：列数 ×（100vw − 外の余白）/ 列数 のおおよそ
-const sizesOf = (s: Slot) => `(min-width: 768px) calc((100vw - 9vw) * ${s.pc[1]} / 12), calc((100vw - 40px) * ${s.sp[1]} / 6)`;
+const vars = (s: Slot) => {
+  const [size, al, sv] = s.sp;
+  const ml = al === 'l' ? '0' : al === 'r' ? 'auto' : `calc((1 - ${W[size]}) * 50%)`;
+  // 小さな写真でもラベルは 240px 以上。右寄せの写真ではラベルを左へ伸ばす
+  const cap = al === 'r' ? 'calc(100% - max(100%, 240px))' : al === 'c' ? 'calc((100% - max(100%, 240px)) / 2)' : '0';
+  return `--sw:${W[size] * 100}%;--sml:${ml};--capml:${cap};--sv:${sv};--pc:${s.pc[0]};--ps:${s.pc[1]};--pm:${s.pc[2]};--pv:${s.pc[3]}`;
+};
+const sizesOf = (s: Slot) => `(min-width: 768px) calc((100vw - 9vw) * ${s.pc[1]} / 24), calc((100vw - 40px) * ${W[s.sp[0]]})`;
 ---
-<div class="hang grid" data-hang={group} data-slots={JSON.stringify(slots.map((s) => ({ style: vars(s), sizes: sizesOf(s) })))}>
+<div class="hang" data-hang={group} data-slots={JSON.stringify(slots.map((s) => ({ style: vars(s), sizes: sizesOf(s) })))}>
   {plates.map((p, i) => {
     const s = slots[i % slots.length]!;
     return <Plate plate={p} group={group} index={i + indexOffset} sizes={sizesOf(s)} eager={i < eagerFirst} style={vars(s)} />;
@@ -57,16 +59,20 @@ const sizesOf = (s: Slot) => `(min-width: 768px) calc((100vw - 9vw) * ${s.pc[1]}
 {emit && <script type="application/json" data-plates={group} set:html={JSON.stringify(viewerData(plates))} />}
 
 <style>
-  .hang { align-items: start; row-gap: 0; }
-  /* 中心線：同じ段の一番大きい写真との高さの差（4:5 なので幅の差 × 1.25）の半分だけ下げる */
-  .hang > :global(.plate) {
-    grid-column: var(--sc) / span var(--ss);
-    margin-top: calc(var(--sv) + (var(--sm) - var(--ss)) * (var(--col) + var(--g)) * 1.25 / 2);
-  }
+  .hang { display: flex; flex-direction: column; }
+  .hang > :global(.plate) { width: var(--sw); margin-left: var(--sml); margin-top: var(--sv); container-type: normal; }
+  .hang > :global(.plate .plate__cap) { width: max(100%, 240px); margin-left: var(--capml); }
+  @media (min-width: 768px) { .hang > :global(.plate .plate__cap) { width: auto; margin-left: 0; } .hang > :global(.plate) { container-type: inline-size; } }
   @media (min-width: 768px) {
+    .hang {
+      --c24: calc((100vw - 2 * var(--m) - 23 * var(--g)) / 24);
+      display: grid; grid-template-columns: repeat(24, minmax(0, 1fr)); column-gap: var(--g); align-items: start;
+    }
     .hang > :global(.plate) {
+      width: auto; margin-left: 0;
       grid-column: var(--pc) / span var(--ps);
-      margin-top: calc(var(--pv) + (var(--pm) - var(--ps)) * (var(--col) + var(--g)) * 1.25 / 2);
+      /* 中心線：同じ段の一番大きい写真との高さの差の半分だけ下げる */
+      margin-top: calc(var(--pv) + (var(--pm) - var(--ps)) * (var(--c24) + var(--g)) * 1.25 / 2);
     }
   }
 </style>
