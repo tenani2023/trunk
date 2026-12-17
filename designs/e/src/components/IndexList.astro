@@ -1,0 +1,111 @@
+---
+/**
+ * 目次の行。No.／日付／種類／題／担当／分類。PC は行に触れると左の窓に写真が出る。SP・タブレットは行の右に小さな写真。
+ * 絞り込みは文字のトグル（JS が無いときは出さず、全件を表示）。
+ */
+import { Image } from 'astro:assets';
+import { ymd, md, no, kindLabel, type Entry } from '~/lib/entries';
+import { peekOf } from '~/lib/peek';
+import { staff } from '@/data/staff';
+import { treatments } from '@/data/works';
+
+interface Props {
+  entries: Entry[];
+  coverNo?: number;
+  filters?: 'kind' | 'treatment' | 'none';
+  label?: string;
+  eagerThumbs?: number;
+  id?: string;
+  variant?: 'works' | 'plain';
+  thumbs?: boolean;
+  grid?: boolean;
+  spLimit?: number;
+}
+const { entries, coverNo, filters = 'kind', label = '記録', eagerThumbs = 0, id, variant = 'plain', thumbs = false, grid = false, spLimit } = Astro.props;
+const rows = await Promise.all(entries.map(async (e) => ({ e, peek: await peekOf(e) })));
+const count = (fn: (e: Entry) => boolean) => entries.filter(fn).length;
+type F = { key: string; label: string; n: number };
+let groups: { name: string; items: F[] }[] = [];
+if (filters === 'kind') {
+  groups = [
+    { name: '種類', items: [
+      { key: 'all', label: 'すべて', n: entries.length },
+      { key: 'kind:work', label: '事例', n: count((e) => e.kind === 'work') },
+      { key: 'kind:journal', label: 'コラム', n: count((e) => e.kind === 'journal') },
+    ] },
+    { name: '担当', items: staff.map((s) => ({ key: `staff:${s.id}`, label: s.name.split(' ')[0]!, n: count((e) => e.staffId === s.id) })).filter((x) => x.n > 0) },
+  ];
+} else if (filters === 'treatment') {
+  groups = [
+    { name: '施術', items: [
+      { key: 'all', label: 'すべて', n: entries.length },
+      ...treatments.map((t) => ({ key: `cat:${t.id}`, label: t.label, n: count((e) => e.catIds.includes(t.id)) })).filter((x) => x.n > 0),
+    ] },
+    { name: '担当', items: staff.map((s) => ({ key: `staff:${s.id}`, label: s.name.split(' ')[0]!, n: count((e) => e.staffId === s.id) })).filter((x) => x.n > 0) },
+  ];
+}
+---
+<div class:list={['ix', variant === 'works' && 'ix--works', thumbs && 'ix--thumbs', spLimit && 'ix--limit']} data-index id={id} data-view-root={grid ? '' : undefined} data-view={grid ? 'photo' : undefined} style={spLimit ? `--lim:${spLimit}` : undefined}>
+  {filters !== 'none' && (
+    <div class="filt" data-filter hidden>
+      {groups.map((g) => (
+        <div class="filt__g" role="group" aria-label={g.name}>
+          <span class="filt__name lbl">{g.name}</span>
+          {g.items.map((f) => (
+            <button type="button" class="filt__b" data-f={f.key} aria-pressed={f.key === 'all' ? 'true' : 'false'}>
+              {f.label}<span class="filt__n mono">{f.n}</span>
+            </button>
+          ))}
+        </div>
+      ))}
+      <p class="filt__status mono" aria-live="polite" data-filter-status>{entries.length}/{entries.length}</p>
+    </div>
+  )}
+  {grid && (
+    <ol class="sheet" aria-label={`${label}（写真）`}>
+      {rows.map(({ e }, i) => (
+        <li class="sheet__i" data-row-grid data-kind={e.kind} data-staff={e.staffId ?? ''} data-cats={e.catIds.join(' ')}>
+          <a href={e.href} data-r5={e.kind === 'work' ? 'work-link' : undefined} data-vt-key={`${e.kind}-${e.id}`}>
+            <span class="sheet__ph">{e.img && <Image src={e.img.src} alt={e.img.alt} widths={[240, 360, 520]} sizes="(min-width:1440px) 15vw, (min-width:1024px) 19vw, (min-width:768px) 30vw, 48vw" format="webp" quality={72} loading={i < 6 ? 'eager' : 'lazy'} style={e.img.focus ? `object-position:${e.img.focus}` : undefined} data-vt-photo />}</span>
+            <span class="sheet__k mono"><span>{no(e.no)}</span><span>{ymd(e.date)}</span></span>
+            <span class="sheet__t">{e.title}</span>
+            <span class="sheet__m">{e.cats.join('・')}　{e.staffName}</span>
+          </a>
+        </li>
+      ))}
+    </ol>
+  )}
+  <ol class="rows" aria-label={label}>
+    {rows.map(({ e, peek }, i) => (
+      <li
+        class:list={['row', `row--${e.kind}`, coverNo === e.no && 'is-cover']}
+        data-kind={e.kind}
+        data-staff={e.staffId ?? ''}
+        data-cats={e.catIds.join(' ')}
+        data-row
+        style={spLimit && i >= spLimit ? '--over:1' : undefined}
+        data-over={spLimit && i >= spLimit ? '' : undefined}
+        {...peek}
+      >
+        <a class="row__a" href={e.href} data-r5={e.kind === 'work' ? 'work-link' : undefined} data-vt-key={`${e.kind}-${e.id}`}>
+          <span class="row__no mono" aria-label={`No.${no(e.no)}`}>{no(e.no)}</span>
+          <time class="row__date mono" datetime={e.date.toISOString().slice(0, 10)}><span class="row__y">{e.date.getFullYear()}.</span>{md(e.date)}</time>
+          <span class="row__kind">{kindLabel(e.kind)}</span>
+          <span class="row__title">{e.title}{coverNo === e.no && <span class="row__flag mono">表紙</span>}</span>
+          <span class="row__who">{e.staffName}</span>
+          <span class="row__cat">{e.cats.join('・')}</span>
+          <span class="row__thumb" aria-hidden="true">
+            {e.img ? (
+              <Image src={e.img.src} alt="" widths={[120, 180]} sizes="72px" format="webp" quality={70} loading={i < eagerThumbs ? 'eager' : 'lazy'} style={e.img.focus ? `object-position:${e.img.focus}` : undefined} data-vt-thumb />
+            ) : (
+              <span class="row__q mono">Q</span>
+            )}
+          </span>
+          {e.sample && <span class="row__sample">スタイルイメージ</span>}
+        </a>
+      </li>
+    ))}
+  </ol>
+  {spLimit && entries.length > spLimit && <p class="ix__more"><button type="button" data-show-all hidden>残り {entries.length - spLimit} 件を表示</button></p>}
+  <p class="ix__empty" data-filter-empty hidden>該当する記録はありません。</p>
+</div>

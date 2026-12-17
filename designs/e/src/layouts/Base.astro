@@ -1,0 +1,145 @@
+---
+/**
+ * E案「TRUNK INDEX」の共通レイアウト。
+ * - <html lang="ja">、デモ中は noindex, nofollow。判読できるデモ表示（上端の帯）
+ * - split: PC（1024px〜）で「窓（左・写真）＋目次（右）」の二区画。SP では窓が見出しの写真になる
+ * - JS が無くても：本文・ナビ（ヘッダー／下部の帯／フッターの目次）・予約導線が使える
+ * - 動き抑制：CSS と JS の両方で止める
+ */
+import '@fontsource/ibm-plex-sans-jp/400.css';
+import '@fontsource/ibm-plex-sans-jp/500.css';
+import '@fontsource/ibm-plex-mono/latin-400.css';
+import '@fontsource/ibm-plex-mono/latin-500.css';
+import '~/styles/global.css';
+import Mark from '~/components/Mark.astro';
+import { brand, isDemo, reserveHref, hours, location } from '@/data/site';
+import { getEntries } from '~/lib/entries';
+import { staff } from '@/data/staff';
+
+interface Props { title?: string; description?: string; split?: boolean; page?: string; cover?: boolean }
+const { title, description = brand.lead, split = false, page = '', cover = false } = Astro.props;
+const fullTitle = title ? `${title} — ${brand.name}` : `${brand.name} — 草津の${brand.kind}`;
+const entries = await getEntries();
+const nWorks = entries.filter((e) => e.kind === 'work').length;
+const nJournal = entries.length - nWorks;
+const today = new Date();
+const pad = (n: number) => String(n).padStart(2, '0');
+const wd = ['日', '月', '火', '水', '木', '金', '土'];
+const todayText = `${pad(today.getMonth() + 1)}.${pad(today.getDate())}`;
+const path = Astro.url.pathname.replace(/\/$/, '') || '/';
+const on = (href: string) => (href === '/' ? path === '/' : path === href || path.startsWith(href + '/'));
+const sections = [
+  { href: '/', label: '目次', note: 'トップ', n: entries.length },
+  { href: '/works', label: '施術事例', note: '写真と判断の記録', n: nWorks },
+  { href: '/journal', label: 'コラム', note: '相談の多い質問から', n: nJournal },
+  { href: '/staff', label: 'スタッフ', note: '4人', n: staff.length },
+  { href: '/menu', label: '料金', note: '税込・仮の料金' },
+  { href: '/salon', label: 'サロン・アクセス', note: '仮の店舗情報' },
+  { href: '/reserve', label: '予約について', note: 'デモのため送信されません' },
+];
+---
+<!doctype html>
+<html lang="ja" data-page={page}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    {isDemo && <meta name="robots" content="noindex, nofollow" />}
+    <meta name="theme-color" content="#efeeea" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <script is:inline>document.documentElement.classList.add('js');</script>
+  </head>
+  <body>
+    <a class="skip" href="#main">本文へ</a>
+    {isDemo && (
+      <p class="demo" data-demo-note>
+        <span class="demo__tag">DEMO</span>
+        <span>店舗情報・料金・写真は仮のものです。予約は送信されません。</span>
+      </p>
+    )}
+
+    <div class:list={['frame', split && 'split', cover && 'has-cover']}>
+      {split && <slot name="window" />}
+      <div class="frame__main">
+        <header class:list={['hd', cover && 'hd--cover']}>
+          <a class="hd__mark" href="/" aria-label="TRUNK トップ（目次）"><Mark sub /></a>
+          <nav class="hd__nav" data-r5="nav" aria-label="主要">
+            {sections.slice(1, 6).map((s) => (
+              <a href={s.href} aria-current={on(s.href) ? 'page' : undefined}>{s.label === 'サロン・アクセス' ? 'サロン' : s.label}</a>
+            ))}
+          </nav>
+          <p class="hd__today" aria-label="本日の日付">
+            <span class="hd__todayk">本日</span><time data-today>{todayText}</time><span class="hd__wd" data-today-wd>{wd[today.getDay()]}</span>
+          </p>
+          <a class="hd__reserve" href={reserveHref} data-r5="reserve"><span class="sq" aria-hidden="true"></span>予約</a>
+          <a class="hd__menu" href="#site-index" data-r5="menu-open" aria-controls="menu" aria-expanded="false">目次<span class="hd__menuicon" aria-hidden="true"></span></a>
+        </header>
+        <main id="main">
+          <slot />
+        </main>
+      </div>
+    </div>
+
+    <footer class="ft" id="footer">
+      <div class="ft__in">
+        <div class="ft__head">
+          <Mark sub />
+          <p class="ft__lead">{brand.lead}</p>
+        </div>
+        <nav class="ft__index" id="site-index" aria-label="サイトの目次">
+          <p class="lbl">目次</p>
+          <ol>
+            {sections.map((s, i) => (
+              <li><a href={s.href}><span class="mono ft__no">{String(i + 1).padStart(2, '0')}</span><span class="ft__t">{s.label}</span>{s.n != null && <span class="mono ft__n">{s.n}</span>}</a></li>
+            ))}
+          </ol>
+        </nav>
+        <dl class="ft__info">
+          <div><dt class="lbl">所在地</dt><dd>{location.address.value}<small>（仮）</small></dd></div>
+          <div><dt class="lbl">営業</dt><dd>平日 <span class="mono">{hours.weekdays.value}</span>／土日祝 <span class="mono">{hours.weekends.value}</span><small>（仮）</small></dd></div>
+          <div><dt class="lbl">定休</dt><dd>{hours.closed.value}<small>（仮）</small></dd></div>
+        </dl>
+        <p class="ft__note">
+          このサイトはデモです。写真は素材写真（Pexels）で、TRUNK の施術例・お客様・スタッフではありません。記録（事例・コラム）の番号と日付は、デモ用のサンプルから自動で振っています。
+        </p>
+        <p class="ft__base mono"><span>© TRUNK</span><span>{entries.length} RECORDS — DEMO</span></p>
+      </div>
+    </footer>
+
+    <nav class="tab" aria-label="ページの切り替え（スマートフォン）">
+      <a href="/works" aria-current={on('/works') ? 'page' : undefined}>事例</a>
+      <a href="/staff" aria-current={on('/staff') ? 'page' : undefined}>人</a>
+      <a href="/menu" aria-current={on('/menu') ? 'page' : undefined}>料金</a>
+      <a href="/salon" aria-current={on('/salon') ? 'page' : undefined}>店</a>
+      <a href={reserveHref} class="tab__reserve">予約</a>
+    </nav>
+
+    <div class="menu" id="menu" role="dialog" aria-modal="true" aria-label="目次" hidden>
+      <div class="menu__bar">
+        <Mark />
+        <button class="menu__close" type="button" data-r5="menu-close">閉じる</button>
+      </div>
+      <ol class="menu__list">
+        {sections.map((s, i) => (
+          <li style={`--k:${i}`}>
+            <a href={s.href} aria-current={on(s.href) ? 'page' : undefined}>
+              <span class="mono menu__no">{String(i + 1).padStart(2, '0')}</span>
+              <span class="menu__t">{s.label}</span>
+              <span class="menu__note">{s.note}</span>
+              {s.n != null && <span class="mono menu__n">{s.n}</span>}
+            </a>
+          </li>
+        ))}
+      </ol>
+      <div class="menu__foot">
+        <p class="mono">本日 <time data-today>{todayText}</time>　平日 {hours.weekdays.value}（仮）</p>
+        <a class="btn-reserve" href={reserveHref}><span class="sq" aria-hidden="true"></span>予約について</a>
+      </div>
+    </div>
+
+    <script>
+      import '~/scripts/site.ts';
+    </script>
+  </body>
+</html>

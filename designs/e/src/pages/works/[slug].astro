@@ -1,0 +1,127 @@
+---
+import Base from '~/layouts/Base.astro';
+import Window from '~/components/Window.astro';
+import IndexList from '~/components/IndexList.astro';
+import { Image } from 'astro:assets';
+import { getWorks, coverOf, workPrice, workMinutes, formatYen, getRelatedWorks } from '@/lib/works';
+import { SAMPLE_LABEL, getHairstyle, getTreatment, getConcern } from '@/data/works';
+import { getStaff } from '@/data/staff';
+import { staffPhoto } from '@/data/r5';
+import { reserveHref, area } from '@/data/site';
+import { getEntries, entryOf, ymd, no } from '~/lib/entries';
+import type { GetStaticPaths } from 'astro';
+
+export const getStaticPaths = (async () => (await getWorks()).map((w) => ({ params: { slug: w.id }, props: { work: w } }))) satisfies GetStaticPaths;
+const { work } = Astro.props;
+const d = work.data;
+const e = await entryOf('work', work.id);
+const all = await getEntries();
+const idx = all.findIndex((x) => x.no === e.no);
+const newer = all[idx - 1];
+const older = all[idx + 1];
+const c = coverOf(work);
+const price = workPrice(work);
+const minutes = workMinutes(work);
+const st = d.staffId ? getStaff(d.staffId) : undefined;
+const stPh = st ? staffPhoto(st) : undefined;
+const related = await getRelatedWorks(work, 4);
+const relEntries = related.map((r) => all.find((x) => x.kind === 'work' && x.id === r.id)!);
+const notes = [
+  d.request && { k: 'ご希望', v: d.request },
+  { k: '判断', v: d.judgment },
+  d.finish && { k: '仕上がり', v: d.finish },
+  d.care && { k: '手入れ', v: d.care },
+].filter(Boolean) as { k: string; v: string }[];
+const extra = d.photos.slice(1);
+---
+<Base split page="work" title={d.title} description={`${d.lead}（${area.city}の美容室 TRUNK・デモ）`}>
+  <Window slot="window" img={{ src: c.src, alt: c.alt, focus: c.focus }} vt="win" no={`No.${no(e.no)}`} date={ymd(e.date)} note={d.kind === 'sample' ? SAMPLE_LABEL : undefined} />
+
+  <article class="wk">
+    <header class="dhead" style="view-transition-name:entry">
+      <p class="dhead__k mono">
+        <span class="dhead__no">No.{no(e.no)}</span><span>{ymd(e.date)}</span><span class="jp">事例</span><span class="jp">{e.cats.join('＋')}</span>
+      </p>
+      <h1 class="dhead__h">{d.title}</h1>
+      <p class="dhead__lead">{d.lead}</p>
+      {d.kind === 'sample' && <p class="dhead__sample">{SAMPLE_LABEL}</p>}
+    </header>
+
+    <dl class="spec wk__spec">
+      <div><dt>施術</dt><dd>{d.treatments.map((t) => getTreatment(t).label).join('・')}</dd></div>
+      <div><dt>髪型</dt><dd>{getHairstyle(d.hairstyle).label}{d.design.length > 0 && <span class="sub">　{d.design.join('・')}</span>}</dd></div>
+      {d.concerns.length > 0 && <div><dt>相談</dt><dd>{d.concerns.map((x) => getConcern(x).short).join('・')}</dd></div>}
+      {minutes && <div><dt>時間</dt><dd><span class="mono">{minutes}</span> 分ほど</dd></div>}
+      {price && <div><dt>料金</dt><dd><span class="mono">{formatYen(price)}</span><small>仮・{d.menu.join('＋')}</small></dd></div>}
+      {st && (
+        <div><dt>担当</dt><dd><a class="wk__who" href={`/staff/${st.id}`} data-r5="staff-link">{stPh && <Image src={stPh.src} alt="" widths={[96]} sizes="40px" format="webp" quality={70} />}<span>{st.name}<small>{st.role}</small></span><span class="arrow mono">→</span></a></dd></div>
+      )}
+    </dl>
+
+    <ol class="notes">
+      {notes.map((n, i) => (
+        <li><p class="notes__k"><span class="mono">{String(i + 1).padStart(2, '0')}</span>{n.k}</p><p class="notes__v">{n.v}</p></li>
+      ))}
+    </ol>
+
+    {extra.length > 0 && (
+      <div class="wk__more">
+        {extra.map((p) => <figure><Image src={p.src} alt={p.alt} widths={[480, 720, 960]} sizes="(min-width:1024px) 28vw, 100vw" format="webp" quality={76} /></figure>)}
+      </div>
+    )}
+
+    <div class="wk__cta">
+      <p>この髪型をもとに、長さや色を相談できます。写真を見せるだけでも大丈夫です。</p>
+      <a class="btn-reserve" href={reserveHref} data-r5="reserve"><span class="sq" aria-hidden="true"></span>この記録を見て予約する</a>
+      <p class="wk__ctas">デモのため、予約は送信されません。</p>
+    </div>
+
+    <nav class="pn" aria-label="前後の記録">
+      {older ? <a href={older.href} class="pn__a"><span class="mono pn__k">← No.{no(older.no)}　前の記録</span><span class="pn__t">{older.title}</span></a> : <span />}
+      {newer ? <a href={newer.href} class="pn__a pn__a--r"><span class="mono pn__k">次の記録　No.{no(newer.no)} →</span><span class="pn__t">{newer.title}</span></a> : <span />}
+    </nav>
+
+    {relEntries.length > 0 && (
+      <section class="rel" aria-labelledby="rel-h">
+        <h2 class="rel__h" id="rel-h"><span class="mono">—</span>近い記録</h2>
+        <IndexList entries={relEntries} filters="none" variant="works" thumbs label="近い記録" />
+      </section>
+    )}
+  </article>
+</Base>
+
+<style>
+  .wk { padding-bottom: 8px; }
+  .wk__spec { margin: 28px var(--m) 0; }
+  .sub { color: var(--ink-2); font-size: 13px; }
+  .wk__who { display: inline-flex; align-items: center; gap: 12px; }
+  .wk__who img { width: 40px; height: 50px; object-fit: cover; filter: grayscale(1); }
+  .wk__who small { display: block; font-size: 11px; color: var(--ink-2); line-height: 1.4; }
+  .wk__who .arrow { color: var(--ink-2); transition: transform var(--t1) var(--ease); }
+  .wk__who:hover .arrow { transform: translateX(4px); color: var(--signal); }
+  .notes { margin: 48px var(--m) 0; counter-reset: n; }
+  .notes li { padding: 20px 0 22px; border-top: 1px solid var(--rule-2); }
+  .notes__k { font-size: 12.5px; font-weight: 500; display: flex; gap: 14px; align-items: baseline; }
+  .notes__k .mono { font-size: 11px; color: var(--ink-3); font-weight: 400; }
+  .notes__v { margin-top: 10px; font-size: 15.5px; line-height: 2; }
+  .wk__more { margin: 32px var(--m) 0; display: grid; gap: 12px; }
+  .wk__cta { margin: 48px var(--m) 0; padding: 24px 0 0; border-top: 1px solid var(--ink); display: grid; gap: 16px; }
+  .wk__cta p { font-size: 14px; color: var(--ink-2); line-height: 1.9; }
+  .wk__cta .wk__ctas { font-size: 11.5px; margin-top: -6px; }
+  .pn { margin: 64px var(--m) 0; display: grid; grid-template-columns: 1fr 1fr; border-top: 1px solid var(--rule-2); border-bottom: 1px solid var(--rule-2); }
+  .pn__a { display: flex; flex-direction: column; gap: 6px; padding: 16px 12px 18px 0; }
+  .pn__a--r { text-align: right; padding: 16px 0 18px 12px; border-left: 1px solid var(--rule); }
+  .pn__k { font-size: 11px; color: var(--ink-2); }
+  .pn__t { font-size: 13.5px; line-height: 1.6; font-weight: 500; }
+  .pn__a:hover .pn__t { text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; }
+  .rel { margin-top: 72px; }
+  .rel__h { display: flex; gap: 14px; padding: 0 var(--m) 12px; font-size: 15px; font-weight: 500; }
+  .rel__h .mono { color: var(--ink-3); }
+  @media (min-width: 1024px) {
+    .notes__v { font-size: 16px; }
+    .notes li { display: grid; grid-template-columns: 160px 1fr; padding: 24px 0 26px; }
+    .notes__v { margin: 0; }
+    .wk__cta { grid-template-columns: 1fr 300px; align-items: center; column-gap: 40px; }
+    .wk__cta .wk__ctas { grid-column: 2; margin-top: -8px; }
+  }
+</style>

@@ -1,0 +1,71 @@
+---
+import Base from '~/layouts/Base.astro';
+import Window from '~/components/Window.astro';
+import IndexList from '~/components/IndexList.astro';
+import { staff } from '@/data/staff';
+import { staffPhoto } from '@/data/r5';
+import { reserveHref } from '@/data/site';
+import { getEntries } from '~/lib/entries';
+import { findMenuItem, formatYen } from '@/lib/works';
+const nomFee = findMenuItem('指名料');
+export const getStaticPaths = () => staff.map((s, i) => ({ params: { id: s.id }, props: { member: s, i } }));
+const { member: s, i } = Astro.props;
+const ph = staffPhoto(s)!;
+const mine = (await getEntries()).filter((e) => e.staffId === s.id);
+const nW = mine.filter((e) => e.kind === 'work').length;
+const nJ = mine.length - nW;
+const others = staff.filter((x) => x.id !== s.id);
+---
+<Base split page="staff-detail" title={`${s.name}（${s.role}）`} description={`${s.tagline} — 美容室 TRUNK の${s.role}（デモのプロフィール）。`}>
+  <Window slot="window" img={{ src: ph.src, alt: ph.alt, focus: ph.focus }} vt="win" no={`${String(i + 1).padStart(2, '0')} / ${String(staff.length).padStart(2, '0')}`} date={s.nameEn} note="デモ用プロフィール写真・実際のスタッフではありません" />
+  <article>
+    <header class="dhead" style="view-transition-name:entry">
+      <p class="dhead__k mono"><span class="dhead__no">{String(i + 1).padStart(2, '0')}</span><span class="jp">{s.role}</span><span>{s.nameEn}</span></p>
+      <h1 class="dhead__h">{s.name}<span class="kana">{s.kana}</span></h1>
+      <p class="dhead__lead">{s.tagline}</p>
+      <p class="dhead__sample">デモのプロフィールです（氏名・紹介は仮）。</p>
+    </header>
+    <div class="bio">
+      {s.bio.map((p) => <p>{p}</p>)}
+    </div>
+    <dl class="spec st__spec">
+      <div><dt>得意</dt><dd>{s.specialties.join('・')}</dd></div>
+      <div><dt>相談</dt><dd>{s.askMe}</dd></div>
+      <div><dt>記録</dt><dd><span class="mono">{nW}</span> 事例　<span class="mono">{nJ}</span> コラム</dd></div>
+      <div><dt>指名</dt><dd>{s.nominatable ? `できます${nomFee ? `（指名料 ${formatYen(nomFee)}・仮）` : ''}` : 'アシスタントのため指名は受けていません'}</dd></div>
+    </dl>
+    <div class="st__cta">
+      <a class="btn-reserve" href={reserveHref} data-r5="reserve"><span class="sq" aria-hidden="true"></span>{s.nominatable ? `${s.name.split(' ')[0]}を指名して予約` : '予約について'}</a>
+      <p>デモのため、予約は送信されません。</p>
+    </div>
+    {mine.length > 0 && (
+      <section class="st__ix" aria-labelledby="mine-h">
+        <h2 class="rel__h" id="mine-h"><span class="mono">—</span>{s.name.split(' ')[0]}の記録<span class="mono n">{mine.length}</span></h2>
+        <IndexList entries={mine} filters="none" thumbs label={`${s.name}の記録`} />
+      </section>
+    )}
+    <nav class="others" aria-label="ほかのスタッフ">
+      <p class="lbl">ほかのスタッフ</p>
+      <ul>{others.map((o) => <li><a href={`/staff/${o.id}`} data-r5="staff-link"><span>{o.name}</span><span class="r">{o.role}</span><span class="mono">→</span></a></li>)}</ul>
+    </nav>
+  </article>
+</Base>
+<style>
+  .kana { display: block; margin-top: 6px; font-size: 12px; font-weight: 400; color: var(--ink-2); letter-spacing: 0.12em; }
+  .bio { margin: 28px var(--m) 0; font-size: 15.5px; line-height: 2.05; max-width: 36em; }
+  .bio p + p { margin-top: 1em; }
+  .st__spec { margin: 36px var(--m) 0; }
+  .st__cta { margin: 36px var(--m) 0; display: grid; gap: 10px; }
+  .st__cta p { font-size: 11.5px; color: var(--ink-2); }
+  .st__ix { margin-top: 72px; }
+  .rel__h { display: flex; gap: 14px; align-items: baseline; padding: 0 var(--m) 12px; font-size: 15px; font-weight: 500; }
+  .rel__h .mono { color: var(--ink-3); }
+  .rel__h .n { margin-left: auto; font-size: 12px; }
+  .others { margin: 72px var(--m) 0; }
+  .others ul { margin-top: 10px; border-top: 1px solid var(--rule-2); }
+  .others a { display: grid; grid-template-columns: 1fr auto 24px; gap: 12px; align-items: baseline; padding: 14px 0; border-bottom: 1px solid var(--rule); font-size: 15px; font-weight: 500; }
+  .others .r { font-size: 11.5px; color: var(--ink-2); font-weight: 400; }
+  .others .mono { color: var(--ink-2); text-align: right; }
+  .others a:hover .mono { color: var(--signal); }
+  @media (min-width: 1024px) { .st__cta { max-width: 340px; } }
+</style>

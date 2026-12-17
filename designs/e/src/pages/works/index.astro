@@ -1,0 +1,36 @@
+---
+import Base from '~/layouts/Base.astro';
+import IndexList from '~/components/IndexList.astro';
+import { getEntries, ymd } from '~/lib/entries';
+import { SAMPLE_LABEL } from '@/data/works';
+import { area } from '@/data/site';
+const works = (await getEntries()).filter((e) => e.kind === 'work');
+const oldest = works[works.length - 1]!;
+---
+<Base title="施術事例" page="works" description={`${area.city}の美容室 TRUNK の施術事例（デモ）。写真と、つくり方の判断を記録しています。`}>
+  <header class="ph wph">
+    <p class="ph__k"><b>施術事例</b><span>{works.length}件</span><span>{ymd(oldest.date)} — {ymd(works[0]!.date)}</span></p>
+    <h1 class="ph__h">写真と、そのとき<br class="sp" />何を考えたか。</h1>
+    <p class="ph__p">一件ごとに、担当・施術・時間・料金の目安と、つくり方の判断を残しています。</p>
+    <p class="wph__note">※ 掲載している写真はすべて{SAMPLE_LABEL}。</p>
+    <div class="vsw" data-view-switch hidden role="group" aria-label="表示の切り替え">
+      <span class="lbl">表示</span>
+      <button type="button" data-v="photo" aria-pressed="true">写真</button>
+      <button type="button" data-v="rows" aria-pressed="false">行</button>
+    </div>
+  </header>
+  <IndexList entries={works} filters="treatment" variant="works" thumbs grid label="施術事例" />
+</Base>
+
+<style>
+  .wph { position: relative; }
+  .wph__note { margin-top: 10px; font-size: 11.5px; color: var(--ink-2); }
+  .sp { display: inline; }
+  @media (min-width: 768px) { .sp { display: none; } }
+  .vsw { display: flex; gap: 16px; align-items: baseline; margin-top: 24px; }
+  .vsw[hidden] { display: none; }
+  .vsw button { font-size: 13.5px; color: var(--ink-2); padding: 4px 0; position: relative; }
+  .vsw button[aria-pressed='true'] { color: var(--ink); }
+  .vsw button[aria-pressed='true']::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 1.5px; background: var(--signal); }
+  @media (min-width: 1024px) { .vsw { position: absolute; right: var(--m); bottom: 36px; margin: 0; } }
+</style>

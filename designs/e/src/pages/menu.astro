@@ -1,0 +1,67 @@
+---
+import Base from '~/layouts/Base.astro';
+import Window from '~/components/Window.astro';
+import { menu, menuNotes, menuStatus } from '@/data/menu';
+import { mediaR5ByKey } from '@/data/media-r5';
+import { reserveHref } from '@/data/site';
+import { formatYen } from '@/lib/works';
+const ph = mediaR5ByKey['detail-tools']!;
+const count = menu.reduce((n, c) => n + c.items.length, 0);
+---
+<Base split page="menu" title="料金" description="美容室 TRUNK のメニューと料金（税込・仮の料金）。">
+  <Window slot="window" img={{ src: ph.src, alt: ph.alt, focus: ph.focus }} vt="win" no="料金" date={`${count}品目`} note="イメージ写真" />
+  <header class="ph" style="view-transition-name:entry" data-vt-static>
+    <p class="ph__k"><b>料金</b><span>税込</span><span>{menuStatus === 'demo' ? '仮の料金（デモ）' : ''}</span></p>
+    <h1 class="ph__h">料金は、<br class="sp" />先にすべて書いておきます。</h1>
+    <p class="ph__p">「〜」の付いた料金は、長さや量で変わります。変わる場合は、施術の前にお伝えします。</p>
+  </header>
+  <nav class="jump" aria-label="分類">
+    {menu.map((c, i) => <a href={`#m-${c.id}`}><span class="mono">{String(i + 1).padStart(2, '0')}</span>{c.label}</a>)}
+  </nav>
+  {menu.map((c, i) => (
+    <section class="mc" id={`m-${c.id}`} aria-labelledby={`mh-${c.id}`}>
+      <header class="mc__h"><span class="mono">{String(i + 1).padStart(2, '0')}</span><h2 id={`mh-${c.id}`}>{c.label}</h2>{c.lead && <p>{c.lead}</p>}</header>
+      <table class="ptable">
+        <thead class="sr"><tr><th>品名</th><th>時間</th><th>料金</th></tr></thead>
+        <tbody>
+          {c.items.map((it) => (
+            <tr>
+              <th scope="row">{it.name}{it.note && <small>{it.note}</small>}</th>
+              <td class="min">{it.minutes ? `${it.minutes}分` : ''}</td>
+              <td class="yen">{formatYen({ price: it.price })}<i>{it.from ? '〜' : ''}</i></td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </section>
+  ))}
+  <section class="mn" aria-label="注記">
+    <ol>{menuNotes.map((n, i) => <li><span class="mono">{String(i + 1).padStart(2, '0')}</span>{n}</li>)}</ol>
+    <a class="btn-reserve mn__btn" href={reserveHref} data-r5="reserve"><span class="sq" aria-hidden="true"></span>予約について</a>
+  </section>
+</Base>
+<style>
+  .sp { display: inline; }
+  @media (min-width: 768px) { .sp { display: none; } }
+  .jump { display: flex; flex-wrap: wrap; gap: 6px 20px; padding: 14px var(--m); border-bottom: 1px solid var(--rule); font-size: 13.5px; }
+  .jump a { display: inline-flex; gap: 6px; align-items: baseline; color: var(--ink-2); padding: 4px 0; }
+  .jump a:hover { color: var(--ink); }
+  .jump .mono { font-size: 10px; color: var(--ink-3); }
+  .mc { padding: 48px var(--m) 0; scroll-margin-top: 70px; }
+  .mc__h { display: grid; grid-template-columns: 36px 1fr; align-items: baseline; margin-bottom: 14px; }
+  .mc__h .mono { font-size: 11px; color: var(--ink-2); }
+  .mc__h h2 { font-size: 20px; font-weight: 500; letter-spacing: 0.04em; }
+  .mc__h p { grid-column: 2; font-size: 12.5px; color: var(--ink-2); line-height: 1.7; margin-top: 4px; }
+  .mc .ptable tr:first-child > * { border-top-color: var(--ink); }
+  .mn { margin: 56px var(--m) 0; display: grid; gap: 28px; }
+  .mn li { display: grid; grid-template-columns: 30px 1fr; padding: 8px 0; font-size: 13px; line-height: 1.8; color: var(--ink-2); border-bottom: 1px solid var(--rule); }
+  .mn .mono { font-size: 10.5px; color: var(--ink-3); padding-top: 3px; }
+  @media (min-width: 1024px) {
+    .mc { display: grid; grid-template-columns: 220px 1fr; gap: 24px; padding-top: 64px; }
+    .mc__h { display: block; }
+    .mc__h .mono { display: block; margin-bottom: 6px; }
+    .mc__h p { margin-top: 10px; }
+    .mn { margin-left: calc(var(--m) + 244px); }
+    .mn__btn { width: 300px; }
+  }
+</style>
