@@ -67,6 +67,12 @@ async function snap(name, p = page, full = false) {
   shot += 1;
   const file = `${String(shot).padStart(2, '0')}-${name}.png`;
   await p.waitForTimeout(250);
+  // 署名つきのプレビューURL（推測できない鍵）は撮影画像に残さない（R3-F1 引き渡し条件）
+  await p.evaluate(() => {
+    const re = /(https?:\/\/[^\s"<>]*\/(?:preview|img|media)\/)[^\s"<>]+/g;
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    for (let n = walker.nextNode(); n; n = walker.nextNode()) if (re.test(n.nodeValue)) n.nodeValue = n.nodeValue.replace(re, '$1（鍵は伏せています）');
+  }).catch(() => {});
   if (full) {
     // walk the page so lazy images and reveals load before a full-page shot (capture artefact otherwise)
     await p.evaluate(async () => { const H = document.documentElement.scrollHeight; for (let y = 0; y < H; y += Math.round(innerHeight * 0.6)) { scrollTo(0, y); await new Promise((r) => setTimeout(r, 200)); } scrollTo(0, 0); await new Promise((r) => setTimeout(r, 400)); });
