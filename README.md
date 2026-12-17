@@ -3,6 +3,16 @@
 Astro 7 + TypeScript + 独自CSS（CSS変数）で制作した、美容室「TRUNK」のブランドサイトのデモです。
 住所・電話・営業時間・ロゴ・スタッフ・料金・予約先・写真はすべて **仮** で、差し替え前提の構造になっています（→ `CONTENT_GUIDE.md`）。
 
+## R4（2026-12-18）で追加・変更したもの
+
+- **作業環境の安全**（`CLAUDE.md`）: プロセスを名前・パターンで止めない。`.claude/settings.json` のフック（`scripts/guard-kill.mjs`、試験 `pnpm test:guard`）が実行前に拒否する。
+  このプロジェクトのサーバーは `scripts/proc.mjs`（PID・生成時刻・実行ファイル・コマンドラインを記録し、自分のものと確かめてから PID で止める）で起動・停止する。使用中のポートは奪わず次の空きポートへ。
+  - `node scripts/proc.mjs start site -- node scripts/serve-static.mjs dist {PORT}` ／ `node scripts/proc.mjs list` ／ `node scripts/proc.mjs stop site`
+- **動き**（`src/styles/motion.css`・`DESIGN.md`「R4 の決定」）: 3案（quiet／editorial／minimal）を操作動画で比較し quiet を採用。`PUBLIC_MOTION=editorial pnpm build` で不採用案を再現できる。
+- **操作動画**: `node scripts/motion-capture.mjs <url> <out> [--device sp|pc|both] [--frames] [--reduce]`（mp4・コマ送り・操作の時刻表）。
+- **提出物と最終コードの一致**: `node scripts/review-capture.mjs <空の出力先> [--motion-variants]` — HEAD を専用の作業ツリーに取り出してビルド・配信・撮影（静止画・操作動画・LINE）し、`manifest.json` に commit・distHash・各ファイルの SHA-256 を書く。未コミットの変更があると撮らない。撮影中に HEAD が変わると失敗する。`pnpm build` は `dist/build-info.json` を書く。
+- **LINE・コンテンツ生成基盤**: `line/README.md`、データ取得の状況は `docs/review/r4/data-sources.md`。
+
 ## R3（2026-12-17）で追加・変更したもの
 
 - デザイン刷新（表紙・トップ構成・施術事例・髪型から探す・コラム新設ほか）: `DESIGN.md` 冒頭「R3 の決定」
