@@ -57,10 +57,19 @@ function init(root: HTMLElement) {
   const item = () => data[Number(anchors[pos]!.dataset.index)]!;
   const thumbOf = (a: HTMLAnchorElement) => a.querySelector('img') as HTMLImageElement;
 
+  const main = root.querySelector('.vw__main') as HTMLElement;
+  const side = $<HTMLElement>('[data-vw-side]');
   function fit() {
-    const cs = getComputedStyle(stage);
-    const w = stage.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
-    const h = stage.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+    const px = (el: Element, k: string) => parseFloat(getComputedStyle(el).getPropertyValue(k)) || 0;
+    let w: number, h: number;
+    if (innerWidth >= 900) {
+      // PC：写真とラベルをひと組に。写真の幅は、ラベルの列（300px）と間（88px）を除いた残り
+      w = main.clientWidth - px(main, 'padding-left') - px(main, 'padding-right') - side.offsetWidth - px(main, 'column-gap');
+      h = main.clientHeight - px(main, 'padding-top') - px(main, 'padding-bottom');
+    } else {
+      w = stage.clientWidth - px(stage, 'padding-left') - px(stage, 'padding-right');
+      h = stage.clientHeight - px(stage, 'padding-top') - px(stage, 'padding-bottom');
+    }
     let W = w, H = w / ratio;
     if (H > h) { H = h; W = h * ratio; }
     img.style.width = `${Math.round(W)}px`;
@@ -79,10 +88,9 @@ function init(root: HTMLElement) {
     hi.src = want;
     hi.decode().then(() => { if (item().full === want) img.src = want; }).catch(() => {});
     const set = (s: string, v: string) => { const el = root.querySelectorAll(s); el.forEach((x) => (x.textContent = v)); };
-    set('[data-vw-no]', d.no);
+    set('[data-vw-pos]', String(pos + 1).padStart(2, '0'));
     set('[data-vw-total]', String(anchors.length).padStart(2, '0'));
-    root.querySelector('[data-vw-no]')!.textContent = String(pos + 1).padStart(2, '0');
-    set('[data-vw-no2]', d.no);
+    set('[data-vw-no]', d.no);
     set('[data-vw-title]', d.title);
     set('[data-vw-sample]', d.sample ? d.sampleLabel : '');
     const staff = root.querySelector('[data-vw-staff]')!;

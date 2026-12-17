@@ -12,14 +12,14 @@ const fee = menu.flatMap((c) => c.items).find((i) => i.name === '指名料')?.pr
 // 4 枚の肖像を、同じ大きさのまま高さをずらして掛ける（SP は 2 列）
 const slots = [
   { sp: '1 / span 3', pc: '1 / span 3', mt: '0', pmt: '0' },
-  { sp: '4 / span 3', pc: '4 / span 3', mt: 'var(--v13)', pmt: 'var(--v13)' },
-  { sp: '1 / span 3', pc: '7 / span 3', mt: 'var(--v3)', pmt: 'var(--v5)' },
-  { sp: '4 / span 3', pc: '10 / span 3', mt: 'var(--v13)', pmt: 'var(--v21)' },
+  { sp: '4 / span 3', pc: '4 / span 3', mt: 'var(--v8)', pmt: 'var(--v8)' },
+  { sp: '1 / span 3', pc: '7 / span 3', mt: '0', pmt: 'var(--v3)' },
+  { sp: '4 / span 3', pc: '10 / span 3', mt: 'var(--v8)', pmt: 'calc(var(--v8) + var(--v3))' },
 ];
 ---
 <Base page="staff" title="スタッフ" description={`${area.pref}${area.city}の美容室 TRUNK のスタッフ4人。得意なこと、相談してほしいこと。`}>
   <header class="lh wall grid">
-    <p class="lh__no t-label"><span class="paren">Hairdressers</span></p>
+    <p class="lh__no t-label"><a class="ln" href="/">TRUNK</a></p>
     <h1 class="lh__t">スタッフ</h1>
     <p class="lh__c t-label">{staff.length} 人</p>
     <p class="lh__lead t-cap t-sub">4人とも、カウンセリングから仕上げまで同じ人が担当します。</p>
@@ -48,21 +48,21 @@ const slots = [
   </div>
 
   <section class="nom wall grid" aria-labelledby="nom-h">
-    <h2 id="nom-h" class="t-label nom__k"><span class="paren">指名について</span></h2>
+    <h2 id="nom-h" class="t-label nom__k">指名について</h2>
     <p class="nom__t t-cap">指名は任意です。指名できるのは {staff.filter((s) => s.nominatable).map((s) => s.name).join('・')} の3人で、指名料は ¥{fee.toLocaleString('ja-JP')} です。迷ったら指名なしで大丈夫です。髪を見てから、合う担当をご案内します。</p>
     <p class="nom__a t-cap"><a class="go ln" href={reserveHref} data-r5="reserve">予約について</a></p>
   </section>
 </Base>
 
 <style>
-  .lh { padding-top: var(--v8); margin-bottom: var(--v13); row-gap: var(--v1); align-items: baseline; }
+  .lh { padding-top: var(--v5); margin-bottom: var(--v8); row-gap: var(--v1); align-items: baseline; }
   .lh__no { grid-column: 1 / -1; }
   .lh__t { grid-column: 1 / span 4; font-size: var(--fs-h); letter-spacing: 0.16em; line-height: 1.5; margin-top: var(--v2); }
   .lh__c { grid-column: 5 / span 2; justify-self: end; }
   .lh__lead { grid-column: 1 / -1; margin-top: var(--v2); }
   .lh__note { grid-column: 1 / -1; color: var(--ink-3); }
   @media (min-width: 768px) {
-    .lh { padding-top: var(--v13); }
+    .lh { padding-top: var(--v8); margin-bottom: var(--v8); }
     .lh__no { grid-column: 1 / span 2; grid-row: 1; padding-top: 0.5em; }
     .lh__t { grid-column: 3 / span 4; grid-row: 1; margin: 0; }
     .lh__c { grid-column: 11 / span 2; grid-row: 1; }

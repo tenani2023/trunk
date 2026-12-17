@@ -55,14 +55,14 @@ const no = String(i + 1).padStart(2, '0');
 
   {plates.length > 0 && (
     <section class="sw wall" aria-labelledby="sw-h">
-      <h2 class="sw__h" id="sw-h"><span class="t-label"><span class="paren">Works</span></span><span class="sw__t">担当した写真</span><span class="t-label">{plates.length} 点</span></h2>
+      <h2 class="sw__h" id="sw-h"><span class="t-no">—</span><span class="sw__t">担当した写真</span><span class="t-label">{plates.length} 点</span></h2>
       <Hang plates={plates} group="staff-works" pattern="list" />
     </section>
   )}
 
   {texts.length > 0 && (
     <section class="st2 wall grid" aria-labelledby="st2-h">
-      <h2 class="t-label st2__h" id="st2-h"><span class="paren">Texts</span>　書いたコラム</h2>
+      <h2 class="t-label st2__h" id="st2-h">書いたコラム</h2>
       <ul class="st2__l">
         {texts.map((a) => <li><a class="ln" href={journalPath(a.id)}>{a.data.title}</a></li>)}
       </ul>

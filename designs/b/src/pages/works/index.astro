@@ -10,7 +10,7 @@ const counts = hairstyles.map((h) => ({ ...h, n: plates.filter((p) => p.hairstyl
 ---
 <Base page="works" title="施術事例" description={`${area.pref}${area.city}の美容室 TRUNK の施術事例（スタイルイメージ）。ショート・ボブ・ミディアム・ロング・メンズの${plates.length}点を、担当と料金の目安とともに。`}>
   <header class="lh wall grid">
-    <p class="lh__no t-label"><span class="paren">List of works</span></p>
+    <p class="lh__no t-label"><a class="ln" href="/">TRUNK</a></p>
     <h1 class="lh__t">施術事例</h1>
     <p class="lh__c t-label">{plates.length} 点</p>
     <p class="lh__lead t-cap t-sub">写真をタップすると大きく見られます。担当と料金の目安も、そこに書いています。</p>
@@ -57,20 +57,20 @@ const counts = hairstyles.map((h) => ({ ...h, n: plates.filter((p) => p.hairstyl
 </script>
 
 <style>
-  .lh { padding-top: var(--v8); margin-bottom: var(--v13); row-gap: var(--v1); align-items: baseline; }
+  .lh { padding-top: var(--v5); margin-bottom: var(--v8); row-gap: var(--v1); align-items: baseline; }
   .lh__no { grid-column: 1 / -1; }
   .lh__t { grid-column: 1 / span 4; font-size: var(--fs-h); letter-spacing: 0.16em; line-height: 1.5; margin-top: var(--v2); }
   .lh__c { grid-column: 5 / span 2; justify-self: end; }
   .lh__lead { grid-column: 1 / -1; margin-top: var(--v2); }
   .lh__note { grid-column: 1 / -1; color: var(--ink-3); }
-  .lh__f { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 0 var(--v3); margin-top: var(--v5); }
+  .lh__f { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 0 var(--v3); margin-top: var(--v3); }
   .lh__f[hidden] { display: none; }
   .lh__f button { padding: 10px 0; color: var(--ink-3); display: inline-flex; gap: 0.5em; align-items: baseline; transition: color var(--t-hover) var(--ease); }
   .lh__f button .t-label { color: inherit; }
   .lh__f button:hover { color: var(--ink-2); }
   .lh__f button[aria-pressed='true'] { color: var(--ink); box-shadow: inset 0 -1px 0 currentColor; }
   @media (min-width: 768px) {
-    .lh { padding-top: var(--v13); }
+    .lh { padding-top: var(--v8); margin-bottom: var(--v8); }
     .lh__no { grid-column: 1 / span 2; grid-row: 1; padding-top: 0.5em; }
     .lh__t { grid-column: 3 / span 4; grid-row: 1; margin: 0; }
     .lh__c { grid-column: 11 / span 2; grid-row: 1; }

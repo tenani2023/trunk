@@ -67,7 +67,7 @@ const notes = [
       <ol class="wd__notes">
         {notes.map((n, i) => (
           <li>
-            <h2 class="t-label wd__k"><span class="paren">{['i', 'ii', 'iii'][i]}</span>　{n.k}</h2>
+            <h2 class="t-label wd__k"><span class="t-no">{String(i + 1).padStart(2, '0')}</span>　{n.k}</h2>
             <p>{n.v}</p>
           </li>
         ))}
@@ -96,7 +96,7 @@ const notes = [
 
   {related.length > 0 && (
     <section class="rel wall" aria-labelledby="rel-h">
-      <h2 class="rel__h t-label" id="rel-h"><span class="paren">Nearby</span>　近い髪型</h2>
+      <h2 class="rel__h t-label" id="rel-h">近い髪型の写真</h2>
       <Hang plates={related} group="related" pattern="related" />
     </section>
   )}

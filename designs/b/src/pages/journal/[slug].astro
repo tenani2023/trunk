@@ -43,7 +43,7 @@ const no = String(total - i).padStart(2, '0');
     </header>
 
     <div class="ja__answer">
-      <p class="t-label"><span class="paren">短い答え</span></p>
+      <p class="t-label">短い答え</p>
       <p class="ja__ans">{a.data.answer}</p>
     </div>
 
@@ -68,7 +68,7 @@ const no = String(total - i).padStart(2, '0');
 
     {rel.length > 0 && (
       <div class="ja__rel">
-        <p class="t-label ja__rel-k"><span class="paren">この記事に近い写真</span></p>
+        <p class="t-label ja__rel-k">この記事に近い写真</p>
         <div class="ja__plates">
           {rel.slice(0, 2).map((p, k) => <Plate plate={p} group="article" index={k} sizes="(min-width: 768px) 20vw, 44vw" />)}
         </div>
@@ -89,7 +89,7 @@ const no = String(total - i).padStart(2, '0');
 
   {others.length > 0 && (
     <section class="jo wall grid" aria-labelledby="jo-h">
-      <h2 class="t-label jo__h" id="jo-h"><span class="paren">Texts</span>　ほかのコラム</h2>
+      <h2 class="t-label jo__h" id="jo-h">ほかのコラム</h2>
       <ul class="jo__l">{others.map((o) => <li><a href={journalPath(o.id)}><span class="t-label">{formatDate(o.data.date)}</span><span class="jo__t">{o.data.title}</span></a></li>)}</ul>
     </section>
   )}

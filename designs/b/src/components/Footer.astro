@@ -11,8 +11,10 @@ const links = [
 ---
 <footer class="ft" id="footer">
   <div class="ft__in grid">
-    <p class="ft__mark">TRUNK</p>
-    <p class="ft__kind t-cap">{area.pref}{area.city}の{brand.kind}<br />スタッフ4人の小さなサロンです。</p>
+    <div class="ft__id">
+      <p class="ft__mark">TRUNK</p>
+      <p class="ft__kind t-cap">{area.pref}{area.city}の{brand.kind}<br />スタッフ4人の小さなサロンです。</p>
+    </div>
     <nav class="ft__nav t-cap" aria-label="サイトの目次">
       <ul>{links.map((l) => <li><a class="ln" href={l.href}>{l.label}</a></li>)}</ul>
     </nav>
@@ -34,8 +36,9 @@ const links = [
 <style>
   .ft { margin-top: var(--v21); padding: var(--v8) var(--m) max(var(--v5), env(safe-area-inset-bottom)); border-top: 1px solid var(--line); }
   .ft__in { row-gap: var(--v5); }
-  .ft__mark { grid-column: 1 / -1; font-family: var(--latin); font-weight: 500; font-size: 12.5px; letter-spacing: 0.42em; }
-  .ft__kind { grid-column: 1 / -1; color: var(--ink-2); margin-top: calc(var(--v3) * -1); }
+  .ft__id { grid-column: 1 / -1; display: grid; gap: var(--v2); }
+  .ft__mark { font-family: var(--latin); font-weight: 500; font-size: 12.5px; letter-spacing: 0.42em; }
+  .ft__kind { color: var(--ink-2); }
   .ft__nav { grid-column: 1 / span 3; }
   .ft__nav li + li { margin-top: 4px; }
   .ft__info { grid-column: 4 / span 3; display: grid; gap: var(--v1); color: var(--ink-2); }
@@ -44,10 +47,9 @@ const links = [
   .ft__note { grid-column: 1 / -1; display: grid; gap: 4px; color: var(--ink-3); }
   .ft__c { margin-top: var(--v2); color: var(--ink-2); }
   @media (min-width: 768px) {
-    .ft__mark { grid-column: 1 / span 3; }
-    .ft__kind { grid-column: 1 / span 3; margin-top: 0; grid-row: 2; }
-    .ft__nav { grid-column: 5 / span 2; grid-row: 1 / span 2; }
-    .ft__info { grid-column: 7 / span 3; grid-row: 1 / span 2; }
+    .ft__id { grid-column: 1 / span 4; grid-row: 1; align-content: start; }
+    .ft__nav { grid-column: 5 / span 2; grid-row: 1; }
+    .ft__info { grid-column: 7 / span 3; grid-row: 1; }
     .ft__rsv { grid-column: 10 / span 3; grid-row: 1; }
     .ft__note { grid-column: 5 / span 8; }
   }
