@@ -16,11 +16,11 @@ import { mediaR5ByKey, videoR5 } from '@/data/media-r5';
 
 const plates = await getPlates();
 const pick = (s: string) => plates.find((p) => p.slug === s)!;
-// 表紙：自然光・明るい壁・髪が空気をはらむ一枚（暗いスタジオ写真は使わない。A/E 案の表紙とも重ねない）
-const FV = (import.meta.env.B_FV as string | undefined) ?? 'style-medium-02';
+// 表紙：自然光・やわらかな横顔・普段着。毛先の質感がはっきり読める一枚（暗いスタジオ写真は使わない。A/E 案の表紙とも重ねない）
+const FV = (import.meta.env.B_FV as string | undefined) ?? 'style-medium-03';
 const fv = plates.find((p) => p.work.data.photos[0]!.src.src.includes(FV)) ?? (await imagePlate(mediaR5ByKey[FV]!, '首を振ったときに広がる、肩上の髪'));
 // 明るい写真を中心に、後ろ姿を2枚。髪の形・毛先・質感が読める写真を選ぶ
-const hung = ['bob-window', 'color-face', 'medium-layer', 'bob-soft', 'perm-back', 'mens-short'].map(pick);
+const hung = ['bob-window', 'color-face', 'bob-soft', 'medium-profile', 'perm-back', 'mens-short'].map(pick);
 const topGroup = [fv, ...hung];
 
 const journal = (await getJournal()).slice(0, 3);
@@ -245,15 +245,16 @@ const staffSlots = [
   .fv__idx a { padding: 8px 0; }
   .fv__sub { font-size: var(--fs-body); }
   @media (min-width: 768px) {
-    .fv { grid-template-columns: minmax(0, 1fr) auto auto; column-gap: var(--v5); padding-left: var(--m); }
+    .fv { grid-template-columns: minmax(0, 1fr) auto auto; column-gap: var(--v3); padding-left: var(--m); }
     .fv__plate { grid-column: 3; width: min(46vw, calc((100svh - 170px) * 0.8)); }
     .fv__h { grid-column: 2; margin-top: calc(min(46vw, (100svh - 170px) * 0.8) * 1.25 - 9 * 1em * 1.16 + 0.86em); }
-    .fv__words { grid-column: 1; grid-row: 1; flex-direction: column; justify-content: flex-start; gap: var(--v1); padding: 0; }
-    .fv__body { grid-column: 1; grid-row: 1; align-self: end; padding: 0 0 calc(var(--v8)) 0; max-width: 26em; margin: 0; }
+    /* 左の文字はひと群に：紹介 → 店の情報 → 予約。写真の下端にそろえる */
+    .fv__body { grid-column: 1; grid-row: 1; align-self: end; padding: 0 0 168px 0; max-width: 400px; margin: 0; gap: var(--v3); }
+    .fv__words { grid-column: 1; grid-row: 1; align-self: end; flex-direction: column; justify-content: flex-start; gap: var(--v2); padding: 0 0 76px; max-width: 400px; }
     .fv__idx { display: none; }
   }
   @media (min-width: 1024px) {
-    .fv { column-gap: var(--v8); }
+    .fv { column-gap: var(--v3); }
     .fv__plate { width: min(40vw, calc((100svh - 150px) * 0.8)); }
     .fv__h { margin-top: calc(min(40vw, (100svh - 150px) * 0.8) * 1.25 - 9 * 1em * 1.16 + 0.86em); }
   }

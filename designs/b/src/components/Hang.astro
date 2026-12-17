@@ -14,21 +14,21 @@ type Size = 'L' | 'M' | 'S';
 type Slot = { sp: [Size, 'l' | 'r' | 'c', string]; pc: [number, number, number, string] };
 const W: Record<Size, number> = { L: 1, M: 0.76, S: 0.54 };
 const patterns: Record<string, Slot[]> = {
-  // 6 枚で一巡
+  // 3 枚でひと区切り。区切りの前だけ大きく空ける（SP 64 / 136px、PC 128 / 208px）
   list: [
     { sp: ['L', 'l', '0'], pc: [1, 12, 12, '0'] },
-    { sp: ['S', 'r', 'var(--v3)'], pc: [17, 6, 12, '0'] },
+    { sp: ['S', 'r', 'var(--v8)'], pc: [17, 6, 12, '0'] },
     { sp: ['M', 'l', 'var(--v8)'], pc: [7, 9, 9, 'var(--v13)'] },
-    { sp: ['S', 'c', 'var(--v8)'], pc: [2, 6, 12, 'var(--v13)'] },
-    { sp: ['L', 'l', 'var(--v8)'], pc: [11, 12, 12, 'var(--v13)'] },
+    { sp: ['S', 'c', 'calc(var(--v13) + 32px)'], pc: [2, 6, 12, 'var(--v21)'] },
+    { sp: ['L', 'l', 'var(--v8)'], pc: [11, 12, 12, 'var(--v21)'] },
     { sp: ['M', 'r', 'var(--v8)'], pc: [14, 9, 9, 'var(--v13)'] },
   ],
   top: [
     { sp: ['L', 'l', '0'], pc: [1, 12, 12, '0'] },
-    { sp: ['S', 'r', 'var(--v3)'], pc: [17, 6, 12, '0'] },
+    { sp: ['S', 'r', 'var(--v8)'], pc: [17, 6, 12, '0'] },
     { sp: ['M', 'l', 'var(--v8)'], pc: [7, 9, 9, 'var(--v13)'] },
-    { sp: ['S', 'c', 'var(--v8)'], pc: [2, 6, 12, 'var(--v13)'] },
-    { sp: ['L', 'l', 'var(--v8)'], pc: [11, 12, 12, 'var(--v13)'] },
+    { sp: ['S', 'c', 'calc(var(--v13) + 32px)'], pc: [2, 6, 12, 'var(--v21)'] },
+    { sp: ['L', 'l', 'var(--v8)'], pc: [11, 12, 12, 'var(--v21)'] },
     { sp: ['M', 'r', 'var(--v8)'], pc: [14, 9, 9, 'var(--v13)'] },
   ],
   // 関連：3 枚（M・S・S。PC は 9 + 6 + 6）
@@ -44,7 +44,9 @@ const slots = patterns[pattern]!;
 const vars = (s: Slot) => {
   const [size, al, sv] = s.sp;
   const ml = al === 'l' ? '0' : al === 'r' ? 'auto' : `calc((1 - ${W[size]}) * 50%)`;
-  return `--sw:${W[size] * 100}%;--sml:${ml};--sv:${sv};--pc:${s.pc[0]};--ps:${s.pc[1]};--pm:${s.pc[2]};--pv:${s.pc[3]}`;
+  // 小さな写真でもラベルは 240px 以上。右寄せの写真ではラベルを左へ伸ばす
+  const cap = al === 'r' ? 'calc(100% - max(100%, 240px))' : al === 'c' ? 'calc((100% - max(100%, 240px)) / 2)' : '0';
+  return `--sw:${W[size] * 100}%;--sml:${ml};--capml:${cap};--sv:${sv};--pc:${s.pc[0]};--ps:${s.pc[1]};--pm:${s.pc[2]};--pv:${s.pc[3]}`;
 };
 const sizesOf = (s: Slot) => `(min-width: 768px) calc((100vw - 9vw) * ${s.pc[1]} / 24), calc((100vw - 40px) * ${W[s.sp[0]]})`;
 ---
@@ -58,7 +60,9 @@ const sizesOf = (s: Slot) => `(min-width: 768px) calc((100vw - 9vw) * ${s.pc[1]}
 
 <style>
   .hang { display: flex; flex-direction: column; }
-  .hang > :global(.plate) { width: var(--sw); margin-left: var(--sml); margin-top: var(--sv); }
+  .hang > :global(.plate) { width: var(--sw); margin-left: var(--sml); margin-top: var(--sv); container-type: normal; }
+  .hang > :global(.plate .plate__cap) { width: max(100%, 240px); margin-left: var(--capml); }
+  @media (min-width: 768px) { .hang > :global(.plate .plate__cap) { width: auto; margin-left: 0; } .hang > :global(.plate) { container-type: inline-size; } }
   @media (min-width: 768px) {
     .hang {
       --c24: calc((100vw - 2 * var(--m) - 23 * var(--g)) / 24);
