@@ -1,0 +1,51 @@
+---
+/**
+ * 一枚の写真と、壁のラベル（番号・題・施術と担当・スタイルイメージの別）。
+ * JS が無ければ事例ページへのリンク。JS があればタップでビューアが開く（data-viewer）。
+ */
+import { Image } from 'astro:assets';
+import type { Plate } from '~/lib/plates';
+interface Props {
+  plate: Plate;
+  group: string;
+  index: number;
+  sizes: string;
+  eager?: boolean;
+  caption?: 'full' | 'short';
+  style?: string;
+  delay?: number;
+}
+const { plate: p, group, index, sizes, eager = false, caption = 'full', style, delay = 0 } = Astro.props;
+---
+<a
+  class="plate"
+  href={p.href}
+  data-r5="work-link"
+  data-viewer={group}
+  data-index={index}
+  style={`${style ?? ''};--d:${delay}s`}
+  data-reveal="photo"
+  aria-label={`${p.no} ${p.title}（${p.sample ? 'スタイルイメージ' : '施術事例'}）`}
+>
+  <div class="plate__img">
+    <Image
+      src={p.work.data.photos[0]!.src}
+      alt={p.alt}
+      widths={[320, 480, 640, 800, 1000, 1280]}
+      sizes={sizes}
+      loading={eager ? 'eager' : 'lazy'}
+      fetchpriority={eager ? 'high' : undefined}
+      decoding="async"
+      style={`object-position:${p.focus}`}
+    />
+  </div>
+  <div class="plate__cap" aria-hidden="true">
+    <span class="t-no">{p.no}</span>
+    <span class="plate__title">{p.title}</span>
+    {caption === 'full' && (
+      <span class="plate__meta">
+        <span>{p.treatment}</span>{p.staffName && <><span class="sep">/</span><span>{p.staffName}</span></>}{p.sample && <><span class="sep">/</span><span>イメージ</span></>}
+      </span>
+    )}
+  </div>
+</a>

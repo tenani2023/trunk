@@ -1,0 +1,209 @@
+/*
+ * B — MINIMAL / GALLERY
+ * 白い壁に写真を掛ける。決まりは少なく、例外を作らない。
+ *
+ * 色   壁 --wall / 文字 --ink（純黒にしない）・--ink-2・--ink-3 / 罫 --line
+ * 書体 欧文 Hanken Grotesk（小さく、数字は等幅）・和文 Zen Kaku Gothic New 400/500（大きな一行だけ 300）
+ * 格子 SP 6列・768px 以上 12列。外の余白 --m、列の間 --g
+ * 縦   8px を単位に 1・2・3・5・8・13・21（フィボナッチ）だけを使う
+ * 動き イージング 1 種（--ease）、時間 3 種（hover .3s／出現 .8s／写真・ページ 1.2s）
+ */
+
+:root {
+  --wall: #f4f2ed;
+  --wall-2: #ecE9e2;
+  --ink: #2a2925;
+  --ink-2: #67645d;
+  --ink-3: #9a968d;
+  --line: rgba(42, 41, 37, 0.16);
+  --photo-bg: #d9d6cf;
+
+  --latin: 'Hanken Grotesk Variable', 'Hanken Grotesk', 'Helvetica Neue', Arial, sans-serif;
+  --jp: 'Zen Kaku Gothic New', 'Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'Yu Gothic', sans-serif;
+  --font: var(--latin), var(--jp);
+
+  --cols: 6;
+  --m: clamp(20px, 4.4vw + 3px, 88px);
+  --g: clamp(10px, 1.25vw, 24px);
+  --col: calc((100vw - 2 * var(--m) - (var(--cols) - 1) * var(--g)) / var(--cols));
+
+  --v1: 8px;
+  --v2: 16px;
+  --v3: 24px;
+  --v5: 40px;
+  --v8: 64px;
+  --v13: 104px;
+  --v21: 168px;
+  --v34: 272px;
+
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --t-hover: 0.3s;
+  --t-reveal: 0.8s;
+  --t-photo: 1.2s;
+
+  --fs-label: 10.5px;
+  --fs-cap: 11.5px;
+  --fs-body: 13.5px;
+  --fs-lead: 15px;
+  --fs-h: 19px;
+  --ind: 36px;
+  color-scheme: light;
+}
+@media (min-width: 768px) {
+  :root {
+    --cols: 12;
+    --fs-label: 11px;
+    --fs-cap: 12px;
+    --fs-body: 14px;
+    --fs-lead: 16px;
+    --fs-h: 22px;
+    --ind: 40px;
+    --v13: 128px;
+    --v21: 208px;
+    --v34: 336px;
+  }
+}
+@media (min-width: 1440px) {
+  :root { --v21: 240px; --v34: 400px; }
+}
+
+*,
+*::before,
+*::after { box-sizing: border-box; }
+html { -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; scrollbar-gutter: stable; }
+body {
+  margin: 0;
+  background: var(--wall);
+  color: var(--ink);
+  font-family: var(--font);
+  font-size: var(--fs-body);
+  line-height: 2;
+  letter-spacing: 0.05em;
+  font-feature-settings: 'palt' 0;
+  font-kerning: normal;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+h1, h2, h3, h4, p, ul, ol, dl, dd, figure, blockquote { margin: 0; padding: 0; }
+h1, h2, h3, h4 { font-weight: 400; font-size: inherit; }
+ul, ol { list-style: none; }
+img, video { display: block; max-width: 100%; height: auto; }
+a { color: inherit; text-decoration: none; }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; letter-spacing: inherit; }
+::selection { background: var(--ink); color: var(--wall); }
+
+:focus { outline: none; }
+:focus-visible { outline: 1px solid var(--ink); outline-offset: 4px; }
+
+.sr { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.skip { position: fixed; left: var(--m); top: 8px; z-index: 100; padding: 8px 12px; background: var(--ink); color: var(--wall); font-size: var(--fs-cap); transform: translateY(-200%); }
+.skip:focus-visible { transform: none; }
+
+/* ---- type roles (一度も崩さない) */
+.t-label {
+  /* 欧文の小さなラベル：( Works ) などの括弧書き、番号 */
+  font-family: var(--latin);
+  font-size: var(--fs-label);
+  line-height: 1.6;
+  letter-spacing: 0.08em;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-2);
+}
+.t-no {
+  font-family: var(--latin);
+  font-size: var(--fs-label);
+  letter-spacing: 0.06em;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+.t-cap { font-size: var(--fs-cap); line-height: 1.75; letter-spacing: 0.06em; }
+.t-sub { color: var(--ink-2); }
+.t-mute { color: var(--ink-3); }
+.t-lead { font-size: var(--fs-lead); line-height: 2.05; letter-spacing: 0.08em; }
+.t-h { font-size: var(--fs-h); line-height: 1.7; letter-spacing: 0.1em; font-weight: 400; }
+.t-moment {
+  /* サイトで一度だけの大きな文字 */
+  font-family: var(--jp);
+  font-weight: 300;
+  font-size: clamp(30px, 8.6vw, 88px);
+  line-height: 1.42;
+  letter-spacing: 0.14em;
+  margin-right: -0.14em;
+}
+
+.paren::before { content: '( '; }
+.paren::after { content: ' )'; }
+
+/* ---- layout */
+.wall { padding-inline: var(--m); }
+.grid {
+  display: grid;
+  grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+  column-gap: var(--g);
+}
+
+/* テキストリンク：下線は細く、ホバーで伸びる */
+.ln {
+  background-image: linear-gradient(currentColor, currentColor);
+  background-size: 100% 1px;
+  background-repeat: no-repeat;
+  background-position: 0 100%;
+  padding-bottom: 1px;
+  transition: background-size var(--t-hover) var(--ease), color var(--t-hover) var(--ease);
+}
+@media (hover: hover) {
+  .ln:hover { background-size: 0% 1px; background-position: 100% 100%; }
+}
+.go { display: inline-flex; align-items: baseline; gap: 0.6em; }
+.go::after { content: '→'; font-family: var(--latin); transition: transform var(--t-hover) var(--ease); }
+@media (hover: hover) { .go:hover::after { transform: translateX(4px); } }
+
+/* ---- plate（額のない写真と、壁のラベル） */
+.plate { display: block; position: relative; }
+.plate__img {
+  position: relative;
+  overflow: hidden;
+  background: var(--photo-bg);
+  aspect-ratio: 4 / 5;
+}
+.plate__img img { width: 100%; height: 100%; object-fit: cover; transition: opacity var(--t-hover) var(--ease); }
+.plate__cap { display: grid; grid-template-columns: var(--ind) 1fr; margin-top: 12px; }
+.plate__cap .t-no { padding-top: 0.32em; position: relative; }
+.plate__title { font-size: var(--fs-cap); line-height: 1.75; letter-spacing: 0.06em; }
+.plate__meta { grid-column: 2; font-size: var(--fs-label); line-height: 1.7; letter-spacing: 0.06em; color: var(--ink-2); }
+.plate__meta .sep { margin-inline: 0.5em; color: var(--ink-3); }
+.plate__meta > span:not(.sep), .nw { white-space: nowrap; }
+@media (hover: hover) {
+  a.plate:hover .plate__img img { opacity: 0.86; }
+  a.plate .t-no::after {
+    content: ''; position: absolute; left: 0; bottom: -2px; height: 1px; width: 0; background: currentColor;
+    transition: width var(--t-hover) var(--ease);
+  }
+  a.plate:hover .t-no::after { width: 1.6em; }
+}
+
+/* ---- reveal（JS がある時だけ隠す。無ければ最初から見える） */
+html.js [data-reveal] { opacity: 0; transform: translateY(14px); }
+html.js [data-reveal].is-in {
+  opacity: 1; transform: none;
+  transition: opacity var(--t-reveal) var(--ease), transform var(--t-reveal) var(--ease);
+  transition-delay: var(--d, 0s);
+}
+html.js [data-reveal='photo'] { transform: none; }
+html.js [data-reveal='photo'] img { transform: scale(1.03); }
+html.js [data-reveal='photo'].is-in { transition: opacity var(--t-photo) var(--ease); transition-delay: var(--d, 0s); }
+html.js [data-reveal='photo'].is-in img { transform: none; transition: transform var(--t-photo) var(--ease), opacity var(--t-hover) var(--ease); transition-delay: var(--d, 0s), 0s; }
+
+/* ---- page transitions（対応ブラウザだけ。同じ名前の写真は伸び縮みでつながる） */
+@view-transition { navigation: auto; }
+::view-transition-group(*) { animation-duration: var(--t-photo); animation-timing-function: var(--ease); }
+::view-transition-old(root) { animation: vt-out 0.5s var(--ease) both; }
+::view-transition-new(root) { animation: vt-in var(--t-photo) var(--ease) both; }
+@keyframes vt-out { to { opacity: 0; } }
+@keyframes vt-in { from { opacity: 0; transform: translateY(10px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.001s !important; animation-delay: 0s !important; transition-duration: 0.001s !important; transition-delay: 0s !important; scroll-behavior: auto !important; }
+  html.js [data-reveal], html.js [data-reveal] img { opacity: 1 !important; transform: none !important; }
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
+}

@@ -1,0 +1,61 @@
+---
+/**
+ * 掛け方（hang）。写真を均等に並べず、格子の上で大きさと高さを測って掛ける。
+ * 各型は [開始列, 列数, 上の余白] を SP（6列）と PC（12列）で持つ。開始列が前より左なら次の段になる。
+ * 余白は 8px 単位のフィボナッチ（--v5 / --v8 / --v13 / --v21）だけ。
+ */
+import Plate from './Plate.astro';
+import { viewerData, type Plate as P } from '~/lib/plates';
+
+type Slot = { sp: [number, number, string]; pc: [number, number, string] };
+const patterns: Record<string, Slot[]> = {
+  // 一覧：8 枚で一巡（大・小・中・中・小・特大・中・小）
+  list: [
+    { sp: [1, 5, '0'], pc: [1, 5, '0'] },
+    { sp: [3, 4, 'var(--v8)'], pc: [8, 3, 'var(--v21)'] },
+    { sp: [1, 3, 'var(--v8)'], pc: [3, 3, 'var(--v8)'] },
+    { sp: [4, 3, 'var(--v13)'], pc: [7, 4, 'var(--v13)'] },
+    { sp: [2, 4, 'var(--v8)'], pc: [2, 3, 'var(--v8)'] },
+    { sp: [1, 6, 'var(--v8)'], pc: [6, 6, 'var(--v5)'] },
+    { sp: [1, 3, 'var(--v8)'], pc: [4, 4, 'var(--v8)'] },
+    { sp: [4, 3, 'var(--v5)'], pc: [10, 3, 'var(--v21)'] },
+  ],
+  // トップ：6 枚
+  top: [
+    { sp: [1, 4, '0'], pc: [2, 4, '0'] },
+    { sp: [3, 4, 'var(--v5)'], pc: [8, 3, 'var(--v13)'] },
+    { sp: [1, 3, 'var(--v8)'], pc: [4, 5, 'var(--v8)'] },
+    { sp: [4, 3, 'var(--v13)'], pc: [10, 3, 'var(--v21)'] },
+    { sp: [2, 5, 'var(--v8)'], pc: [1, 3, 'var(--v8)'] },
+    { sp: [1, 4, 'var(--v8)'], pc: [6, 4, 'var(--v5)'] },
+  ],
+  // 関連：3 枚
+  related: [
+    { sp: [1, 3, '0'], pc: [1, 3, '0'] },
+    { sp: [4, 3, 'var(--v8)'], pc: [5, 3, 'var(--v8)'] },
+    { sp: [2, 3, 'var(--v8)'], pc: [9, 3, 'var(--v13)'] },
+  ],
+};
+interface Props { plates: P[]; group: string; pattern?: keyof typeof patterns; eagerFirst?: number; caption?: 'full' | 'short'; indexOffset?: number; emit?: boolean }
+const { plates, group, pattern = 'list', eagerFirst = 0, caption = 'full', indexOffset = 0, emit = true } = Astro.props;
+const slots = patterns[pattern]!;
+const pct = (n: number, of: number) => Math.round((n / of) * 100);
+---
+<div class="hang grid" data-hang={group}>
+  {plates.map((p, i) => {
+    const s = slots[i % slots.length]!;
+    const style = `--sc:${s.sp[0]};--ss:${s.sp[1]};--smt:${s.sp[2]};--pc:${s.pc[0]};--ps:${s.pc[1]};--pmt:${s.pc[2]}`;
+    const sizes = `(min-width: 768px) ${pct(s.pc[1], 12)}vw, ${pct(s.sp[1], 6)}vw`;
+    return <Plate plate={p} group={group} index={i + indexOffset} sizes={sizes} eager={i < eagerFirst} caption={s.sp[1] <= 2 ? 'short' : caption} style={style} />;
+  })}
+</div>
+{emit && <script type="application/json" data-plates={group} set:html={JSON.stringify(viewerData(plates))} />}
+
+<style>
+  .hang { align-items: start; row-gap: var(--v5); }
+  .hang > :global(.plate) { grid-column: var(--sc) / span var(--ss); margin-top: var(--smt); }
+  @media (min-width: 768px) {
+    .hang { row-gap: var(--v8); }
+    .hang > :global(.plate) { grid-column: var(--pc) / span var(--ps); margin-top: var(--pmt); }
+  }
+</style>

@@ -1,0 +1,340 @@
+---
+import Base from '~/layouts/Base.astro';
+import Plate from '~/components/Plate.astro';
+import Hang from '~/components/Hang.astro';
+import { Image, getImage } from 'astro:assets';
+import windowStill from '~/assets/light-window-poster.jpg';
+import { getPlates, viewerData } from '~/lib/plates';
+import { brand, area, hours, location, reserveHref } from '@/data/site';
+import { staff } from '@/data/staff';
+import { staffPhoto } from '@/data/r5';
+import { menu, priceGuide } from '@/data/menu';
+import { getJournal, findMenuItem, formatDate } from '@/lib/works';
+import { journalPath, SAMPLE_LABEL } from '@/data/works';
+import { getStaff } from '@/data/staff';
+import { mediaR5ByKey, videoR5 } from '@/data/media-r5';
+
+const plates = await getPlates();
+const pick = (s: string) => plates.find((p) => p.slug === s)!;
+const fv = pick('long-light');
+const hung = ['bob-window', 'mens-part', 'medium-profile', 'perm-back', 'short-layer', 'color-gradation'].map(pick);
+const topGroup = [fv, ...hung];
+
+const journal = (await getJournal()).slice(0, 3);
+const featured = menu.flatMap((c) => c.items.filter((i) => i.featured).map((i) => ({ ...i, cat: c.label })));
+const combo = priceGuide.combos.map((c) => {
+  const items = c.items.map((n) => findMenuItem(n)!);
+  return { label: c.label, price: items.reduce((n, i) => n + i.price, 0), from: items.some((i) => i.from) };
+});
+const yen = (n: number, from?: boolean) => `¥${n.toLocaleString('ja-JP')}${from ? '〜' : ''}`;
+const lightVideo = videoR5.find((v) => v.key === 'light-window')!;
+const poster = await getImage({ src: windowStill, width: 640, format: 'webp', quality: 72 });
+const visit = mediaR5ByKey['space-shoji']!;
+const staffSlots = [
+  { sp: '1 / span 3', pc: '1 / span 3', mt: '0', pmt: '0' },
+  { sp: '4 / span 3', pc: '4 / span 3', mt: 'var(--v8)', pmt: 'var(--v13)' },
+  { sp: '1 / span 3', pc: '7 / span 3', mt: 'var(--v3)', pmt: 'var(--v5)' },
+  { sp: '4 / span 3', pc: '10 / span 3', mt: 'var(--v8)', pmt: 'var(--v21)' },
+];
+---
+<Base page="top">
+  <!-- 最初の一枚：壁に掛けた写真と、小さなラベル。PC では左に一度だけの大きな文字 -->
+  <section class="fv wall" aria-labelledby="fv-h">
+    <div class="fv__stage">
+    <p class="fv__v" aria-hidden="true">滋賀県草津市の美容室</p>
+    <div class="fv__plate">
+      <Plate plate={fv} group="top" index={0} sizes="(min-width: 1024px) 30vw, (min-width: 768px) 46vw, 74vw" eager />
+    </div>
+    <div class="fv__foot">
+      <p class="fv__kind t-cap"><span>美容室</span><span class="t-mute">／</span><span>{area.pref}{area.city}</span></p>
+      <p class="fv__rsv t-cap"><a class="go ln" href={reserveHref} data-r5="reserve">予約について</a></p>
+    </div>
+    </div>
+    <div class="fv__words">
+      <p class="fv__kind2 t-label"><span class="paren">Hair salon — Kusatsu, Shiga</span></p>
+      <h1 class="t-moment fv__h" id="fv-h"><span class="sr">TRUNK　</span>草津で、<br />髪を切る。</h1>
+      <div class="fv__body">
+        <p class="t-lead">{brand.lead}</p>
+        <p class="fv__sub t-sub">{brand.concept[0]}</p>
+        <p class="fv__rsv2 t-cap"><a class="go ln" href={reserveHref} data-r5="reserve">予約について</a></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 01 施術事例 -->
+  <section class="room wall" aria-labelledby="r-works">
+    <header class="rh grid">
+      <p class="rh__no t-no">01</p>
+      <h2 class="rh__t" id="r-works">施術事例</h2>
+      <p class="rh__c t-label">{plates.length} 点</p>
+      <p class="rh__note t-label">{SAMPLE_LABEL}</p>
+    </header>
+    <Hang plates={hung} group="top" pattern="top" indexOffset={1} emit={false} />
+    <p class="room__more t-cap"><a class="go ln" href="/works">{plates.length}点すべてを見る</a></p>
+  </section>
+  <script type="application/json" data-plates="top" set:html={JSON.stringify(viewerData(topGroup))} />
+
+  <!-- 間：動く写真と、考え方 -->
+  <section class="ip wall grid">
+    <figure class="ip__fig" data-reveal="photo">
+      <div class="ip__media">
+        <video class="ip__video" muted playsinline loop preload="none" poster={poster.src} aria-label={lightVideo.alt} data-autoplay>
+          <source src={lightVideo.src} type="video/mp4" />
+        </video>
+      </div>
+      <figcaption class="plate__cap">
+        <span class="t-no">—</span>
+        <span class="plate__title">暗い壁に落ちる、窓の光</span>
+        <span class="plate__meta">映像<span class="sep">/</span>イメージ（店舗ではありません）</span>
+      </figcaption>
+    </figure>
+    <div class="ip__text" data-reveal>
+      <p class="t-lead">{brand.concept[1]}</p>
+      <p class="t-sub ip__sub">予約の時間は、一人ずつ余裕をもって取っています。仕上がりのあと、家での乾かし方まで一緒に確かめます。</p>
+    </div>
+  </section>
+
+  <!-- 02 スタッフ -->
+  <section class="room wall" aria-labelledby="r-staff">
+    <header class="rh rh--r grid">
+      <p class="rh__no t-no">02</p>
+      <h2 class="rh__t" id="r-staff">スタッフ</h2>
+      <p class="rh__c t-label">{staff.length} 人</p>
+      <p class="rh__note t-label">プロフィールと写真はデモです（実際のスタッフではありません）</p>
+    </header>
+    <div class="people grid">
+      {staff.map((s, i) => {
+        const ph = staffPhoto(s)!;
+        const slot = staffSlots[i]!;
+        return (
+          <a class="plate person" href={`/staff/${s.id}`} data-r5="staff-link" style={`--sp:${slot.sp};--pcg:${slot.pc};--mt:${slot.mt};--pmt:${slot.pmt}`} data-reveal="photo">
+            <div class="plate__img" style={`view-transition-name: staff-${s.id}`}>
+              <Image src={ph.src} alt={ph.alt} widths={[240, 360, 480, 640]} sizes="(min-width: 768px) 24vw, 48vw" loading="lazy" style={`object-position:${ph.focus}`} />
+            </div>
+            <span class="plate__cap">
+              <span class="t-no">{String(i + 1).padStart(2, '0')}</span>
+              <span class="plate__title">{s.name}</span>
+              <span class="plate__meta">{s.role}<span class="sep">/</span>{s.specialties.slice(0, 2).join('・')}</span>
+            </span>
+          </a>
+        );
+      })}
+    </div>
+  </section>
+
+  <!-- 03 料金（展示の価格表のように） -->
+  <section class="room wall" aria-labelledby="r-price">
+    <header class="rh grid">
+      <p class="rh__no t-no">03</p>
+      <h2 class="rh__t" id="r-price">メニューと料金</h2>
+      <p class="rh__c t-label">税込</p>
+      <p class="rh__note t-label">料金は仮のものです</p>
+    </header>
+    <div class="pl grid">
+      <ol class="pl__list" data-reveal>
+        {featured.map((it, i) => (
+          <li>
+            <span class="t-no">{String(i + 1).padStart(2, '0')}</span>
+            <span class="pl__n">{it.name}</span>
+            <span class="pl__m t-label">{it.minutes ? `${it.minutes}分` : ''}</span>
+            <span class="pl__p">{yen(it.price, it.from)}</span>
+          </li>
+        ))}
+      </ol>
+      <div class="pl__side" data-reveal>
+        <p class="t-label pl__k">組み合わせの目安</p>
+        <ul class="pl__combo t-cap">
+          {combo.map((c) => <li><span>{c.label}</span><span class="pl__p">{yen(c.price, c.from)}</span></li>)}
+        </ul>
+        <p class="t-cap"><a class="go ln" href="/menu">料金表をすべて見る</a></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 04 コラム -->
+  <section class="room wall" aria-labelledby="r-texts">
+    <header class="rh rh--r grid">
+      <p class="rh__no t-no">04</p>
+      <h2 class="rh__t" id="r-texts">コラム</h2>
+      <p class="rh__c t-label">{journal.length} 篇</p>
+    </header>
+    <ul class="tx grid">
+      {journal.map((a) => (
+        <li class="tx__i" data-reveal>
+          <a href={journalPath(a.id)}>
+            <span class="t-label tx__d">{formatDate(a.data.date)}</span>
+            <span class="tx__t">{a.data.title}</span>
+            <span class="t-label tx__a">{getStaff(a.data.authorId)?.name}</span>
+          </a>
+        </li>
+      ))}
+    </ul>
+  </section>
+
+  <!-- 05 行き方と予約 -->
+  <section class="room wall" aria-labelledby="r-visit">
+    <header class="rh grid">
+      <p class="rh__no t-no">05</p>
+      <h2 class="rh__t" id="r-visit">サロンと行き方</h2>
+      <p class="rh__c t-label">{area.cityShort}</p>
+    </header>
+    <div class="vi grid">
+      <figure class="vi__fig" data-reveal="photo">
+        <div class="plate__img"><Image src={visit.src} alt={visit.alt} widths={[320, 480, 640, 800]} sizes="(min-width: 768px) 25vw, 50vw" loading="lazy" style={`object-position:${visit.focus}`} /></div>
+        <figcaption class="plate__cap"><span class="t-no">—</span><span class="plate__title">障子越しの光</span><span class="plate__meta">イメージ（店舗ではありません）</span></figcaption>
+      </figure>
+      <dl class="vi__dl t-cap" data-reveal>
+        <div><dt class="t-label">営業</dt><dd>平日 {hours.weekdays.value}<br />土日祝 {hours.weekends.value}<br /><span class="t-sub">最終受付 {hours.lastEntry.value}</span></dd></div>
+        <div><dt class="t-label">定休日</dt><dd>{hours.closed.value}</dd></div>
+        <div><dt class="t-label">場所</dt><dd>{area.pref}{area.city}<br /><span class="t-sub">{location.address.value}（仮）</span></dd></div>
+      </dl>
+      <div class="vi__end" data-reveal>
+        <p class="vi__q">髪のこと、<br />まずは相談から。</p>
+        <p class="vi__links t-cap">
+          <a class="go ln" href={reserveHref} data-r5="reserve">予約について</a>
+          <a class="go ln" href="/salon">サロンと行き方</a>
+        </p>
+      </div>
+    </div>
+  </section>
+</Base>
+
+<script>
+  // 動き抑制のときは映像を止めて最初の一コマで見せる
+  const v = document.querySelector<HTMLVideoElement>('[data-autoplay]');
+  if (v) {
+    const rm = matchMedia('(prefers-reduced-motion: reduce)');
+    const io = new IntersectionObserver(([e]) => {
+      if (rm.matches) { v.pause(); return; }
+      if (e!.isIntersecting) { v.preload = 'auto'; v.play().catch(() => {}); } else v.pause();
+    });
+    io.observe(v);
+  }
+</script>
+
+<style>
+  /* ---- FV
+     SP: 上 0.382 : 下 0.618 の余白で写真を掛け、最下段に「美容室／草津」と予約。文字の一行はその下
+     PC: 左に一度だけの大きな文字、右に写真。写真の下端と文字の下端をそろえる */
+  .fv { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); column-gap: var(--g); }
+  .fv > * { min-width: 0; }
+  .fv__stage {
+    grid-column: 1 / -1;
+    display: grid; grid-template-columns: subgrid;
+    grid-template-rows: minmax(var(--v3), 0.382fr) auto minmax(var(--v5), 0.618fr) auto;
+    min-height: calc(100svh - 52px - 27px);
+  }
+  .fv__plate { grid-column: 2 / span 5; grid-row: 2; justify-self: end; width: min(100%, calc((100svh - 300px) * 0.8)); }
+  .fv__v {
+    grid-column: 1; grid-row: 2; align-self: start; justify-self: start;
+    writing-mode: vertical-rl; font-size: var(--fs-cap); letter-spacing: 0.42em; line-height: 1; color: var(--ink-2);
+  }
+  .fv__foot { grid-column: 1 / -1; grid-row: 4; display: flex; justify-content: space-between; align-items: baseline; padding-bottom: var(--v3); }
+  .fv__kind { display: flex; gap: 0.4em; letter-spacing: 0.12em; }
+  .fv__words { grid-column: 1 / -1; padding-top: var(--v13); display: grid; gap: var(--v5); }
+  .fv__kind2, .fv__rsv2 { display: none; }
+  .fv__body { display: grid; gap: var(--v3); padding-left: calc(var(--col) + var(--g)); }
+  .fv__sub { font-size: var(--fs-body); }
+  @media (min-width: 768px) {
+    .fv { grid-template-columns: repeat(12, minmax(0, 1fr)); }
+    .fv__plate { grid-column: 6 / span 6; justify-self: start; width: min(100%, calc((100svh - 260px) * 0.8)); }
+    .fv__v { grid-column: 5; justify-self: end; }
+    .fv__words { grid-column: 2 / span 10; }
+    .fv__body { padding-left: 0; max-width: 30em; margin-left: calc((var(--col) + var(--g)) * 4); }
+  }
+  @media (min-width: 1024px) {
+    .fv { min-height: calc(100svh - 64px - 27px); grid-template-rows: minmax(var(--v3), 0.382fr) auto minmax(var(--v5), 0.618fr); }
+    .fv__stage { display: contents; }
+    .fv__plate { grid-column: 8 / span 4; width: min(100%, calc((100svh - 250px) * 0.8)); }
+    .fv__v { grid-column: 7; }
+    .fv__foot { display: none; }
+    .fv__words { grid-column: 1 / span 6; grid-row: 2; align-self: end; padding: 0 0 calc(56px + 12px); gap: var(--v3); }
+    .fv__kind2, .fv__rsv2 { display: block; }
+    .fv__h { margin: var(--v1) 0 var(--v2) -0.06em; }
+    .fv__body { margin-left: calc(var(--col) + var(--g)); max-width: 26em; }
+    .fv__rsv2 { margin-top: var(--v1); }
+  }
+
+  /* 部屋の札：番号の上に 1 列ぶんの短い罫。全幅の線は引かない */
+  .rh { align-items: baseline; margin-bottom: var(--v8); row-gap: 2px; }
+  .rh__no { grid-column: 1; position: relative; padding-top: var(--v2); }
+  .rh__no::before { content: ''; position: absolute; left: 0; top: 0; width: 24px; height: 1px; background: var(--ink); }
+  .rh__t { grid-column: 2 / span 3; font-size: var(--fs-h); letter-spacing: 0.14em; line-height: 1.5; }
+  .rh__c { grid-column: 5 / span 2; justify-self: end; }
+  .rh__note { grid-column: 2 / -1; color: var(--ink-3); }
+  @media (min-width: 768px) {
+    .rh { margin-bottom: var(--v13); }
+    .rh__no { grid-column: 1 / span 2; }
+    .rh__t { grid-column: 3 / span 4; }
+    .rh__c { grid-column: 7 / span 2; justify-self: start; }
+    .rh__note { grid-column: 3 / span 6; }
+    .rh--r .rh__no { grid-column: 7 / span 1; }
+    .rh--r .rh__t { grid-column: 8 / span 3; }
+    .rh--r .rh__c { grid-column: 11 / span 2; justify-self: end; }
+    .rh--r .rh__note { grid-column: 8 / span 5; }
+  }
+  .room__more { margin-top: var(--v8); text-align: right; }
+  @media (min-width: 768px) { .room__more { margin-top: var(--v13); } }
+
+  /* ---- interlude */
+  .ip { margin-top: var(--v21); row-gap: var(--v5); align-items: end; }
+  .ip__fig { grid-column: 3 / span 4; }
+  .ip__media { aspect-ratio: 4 / 5; background: var(--photo-bg); overflow: hidden; }
+  .ip__video { width: 100%; height: 100%; object-fit: cover; }
+  .ip__text { grid-column: 1 / span 5; display: grid; gap: var(--v3); }
+  .ip__sub { font-size: var(--fs-body); }
+  @media (min-width: 768px) {
+    .ip__fig { grid-column: 8 / span 3; grid-row: 1; }
+    .ip__text { grid-column: 3 / span 4; grid-row: 1; padding-bottom: calc(var(--v13) + 40px); }
+  }
+
+  /* ---- people */
+  .people { align-items: start; row-gap: var(--v5); }
+  .person { grid-column: var(--sp); margin-top: var(--mt); }
+  @media (min-width: 768px) { .person { grid-column: var(--pcg); margin-top: var(--pmt); } }
+
+  /* ---- price list */
+  .pl { row-gap: var(--v8); }
+  .pl__list { grid-column: 1 / -1; border-top: 1px solid var(--line); }
+  .pl__list li { display: grid; grid-template-columns: var(--ind) 1fr auto auto; align-items: baseline; padding: 13px 0 12px; border-bottom: 1px solid var(--line); }
+  .pl__n { font-size: var(--fs-body); letter-spacing: 0.08em; }
+  .pl__m { color: var(--ink-3); margin-right: var(--v3); }
+  .pl__p { font-family: var(--latin); font-variant-numeric: tabular-nums; letter-spacing: 0.04em; font-size: var(--fs-cap); }
+  .pl__side { grid-column: 2 / -1; display: grid; gap: var(--v2); align-content: start; }
+  .pl__combo li { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px dotted var(--line); }
+  @media (min-width: 768px) {
+    .pl__list { grid-column: 3 / span 6; }
+    .pl__side { grid-column: 10 / span 3; }
+  }
+
+  /* ---- texts */
+  .tx { row-gap: 0; }
+  .tx__i { grid-column: 1 / -1; border-bottom: 1px solid var(--line); }
+  .tx__i:first-child { border-top: 1px solid var(--line); }
+  .tx__i a { display: grid; grid-template-columns: 1fr auto; gap: 2px var(--v2); padding: var(--v2) 0 18px; }
+  .tx__d { grid-column: 1; }
+  .tx__t { grid-column: 1 / -1; font-size: var(--fs-lead); letter-spacing: 0.08em; line-height: 1.8; transition: transform var(--t-hover) var(--ease); }
+  .tx__a { grid-column: 2; grid-row: 1; }
+  @media (hover: hover) { .tx__i a:hover .tx__t { transform: translateX(6px); } }
+  @media (min-width: 768px) {
+    .tx__i { grid-column: 3 / span 8; }
+    .tx__i a { grid-template-columns: 8em 1fr auto; align-items: baseline; padding: 22px 0; }
+    .tx__d { grid-column: 1; }
+    .tx__t { grid-column: 2; }
+    .tx__a { grid-column: 3; grid-row: 1; }
+  }
+
+  /* ---- visit */
+  .vi { row-gap: var(--v8); align-items: end; }
+  .vi__fig { grid-column: 1 / span 3; }
+  .vi__dl { grid-column: 4 / span 3; display: grid; gap: var(--v2); }
+  .vi__dl dt { margin-bottom: 2px; }
+  .vi__end { grid-column: 1 / -1; display: grid; gap: var(--v3); padding-top: var(--v5); }
+  .vi__q { font-size: clamp(20px, 2.2vw, 28px); line-height: 1.75; letter-spacing: 0.14em; font-weight: 400; }
+  .vi__links { display: flex; flex-wrap: wrap; gap: var(--v1) var(--v3); }
+  @media (min-width: 768px) {
+    .vi__fig { grid-column: 3 / span 3; }
+    .vi__dl { grid-column: 7 / span 3; }
+    .vi__end { grid-column: 7 / span 5; padding-top: var(--v8); }
+  }
+</style>

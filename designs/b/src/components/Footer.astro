@@ -1,0 +1,54 @@
+---
+import { brand, reserveHref, hours, location, area, contact, isDemo } from '@/data/site';
+const year = 2026;
+const links = [
+  { href: '/works', label: '施術事例' },
+  { href: '/staff', label: 'スタッフ' },
+  { href: '/menu', label: 'メニューと料金' },
+  { href: '/journal', label: 'コラム' },
+  { href: '/salon', label: 'サロンと行き方' },
+];
+---
+<footer class="ft" id="footer">
+  <div class="ft__in grid">
+    <p class="ft__mark">TRUNK</p>
+    <p class="ft__kind t-cap">{area.pref}{area.city}の{brand.kind}<br />スタッフ4人の小さなサロンです。</p>
+    <nav class="ft__nav t-cap" aria-label="サイトの目次">
+      <ul>{links.map((l) => <li><a class="ln" href={l.href}>{l.label}</a></li>)}</ul>
+    </nav>
+    <dl class="ft__info t-cap">
+      <div><dt class="t-label">営業</dt><dd>平日 {hours.weekdays.value}<br />土日祝 {hours.weekends.value}</dd></div>
+      <div><dt class="t-label">定休日</dt><dd>{hours.closed.value}</dd></div>
+      <div><dt class="t-label">住所</dt><dd>{location.address.value}<span class="t-mute">（仮）</span></dd></div>
+      <div><dt class="t-label">電話</dt><dd>{contact.phoneDisplay.value}</dd></div>
+    </dl>
+    <p class="ft__rsv"><a class="go ln" href={reserveHref} data-r5="reserve">予約について</a></p>
+    <div class="ft__note t-label">
+      {isDemo && <p>このサイトはデモです。店舗情報・料金・スタッフ・写真は仮のもので、予約は送信されません。</p>}
+      <p>写真はすべてデモ用の素材写真（Pexels）で、TRUNK の施術例・お客様・スタッフではありません。</p>
+      <p class="ft__c">© {year} TRUNK</p>
+    </div>
+  </div>
+</footer>
+
+<style>
+  .ft { margin-top: var(--v21); padding: var(--v8) var(--m) max(var(--v5), env(safe-area-inset-bottom)); border-top: 1px solid var(--line); }
+  .ft__in { row-gap: var(--v5); }
+  .ft__mark { grid-column: 1 / -1; font-family: var(--latin); font-weight: 500; font-size: 12.5px; letter-spacing: 0.42em; }
+  .ft__kind { grid-column: 1 / -1; color: var(--ink-2); margin-top: calc(var(--v3) * -1); }
+  .ft__nav { grid-column: 1 / span 3; }
+  .ft__nav li + li { margin-top: 4px; }
+  .ft__info { grid-column: 4 / span 3; display: grid; gap: var(--v1); color: var(--ink-2); }
+  .ft__info dt { line-height: 1.6; }
+  .ft__rsv { grid-column: 1 / -1; font-size: var(--fs-lead); letter-spacing: 0.12em; }
+  .ft__note { grid-column: 1 / -1; display: grid; gap: 4px; color: var(--ink-3); }
+  .ft__c { margin-top: var(--v2); color: var(--ink-2); }
+  @media (min-width: 768px) {
+    .ft__mark { grid-column: 1 / span 3; }
+    .ft__kind { grid-column: 1 / span 3; margin-top: 0; grid-row: 2; }
+    .ft__nav { grid-column: 5 / span 2; grid-row: 1 / span 2; }
+    .ft__info { grid-column: 7 / span 3; grid-row: 1 / span 2; }
+    .ft__rsv { grid-column: 10 / span 3; grid-row: 1; }
+    .ft__note { grid-column: 5 / span 8; }
+  }
+</style>

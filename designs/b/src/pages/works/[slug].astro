@@ -1,0 +1,156 @@
+---
+/**
+ * 施術事例の詳細＝第二のトップ。一枚の写真と、その横の長いラベル（つくり方・仕上がり・手入れ・担当・料金）。
+ * 施術前後の比較は作らない（デモ写真に「前」は無い）。
+ */
+import Base from '~/layouts/Base.astro';
+import Hang from '~/components/Hang.astro';
+import { Image } from 'astro:assets';
+import { getPlates, viewerData, type Plate } from '~/lib/plates';
+import { getRelatedWorks, formatDate } from '@/lib/works';
+import { getStaff } from '@/data/staff';
+import { staffPhoto } from '@/data/r5';
+import { area, reserveHref } from '@/data/site';
+import type { GetStaticPaths } from 'astro';
+
+export const getStaticPaths = (async () => {
+  const plates = await getPlates();
+  return plates.map((p, i) => ({ params: { slug: p.slug }, props: { plate: p, prev: plates[i - 1] ?? null, next: plates[i + 1] ?? null, total: plates.length } }));
+}) satisfies GetStaticPaths;
+
+interface Props { plate: Plate; prev: Plate | null; next: Plate | null; total: number }
+const { plate: p, prev, next, total } = Astro.props;
+const w = p.work;
+const all = await getPlates();
+const related = (await getRelatedWorks(w, 3)).map((r) => all.find((x) => x.slug === r.id)!);
+const s = w.data.staffId ? getStaff(w.data.staffId) : undefined;
+const sPhoto = s ? staffPhoto(s) : undefined;
+const notes = [
+  { k: 'つくり方', v: w.data.judgment },
+  { k: '仕上がり', v: w.data.finish },
+  { k: '家での手入れ', v: w.data.care },
+].filter((n) => n.v);
+---
+<Base page="works" title={p.title} description={`${w.data.lead}（${area.cityShort}の美容室 TRUNK・${p.sample ? 'スタイルイメージ' : '施術事例'}）`}>
+  <nav class="crumb wall t-label" aria-label="現在地">
+    <a class="ln" href="/works">施術事例</a><span class="t-mute">　/　</span><span>{p.no} / {String(total).padStart(2, '0')}</span>
+  </nav>
+
+  <article class="wd wall grid">
+    <div class="wd__fig">
+      <a class="wd__plate" href={p.href} data-viewer="self" data-index="0" aria-label="写真を大きく見る">
+        <div class="plate__img" style="view-transition-name: plate-hero">
+          <Image src={w.data.photos[0]!.src} alt={p.alt} widths={[480, 720, 960, 1280, 1600]} sizes="(min-width: 768px) 46vw, 92vw" loading="eager" fetchpriority="high" style={`object-position:${p.focus}`} />
+        </div>
+      </a>
+      <script type="application/json" data-plates="self" set:html={JSON.stringify(viewerData([p]))} />
+    </div>
+
+    <div class="wd__label">
+      <header class="wd__head">
+        <p class="t-no">{p.no}</p>
+        <div>
+          <h1 class="wd__t">{p.title}</h1>
+          {p.sample && <p class="t-label wd__sample">{p.sampleLabel}</p>}
+        </div>
+      </header>
+      <p class="wd__lead t-lead">{w.data.lead}</p>
+
+      <dl class="wd__dl t-cap">
+        <div><dt class="t-label">担当</dt><dd>{s ? <a class="ln" href={`/staff/${s.id}`} data-r5="staff-link">{s.name}</a> : '—'}{s && <span class="t-mute">　{s.role}</span>}</dd></div>
+        <div><dt class="t-label">髪型</dt><dd>{p.hairstyle}{w.data.design.length > 0 && <span class="t-sub">　{w.data.design.join('・')}</span>}</dd></div>
+        <div><dt class="t-label">メニュー</dt><dd>{p.menu || '—'}</dd></div>
+        <div><dt class="t-label">料金の目安</dt><dd class="num">{p.price ?? '—'}{p.minutes && <span class="t-sub">　約{p.minutes}</span>}</dd></div>
+        <div><dt class="t-label">掲載</dt><dd>{formatDate(w.data.date)}</dd></div>
+      </dl>
+
+      <ol class="wd__notes">
+        {notes.map((n, i) => (
+          <li>
+            <h2 class="t-label wd__k"><span class="paren">{['i', 'ii', 'iii'][i]}</span>　{n.k}</h2>
+            <p>{n.v}</p>
+          </li>
+        ))}
+      </ol>
+
+      <div class="wd__rsv">
+        <p class="t-cap t-sub">この写真を見せて、相談できます。</p>
+        <p class="wd__rsv-a"><a class="go ln" href={p.reserve} data-r5="reserve">この髪型で相談・予約</a></p>
+      </div>
+    </div>
+  </article>
+
+  {s && sPhoto && (
+    <section class="wb wall grid" aria-label="担当">
+      <a class="wb__ph" href={`/staff/${s.id}`} data-r5="staff-link">
+        <div class="plate__img"><Image src={sPhoto.src} alt={sPhoto.alt} widths={[240, 360, 480]} sizes="(min-width: 768px) 16vw, 32vw" loading="lazy" style={`object-position:${sPhoto.focus}`} /></div>
+      </a>
+      <div class="wb__tx">
+        <p class="t-label">担当</p>
+        <p class="wb__n"><a class="ln" href={`/staff/${s.id}`}>{s.name}</a><span class="t-label">　{s.nameEn}</span></p>
+        <p class="t-cap t-sub">「{s.askMe}」に、よく相談をもらいます。</p>
+        <p class="t-label wb__demo">デモのプロフィールです（実際のスタッフではありません）</p>
+      </div>
+    </section>
+  )}
+
+  {related.length > 0 && (
+    <section class="rel wall" aria-labelledby="rel-h">
+      <h2 class="rel__h t-label" id="rel-h"><span class="paren">Nearby</span>　近い髪型</h2>
+      <Hang plates={related} group="related" pattern="related" />
+    </section>
+  )}
+
+  <nav class="pn wall t-cap" aria-label="前後の写真">
+    {prev ? <a class="pn__a" href={prev.href} data-r5="work-link"><span class="t-label">← {prev.no}</span><span>{prev.title}</span></a> : <span />}
+    {next ? <a class="pn__a pn__a--n" href={next.href} data-r5="work-link"><span class="t-label">{next.no} →</span><span>{next.title}</span></a> : <span />}
+  </nav>
+</Base>
+
+<style>
+  .crumb { padding-top: var(--v3); }
+  .wd { margin-top: var(--v5); row-gap: var(--v5); align-items: start; }
+  .wd__fig { grid-column: 1 / -1; }
+  .wd__plate { display: block; cursor: zoom-in; }
+  .wd__label { grid-column: 1 / -1; display: grid; gap: var(--v5); }
+  .wd__head { display: grid; grid-template-columns: var(--ind) 1fr; }
+  .wd__head .t-no { padding-top: 0.55em; }
+  .wd__t { font-size: var(--fs-h); line-height: 1.7; letter-spacing: 0.1em; }
+  .wd__sample { margin-top: var(--v1); }
+  .wd__lead, .wd__dl, .wd__notes, .wd__rsv { margin-left: var(--ind); }
+  .wd__dl { display: grid; gap: 0; border-top: 1px solid var(--line); }
+  .wd__dl div { display: grid; grid-template-columns: 6.5em 1fr; padding: 10px 0 9px; border-bottom: 1px solid var(--line); align-items: baseline; }
+  .wd__dl .num { font-family: var(--latin), var(--jp); font-variant-numeric: tabular-nums; }
+  .wd__notes { display: grid; gap: var(--v3); }
+  .wd__k { color: var(--ink); margin-bottom: 4px; }
+  .wd__notes p { font-size: var(--fs-body); }
+  .wd__rsv { display: grid; gap: var(--v1); padding-top: var(--v2); }
+  .wd__rsv-a { font-size: var(--fs-lead); letter-spacing: 0.12em; }
+  @media (min-width: 768px) {
+    .wd { margin-top: var(--v8); }
+    .wd__fig { grid-column: 1 / span 6; position: sticky; top: calc(64px + var(--v3)); }
+    .wd__label { grid-column: 8 / span 5; padding-top: var(--v13); }
+  }
+  @media (min-width: 1024px) {
+    .wd__fig { grid-column: 2 / span 5; }
+    .wd__label { grid-column: 8 / span 4; }
+  }
+
+  .wb { margin-top: var(--v21); align-items: end; }
+  .wb__ph { grid-column: 1 / span 2; }
+  .wb__tx { grid-column: 3 / span 4; display: grid; gap: 4px; }
+  .wb__n { font-size: var(--fs-lead); letter-spacing: 0.12em; }
+  .wb__demo { color: var(--ink-3); margin-top: var(--v1); }
+  @media (min-width: 768px) {
+    .wb__ph { grid-column: 8 / span 2; }
+    .wb__tx { grid-column: 10 / span 3; }
+  }
+  .rel { margin-top: var(--v21); }
+  .rel__h { margin-bottom: var(--v5); }
+  @media (min-width: 768px) { .rel__h { margin-bottom: var(--v8); } }
+  .pn { margin-top: var(--v21); display: grid; grid-template-columns: 1fr 1fr; gap: var(--g); border-top: 1px solid var(--line); padding-top: var(--v2); }
+  .pn__a { display: grid; gap: 4px; align-content: start; }
+  .pn__a--n { text-align: right; }
+  .pn__a span:last-child { transition: color var(--t-hover) var(--ease); }
+  @media (hover: hover) { .pn__a:hover span:last-child { color: var(--ink-2); } }
+</style>

@@ -1,0 +1,111 @@
+---
+/**
+ * 料金表。展示の「価格表（price list）」のように、通し番号・品名・時間・価格だけで組む。
+ */
+import Base from '~/layouts/Base.astro';
+import { menu, menuNotes, priceGuide } from '@/data/menu';
+import { findMenuItem } from '@/lib/works';
+import { area, reserveHref } from '@/data/site';
+const yen = (n: number, from?: boolean) => `¥${n.toLocaleString('ja-JP')}${from ? '〜' : ''}`;
+let no = 0;
+const combos = priceGuide.combos.map((c) => {
+  const items = c.items.map((n) => findMenuItem(n)!);
+  return { label: c.label, price: items.reduce((n, i) => n + i.price, 0), from: items.some((i) => i.from), minutes: items.reduce((n, i) => n + (i.minutes ?? 0), 0) };
+});
+---
+<Base page="menu" title="メニューと料金" description={`${area.pref}${area.city}の美容室 TRUNK のメニューと料金（税込）。カット・カラー・パーマ・縮毛矯正・トリートメント。`}>
+  <header class="lh wall grid">
+    <p class="lh__no t-label"><span class="paren">Price list</span></p>
+    <h1 class="lh__t">メニューと料金</h1>
+    <p class="lh__c t-label">税込</p>
+    <p class="lh__lead t-cap t-sub">髪の長さや量で変わるものには「〜」を付けています。施術の前に、合計を必ずお伝えします。</p>
+    <p class="lh__note t-label">料金は仮のものです（デモ）</p>
+  </header>
+
+  <div class="pr wall grid">
+    <nav class="pr__toc t-cap" aria-label="分類">
+      <ul>{menu.map((c) => <li><a class="ln" href={`#${c.id}`}>{c.label}</a></li>)}</ul>
+    </nav>
+    <div class="pr__body">
+      {menu.map((c) => (
+        <section class="pr__cat" id={c.id} aria-labelledby={`h-${c.id}`}>
+          <header class="pr__ch">
+            <h2 id={`h-${c.id}`} class="pr__h">{c.label}</h2>
+            <p class="t-label">{c.en}</p>
+            {c.lead && <p class="pr__lead t-cap t-sub">{c.lead}</p>}
+          </header>
+          <ol class="pr__list">
+            {c.items.map((it) => (
+              <li>
+                <span class="t-no">{String(++no).padStart(2, '0')}</span>
+                <span class="pr__n">{it.name}{it.note && <span class="pr__note t-label">{it.note}</span>}</span>
+                <span class="pr__m t-label">{it.minutes ? `${it.minutes}分` : ''}</span>
+                <span class="pr__p">{yen(it.price, it.from)}</span>
+              </li>
+            ))}
+          </ol>
+        </section>
+      ))}
+
+      <section class="pr__cat" aria-labelledby="h-combo">
+        <header class="pr__ch">
+          <h2 id="h-combo" class="pr__h">組み合わせの目安</h2>
+          <p class="t-label">Together</p>
+        </header>
+        <ol class="pr__list">
+          {combos.map((c) => (
+            <li>
+              <span class="t-no">—</span>
+              <span class="pr__n">{c.label}</span>
+              <span class="pr__m t-label">約{c.minutes}分</span>
+              <span class="pr__p">{yen(c.price, c.from)}</span>
+            </li>
+          ))}
+        </ol>
+        <ul class="pr__extra t-cap t-sub">{priceGuide.extras.map((e) => <li>{e}</li>)}</ul>
+      </section>
+
+      <ul class="pr__notes t-cap t-sub">{menuNotes.map((n) => <li>{n}</li>)}</ul>
+      <p class="pr__rsv"><a class="go ln" href={reserveHref} data-r5="reserve">予約について</a></p>
+    </div>
+  </div>
+</Base>
+
+<style>
+  .lh { padding-top: var(--v8); margin-bottom: var(--v13); row-gap: var(--v1); align-items: baseline; }
+  .lh__no { grid-column: 1 / -1; }
+  .lh__t { grid-column: 1 / span 4; font-size: var(--fs-h); letter-spacing: 0.16em; line-height: 1.5; margin-top: var(--v2); }
+  .lh__c { grid-column: 5 / span 2; justify-self: end; }
+  .lh__lead { grid-column: 1 / -1; margin-top: var(--v2); }
+  .lh__note { grid-column: 1 / -1; color: var(--ink-3); }
+  @media (min-width: 768px) {
+    .lh { padding-top: var(--v13); }
+    .lh__no { grid-column: 1 / span 2; grid-row: 1; padding-top: 0.5em; }
+    .lh__t { grid-column: 3 / span 4; grid-row: 1; margin: 0; }
+    .lh__c { grid-column: 11 / span 2; grid-row: 1; }
+    .lh__lead { grid-column: 3 / span 5; }
+    .lh__note { grid-column: 3 / span 6; }
+  }
+  .pr { align-items: start; }
+  .pr__toc { display: none; }
+  .pr__body { grid-column: 1 / -1; display: grid; gap: var(--v13); }
+  .pr__ch { display: grid; grid-template-columns: 1fr auto; align-items: baseline; margin-bottom: var(--v2); row-gap: 4px; }
+  .pr__h { font-size: var(--fs-lead); letter-spacing: 0.16em; }
+  .pr__lead { grid-column: 1 / -1; }
+  .pr__list { border-top: 1px solid var(--ink); }
+  .pr__list li { display: grid; grid-template-columns: var(--ind) 1fr auto auto; align-items: baseline; padding: 13px 0 12px; border-bottom: 1px solid var(--line); }
+  .pr__n { font-size: var(--fs-body); letter-spacing: 0.08em; display: grid; }
+  .pr__note { color: var(--ink-3); }
+  .pr__m { color: var(--ink-3); margin-right: var(--v3); }
+  .pr__p { font-family: var(--latin); font-variant-numeric: tabular-nums; letter-spacing: 0.04em; font-size: var(--fs-cap); }
+  .pr__extra { margin-top: var(--v3); display: grid; gap: 4px; }
+  .pr__extra li::before, .pr__notes li::before { content: '・'; }
+  .pr__notes { display: grid; gap: 4px; margin-top: calc(var(--v8) * -1); }
+  .pr__rsv { font-size: var(--fs-lead); letter-spacing: 0.12em; margin-top: calc(var(--v8) * -1); }
+  @media (min-width: 768px) {
+    .pr__toc { display: block; grid-column: 1 / span 2; position: sticky; top: calc(64px + var(--v3)); }
+    .pr__toc li + li { margin-top: 4px; }
+    .pr__body { grid-column: 3 / span 7; }
+  }
+  @media (min-width: 1024px) { .pr__body { grid-column: 4 / span 6; } }
+</style>

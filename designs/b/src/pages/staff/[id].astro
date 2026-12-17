@@ -1,0 +1,108 @@
+---
+import Base from '~/layouts/Base.astro';
+import Hang from '~/components/Hang.astro';
+import { Image } from 'astro:assets';
+import { staff, type StaffMember } from '@/data/staff';
+import { staffPhoto } from '@/data/r5';
+import { getPlates } from '~/lib/plates';
+import { getJournalByAuthor } from '@/lib/works';
+import { journalPath } from '@/data/works';
+import { area, reserveHref } from '@/data/site';
+import { menu } from '@/data/menu';
+
+export const getStaticPaths = () => staff.map((s, i) => ({ params: { id: s.id }, props: { member: s, i } }));
+interface Props { member: StaffMember; i: number }
+const { member: s, i } = Astro.props;
+const ph = staffPhoto(s)!;
+const plates = (await getPlates()).filter((p) => p.work.data.staffId === s.id);
+const texts = await getJournalByAuthor(s.id);
+const fee = menu.flatMap((c) => c.items).find((x) => x.name === '指名料')?.price ?? 0;
+const prev = staff[i - 1];
+const next = staff[i + 1];
+const no = String(i + 1).padStart(2, '0');
+---
+<Base page="staff" title={`${s.name}（${s.role}）`} description={`${area.cityShort}の美容室 TRUNK の${s.role}、${s.name}。${s.tagline}`}>
+  <nav class="crumb wall t-label" aria-label="現在地">
+    <a class="ln" href="/staff">スタッフ</a><span class="t-mute">　/　</span><span>{no} / {String(staff.length).padStart(2, '0')}</span>
+  </nav>
+
+  <article class="sd wall grid">
+    <div class="sd__fig">
+      <div class="plate__img" style={`view-transition-name: staff-${s.id}`}>
+        <Image src={ph.src} alt={ph.alt} widths={[360, 480, 640, 800, 1000]} sizes="(min-width: 768px) 34vw, 70vw" loading="eager" fetchpriority="high" style={`object-position:${ph.focus}`} />
+      </div>
+      <p class="t-label sd__demo">デモのプロフィール写真です（実際のスタッフではありません）</p>
+    </div>
+    <div class="sd__label">
+      <header class="sd__head">
+        <p class="t-no">{no}</p>
+        <div>
+          <h1 class="sd__n">{s.name}</h1>
+          <p class="t-label">{s.nameEn}　/　{s.kana}</p>
+        </div>
+      </header>
+      <p class="sd__tag t-lead">{s.tagline}</p>
+      <div class="sd__bio">{s.bio.map((b) => <p>{b}</p>)}</div>
+      <dl class="sd__dl t-cap">
+        <div><dt class="t-label">役割</dt><dd>{s.role}</dd></div>
+        <div><dt class="t-label">得意なこと</dt><dd>{s.specialties.join('・')}</dd></div>
+        <div><dt class="t-label">相談してほしいこと</dt><dd>{s.askMe}</dd></div>
+        <div><dt class="t-label">指名</dt><dd>{s.nominatable ? `できます（指名料 ¥${fee.toLocaleString('ja-JP')}）` : 'アシスタントのため指名はできません。施術の補助を担当します。'}</dd></div>
+      </dl>
+      <p class="sd__rsv"><a class="go ln" href={s.nominatable ? `${reserveHref}?staff=${s.id}` : reserveHref} data-r5="reserve">{s.nominatable ? `${s.name.split(' ')[1] ?? s.name}を指名して予約` : '予約について'}</a></p>
+    </div>
+  </article>
+
+  {plates.length > 0 && (
+    <section class="sw wall" aria-labelledby="sw-h">
+      <h2 class="sw__h" id="sw-h"><span class="t-label"><span class="paren">Works</span></span><span class="sw__t">担当した写真</span><span class="t-label">{plates.length} 点</span></h2>
+      <Hang plates={plates} group="staff-works" pattern="list" />
+    </section>
+  )}
+
+  {texts.length > 0 && (
+    <section class="st2 wall grid" aria-labelledby="st2-h">
+      <h2 class="t-label st2__h" id="st2-h"><span class="paren">Texts</span>　書いたコラム</h2>
+      <ul class="st2__l">
+        {texts.map((a) => <li><a class="ln" href={journalPath(a.id)}>{a.data.title}</a></li>)}
+      </ul>
+    </section>
+  )}
+
+  <nav class="pn wall t-cap" aria-label="ほかのスタッフ">
+    {prev ? <a class="pn__a" href={`/staff/${prev.id}`} data-r5="staff-link"><span class="t-label">← {String(i).padStart(2, '0')}</span><span>{prev.name}</span></a> : <span />}
+    {next ? <a class="pn__a pn__a--n" href={`/staff/${next.id}`} data-r5="staff-link"><span class="t-label">{String(i + 2).padStart(2, '0')} →</span><span>{next.name}</span></a> : <span />}
+  </nav>
+</Base>
+
+<style>
+  .crumb { padding-top: var(--v3); }
+  .sd { margin-top: var(--v5); row-gap: var(--v5); align-items: end; }
+  .sd__fig { grid-column: 1 / span 5; }
+  .sd__demo { margin-top: var(--v1); color: var(--ink-3); }
+  .sd__label { grid-column: 1 / -1; display: grid; gap: var(--v3); }
+  .sd__head { display: grid; grid-template-columns: var(--ind) 1fr; }
+  .sd__head .t-no { padding-top: 0.7em; }
+  .sd__n { font-size: var(--fs-h); letter-spacing: 0.18em; line-height: 1.6; }
+  .sd__tag, .sd__bio, .sd__dl, .sd__rsv { margin-left: var(--ind); }
+  .sd__bio { display: grid; gap: var(--v2); }
+  .sd__dl { border-top: 1px solid var(--line); }
+  .sd__dl div { display: grid; grid-template-columns: 9em 1fr; padding: 10px 0 9px; border-bottom: 1px solid var(--line); align-items: baseline; }
+  .sd__rsv { font-size: var(--fs-lead); letter-spacing: 0.12em; padding-top: var(--v2); }
+  @media (min-width: 768px) {
+    .sd { margin-top: var(--v8); }
+    .sd__fig { grid-column: 2 / span 4; }
+    .sd__label { grid-column: 7 / span 5; }
+  }
+  @media (min-width: 1024px) { .sd__label { grid-column: 7 / span 4; } }
+  .sw { margin-top: var(--v21); }
+  .sw__h { display: grid; grid-template-columns: auto 1fr auto; gap: var(--v2); align-items: baseline; margin-bottom: var(--v8); padding-top: var(--v2); border-top: 1px solid var(--line); }
+  .sw__t { font-size: var(--fs-h); letter-spacing: 0.14em; }
+  .st2 { margin-top: var(--v21); row-gap: var(--v2); }
+  .st2__h { grid-column: 1 / -1; }
+  .st2__l { grid-column: 1 / -1; display: grid; gap: var(--v1); font-size: var(--fs-lead); letter-spacing: 0.08em; }
+  @media (min-width: 768px) { .st2__h { grid-column: 3 / span 3; } .st2__l { grid-column: 6 / span 6; } }
+  .pn { margin-top: var(--v21); display: grid; grid-template-columns: 1fr 1fr; gap: var(--g); border-top: 1px solid var(--line); padding-top: var(--v2); }
+  .pn__a { display: grid; gap: 4px; }
+  .pn__a--n { text-align: right; }
+</style>
