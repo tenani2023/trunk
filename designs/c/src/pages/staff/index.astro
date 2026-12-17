@@ -1,0 +1,75 @@
+---
+import Base from '../../layouts/Base.astro';
+import { Image } from 'astro:assets';
+import { staff } from '@/data/staff';
+import { staffPhoto } from '@/data/r5';
+import { getWorksByStaff } from '@/lib/works';
+import { pad } from '../../lib/mono';
+const counts = await Promise.all(staff.map(async (s) => (await getWorksByStaff(s.id)).length));
+---
+<Base title="スタッフ" description="草津の美容室 TRUNK のスタッフ4人。得意なことと、相談してほしいことを紹介します（デモプロフィール）。" current="/staff">
+  <div class="page">
+    <header class="sx-hd">
+      <p class="lbl">§ 4 <span class="lbl--jp">人</span> — Contributors</p>
+      <h1 class="jp-h sx-h">4人の、<br />担当表。</h1>
+      <p class="small sx-note">得意なことと、相談してほしいことを一人ずつ。<br />氏名・紹介は仮のもので、写真はデモ用の素材です（実在のスタッフではありません）。</p>
+    </header>
+    <ol class="sx-list">
+      {staff.map((s, i) => {
+        const ph = staffPhoto(s)!;
+        return (
+          <li class={`sx-i sx-i${i}`}>
+            <a href={`/staff/${s.id}`} data-r5="staff-link" class="sx-a">
+              <span class="plate__frame sx-ph"><Image src={ph.src} alt={ph.alt} widths={[300, 500, 800]} sizes="(min-width: 1024px) 24vw, 80vw" loading={i < 2 ? 'eager' : 'lazy'} style={`object-position:${ph.focus}`} /></span>
+              <span class="sx-name vert jp-h">{s.name}</span>
+              <span class="sx-meta">
+                <span class="num">{pad(i + 1)} ／ {s.role}{s.nominatable ? ' ／ 指名可' : ''}</span>
+                <span class="it">{s.nameEn}</span>
+                <span class="sx-tag jp-h">{s.tagline}</span>
+                <span class="small">{s.specialties.join('・')}{counts[i] ? `　担当の図版 ${counts[i]} 点` : ''}</span>
+              </span>
+            </a>
+          </li>
+        );
+      })}
+    </ol>
+  </div>
+</Base>
+
+<style is:global>
+  .sx-hd { display: grid; gap: 14px; padding: 40px 0 30px; border-bottom: 1px solid var(--ink); }
+  .sx-h { font-size: 38px; letter-spacing: 0.12em; line-height: 1.35; }
+  .sx-list { display: grid; gap: 80px; margin-top: 56px; }
+  .sx-a { display: grid; grid-template-columns: 1fr auto; gap: 0 14px; align-items: start; }
+  .sx-ph { grid-column: 1; grid-row: 1; aspect-ratio: 3 / 4; overflow: hidden; }
+  .sx-ph img { filter: grayscale(1); transition: filter 0.7s var(--ease), transform 1.2s var(--ease); }
+  .sx-name { grid-column: 2; grid-row: 1; font-size: 32px; letter-spacing: 0.24em; line-height: 1.1; }
+  .sx-meta { grid-column: 1 / -1; display: grid; gap: 3px; padding-top: 12px; margin-top: 12px; border-top: 1px solid var(--ink); }
+  .sx-meta .it { color: var(--ink-2); font-size: 14px; }
+  .sx-tag { font-size: 17px; letter-spacing: 0.08em; margin-top: 6px; }
+  .sx-i:nth-child(even) .sx-a { grid-template-columns: auto 1fr; }
+  .sx-i:nth-child(even) .sx-ph { grid-column: 2; }
+  .sx-i:nth-child(even) .sx-name { grid-column: 1; }
+  .sx-i1 .sx-ph { aspect-ratio: 4 / 5; }
+  .sx-i2 .sx-ph { aspect-ratio: 2 / 3; width: 86%; }
+  .sx-i3 .sx-ph { aspect-ratio: 1 / 1; }
+  @media (hover: hover) {
+    .sx-a:hover img { filter: grayscale(0); transform: scale(1.025); }
+    .sx-a:hover .sx-name { color: var(--shu); }
+    .sx-a:hover .plate__frame::after { opacity: 1; transform: none; }
+  }
+  @media (min-width: 1024px) {
+    .sx-hd { grid-template-columns: repeat(12, 1fr); column-gap: var(--gap); padding-top: 72px; align-items: end; }
+    .sx-hd .lbl { grid-column: 1 / 4; }
+    .sx-h { grid-column: 1 / 7; font-size: clamp(48px, 4.6vw, 76px); }
+    .sx-note { grid-column: 9 / 13; }
+    .sx-list { grid-template-columns: repeat(12, 1fr); column-gap: var(--gap); row-gap: 0; margin-top: 96px; }
+    .sx-list { row-gap: 120px; }
+    .sx-i0 { grid-column: 1 / 5; }
+    .sx-i1 { grid-column: 7 / 11; margin-top: 160px; }
+    .sx-i2 { grid-column: 2 / 6; }
+    .sx-i3 { grid-column: 8 / 12; margin-top: 160px; }
+    .sx-ph, .sx-i1 .sx-ph, .sx-i2 .sx-ph, .sx-i3 .sx-ph { aspect-ratio: 3 / 4; width: auto; }
+    .sx-name { font-size: 40px; }
+  }
+</style>

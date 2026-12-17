@@ -1,0 +1,140 @@
+---
+import Base from '../../layouts/Base.astro';
+import Plate from '../../components/Plate.astro';
+import { getWorks, formatYen, workPrice } from '@/lib/works';
+import { hairstyles, getTreatment, SAMPLE_LABEL } from '@/data/works';
+import { getStaff } from '@/data/staff';
+import { plateNo, pad } from '../../lib/mono';
+
+const works = await getWorks();
+const chapters = hairstyles.map((h) => ({ ...h, works: works.filter((w) => w.data.hairstyle === h.id) })).filter((c) => c.works.length);
+const table = await Promise.all(works.map(async (w) => ({ w, no: await plateNo(w), price: workPrice(w) })));
+table.sort((a, b) => +a.no - +b.no);
+// 図版の位置と幅（崩した格子）。章ごとに型をずらして、同じ並びが続かないようにする
+const spots = ['s-a', 's-b', 's-c', 's-d', 's-e', 's-f'];
+---
+<Base title="施術事例・スタイル（図版目録）" description="草津の美容室 TRUNK の施術事例とスタイルイメージ。長さ・施術・時間・料金・担当を、図版ごとにまとめています。" current="/works">
+  <div class="page">
+    <header class="wx-hd">
+      <p class="lbl">§ 2 <span class="lbl--jp">作品</span> — Index of plates</p>
+      <h1 class="wx-h jp-h">図版目録<span class="wx-sub">ヘアスタイル・施術事例</span></h1>
+      <p class="wx-count"><span class="num">{pad(works.length)}</span><span class="small">点</span></p>
+      <p class="wx-lead">長さごとに章を分けています。図版を開くと、施術・時間・料金・担当をまとめた仕様が見られます。</p>
+      <p class="sample">{SAMPLE_LABEL}（掲載中の図版はすべてデモ用の写真です）</p>
+      <nav class="wx-toc" aria-label="長さで探す">
+        {chapters.map((c, i) => <a href={`#${c.id}`}><span class="num">{pad(i + 1)}</span><span class="t">{c.label}</span><span class="num c">{c.works.length}</span></a>)}
+        <a href="#list"><span class="num">—</span><span class="t">仕様一覧</span><span class="num c">表</span></a>
+      </nav>
+    </header>
+
+    {chapters.map((c, ci) => (
+      <section class="wx-ch" id={c.id} aria-labelledby={`h-${c.id}`}>
+        <div class="wx-ch__label">
+          <h2 class="vert jp-h" id={`h-${c.id}`}>{c.label}</h2>
+          <p class="it">{c.en}</p>
+          <p class="small wx-ch__lead">{c.lead}</p>
+        </div>
+        <div class={`wx-ch__plates pat${ci % 3}`}>
+          {c.works.map((w, i) => <Plate work={w} class={spots[i % spots.length]} sizes="(min-width: 1024px) 26vw, 46vw" eager={ci === 0 && i < 2} />)}
+        </div>
+      </section>
+    ))}
+
+    <section class="wx-list" id="list" aria-labelledby="list-h">
+      <h2 class="jp-h wx-list__h" id="list-h">仕様一覧<span class="lbl">List of plates</span></h2>
+      <div class="wx-list__scroll">
+        <table class="spec spec--wide">
+          <thead><tr><th scope="col">図版</th><th scope="col">名称</th><th scope="col">長さ</th><th scope="col">施術</th><th scope="col">担当</th><th scope="col">料金</th></tr></thead>
+          <tbody>
+            {table.map(({ w, no, price }) => (
+              <tr>
+                <td class="pl">Pl.<b>{no}</b></td>
+                <th scope="row"><a href={`/works/${w.id}`} data-r5="work-link">{w.data.title}</a></th>
+                <td>{hairstyles.find((h) => h.id === w.data.hairstyle)?.label}</td>
+                <td>{w.data.treatments.map((t) => getTreatment(t).label).join('＋')}</td>
+                <td>{w.data.staffId ? getStaff(w.data.staffId)?.name : '—'}</td>
+                <td class="num">{price ? formatYen(price) : '—'}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+</Base>
+
+<style is:global>
+  .wx-hd { display: grid; grid-template-columns: 1fr auto; gap: 12px 16px; padding-top: 40px; padding-bottom: 28px; border-bottom: 1px solid var(--ink); }
+  .wx-hd > .lbl { grid-column: 1 / -1; }
+  .wx-h { font-size: 44px; letter-spacing: 0.16em; line-height: 1.2; }
+  .wx-sub { display: block; margin-top: 6px; font-size: 13px; font-weight: 400; letter-spacing: 0.14em; color: var(--ink-2); }
+  .wx-count { align-self: end; display: flex; align-items: baseline; gap: 4px; }
+  .wx-count .num { font-family: var(--display); font-size: 56px; line-height: 0.9; color: var(--ink); letter-spacing: 0; }
+  .wx-lead { grid-column: 1 / -1; font-size: 13.5px; }
+  .wx-hd .sample { grid-column: 1 / -1; }
+  .wx-toc { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; margin-top: 12px; border-top: 1px solid var(--rule); }
+  .wx-toc a { display: grid; grid-template-columns: 2.4em 1fr auto; align-items: baseline; padding: 11px 10px 10px 0; border-bottom: 1px solid var(--rule); font-size: 14px; letter-spacing: 0.1em; }
+  .wx-toc a:nth-child(odd) { border-right: 1px solid var(--rule); }
+  .wx-toc a:nth-child(even) { padding-left: 12px; }
+  .wx-toc .num { color: var(--ink-3); }
+  .wx-toc .c { color: var(--ink-2); }
+  .wx-toc a:hover .t { color: var(--shu); }
+
+  .wx-ch { display: grid; grid-template-columns: 1fr; gap: 18px; padding-top: 64px; }
+  .wx-ch__label { position: relative; }
+  .wx-ch__label > * { position: sticky; }
+  .wx-ch__label { display: flex; align-items: baseline; gap: 12px; padding-bottom: 10px; border-bottom: 1px solid var(--ink); }
+  .wx-ch__label > * { position: static; }
+  .wx-ch__label h2 { writing-mode: horizontal-tb; top: calc(var(--hd) + 16px); font-size: 26px; letter-spacing: 0.16em; line-height: 1.2; }
+  .wx-ch__label .it { font-size: 13px; color: var(--ink-2); }
+  .wx-ch__lead { display: none; }
+  .wx-ch__plates { display: grid; grid-template-columns: 1fr 1fr; gap: 44px 14px; align-items: start; }
+  .wx-ch__plates .plate:nth-child(4n + 2) { margin-top: 72px; }
+  .wx-ch__plates .plate:nth-child(4n + 3) { margin-top: -24px; }
+  .wx-ch__plates.pat1 .plate:first-child { grid-column: 1 / -1; width: 78%; margin-left: auto; }
+  .wx-ch__plates.pat1 .plate:nth-child(2) { margin-top: 0; }
+  .wx-ch__plates.pat2 .plate:nth-child(odd) { margin-top: 40px; }
+  .wx-ch__plates.pat2 .plate:nth-child(even) { margin-top: 0; }
+
+  .wx-list { margin-top: 120px; }
+  .wx-list__h { display: flex; align-items: baseline; gap: 14px; font-size: 26px; letter-spacing: 0.14em; padding-bottom: 14px; border-bottom: 1px solid var(--ink); }
+  .wx-list__scroll { overflow-x: auto; margin-inline: calc(var(--m) * -1); padding-inline: var(--m); }
+  .spec--wide { min-width: 720px; font-size: 13px; }
+  .spec--wide th, .spec--wide td { text-align: left; padding-right: 14px; }
+  .spec--wide td.pl { color: var(--shu); }
+  .spec--wide tbody th a:hover { color: var(--shu); }
+  .spec--wide td.num { text-align: right; }
+
+  @media (min-width: 1024px) {
+    .wx-hd { grid-template-columns: repeat(12, 1fr); column-gap: var(--gap); padding-top: 72px; align-items: end; }
+    .wx-hd > .lbl { grid-column: 1 / 4; }
+    .wx-h { grid-column: 1 / 7; font-size: clamp(56px, 6vw, 104px); }
+    .wx-count { grid-column: 7 / 9; }
+    .wx-count .num { font-size: clamp(64px, 6vw, 110px); }
+    .wx-lead { grid-column: 9 / 13; grid-row: 2; }
+    .wx-hd .sample { grid-column: 9 / 13; grid-row: 3; }
+    .wx-toc { grid-template-columns: repeat(7, 1fr); }
+    .wx-toc a, .wx-toc a:nth-child(even) { border-right: 1px solid var(--rule); padding: 12px 12px 10px; }
+    .wx-ch { grid-template-columns: repeat(12, 1fr); column-gap: var(--gap); padding-top: 120px; }
+    .wx-ch__label { grid-column: 1 / 3; display: block; border: 0; padding: 0; }
+    .wx-ch__label > * { position: sticky; }
+    .wx-ch__label h2 { writing-mode: vertical-rl; }
+    .wx-ch__label .it { writing-mode: vertical-rl; margin-top: 12px; }
+    .wx-ch__label h2 { font-size: 52px; }
+    .wx-ch__lead { display: block; position: sticky; top: calc(var(--hd) + 16px); margin-top: 18px; max-width: 12em; }
+    .wx-ch__plates { grid-column: 3 / 13; grid-template-columns: repeat(10, 1fr); gap: 72px var(--gap); }
+    .wx-ch__plates .plate { grid-column: span 3; margin-top: 0; }
+    .wx-ch__plates .s-a { grid-column: 1 / 5; }
+    .wx-ch__plates .s-b { grid-column: 6 / 9; margin-top: 160px; }
+    .wx-ch__plates .s-c { grid-column: 9 / 11; margin-top: 40px; }
+    .wx-ch__plates .s-d { grid-column: 2 / 4; margin-top: -60px; }
+    .wx-ch__plates .s-e { grid-column: 5 / 8; margin-top: 60px; }
+    .wx-ch__plates .s-f { grid-column: 8 / 11; margin-top: -120px; }
+    .wx-ch__plates.pat1 .plate:first-child { grid-column: 4 / 9; width: auto; margin: 0; }
+    .wx-ch__plates.pat1 .s-b { grid-column: 9 / 11; margin-top: 240px; }
+    .wx-ch__plates.pat2 .s-a { grid-column: 5 / 9; margin-top: 0; }
+    .wx-ch__plates.pat2 .s-b { grid-column: 1 / 4; margin-top: 200px; grid-row: 1; }
+    .wx-ch__plates.pat2 .s-c { grid-column: 9 / 11; margin-top: 120px; }
+    .wx-list { margin-top: 200px; }
+  }
+</style>

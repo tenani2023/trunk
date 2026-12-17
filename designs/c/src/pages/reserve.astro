@@ -1,0 +1,71 @@
+---
+import Base from '../layouts/Base.astro';
+import { hours, reserveChannels, isDemo } from '@/data/site';
+import { staff } from '@/data/staff';
+import { menuNotes } from '@/data/menu';
+---
+<Base title="予約について" description="美容室 TRUNK の予約方法・営業時間・最終受付のご案内（デモ表示・予約は送信されません）。" current="/reserve">
+  <div class="page rv">
+    <header class="rv-hd">
+      <p class="lbl">Reservation — 予約</p>
+      <h1 class="jp-h rv-h">予約について</h1>
+      <p class="rv-lead">はじめての方も、相談だけの方も。担当を決めていなくても大丈夫です。</p>
+    </header>
+
+    <section class="rv-ch" aria-labelledby="rv-ch-h">
+      <h2 class="lbl" id="rv-ch-h">Channels — 予約の方法</h2>
+      {reserveChannels.length > 0 ? (
+        <ul class="rv-list">{reserveChannels.map((c) => <li><a href={c.href} rel="noopener">{c.label}<i aria-hidden="true">→</i></a></li>)}</ul>
+      ) : (
+        <div class="rv-empty">
+          <p class="jp-h">{isDemo ? 'このサイトはデモです。' : '予約窓口を準備しています。'}</p>
+          <p class="small">{isDemo ? 'ここから予約は送信されず、どこにもつながりません。公開時には LINE・予約サイト・電話のうち、店舗で使うものだけをここに並べます。' : '準備ができ次第、ここに掲載します。'}</p>
+        </div>
+      )}
+    </section>
+
+    <section class="rv-steps" aria-labelledby="rv-s-h">
+      <h2 class="lbl" id="rv-s-h">Before you book — 予約の前に</h2>
+      <ol>
+        <li><span class="n">1</span><b>メニューを決めなくても大丈夫です</b>「短くしたい」「色を明るくしたい」くらいで構いません。時間は長めに見込んでおきます。</li>
+        <li><span class="n">2</span><b>担当は相談の内容で</b>指名がなければ、{staff.filter((s) => s.nominatable).length}人のスタイリストから相談に合う担当を決めます。</li>
+        <li><span class="n">3</span><b>なりたい髪の写真があれば</b>なりたい長さと、避けたい長さの両方があると助かります。</li>
+      </ol>
+    </section>
+
+    <section class="rv-hours" aria-labelledby="rv-h-h">
+      <h2 class="lbl" id="rv-h-h">Hours — 営業時間（仮）</h2>
+      <dl class="sd-dl">
+        <div><dt>平日</dt><dd>{hours.weekdays.value}</dd></div>
+        <div><dt>土日祝</dt><dd>{hours.weekends.value}</dd></div>
+        <div><dt>最終受付</dt><dd>{hours.lastEntry.value}</dd></div>
+        <div><dt>定休</dt><dd>{hours.closed.value}</dd></div>
+      </dl>
+      <p class="small">{menuNotes[3]}</p>
+    </section>
+  </div>
+</Base>
+
+<style is:global>
+  .rv-hd { display: grid; gap: 14px; padding: 40px 0 34px; border-bottom: 1px solid var(--ink); }
+  .rv-h { font-size: 40px; letter-spacing: 0.16em; }
+  .rv-lead { font-size: 15px; }
+  .rv-ch, .rv-steps, .rv-hours { margin-top: 56px; display: grid; gap: 14px; }
+  .rv-empty { padding: 22px 20px; border: 1px solid var(--ink); display: grid; gap: 8px; }
+  .rv-empty .jp-h { font-size: 20px; letter-spacing: 0.1em; }
+  .rv-list a { display: flex; justify-content: space-between; padding: 18px 20px; background: var(--ink); color: var(--paper); font-size: 17px; letter-spacing: 0.12em; margin-bottom: 8px; }
+  .rv-steps ol { border-top: 1px solid var(--ink); }
+  .rv-steps li { display: grid; grid-template-columns: 34px 1fr; padding: 14px 0 16px; border-bottom: 1px solid var(--rule); font-size: 13.5px; line-height: 1.9; }
+  .rv-steps li b { display: block; font-weight: 600; font-size: 15px; letter-spacing: 0.08em; }
+  .rv-steps .n { grid-row: span 2; font-family: var(--display); color: var(--ink); font-size: 22px; line-height: 1.2; }
+  @media (min-width: 1024px) {
+    .rv { display: grid; grid-template-columns: repeat(12, 1fr); column-gap: var(--gap); }
+    .rv-hd { grid-column: 1 / -1; grid-template-columns: repeat(12, 1fr); column-gap: var(--gap); padding-top: 72px; align-items: end; }
+    .rv-hd > .lbl { grid-column: 1 / 4; }
+    .rv-h { grid-column: 1 / 7; font-size: clamp(52px, 5vw, 84px); }
+    .rv-lead { grid-column: 8 / 12; }
+    .rv-ch { grid-column: 2 / 7; }
+    .rv-steps { grid-column: 8 / 13; }
+    .rv-hours { grid-column: 2 / 7; }
+  }
+</style>

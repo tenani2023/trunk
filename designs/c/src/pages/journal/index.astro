@@ -1,0 +1,50 @@
+---
+import Base from '../../layouts/Base.astro';
+import { getJournal, formatDate } from '@/lib/works';
+import { journalTopicLabel } from '@/data/works';
+import { getStaff } from '@/data/staff';
+import { pad } from '../../lib/mono';
+const list = await getJournal();
+---
+<Base title="読み物（コラム）" description="草津の美容室 TRUNK のコラム。相談でよく聞かれることを、スタッフが一つずつ文章にしています。" current="/journal">
+  <div class="page jx">
+    <header class="jx-hd">
+      <p class="lbl">§ 6 <span class="lbl--jp">読み物</span> — Notes</p>
+      <h1 class="jx-h vert jp-h">読み物</h1>
+      <p class="jx-lead">相談でよく聞かれることを、担当したスタッフが一つずつ文章にしています。答えは最初の数行に。</p>
+    </header>
+    <ol class="read__list jx-list">
+      {list.map((a, i) => (
+        <li>
+          <a href={`/journal/${a.id}`}>
+            <span class="num read__no">No.{pad(list.length - i)}</span>
+            <span class="read__t jp-h">{a.data.title}</span>
+            <span class="read__a">{a.data.answer}</span>
+            <span class="read__m num">{formatDate(a.data.date)}　{a.data.topics.map(journalTopicLabel).join('・')}　{getStaff(a.data.authorId)?.name}</span>
+          </a>
+        </li>
+      ))}
+    </ol>
+    {list.some((a) => a.data.isDemo) && <p class="sample jx-demo">掲載中の読み物は紙面の見本です（デモ）。</p>}
+  </div>
+</Base>
+
+<style is:global>
+  .jx-hd { display: grid; grid-template-columns: 1fr auto; gap: 14px 18px; padding: 40px 0 30px; }
+  .jx-hd .lbl { grid-column: 1 / -1; }
+  .jx-h { grid-column: 2; grid-row: 2; font-size: 48px; letter-spacing: 0.3em; }
+  .jx-lead { grid-column: 1; grid-row: 2; align-self: end; font-size: 14px; }
+  .jx-list { border-top: 1px solid var(--ink); }
+  .read__a { grid-column: 2; font-size: 13px; line-height: 1.9; color: var(--ink-2); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .jx-demo { margin-top: 18px; }
+  @media (min-width: 1024px) {
+    .jx { display: grid; grid-template-columns: repeat(12, 1fr); column-gap: var(--gap); }
+    .jx-hd { grid-column: 1 / 4; grid-template-columns: 1fr; align-content: start; padding-top: 72px; position: sticky; top: var(--hd); align-self: start; }
+    .jx-h { grid-column: 1; grid-row: 2; font-size: 72px; }
+    .jx-lead { grid-column: 1; grid-row: 3; }
+    .jx-list { grid-column: 5 / 13; margin-top: 72px; }
+    .jx-list a { grid-template-columns: 6em 1fr; padding: 30px 0 28px; }
+    .jx-list .read__t { font-size: 24px; }
+    .jx-demo { grid-column: 5 / 13; }
+  }
+</style>
