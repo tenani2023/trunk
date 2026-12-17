@@ -1,0 +1,106 @@
+---
+/**
+ * 予約について。予約方法は site.ts に設定があるものだけ（デモでは 0 件 → 準備中と明示し、どこにもつながない）。
+ * フォームは置かない（個人情報を入力させない）。?work=<slug> / ?staff=<id> で来たときは、その写真・担当を示す。
+ */
+import Base from '~/layouts/Base.astro';
+import { hours, area } from '@/data/site';
+// 比較用の案では、予約の窓口を出さない（どこにもつながない）
+const isDemo = true;
+const reserveChannels: { id: string; label: string; href: string }[] = [];
+import { staff } from '@/data/staff';
+import { getPlates } from '~/lib/plates';
+const plates = await getPlates();
+const nominatable = staff.filter((s) => s.nominatable).map((s) => s.name).join('・');
+const steps = [
+  { t: 'メニュー', d: '迷ったら「カット」で大丈夫です。当日、髪を見てからご提案します。' },
+  { t: '担当', d: `指名は任意です。指名できるのは ${nominatable} です（指名料 ¥550）。` },
+  { t: '日時', d: `最終受付は ${hours.lastEntry.value}。はじめての方は 15分ほど余裕を見てください。` },
+  { t: '見せたい写真', d: 'このサイトの写真を見せてもらえると、イメージを合わせやすくなります。' },
+];
+const lookup = Object.fromEntries(plates.map((p) => [p.slug, { no: p.no, title: p.title, img: p.thumb, href: p.href, sample: p.sample }]));
+const names = Object.fromEntries(staff.filter((s) => s.nominatable).map((s) => [s.id, s.name]));
+---
+<Base page="reserve" title="予約について" description={`${area.cityShort}の美容室 TRUNK の予約方法。`}>
+  <header class="lh wall grid">
+    <h1 class="lh__t">予約について</h1>
+    <p class="lh__lead t-cap t-sub">はじめての方も、髪の相談だけでも、どうぞ。</p>
+  </header>
+
+  <div class="rv wall grid">
+    <div class="rv__pick" data-pick hidden>
+      <figure class="rv__fig"><div class="plate__img"><img data-pick-img alt="" width="400" height="500" /></div></figure>
+      <div class="rv__pick-t t-cap">
+        <p class="t-label">見せたい写真</p>
+        <p><span class="t-no" data-pick-no></span>　<a class="ln" data-pick-a data-r5="work-link" href="/works"></a></p>
+        <p class="t-label t-mute" data-pick-sample>スタイルイメージ（実際の施術例ではありません）</p>
+      </div>
+    </div>
+    <p class="rv__nom t-cap" data-nominee hidden></p>
+
+    {reserveChannels.length > 0 ? (
+      <ul class="rv__ways">
+        {reserveChannels.map((c) => <li><a class="go ln" href={c.href} target={c.id === 'tel' ? undefined : '_blank'} rel="noopener">{c.label}で予約</a></li>)}
+      </ul>
+    ) : (
+      <div class="rv__demo" role="note">
+        <p class="rv__demo-k">予約の窓口は準備中です</p>
+        <p class="t-cap">{isDemo ? 'このサイトはデモです。ここから予約は送信されず、どこにもつながりません。' : '現在、オンラインでの予約窓口を準備しています。'}</p>
+        <p class="t-cap t-sub">公開のときには、店で使う予約方法（LINE・予約サイト・電話のうち、決まったものだけ）がここに並びます。</p>
+      </div>
+    )}
+
+    <section class="rv__steps" aria-labelledby="rv-h">
+      <h2 id="rv-h" class="t-label">予約のときに伝えてほしいこと</h2>
+      <ol>
+        {steps.map((s, i) => <li><span class="t-no">{String(i + 1).padStart(2, '0')}</span><span class="rv__st">{s.t}</span><span class="t-cap t-sub">{s.d}</span></li>)}
+      </ol>
+    </section>
+  </div>
+</Base>
+
+<script define:vars={{ lookup, names }}>
+  var q = new URLSearchParams(location.search);
+  var w = lookup[q.get('work') || ''];
+  if (w) {
+    var box = document.querySelector('[data-pick]');
+    box.querySelector('[data-pick-img]').src = w.img;
+    box.querySelector('[data-pick-no]').textContent = w.no;
+    var a = box.querySelector('[data-pick-a]'); a.textContent = w.title; a.href = w.href;
+    if (!w.sample) box.querySelector('[data-pick-sample]').hidden = true;
+    box.hidden = false;
+  }
+  var n = names[q.get('staff') || ''];
+  if (n) { var el = document.querySelector('[data-nominee]'); el.textContent = '指名：' + n + '（指名料 ¥550）'; el.hidden = false; }
+</script>
+
+<style>
+  .lh { padding-top: var(--v3); margin-bottom: var(--v5); row-gap: var(--v1); align-items: baseline; }
+  .lh__no { grid-column: 1 / -1; }
+  .lh__t { grid-column: 1 / -1; font-size: var(--fs-h); letter-spacing: 0.16em; line-height: 1.5; margin-top: var(--v2); }
+  .lh__lead { grid-column: 1 / -1; margin-top: var(--v2); }
+  @media (min-width: 768px) {
+    .lh { padding-top: var(--v8); margin-bottom: var(--v8); }
+    .lh__no { grid-column: 1 / span 2; grid-row: 1; padding-top: 0.5em; }
+    .lh__t { grid-column: 1 / span 6; grid-row: 1; margin: 0; }
+    .lh__lead { grid-column: 1 / span 6; }
+  }
+  .rv { row-gap: var(--v8); align-items: start; }
+  .rv > * { grid-column: 1 / -1; }
+  .rv__pick:not([hidden]) { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); column-gap: var(--g); align-items: end; }
+  .rv__fig { grid-column: 1 / span 2; }
+  .rv__pick-t { grid-column: 3 / span 4; display: grid; gap: 4px; }
+  .rv__nom { padding-left: var(--v2); border-left: 1px solid var(--ink); }
+  .rv__demo { display: grid; gap: var(--v1); padding: var(--v3) 0; border-top: 1px solid var(--ink); border-bottom: 1px solid var(--line); }
+  .rv__demo-k { font-size: var(--fs-lead); letter-spacing: 0.12em; }
+  .rv__ways { display: grid; gap: var(--v2); font-size: var(--fs-lead); }
+  .rv__steps { display: grid; gap: var(--v2); }
+  .rv__steps ol { border-top: 1px solid var(--line); }
+  .rv__steps li { display: grid; grid-template-columns: var(--ind) 1fr; padding: 14px 0; border-bottom: 1px solid var(--line); }
+  .rv__steps li .t-cap { grid-column: 2; }
+  .rv__st { letter-spacing: 0.1em; }
+  @media (min-width: 768px) {
+    .rv > * { grid-column: 3 / span 6; }
+    .rv__pick:not([hidden]) { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  }
+</style>

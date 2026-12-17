@@ -1,0 +1,92 @@
+---
+/**
+ * 写真のビューア（JS がある時だけ使われる）。写真をタップすると、その写真が壁から手元へ伸びるように拡大する。
+ * 左右のスワイプ・矢印キーで隣の写真へ、Esc・戻る・「閉じる」・下へのスワイプで元の位置へ縮む。
+ * PC は「写真＋ラベル」をひと組として画面の中央に置く（写真とラベルの間は 88px）。
+ */
+---
+<div class="vw" id="viewer" role="dialog" aria-modal="true" aria-labelledby="vw-title" hidden>
+  <div class="vw__bg" data-vw-bg></div>
+  <div class="vw__bar">
+    <p class="t-label vw__count"><span data-vw-pos>01</span> / <span data-vw-total>18</span></p>
+    <button type="button" class="vw__close t-cap" data-vw-close>閉じる<span class="vw__x" aria-hidden="true"></span></button>
+  </div>
+  <div class="vw__main">
+    <div class="vw__stage" data-vw-stage>
+      <img class="vw__img" data-vw-img alt="" decoding="async" draggable="false" />
+    </div>
+    <div class="vw__side" data-vw-side>
+      <div class="vw__info" data-vw-info>
+        <div class="vw__head">
+          <p class="t-no vw__no" data-vw-no></p>
+          <h2 class="vw__title" id="vw-title" data-vw-title></h2>
+          <p class="vw__sample t-label" data-vw-sample></p>
+        </div>
+        <dl class="vw__dl">
+          <div><dt class="t-label">担当</dt><dd data-vw-staff></dd></div>
+          <div><dt class="t-label">メニュー</dt><dd data-vw-menu></dd></div>
+          <div><dt class="t-label">料金の目安</dt><dd><span data-vw-price></span><span class="vw__tax t-label">税込。指名する場合は指名料 ¥550</span></dd></div>
+        </dl>
+        <p class="vw__links">
+          <a class="go ln" data-vw-more data-r5="work-link" href="/works">詳しく見る</a>
+          <a class="go ln" data-vw-reserve data-r5="reserve" href="/reserve">この髪型で相談・予約</a>
+        </p>
+      </div>
+      <div class="vw__nav">
+        <button type="button" class="vw__prev t-label" data-vw-prev aria-label="前の写真">← 前</button>
+        <button type="button" class="vw__next t-label" data-vw-next aria-label="次の写真">次 →</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<style>
+  .vw { position: fixed; inset: 0; z-index: 60; display: flex; flex-direction: column; }
+  .vw[hidden] { display: none; }
+  .vw__bg { position: absolute; inset: 0; background: var(--wall); }
+  .vw__bar, .vw__main { position: relative; }
+  .vw__bar { display: flex; justify-content: space-between; align-items: center; padding: 6px var(--m) 0; height: 52px; flex: none; }
+  .vw__close { display: inline-flex; align-items: center; gap: 10px; padding: 12px 0 12px 12px; }
+  .vw__x { width: 14px; height: 14px; position: relative; }
+  .vw__x::before, .vw__x::after { content: ''; position: absolute; left: 0; top: 50%; width: 14px; height: 1px; background: currentColor; transform: rotate(45deg); }
+  .vw__x::after { transform: rotate(-45deg); }
+  .vw__main { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  .vw__stage { flex: 1; min-height: 0; display: grid; place-items: center; padding: var(--v1) var(--m) 0; touch-action: none; z-index: 2; }
+  .vw__img { display: block; aspect-ratio: 4 / 5; object-fit: cover; background: var(--photo-bg); transform-origin: 0 0; will-change: transform; user-select: none; -webkit-user-drag: none; }
+  .vw__side { flex: none; padding: var(--v3) var(--m) max(var(--v2), env(safe-area-inset-bottom)); display: grid; gap: var(--v2); }
+  .vw__info { display: grid; gap: var(--v2); }
+  .vw__head { display: grid; grid-template-columns: var(--ind) 1fr; }
+  .vw__no { padding-top: 0.45em; }
+  .vw__title { font-size: 15px; line-height: 1.7; letter-spacing: 0.08em; }
+  .vw__sample { grid-column: 2; }
+  .vw__dl { display: grid; grid-template-columns: auto 1fr; gap: 2px var(--v2); padding-left: var(--ind); font-size: var(--fs-cap); line-height: 1.7; }
+  .vw__dl > div { display: contents; }
+  .vw__dl dt { padding-top: 0.25em; }
+  .vw__dl dd a { border-bottom: 1px solid var(--line); }
+  .vw__links { display: flex; flex-wrap: wrap; gap: 6px var(--v3); padding-left: var(--ind); font-size: var(--fs-cap); }
+  .vw__nav { display: flex; justify-content: space-between; }
+  .vw__nav button { min-height: 44px; min-width: 44px; padding: 0 4px; }
+  .vw__close { min-height: 44px; }
+  .vw__tax { display: block; color: var(--ink-3); }
+  .vw__nav button:disabled { opacity: 0.3; cursor: default; }
+
+  @media (min-width: 900px) {
+    .vw__main { flex-direction: row; justify-content: center; align-items: center; gap: 88px; padding: var(--v2) var(--m) var(--v5); }
+    .vw__stage { flex: none; padding: 0; }
+    .vw__side { width: 320px; padding: 0; align-self: center; gap: var(--v5); }
+    .vw__dl { grid-template-columns: 1fr; gap: var(--v1); }
+    .vw__dl > div { display: block; }
+    .vw__links { flex-direction: column; align-items: flex-start; gap: var(--v1); }
+    .vw__nav { justify-content: flex-start; gap: var(--v3); padding-left: var(--ind); }
+  }
+
+  /* 開閉の段階（script が付け外し） */
+  .vw__bg { opacity: 0; transition: opacity var(--t-reveal) var(--ease); }
+  .vw:global(.is-open) .vw__bg { opacity: 1; }
+  .vw__bar, .vw__side { opacity: 0; transform: translateY(8px); transition: opacity var(--t-reveal) var(--ease), transform var(--t-reveal) var(--ease); }
+  .vw:global(.is-open) .vw__bar, .vw:global(.is-open) .vw__side { opacity: 1; transform: none; transition-delay: 0.35s; }
+  .vw:global(.is-closing) .vw__bar, .vw:global(.is-closing) .vw__side { transition-delay: 0s; transition-duration: var(--t-hover); }
+  .vw__info { transition: opacity var(--t-reveal) var(--ease); }
+  .vw:global(.is-open) .vw__info:global(.is-swap) { opacity: 0; transition: opacity var(--t-hover) var(--ease); }
+  .vw:global(.is-open) .vw__img { view-transition-name: plate-hero; }
+</style>

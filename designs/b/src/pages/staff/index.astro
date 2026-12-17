@@ -1,0 +1,86 @@
+---
+import Base from '~/layouts/Base.astro';
+import { Image } from 'astro:assets';
+import { staff } from '@/data/staff';
+import { staffPhoto } from '@/data/r5';
+import { getWorks } from '@/lib/works';
+import { area, reserveHref } from '@/data/site';
+import { menu } from '@/data/menu';
+
+const works = await getWorks();
+const fee = menu.flatMap((c) => c.items).find((i) => i.name === '指名料')?.price ?? 0;
+// 4 人の肖像は同じ大きさ・同じ高さで（人の間に序列をつけない。SP は 2 列）
+const slots = [
+  { sp: '1 / span 3', pc: '1 / span 3', mt: '0', pmt: '0' },
+  { sp: '4 / span 3', pc: '4 / span 3', mt: '0', pmt: '0' },
+  { sp: '1 / span 3', pc: '7 / span 3', mt: 'var(--v5)', pmt: '0' },
+  { sp: '4 / span 3', pc: '10 / span 3', mt: 'var(--v5)', pmt: '0' },
+];
+---
+<Base page="staff" title="スタッフ" description={`${area.pref}${area.city}の美容室 TRUNK のスタッフ4人。得意なこと、相談してほしいこと。`}>
+  <header class="lh wall grid">
+    <h1 class="lh__t">スタッフ</h1>
+    <p class="lh__c t-label">{staff.length} 人</p>
+    <p class="lh__lead t-cap t-sub">スタイリスト3人とアシスタント1人。カウンセリングから仕上げまで、同じスタイリストが担当します。</p>
+    <p class="lh__note t-label">プロフィールと写真はデモです（実際のスタッフではありません）</p>
+  </header>
+
+  <div class="people wall grid">
+    {staff.map((s, i) => {
+      const ph = staffPhoto(s)!;
+      const sl = slots[i]!;
+      const n = works.filter((w) => w.data.staffId === s.id).length;
+      return (
+        <a class="plate person" href={`/staff/${s.id}`} data-r5="staff-link" style={`--sp:${sl.sp};--pcg:${sl.pc};--mt:${sl.mt};--pmt:${sl.pmt}`} data-reveal="photo">
+          <div class="plate__img" style={`view-transition-name: staff-${s.id}`}>
+            <Image src={ph.src} alt={ph.alt} widths={[240, 360, 480, 640, 800]} sizes="(min-width: 768px) 24vw, 48vw" loading={i < 2 ? 'eager' : 'lazy'} style={`object-position:${ph.focus}`} />
+          </div>
+          <span class="plate__cap">
+            <span class="t-no">{String(i + 1).padStart(2, '0')}</span>
+            <span class="plate__title">{s.name}<span class="t-label person__en">{s.nameEn}</span></span>
+            <span class="plate__meta"><span>{s.role}</span><span class="sep">/</span><span>{s.specialties.slice(0, 2).join('・')}</span>{n > 0 && <><span class="sep">/</span><span>写真 {n}点</span></>}</span>
+            <span class="person__ask t-cap">「{s.tagline}」</span>
+          </span>
+        </a>
+      );
+    })}
+  </div>
+
+  <section class="nom wall grid" aria-labelledby="nom-h">
+    <h2 id="nom-h" class="t-label nom__k">指名について</h2>
+    <p class="nom__t t-cap">指名は任意です。指名できるのは {staff.filter((s) => s.nominatable).map((s) => s.name).join('・')} の3人で、指名料は ¥{fee.toLocaleString('ja-JP')} です。迷ったら指名なしで大丈夫です。髪を見てから、合う担当をご案内します。</p>
+    <p class="nom__a t-cap"><a class="go ln" href={reserveHref} data-r5="reserve">予約について</a></p>
+  </section>
+</Base>
+
+<style>
+  .lh { padding-top: var(--v3); margin-bottom: var(--v5); row-gap: var(--v1); align-items: baseline; }
+  .lh__no { grid-column: 1 / -1; }
+  .lh__t { grid-column: 1 / span 4; font-size: var(--fs-h); letter-spacing: 0.16em; line-height: 1.5; margin-top: 0; }
+  .lh__c { grid-column: 5 / span 2; justify-self: end; }
+  .lh__lead { grid-column: 1 / -1; margin-top: var(--v2); }
+  .lh__note { grid-column: 1 / -1; color: var(--ink-3); }
+  @media (min-width: 768px) {
+    .lh { padding-top: var(--v8); margin-bottom: var(--v8); }
+    .lh__no { grid-column: 1 / span 2; grid-row: 1; padding-top: 0.5em; }
+    .lh__t { grid-column: 1 / span 6; grid-row: 1; margin: 0; }
+    .lh__c { grid-column: 11 / span 2; grid-row: 1; }
+    .lh__lead { grid-column: 1 / span 6; }
+    .lh__note { grid-column: 1 / span 6; }
+  }
+  .people { align-items: start; row-gap: var(--v5); }
+  .person { grid-column: var(--sp); margin-top: var(--mt); }
+  .person__en { color: var(--ink-3); margin-left: 1em; }
+  .person__ask { grid-column: 2; margin-top: var(--v1); color: var(--ink-2); }
+  @media (max-width: 767px) { .person__en { display: block; margin-left: 0; } }
+  @media (min-width: 768px) { .person { grid-column: var(--pcg); margin-top: var(--pmt); } }
+  .nom { margin-top: var(--v21); row-gap: var(--v2); }
+  .nom__k { grid-column: 1 / -1; }
+  .nom__t { grid-column: 1 / -1; }
+  .nom__a { grid-column: 1 / -1; }
+  @media (min-width: 768px) {
+    .nom__k { grid-column: 3 / span 2; }
+    .nom__t { grid-column: 5 / span 5; grid-row: 1; }
+    .nom__a { grid-column: 5 / span 5; }
+  }
+</style>
