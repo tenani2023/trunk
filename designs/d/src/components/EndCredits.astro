@@ -1,0 +1,50 @@
+---
+import { brand, area, location, hours, contact, reserveHref } from '@/data/site';
+import { chapters } from '~/lib/film';
+---
+<footer class="end" data-tone="night" data-time="20:30" data-word="閉店後">
+  <div class="roll">
+    <p class="la end-en">End credits</p>
+    <p class="end-mark">TRUNK</p>
+    <p class="end-kind">{area.pref}{area.city}の{brand.kind}</p>
+
+    <dl class="credits">
+      <div><dt>営業時間</dt><dd>平日 {hours.weekdays.value}<br />土日祝 {hours.weekends.value}</dd></div>
+      <div><dt>定休日</dt><dd>{hours.closed.value}</dd></div>
+      <div><dt>住所</dt><dd>{location.postal.value}<br />{location.address.value}</dd></div>
+      <div><dt>アクセス</dt><dd>{location.access.value}</dd></div>
+      <div><dt>電話</dt><dd>{contact.phoneDisplay.value}</dd></div>
+      <div><dt>予約</dt><dd><a href={reserveHref} class="ul" data-r5="reserve">予約について</a></dd></div>
+      <div><dt>写真・映像</dt><dd>Pexels の素材（デモ用）</dd></div>
+    </dl>
+
+    <nav class="fnav" aria-label="フッター">
+      <a href="/">はじめに</a>
+      {chapters.map((c) => <a href={c.href}>{c.label}</a>)}
+    </nav>
+
+    <p class="demo" data-demo-note>
+      DEMO — このサイトは制作中のデモです。店舗情報・料金・スタッフ・写真はすべて仮のもので、写真の人物は TRUNK のスタッフやお客様ではありません。予約は送信されません。
+    </p>
+    <p class="la copy">© TRUNK, Kusatsu — a demo, 2026</p>
+  </div>
+</footer>
+
+<style>
+  .end { padding: 18vh var(--pad) calc(48px + env(safe-area-inset-bottom)); text-align: center; position: relative; }
+  .end::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 1px; background: var(--line); }
+  .roll { max-width: 640px; margin: 0 auto; display: grid; justify-items: center; }
+  .end-en { font-size: 16px; color: var(--mute); }
+  .end-mark { font-family: var(--la); font-weight: 400; font-size: clamp(34px, 9vw, 56px); letter-spacing: 0.5em; margin: 18px -0.5em 6px 0; line-height: 1.2; }
+  .end-kind { font-size: 13px; letter-spacing: 0.3em; color: var(--mute); }
+  .credits { margin: 72px 0 64px; width: 100%; display: grid; gap: 18px; }
+  .credits div { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; align-items: baseline; }
+  .credits dt { text-align: right; font-size: 11px; letter-spacing: 0.26em; color: var(--mute); }
+  .credits dd { text-align: left; font-size: 13.5px; line-height: 1.9; letter-spacing: 0.06em; }
+  .ul { border-bottom: 1px solid currentColor; padding-bottom: 2px; }
+  .fnav { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 22px; font-size: 13px; letter-spacing: 0.16em; }
+  .fnav a { padding: 8px 0; }
+  .fnav a:hover { opacity: 0.7; }
+  .demo { margin-top: 56px; font-size: 11.5px; line-height: 1.9; color: var(--mute); max-width: 34em; text-align: left; }
+  .copy { margin-top: 28px; font-size: 14px; color: var(--mute); }
+</style>

@@ -1,0 +1,52 @@
+---
+import { reserveHref } from '@/data/site';
+import { chapters } from '~/lib/film';
+const path = Astro.url.pathname.replace(/\/$/, '') || '/';
+---
+<header class="hdr" data-hdr>
+  <a class="mark" href="/" aria-label="TRUNK トップへ">TRUNK</a>
+  <p class="clock" aria-hidden="true"><span class="la" data-clock>06:40</span><span class="clock-w" data-clock-word></span></p>
+  <nav class="hnav" aria-label="主要" data-r5="nav">
+    {chapters.filter((c) => c.inHeader).map((c) => (
+      <a href={c.href} aria-current={path.startsWith(c.href) ? 'page' : undefined}>{c.short}</a>
+    ))}
+  </nav>
+  <a class="rsv" href={reserveHref} data-r5="reserve">予約<span class="la">Reserve</span></a>
+  <a class="mbtn" href="#menu" data-r5="menu-open" aria-controls="menu" aria-expanded="false"><span class="mlabel">目次</span><span class="bars" aria-hidden="true"></span></a>
+</header>
+
+<style>
+  .hdr {
+    position: fixed; inset: 0 0 auto 0; z-index: 40; height: 64px;
+    display: grid; grid-template-columns: auto 1fr auto auto; align-items: center; gap: 18px;
+    padding: env(safe-area-inset-top) var(--pad) 0; color: var(--fg);
+    transition: color var(--t-light) linear;
+    view-transition-name: hdr;
+  }
+  /* 上端の帯：内容が下を通るとき、背景の色へ溶ける（映画の上の黒帯のように） */
+  .hdr::before { content: ''; position: absolute; inset: 0 0 -22px 0; z-index: -1; pointer-events: none; background: linear-gradient(180deg, var(--bg) 0, var(--bg) calc(100% - 22px), transparent); transition: opacity 0.5s var(--ease); }
+  .hdr[data-under='media']::before { opacity: 0; }
+  .hdr[data-under='ink']::before { background: linear-gradient(180deg, var(--ink) 0, var(--ink) calc(100% - 22px), transparent); }
+  :global(html:not(.ambient)) .hdr::before { display: none; }
+  :global(html:not(.ambient)) .hdr { color: #e9ecee; mix-blend-mode: difference; }
+  .hdr.on-media { color: #f2eee7 !important; }
+  .mark { font-family: var(--la); font-weight: 500; font-size: 15px; letter-spacing: 0.46em; margin-right: -0.46em; padding: 10px 0; }
+  .clock { display: flex; align-items: baseline; gap: 10px; font-size: 14px; line-height: 1; opacity: 0.86; }
+  .clock .la { font-size: 15px; letter-spacing: 0.06em; min-width: 3.1em; }
+  .clock-w { font-size: 10.5px; letter-spacing: 0.2em; white-space: nowrap; }
+  .hnav { display: none; }
+  .rsv { display: inline-flex; align-items: baseline; gap: 8px; font-size: 14px; letter-spacing: 0.22em; padding: 12px 2px 8px; min-width: 44px; justify-content: center; border-bottom: 1px solid currentColor; }
+  .rsv .la { display: none; font-size: 14px; letter-spacing: 0.02em; opacity: 0.7; }
+  .mbtn { display: inline-flex; align-items: center; gap: 10px; padding: 12px 0 12px 6px; }
+  .mbtn .mlabel { font-size: 13px; letter-spacing: 0.2em; }
+  .bars { width: 22px; height: 7px; border-top: 1px solid currentColor; border-bottom: 1px solid currentColor; }
+  @media (max-width: 380px) { .clock-w { display: none; } }
+  @media (min-width: 1024px) {
+    .hdr { height: 76px; grid-template-columns: auto auto 1fr auto auto; gap: 34px; }
+    .hnav { display: flex; justify-content: flex-end; gap: 28px; font-size: 13px; letter-spacing: 0.2em; }
+    .hnav a { padding: 8px 0; position: relative; opacity: 0.82; transition: opacity var(--t-op) var(--ease); }
+    .hnav a:hover, .hnav a[aria-current] { opacity: 1; }
+    .hnav a[aria-current]::after { content: ''; position: absolute; left: 0; right: 0.2em; bottom: 2px; height: 1px; background: currentColor; }
+    .rsv .la { display: inline; }
+  }
+</style>

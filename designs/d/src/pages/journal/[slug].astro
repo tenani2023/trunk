@@ -1,0 +1,112 @@
+---
+/**
+ * コラム詳細 = 閉店後のノート。夜の色で、縦組みの問いから始まり、短い答え、本文を読む。
+ */
+import Base from '../../layouts/Base.astro';
+import Photo from '../../components/Photo.astro';
+import { staff } from '@/data/staff';
+import { reserveHref } from '@/data/site';
+import { journalTopicLabel, workPath, journalPath, SAMPLE_LABEL } from '@/data/works';
+import { getJournal, getWorks, coverOf, formatDate, findMenuItem, formatYen } from '@/lib/works';
+import { render } from 'astro:content';
+import type { GetStaticPaths } from 'astro';
+export const getStaticPaths = (async () => (await getJournal()).map((a) => ({ params: { slug: a.id }, props: { article: a } }))) satisfies GetStaticPaths;
+const { article } = Astro.props;
+const { Content } = await render(article);
+const d = article.data;
+const author = staff.find((s) => s.id === d.authorId);
+const reviewer = staff.find((s) => s.id === d.reviewerId);
+const all = await getWorks();
+const rel = d.relatedWorks.map((id) => all.find((w) => w.id === id)).filter((w): w is NonNullable<typeof w> => !!w).slice(0, 2);
+const menuRel = d.relatedMenu.map((n) => ({ n, i: findMenuItem(n) })).filter((x) => x.i);
+const others = (await getJournal()).filter((a) => a.id !== article.id).slice(0, 2);
+const no = (id: string) => String(all.findIndex((w) => w.id === id) + 1).padStart(2, '0');
+---
+<Base title={d.title} description={d.answer} tone="night">
+  <article>
+    <header class="head" data-tone="night" data-time="21:10" data-word="閉店後">
+      <p class="slate h-slate"><b>Note</b><span class="la">{formatDate(d.date)}</span><span class="jp">{d.topics.map(journalTopicLabel).join('・')}</span></p>
+      <h1 class="h-t">{d.title}</h1>
+      <div class="h-ans">
+        <p class="label">短い答え</p>
+        <p class="ans">{d.answer}</p>
+        <p class="by"><span class="la">Written by</span> {author?.name ?? '—'}{reviewer && reviewer.id !== author?.id ? <><span class="la"> / checked by</span> {reviewer.name}</> : null}</p>
+        {d.isDemo && <p class="small">紙面サンプルです（内容は仮のもので、実際の相談の集計ではありません）。</p>}
+      </div>
+    </header>
+
+    <div class="prose" data-tone="night" data-time="21:40" data-word="閉店後">
+      <Content />
+    </div>
+  </article>
+
+  <section class="after" data-tone="night" data-time="22:00" data-word="閉店後" aria-label="関連">
+    {rel.length > 0 && (
+      <div class="rel">
+        <h2 class="slate"><b>Scenes</b>この話に近い場面</h2>
+        <ul class="rw">
+          {rel.map((w) => {
+            const c = coverOf(w);
+            return (
+              <li><a href={workPath(w.id)} data-r5="work-link">
+                <Photo class="rw-ph" src={c.src} alt={c.alt} focus={c.focus ?? '50% 32%'} sizes="(min-width: 1024px) 18vw, 40vw" widths={[360, 600]} />
+                <span><span class="la rw-no">No. {no(w.id)}</span><span class="rw-t">{w.data.title}</span>{w.data.kind === 'sample' && <span class="demo-tag">{SAMPLE_LABEL}</span>}</span>
+              </a></li>
+            );
+          })}
+        </ul>
+      </div>
+    )}
+    {menuRel.length > 0 && (
+      <dl class="mr">
+        {menuRel.map((x) => <div><dt>{x.n}</dt><dd class="la">{formatYen(x.i!)}</dd></div>)}
+        <p class="small">税込・仮の料金です。</p>
+      </dl>
+    )}
+    <p><a class="cue" href={reserveHref} data-r5="reserve">{author ? `${author.name.split(' ')[0]}さんに相談する` : '予約について'}<span class="la">Reserve</span><span class="arr" aria-hidden="true">→</span></a></p>
+    <div class="others">
+      <h2 class="slate"><b>Notes</b>ほかのノート</h2>
+      <ul>{others.map((a) => <li><a href={journalPath(a.id)}><span class="la">{formatDate(a.data.date)}</span>{a.data.title}</a></li>)}</ul>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .head { padding: calc(64px + 10vh) var(--pad) 8vh; display: grid; gap: 36px; }
+  .h-slate { grid-column: 1 / -1; }
+  .h-slate .la { font-size: 15px; color: var(--fg); margin-right: 0.6em; }
+  .h-t { font-weight: 500; font-size: clamp(24px, 6.8vw, 44px); letter-spacing: 0.12em; line-height: 1.7; max-width: 16em; text-wrap: balance; }
+  .h-ans { display: grid; gap: 14px; padding-left: 18px; border-left: 1px solid var(--line); }
+  .ans { font-size: 16px; line-height: 2.1; letter-spacing: 0.08em; }
+  .by { font-size: 13px; letter-spacing: 0.1em; color: var(--mute); }
+  .by .la { font-size: 15px; }
+  .prose { padding: 6vh var(--pad) 14vh; }
+  .prose :global(h2) { font-weight: 500; font-size: 19px; letter-spacing: 0.14em; line-height: 1.8; margin: 72px 0 20px; padding-top: 22px; border-top: 1px solid var(--line); }
+  .prose :global(h2:first-child) { margin-top: 0; }
+  .prose :global(p) { font-size: 15.5px; line-height: 2.2; letter-spacing: 0.07em; margin: 0 0 1.4em; max-width: 30em; }
+  .prose :global(ul) { margin: 8px 0 1.6em; display: grid; gap: 8px; max-width: 30em; }
+  .prose :global(li) { font-size: 14.5px; line-height: 1.95; padding-left: 1.4em; position: relative; }
+  .prose :global(li)::before { content: '—'; position: absolute; left: 0; color: var(--mute); }
+  .after { padding: 10vh var(--pad) 14vh; display: grid; gap: 64px; }
+  .rw { margin-top: 24px; display: grid; gap: 22px; }
+  .rw a { display: grid; grid-template-columns: 34% 1fr; gap: 18px; align-items: end; }
+  :global(.rw-ph) { aspect-ratio: 4 / 5; }
+  .rw a > span { display: grid; gap: 4px; }
+  .rw-no { font-size: 14px; color: var(--mute); }
+  .rw-t { font-size: 14px; line-height: 1.8; }
+  .mr { border-top: 1px solid var(--line); }
+  .mr div { display: flex; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+  .mr dd { font-size: 19px; font-style: normal; }
+  .mr .small { margin-top: 8px; }
+  .others ul { margin-top: 16px; border-top: 1px solid var(--line); }
+  .others a { display: grid; gap: 2px; padding: 16px 0; border-bottom: 1px solid var(--line); font-size: 15px; letter-spacing: 0.08em; line-height: 1.8; }
+  .others .la { font-size: 14px; color: var(--mute); }
+  @media (min-width: 1024px) {
+    .head { padding: calc(76px + 16vh) 8vw 10vh; grid-template-columns: repeat(12, 1fr); column-gap: 2vw; }
+    .h-slate, .h-t { grid-column: 2 / 11; }
+    .h-ans { grid-column: 4 / 10; }
+    .prose { padding: 4vh 8vw 16vh; display: grid; grid-template-columns: repeat(12, 1fr); column-gap: 2vw; }
+    .prose > :global(*) { grid-column: 4 / 10; max-width: none; }
+    .after { padding: 10vh 8vw 16vh; grid-template-columns: 1fr 1fr; column-gap: 8vw; }
+  }
+</style>

@@ -1,0 +1,153 @@
+---
+/**
+ * 事例詳細 = ひとつの「場面」。シネスコの枠に写真、下の帯に字幕としてタイトル。
+ * つくり方（判断）・仕上がり・お手入れを台本のように読み、最後にクレジット（担当・メニュー・料金・時間）。
+ * 施術前後の比較は出さない（デモはスタイルイメージのみ）。
+ */
+import Base from '../../layouts/Base.astro';
+import Photo from '../../components/Photo.astro';
+import { reserveHref } from '@/data/site';
+import { staff } from '@/data/staff';
+import { getTreatment, getHairstyle, getConcern, SAMPLE_LABEL, workPath } from '@/data/works';
+import { getWorks, getRelatedWorks, coverOf, workPrice, workMinutes, formatYen, formatDate } from '@/lib/works';
+import { reelOf } from '~/lib/tone';
+import type { GetStaticPaths } from 'astro';
+
+export const getStaticPaths = (async () => (await getWorks()).map((w) => ({ params: { slug: w.id }, props: { work: w } }))) satisfies GetStaticPaths;
+const { work } = Astro.props;
+const all = await getWorks();
+const idx = all.findIndex((w) => w.id === work.id);
+const no = String(idx + 1).padStart(2, '0');
+const d = work.data;
+const c = coverOf(work);
+const reel = reelOf[d.hairstyle];
+const member = staff.find((s) => s.id === d.staffId);
+const price = workPrice(work);
+const minutes = workMinutes(work);
+const related = await getRelatedWorks(work, 3);
+const relNo = (id: string) => String(all.findIndex((w) => w.id === id) + 1).padStart(2, '0');
+const isSample = d.kind === 'sample';
+const script = [
+  { en: 'Direction', jp: 'つくり方', text: d.judgment },
+  d.finish ? { en: 'Finish', jp: '仕上がり', text: d.finish } : null,
+  d.care ? { en: 'At home', jp: 'お手入れ', text: d.care } : null,
+].filter(Boolean) as { en: string; jp: string; text: string }[];
+---
+<Base title={d.title} description={d.lead} tone="dawn">
+  <section class="stage" data-tone="dawn" data-time={reel.time} data-word={reel.word}>
+    <div class="st-in" data-frame="full">
+      <div class="st-bar st-top" aria-hidden="true"></div>
+      <Photo class="st-ph" src={c.src} alt={c.alt} focus={c.focus ?? '50% 32%'} sizes="(min-width: 1024px) 40vw, 100vw" eager widths={[480, 768, 1080, 1440]} />
+      <div class="st-bar st-bot">
+        <p class="slate"><b>No. {no}</b>{reel.time}<span class="jp">{getHairstyle(d.hairstyle).label}</span></p>
+        <h1 class="st-sub">{d.title}</h1>
+        {isSample && <p class="st-demo">{SAMPLE_LABEL}</p>}
+      </div>
+    </div>
+  </section>
+
+  <article class="body" data-tone={reel.tone} data-time={reel.time} data-word={reel.word}>
+    <p class="lede lead">{d.lead}</p>
+    <div class="script">
+      {script.map((s, i) => (
+        <section class="sc" data-reveal style={`--d:${i}`}>
+          <h2 class="sc-h"><span class="la">{s.en}</span><span class="jp">{s.jp}</span></h2>
+          <p class="sc-t">{s.text}</p>
+        </section>
+      ))}
+    </div>
+
+    <dl class="credits" data-reveal>
+      <div><dt>Hair</dt><dd>{member ? <a href={`/staff/${member.id}`} data-r5="staff-link" class="ul">{member.name}</a> : '—'}</dd></div>
+      <div><dt>施術</dt><dd>{d.treatments.map((t) => getTreatment(t).label).join('・')}</dd></div>
+      <div><dt>髪型</dt><dd>{getHairstyle(d.hairstyle).label}{d.design.length ? `（${d.design.join('・')}）` : ''}</dd></div>
+      {d.concerns.length > 0 && <div><dt>相談</dt><dd>{d.concerns.map((x) => getConcern(x).short).join('・')}</dd></div>}
+      {d.menu.length > 0 && <div><dt>メニュー</dt><dd>{d.menu.join(' ＋ ')}</dd></div>}
+      {price && <div><dt>料金の目安</dt><dd class="la num">{formatYen(price)}<span class="jp-s">（税込・仮）</span></dd></div>}
+      {minutes && <div><dt>時間の目安</dt><dd>約 {minutes} 分</dd></div>}
+      <div><dt>掲載</dt><dd class="la num">{formatDate(d.date)}</dd></div>
+    </dl>
+    {isSample && <p class="small note">この場面は素材写真によるスタイルイメージです。写真の方は TRUNK のお客様ではなく、実際の施術例ではありません。</p>}
+
+    <p class="rsv" data-reveal>
+      <a class="cue" href={reserveHref} data-r5="reserve">{member?.nominatable ? `${member.name.split(' ')[0]}さんの担当で相談する` : 'この髪型を相談する'}<span class="la">Reserve</span><span class="arr" aria-hidden="true">→</span></a>
+    </p>
+  </article>
+
+  {related.length > 0 && (
+    <section class="next" data-tone="night" data-time="19:00" data-word="次の場面" aria-labelledby="next-h">
+      <h2 id="next-h" class="slate"><b>Next</b>次の場面</h2>
+      <ol class="nx">
+        {related.map((w) => {
+          const rc = coverOf(w);
+          return (
+            <li>
+              <a href={workPath(w.id)} data-r5="work-link">
+                <Photo class="nx-ph" src={rc.src} alt={rc.alt} focus={rc.focus ?? '50% 32%'} sizes="(min-width: 1024px) 22vw, 42vw" widths={[360, 600, 900]} />
+                <span class="la nx-no">No. {relNo(w.id)}</span>
+                <span class="nx-t">{w.data.title}</span>
+                {w.data.kind === 'sample' && <span class="demo-tag">スタイルイメージ</span>}
+              </a>
+            </li>
+          );
+        })}
+      </ol>
+      <p><a class="cue" href="/works">場面集にもどる<span class="la">Scenes</span><span class="arr" aria-hidden="true">→</span></a></p>
+    </section>
+  )}
+</Base>
+
+<style>
+  .stage { background: var(--ink) !important; color: #ece8e1; }
+  .st-in { position: relative; min-height: 100svh; display: grid; grid-template-rows: calc(64px + 2svh) 1fr auto; }
+  .st-bar { background: var(--ink); }
+  :global(.st-ph) { min-height: 56svh; }
+  .st-bot { padding: 22px var(--pad) calc(28px + env(safe-area-inset-bottom)); display: grid; gap: 10px; }
+  .st-bot .slate { color: #8f8b85; }
+  .st-bot .slate b { color: #e0dcd4; }
+  .st-sub { font-weight: 500; font-size: clamp(19px, 5.4vw, 30px); letter-spacing: 0.12em; line-height: 1.7; }
+  .st-demo { font-size: 11px; letter-spacing: 0.12em; color: #a39d94; }
+
+  .body { padding: 16vh var(--pad) 18vh; }
+  .lead { margin-bottom: 72px; }
+  .script { display: grid; gap: 56px; }
+  .sc-h { display: flex; align-items: baseline; gap: 14px; margin-bottom: 12px; font-weight: 400; }
+  .sc-h .la { font-size: 22px; }
+  .sc-h .jp { font-size: 11px; letter-spacing: 0.26em; color: var(--mute); }
+  .sc-t { font-size: 15.5px; line-height: 2.15; letter-spacing: 0.08em; max-width: 28em; }
+  .credits { margin: 96px 0 24px; display: grid; gap: 14px; border-top: 1px solid var(--line); padding-top: 40px; }
+  .credits div { display: grid; grid-template-columns: 1fr 1.4fr; gap: 24px; align-items: baseline; }
+  .credits dt { text-align: right; font-size: 11px; letter-spacing: 0.24em; color: var(--mute); font-family: var(--jp); }
+  .credits dt:first-letter { font-family: inherit; }
+  .credits dd { font-size: 14px; letter-spacing: 0.06em; line-height: 1.85; }
+  .credits .num { font-size: 18px; font-style: normal; }
+  .jp-s { font-family: var(--jp); font-size: 11px; color: var(--mute); margin-left: 4px; }
+  .ul { border-bottom: 1px solid currentColor; padding-bottom: 1px; }
+  .note { margin-top: 28px; max-width: 34em; }
+  .rsv { margin-top: 64px; }
+
+  .next { padding: 16vh var(--pad) 12vh; }
+  .nx { margin: 40px 0 56px; display: grid; grid-template-columns: 1fr 1fr; gap: 40px 16px; }
+  .nx li:nth-child(3) { grid-column: 1 / 2; }
+  .nx a { display: grid; gap: 8px; }
+  :global(.nx-ph) { aspect-ratio: 4 / 5; }
+  .nx-no { font-size: 14px; color: var(--mute); }
+  .nx-t { font-size: 13.5px; line-height: 1.8; letter-spacing: 0.06em; }
+
+  @media (min-width: 1024px) {
+    .st-in { grid-template-columns: 1fr 1fr; grid-template-rows: 1fr; min-height: 100svh; }
+    .st-top { display: none; }
+    :global(.st-ph) { grid-column: 1; height: 100svh; min-height: 0; }
+    .st-bot { grid-column: 2; align-content: end; padding: 0 8vw 14vh 5vw; gap: 18px; }
+    .st-sub { font-size: 34px; line-height: 1.65; }
+    .body { padding: 20vh 8vw; display: grid; grid-template-columns: repeat(12, 1fr); column-gap: 2vw; }
+    .lead { grid-column: 1 / 7; }
+    .script { grid-column: 1 / 7; }
+    .credits { grid-column: 8 / 13; grid-row: 1 / 3; align-self: start; margin-top: 0; position: sticky; top: 120px; }
+    .note, .rsv { grid-column: 8 / 13; }
+    .next { padding: 18vh 8vw 14vh; }
+    .nx { grid-template-columns: repeat(3, 1fr); gap: 2vw; }
+    .nx li:nth-child(2) { margin-top: 10vh; }
+    .nx li:nth-child(3) { grid-column: auto; margin-top: 4vh; }
+  }
+</style>

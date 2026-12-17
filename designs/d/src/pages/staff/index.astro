@@ -1,0 +1,67 @@
+---
+/** スタッフ一覧 = キャスト。ひとりずつ、名前を縦の字幕のように。 */
+import Base from '../../layouts/Base.astro';
+import Photo from '../../components/Photo.astro';
+import { staff } from '@/data/staff';
+import { staffPhoto } from '@/data/r5';
+import { getWorksByStaff } from '@/lib/works';
+const counts = Object.fromEntries(await Promise.all(staff.map(async (s) => [s.id, (await getWorksByStaff(s.id)).length] as const)));
+const tones = ['morning', 'noon', 'afternoon', 'dusk'] as const;
+const times = ['09:30', '12:00', '15:00', '17:30'];
+---
+<Base title="スタッフ" description="草津の美容室 TRUNK のスタッフ 4 人。それぞれの得意なことと、相談してほしいこと。（デモプロフィール）" tone="morning">
+  <section class="head" data-tone="morning" data-time="08:30" data-word="キャスト">
+    <p class="slate"><b>Cast</b>4</p>
+    <h1 class="h1">この四人で、<br />店を開けています。</h1>
+    <p class="small">名前・紹介は仮のもので、写真はデモ用のプロフィール写真です。実在のスタッフではありません。</p>
+  </section>
+  {staff.map((s, i) => {
+    const p = staffPhoto(s)!;
+    return (
+      <section class:list={['member', i % 2 ? 'is-r' : 'is-l']} data-tone={tones[i]} data-time={times[i]} data-word={s.role}>
+        <a href={`/staff/${s.id}`} data-r5="staff-link" class="m-link">
+          <Photo class="m-ph" src={p.src} alt={p.alt} focus={p.focus} sizes="(min-width: 1024px) 34vw, 70vw" widths={[480, 768, 1080]} />
+          <span class="tate m-name">{s.name}</span>
+          <span class="m-tx">
+            <span class="la m-role">{s.role === 'アシスタント' ? 'Assistant' : 'Stylist'} — {s.nameEn}</span>
+            <span class="m-tag">{s.tagline}</span>
+            <span class="m-ask"><span class="label">こんな時に</span>{s.askMe}</span>
+            <span class="m-meta">{s.specialties.join('・')}{counts[s.id] ? ` ／ 場面 ${counts[s.id]}` : ''}</span>
+            <span class="cue">プロフィール<span class="arr" aria-hidden="true">→</span></span>
+          </span>
+        </a>
+      </section>
+    );
+  })}
+</Base>
+
+<style>
+  .head { padding: calc(64px + 16vh) var(--pad) 14vh; display: grid; gap: 24px; }
+  .h1 { font-weight: 500; font-size: clamp(26px, 7.2vw, 46px); letter-spacing: 0.18em; line-height: 1.7; }
+  .member { padding: 14vh var(--pad); }
+  .m-link { display: grid; grid-template-columns: 1fr auto; gap: 18px 16px; align-items: start; }
+  :global(.m-ph) { aspect-ratio: 3 / 4; }
+  .is-l :global(.m-ph) { margin-left: calc(var(--pad) * -1); }
+  .is-r .m-link { grid-template-columns: auto 1fr; }
+  .is-r :global(.m-ph) { order: 2; margin-right: calc(var(--pad) * -1); }
+  .m-name { font-size: clamp(22px, 6.4vw, 34px); letter-spacing: 0.32em; }
+  .m-tx { grid-column: 1 / -1; display: grid; gap: 12px; margin-top: 18px; }
+  .m-role { font-size: 17px; color: var(--mute); }
+  .m-tag { font-size: 17px; letter-spacing: 0.1em; line-height: 1.8; }
+  .m-ask { font-size: 14px; line-height: 1.9; display: grid; gap: 2px; }
+  .m-meta { font-size: 12px; letter-spacing: 0.1em; color: var(--mute); }
+  .m-tx .cue { justify-self: start; margin-top: 8px; }
+  .m-link:hover .m-name { opacity: 0.75; }
+  @media (min-width: 1024px) {
+    .head { padding: calc(76px + 20vh) 8vw 16vh; }
+    .member { padding: 16vh 8vw; }
+    .m-link { grid-template-columns: 4fr auto 5fr; column-gap: 4vw; align-items: end; }
+    .is-l :global(.m-ph) { margin-left: 0; }
+    .is-r .m-link { grid-template-columns: 5fr auto 4fr; }
+    .is-r :global(.m-ph) { order: 3; margin-right: 0; }
+    .is-r .m-name { order: 2; }
+    .is-r .m-tx { order: 1; }
+    .m-tx { grid-column: auto; margin: 0 0 4vh; max-width: 26em; }
+    .m-name { font-size: 40px; align-self: start; }
+  }
+</style>
