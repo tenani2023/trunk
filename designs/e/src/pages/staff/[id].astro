@@ -35,7 +35,7 @@ const others = staff.filter((x) => x.id !== s.id);
       <div><dt>指名</dt><dd>{s.nominatable ? `できます${nomFee ? `（指名料 ${formatYen(nomFee)}・仮）` : ''}` : 'アシスタントのため指名は受けていません'}</dd></div>
     </dl>
     <div class="st__cta">
-      <a class="btn-reserve" href={reserveHref} data-r5="reserve"><span class="sq" aria-hidden="true"></span>{s.nominatable ? `${s.name.split(' ')[0]}に相談する（予約の方法）` : '予約の方法を見る'}</a>
+      <a class="btn-reserve" href={reserveHref} data-r5="reserve"><span class="sq" aria-hidden="true"></span>{s.nominatable ? `${s.name.split(' ')[0]}に相談する（予約案内）` : '予約案内'}</a>
       <p>デモのため、予約は送信されません。</p>
     </div>
     {mine.length > 0 && (

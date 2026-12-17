@@ -85,10 +85,19 @@ export async function getEntries(): Promise<Entry[]> {
   return cache;
 }
 
-/** 表紙＝写真のある、いちばん新しい記録 */
+/**
+ * 表紙のシリーズ：同じ光・同じ背景で撮った写真だけを表紙にする（デモでは、しわのある布を背にしたモノクロの一連）。
+ * 本番では「店内の同じ壁・同じ窓光で撮った仕上がり写真」に印を付ける運用を想定。
+ * 表紙＝シリーズの写真を持つ、いちばん新しい記録（日替わりではないので「最近の表紙」と呼ぶ）。
+ */
+export const COVER_SERIES = ['style-bob-02', 'style-bob-03', 'style-medium-01'];
+export const inCoverSeries = (e: Entry) => !!e.img && COVER_SERIES.some((k) => e.img!.src.src.includes(`/${k}.`));
+/** 写真の光（デモ素材のカタログ media-r5 の mood）。表紙と並べる写真を同じ調子で揃えるために使う */
+import { mediaR5 } from '@/data/media-r5';
+export const isMonochrome = (e: Entry) => !!e.img && mediaR5.some((m) => m.mood.includes('monochrome') && e.img!.src.src.includes(`/${m.key}.`));
 export async function getCover(): Promise<Entry> {
   const e = await getEntries();
-  return e.find((x) => x.img)!;
+  return e.find(inCoverSeries) ?? e.find((x) => x.img)!;
 }
 
 export async function entryOf(kind: Entry['kind'], id: string) {

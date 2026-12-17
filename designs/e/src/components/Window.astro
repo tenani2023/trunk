@@ -44,15 +44,14 @@ const { img, no, date, title, meta, note, kicker, vt, cover = false, href, mono 
     <a class="win__mark" href="/" aria-label="TRUNK トップ（目次）"><Mark sub /></a>
     <div class="win__cap" data-window-cap>
       <p class="win__k mono">
-        {kicker && <span class="win__kicker" data-today-k={`本日の${kicker}`}>{kicker}</span>}
+        {kicker && <span class="win__kicker">{kicker}</span>}
         <span data-cap-no>{no}</span>
         <span class="win__rule" aria-hidden="true"></span>
         <span data-cap-date>{date}</span>
       </p>
-      {title && <p class="win__title" data-cap-title>{title}</p>}
+      {title && <p class:list={['win__title', href && 'has-go']} data-cap-title>{title}</p>}
       {meta && <p class="win__meta" data-cap-meta>{meta}</p>}
       {note && <p class="win__note" data-cap-note>{note}</p>}
-      {href && <p class="win__more" data-cap-go aria-hidden="true">この記録を見る<span class="mono">→</span></p>}
     </div>
     <slot />
   </div>

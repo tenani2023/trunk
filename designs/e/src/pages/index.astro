@@ -4,7 +4,7 @@ import Window from '~/components/Window.astro';
 import IndexList from '~/components/IndexList.astro';
 import Rings from '~/components/Rings.astro';
 import { Image } from 'astro:assets';
-import { getEntries, getCover, getRings, ymd, no } from '~/lib/entries';
+import { getEntries, getCover, getRings, ymd, no, isMonochrome } from '~/lib/entries';
 import { peekPlain } from '~/lib/peek';
 import { staff } from '@/data/staff';
 import { staffPhoto } from '@/data/r5';
@@ -20,6 +20,7 @@ const rings = await getRings();
 const nWorks = entries.filter((e) => e.kind === 'work').length;
 const nJournal = entries.length - nWorks;
 const show = entries.slice(0, 24);
+const featured = entries.filter((e) => e.kind === 'work' && e.no !== cover.no && isMonochrome(e)).slice(0, 3);
 
 const people = await Promise.all(staff.map(async (s) => {
   const ph = staffPhoto(s)!;
@@ -44,11 +45,11 @@ const priceRows = [
     slot="window"
     cover
     img={cover.img!}
-    kicker="表紙"
+    kicker="最近の表紙"
     no={`No.${no(cover.no)}`}
     date={ymd(cover.date)}
     title={cover.title}
-    meta={[cover.cats.join('＋'), cover.staffName].filter(Boolean).join('　')}
+    meta={[cover.staffName, cover.cats.join('・')].filter(Boolean).join('　')}
     note={cover.sample ? SAMPLE_LABEL : undefined}
     href={cover.href}
   />
@@ -56,7 +57,22 @@ const priceRows = [
   <section class="intro" data-peek-section="cover" aria-labelledby="top-h">
     <p class="intro__k"><span>TRUNK</span><span>滋賀県草津市の美容室</span><span>スタッフ4人</span></p>
     <h1 class="intro__h" id="top-h">骨格と髪質と、毎朝の手間。<br />その三つに合う形を、<br class="sp" />いっしょに決めます。</h1>
-    <p class="intro__p">切った髪の記録と、よく聞かれる質問への答えを、新しい順に並べています。いちばん新しい一枚が、その日の表紙です。</p>
+  </section>
+
+  <section class="rec" aria-labelledby="feat-h">
+    <h2 class="rec__h" id="feat-h">表紙と同じ調子の記録</h2>
+    <ol class="rec__list">
+      {featured.map((e, i) => (
+        <li class="rec__i">
+          <a href={e.href} data-vt-key={`${e.kind}-${e.id}`}>
+            <span class="rec__ph"><Image src={e.img!.src} alt={e.img!.alt} widths={[320, 480, 720]} sizes={i === 0 ? '100vw' : '46vw'} format="webp" quality={74} loading="lazy" style={e.img!.focus ? `object-position:${e.img!.focus}` : undefined} data-vt-photo /></span>
+            <span class="rec__t">{e.title}</span>
+            <span class="rec__m">{e.staffName}　{e.cats.join('・')}</span>
+          </a>
+        </li>
+      ))}
+    </ol>
+    <p class="rec__s">※ {SAMPLE_LABEL}</p>
   </section>
 
   <section class="ixs" aria-labelledby="ix-h" data-peek-section="cover">
@@ -68,7 +84,8 @@ const priceRows = [
           <div><dt>コラム</dt><dd><span class="mono" data-tick={nJournal}>{nJournal}</span>件</dd></div>
           <div><dt>期間</dt><dd class="mono sm">{ymd(entries[entries.length - 1]!.date)} — {ymd(entries[0]!.date).slice(5)}</dd></div>
         </dl>
-        <p class="ixs__note">一件ごとに一本、年輪の線が増えます。いちばん外の青が最新です。<a href="/works" class="ixs__photo">写真で探す<span class="mono">→</span></a></p>
+        <p class="ixs__lead">切った髪の記録と、よく聞かれる質問への答えを、新しい順に並べています。表紙は、最近の記録のうち同じ光で撮った一枚です。</p>
+        <p class="ixs__note">一件ごとに一本、年輪の線が増えます。いちばん外の線が最新です。<a href="/works" class="ixs__photo">写真で探す<span class="mono">→</span></a></p>
       </div>
       <figure class="ixs__rings" data-rings-draw data-rings-live>
         <Rings size={200} labels={false} />
@@ -138,13 +155,27 @@ const priceRows = [
   <section class="sec closing" aria-label="予約">
     <div class="sec__body closing__in">
       <p class="closing__t">似合う長さも、色も、<br />相談しながら決めます。</p>
-      <a class="btn-reserve closing__btn" href={reserveHref} data-r5="reserve"><span class="sq" aria-hidden="true"></span>予約の方法を見る</a>
+      <a class="btn-reserve closing__btn" href={reserveHref} data-r5="reserve"><span class="sq" aria-hidden="true"></span>予約案内</a>
       <p class="closing__s">デモのため、予約は送信されません。</p>
     </div>
   </section>
 </Base>
 
 <style>
+  .rec { padding: 8px var(--m) 0; margin-top: 28px; }
+  .rec__h { font-size: 15px; font-weight: 500; letter-spacing: 0.04em; padding-bottom: 14px; }
+  .rec__list { display: grid; grid-template-columns: 1fr 1fr; gap: 28px 12px; }
+  .rec__i:first-child { grid-column: 1 / -1; }
+  .rec__i a { display: block; }
+  .rec__ph { display: block; aspect-ratio: 4 / 5; overflow: hidden; background: var(--paper-2); }
+  .rec__i:first-child .rec__ph { aspect-ratio: 5 / 4; }
+  .rec__ph img { width: 100%; height: 100%; object-fit: cover; }
+  .rec__t { display: block; margin-top: 10px; font-size: 15px; line-height: 1.55; font-weight: 500; word-break: auto-phrase; }
+  .rec__i:first-child .rec__t { font-size: 18px; }
+  .rec__m { display: block; margin-top: 3px; font-size: 12px; color: var(--ink-2); }
+  .rec__s { margin-top: 16px; font-size: 11.5px; color: var(--ink-3); }
+  @media (min-width: 768px) { .rec__list { grid-template-columns: repeat(3, 1fr); } .rec__i:first-child { grid-column: auto; } .rec__i:first-child .rec__ph { aspect-ratio: 4 / 5; } .rec__i:first-child .rec__t { font-size: 15px; } }
+  @media (min-width: 1024px) { .rec { display: none; } }
   .closing__in { display: grid; gap: 18px; padding-bottom: 8px; }
   .closing__t { font-size: 20px; line-height: 1.6; font-weight: 500; letter-spacing: 0.03em; }
   .closing__s { font-size: 12px; color: var(--ink-2); }
