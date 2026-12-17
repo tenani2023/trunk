@@ -65,10 +65,12 @@ function frame() {
   if (clock && cur.dataset.time) {
     // 時計は今いる場面の時刻（場面の札と同じ値）。場面が変わった時だけ書き換える
     const label = fmt(toMin(cur.dataset.time));
-    if (clock.textContent !== label) {
+    const word = cur.dataset.word ?? toneWord[a] ?? '';
+    if (clock.textContent !== label || (clockWord && clockWord.textContent !== word)) {
       clock.textContent = label;
-      if (clockWord) clockWord.textContent = cur.dataset.word ?? toneWord[a] ?? '';
-      if (!reduce) clock.parentElement?.animate([{ opacity: 0.2 }, { opacity: 0.86 }], { duration: 500, easing: 'ease-out' });
+      const first = !clock.dataset.ready; clock.dataset.ready = '1';
+      if (clockWord) clockWord.textContent = word;
+      if (!reduce && !first) clock.parentElement?.animate([{ opacity: 0.2 }, { opacity: 0.86 }], { duration: 500, easing: 'ease-out' });
     }
   }
   // ヘッダーが全面の写真・映像の上にある時は、明るい文字に

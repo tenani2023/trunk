@@ -50,6 +50,7 @@ const single = priceGuide.single.map((n) => menu.flatMap((c) => c.items).find((i
         <p class="cr cr2">{area.city}・湖のそばの、四人の{brand.kind}</p>
       </div>
       <div class="bar bar-t" aria-hidden="true"></div>
+      <a class="s0-next" href="#sc1"><span class="la">09:30</span>開店前へ<span aria-hidden="true">↓</span></a>
       <div class="bar bar-b">
         <p class="slate"><b>Sc. 00</b>06:40<span class="jp">夜明け</span></p>
         <p class="s0-demo">DEMO｜写真・映像・店舗情報は仮のものです。予約は送信されません。</p>
@@ -58,7 +59,7 @@ const single = priceGuide.single.map((n) => menu.flatMap((c) => c.items).find((i
   </section>
 
   <!-- Sc.01 開店前 -->
-  <section class="s1 scene" data-tone="morning" data-time="09:30" data-word="開店前" aria-labelledby="t1">
+  <section class="s1 scene" id="sc1" data-tone="morning" data-time="09:30" data-word="開店前" aria-labelledby="t1">
     <p class="slate s-slate" data-reveal><b>Sc. 01</b>09:30<span class="jp">開店前</span></p>
     <Photo class="s1-a" src={M['space-mirror']!.src} alt={M['space-mirror']!.alt} focus={M['space-mirror']!.focus} sizes="(min-width: 1024px) 40vw, 78vw" />
     <h2 id="t1" class="tate s1-narr" data-reveal>窓を開けて、<span class="ws">席に光を入れる。</span></h2>
@@ -226,18 +227,22 @@ const single = priceGuide.single.map((n) => menu.flatMap((c) => c.items).find((i
   .cr1 { font-size: 17px; color: #b9c2c7; }
   .cr2 { font-size: 13.5px; letter-spacing: 0.2em; color: #d0d6d8; }
   .s0-narr { z-index: 3; font-size: clamp(17px, 4.8vw, 24px); color: #f1f3f4; text-shadow: 0 0 14px rgba(0,0,0,.5); }
+  /* 次の場面への小さな章リンク（スクロールを促す飾りではなく、行き先と時刻を示す） */
+  .s0-next { z-index: 3; display: inline-flex; align-items: baseline; gap: 10px; padding: 10px 0; font-size: 13px; letter-spacing: 0.18em; color: #c9d0d3; border-bottom: 1px solid rgba(201,208,211,.35); }
+  .s0-next .la { font-size: 16px; letter-spacing: 0.04em; color: #9aa4aa; }
   .s0-cap { z-index: 3; font-size: 11px; letter-spacing: 0.16em; color: rgba(232,235,236,.6); }
 
   /* SP: 上の帯 → 映像（4:3、語りを映像の暗部に）→ すぐ下に店名と所在地 → 下の帯。ひとまとまりで読む */
   @media (max-width: 1023px) {
     /* 映像と店名をひとつの「タイトルカード」として画面の中央に */
-    .s0-stage { display: grid; grid-template-rows: var(--bar) 1fr auto auto 1.15fr var(--bar); }
+    .s0-stage { display: grid; grid-template-rows: var(--bar) 0.5fr auto auto 1fr auto var(--bar); }
+    .s0-next { grid-row: 6; justify-self: start; margin: 0 var(--pad) 10px; }
     .bar-t { grid-row: 1; }
     .s0-win { grid-row: 3; position: relative; aspect-ratio: 4 / 3; }
     .s0-narr { position: absolute; right: calc(var(--pad) - 6px); top: 18px; font-size: 17px; line-height: 1.9; }
     .s0-cap { position: absolute; left: var(--pad); bottom: 8px; }
     .s0-title { grid-row: 4; padding: 30px var(--pad) 0; }
-    .bar-b { grid-row: 6; }
+    .bar-b { grid-row: 7; }
   }
   @media (max-width: 1023px) and (max-height: 700px) {
     .s0-win { aspect-ratio: 16 / 9; }
@@ -297,7 +302,7 @@ const single = priceGuide.single.map((n) => menu.flatMap((c) => c.items).find((i
   .s3-slate b { color: #d6d2ca; }
   .s3-frame { position: relative; width: 100%; aspect-ratio: 1.5; background: #141210; }
   /* 同じ光の下の仕上がり（インサート）。映像の下端にかけて重ねる */
-  :global(.s3-ins) { justify-self: end; width: 40%; aspect-ratio: 3 / 4; margin: -14vw var(--pad) 0 0; z-index: 2; box-shadow: 0 0 0 6px var(--ink); }
+  :global(.s3-ins) { justify-self: end; width: 46%; aspect-ratio: 3 / 4; margin: -16vw var(--pad) 0 0; z-index: 2; }
   .s3-subs { margin-top: 28px; font-weight: 400; font-size: clamp(14.5px, 3.9vw, 21px); letter-spacing: 0.06em; line-height: 1.9; text-align: center; padding: 0 var(--pad); display: grid; gap: 2px; }
   .s3-cap { position: absolute; left: var(--pad); bottom: 24px; font-size: 10.5px; letter-spacing: 0.2em; color: #77746f; }
 
@@ -348,7 +353,7 @@ const single = priceGuide.single.map((n) => menu.flatMap((c) => c.items).find((i
   .cm-tx { display: grid; gap: 4px; padding-bottom: 4px; }
   .cm-role { font-size: 16px; color: var(--mute); }
   .cm-name { font-size: 20px; letter-spacing: 0.2em; }
-  .cm-ask { display: grid; font-size: 13.5px; line-height: 1.85; letter-spacing: 0.04em; margin-top: 6px; }
+  .cm-ask { display: grid; font-size: 14.5px; line-height: 1.85; letter-spacing: 0.04em; margin-top: 6px; }
   .cm-ask span { font-size: 11.5px; letter-spacing: 0.16em; color: var(--mute); }
   .cm-tag { font-size: 14px; line-height: 1.9; color: var(--mute); letter-spacing: 0.06em; }
   .cm a:hover .cm-name { opacity: 0.75; }
@@ -384,6 +389,7 @@ const single = priceGuide.single.map((n) => menu.flatMap((c) => c.items).find((i
     .s0-title { position: absolute; z-index: 3; }
     .s0-narr { position: absolute; }
     .s0-cap { position: absolute; right: var(--pad); }
+    .s0-next { position: absolute; left: 50%; transform: translateX(-50%); bottom: calc((var(--bar) - 44px) / 2); }
     .s0-cap { top: auto; bottom: 14px; }
     :global(html:not(.seen)) .bar-t, :global(html:not(.seen)) .bar-b { animation: lid 0.9s var(--ease) both; }
     .s0-title { left: 8vw; right: auto; bottom: calc(var(--bar) + 7vh); }
