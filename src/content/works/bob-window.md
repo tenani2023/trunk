@@ -11,6 +11,7 @@ lead: あごの線でまっすぐ切りそろえ、内側だけ軽くしたボ�
 photos:
   - src: ../../assets/works/bob-window.jpg
     alt: 窓の光を背に、あごの線で切りそろえたボブの人物。
+    source: raw:Phz4l-BWJnY
     angle: front
 judgment: 外側の面は残し、内側の量だけを減らします。毛先に角を作らないことで、丸みが自然に出ます。
 finish: 正面から見ると輪郭に沿い、横から見ると毛先が内に収まります。

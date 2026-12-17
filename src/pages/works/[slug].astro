@@ -24,7 +24,10 @@ const isSample = d.kind === 'sample';
 const staff = d.staffId ? getStaff(d.staffId) : null;
 const primary = getTreatment(d.treatments[0]!);
 const cover = coverOf(work);
-const extra = d.photos.slice(1);
+// 施術前との比較は、実例（case）で担当が「同じ方・同じ施術」と確認したペアだけ。
+// デモの間は、隔離したLINE反映ビルド（TRUNK_CONTENT_ROOT）での表示確認に限る。
+const stageBuild = !!(globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env?.TRUNK_CONTENT_ROOT;
+const showPair = !!(d.before && d.before.pairConfirmed && !isSample && (!d.isDemo || stageBuild));
 const price = workPrice(work);
 const minutes = workMinutes(work);
 const related = await getRelatedWorks(work, 3);
@@ -44,37 +47,46 @@ const jsonLd = [{
     </div>
     <div class="wrap wd__grid">
       <div class="wd__media">
-        {d.before && d.before.pairConfirmed && !isSample && !d.isDemo ? (
-          <BeforeAfter before={d.before} after={cover} />
+        {showPair ? (
+          <BeforeAfter before={d.before!} after={cover} />
         ) : (
-          <Photo src={cover.src} alt={cover.alt} ratio="4 / 5" focus="50% 40%" sizes="(min-width: 900px) 52vw, 100vw" loading="eager" fetchpriority="high" transitionName={`work-${work.id}`} class="wd__cover" />
+          <div class="wd__gallery" data-gallery>
+            {d.photos.map((p, i) => (
+              <figure class:list={['wd__slide', i === 0 && 'is-on']} data-slide={i} aria-label={d.photos.length > 1 ? `写真 ${i + 1} / ${d.photos.length}` : undefined}>
+                <Photo src={p.src} alt={p.alt} ratio="4 / 5" focus={p.focus ?? '50% 40%'} sizes="(min-width: 900px) 52vw, 100vw" loading={i === 0 ? 'eager' : 'lazy'} fetchpriority={i === 0 ? 'high' : 'auto'} transitionName={i === 0 ? `work-${work.id}` : undefined} class="wd__cover" />
+              </figure>
+            ))}
+          </div>
         )}
-        {extra.length > 0 && (
-          <ul class="wd__more">
-            {extra.map((p) => <li><Photo src={p.src} alt={p.alt} ratio="4 / 5" sizes="(min-width: 900px) 25vw, 50vw" /></li>)}
-          </ul>
+        {!showPair && d.photos.length > 1 && (
+          <div class="wd__thumbs" role="group" aria-label="写真の切り替え" data-thumbs>
+            {d.photos.map((p, i) => (
+              <button type="button" class="wd__thumb" aria-pressed={i === 0 ? 'true' : 'false'} data-to={i} aria-label={`写真 ${i + 1} を表示`}>
+                <Photo src={p.src} alt="" ratio="4 / 5" focus={p.focus ?? '50% 40%'} sizes="64px" widths={[128, 192]} />
+              </button>
+            ))}
+            <span class="wd__count" aria-hidden="true"><span data-count>1</span> / {d.photos.length}</span>
+          </div>
         )}
       </div>
 
       <div class="wd__text">
         <header class="wd__head">
           <p class="wd__meta">
-            {d.treatments.map((t, i) => <><a href={treatmentPath(t)}>{getTreatment(t).label}</a>{i < d.treatments.length - 1 && ' ＋ '}</>)}
+            {d.treatments.map((t, i) => <><a href={treatmentPath(t)}>{getTreatment(t).label}</a>{i < d.treatments.length - 1 && <span class="wd__plus">＋</span>}</>)}
             <span class="wd__sep">／</span>{getHairstyle(d.hairstyle).label}
           </p>
           <h1 class="h-xl wd__title">{d.title}</h1>
-          <p class="wd__lead">{d.lead}</p>
           {isSample && showDemoNotes && <p class="note-sample">{SAMPLE_LABEL}</p>}
           {!isSample && d.isDemo && showDemoNotes && <p class="note-sample">デモ投稿です（スタッフ用LINEの動作確認で作成。写真は素材写真、内容はテスト入力）。</p>}
         </header>
 
-        <dl class="wd__facts">
-          {menuLinks.length > 0 && <div><dt>メニュー</dt><dd>{menuLinks.map((m, i) => <>{m.item ? <a href={`/menu#${m.item.categoryId}`}>{m.name}</a> : m.name}{i < menuLinks.length - 1 && '、'}</>)}</dd></div>}
-          {price && <div><dt>料金の目安</dt><dd><span class="num">{formatYen(price)}</span><span class="small muted">（税込{isSample ? '・メニュー表の合計' : ''}）</span></dd></div>}
-          {minutes && <div><dt>時間の目安</dt><dd>約<span class="num"> {minutes} </span>分</dd></div>}
-          {staff && <div><dt>担当</dt><dd><a href={`/staff/${staff.id}`}>{staff.name}</a>（{staff.role}）</dd></div>}
-          <div><dt>{isSample ? '掲載' : '施術'}</dt><dd><time datetime={isoDate(d.date)}>{formatMonth(d.date)}</time></dd></div>
-        </dl>
+        {(price || minutes) && (
+          <dl class="wd__nums">
+            {price && <div><dt>料金の目安</dt><dd><span class="num">{formatYen(price)}</span><span class="wd__tax">税込</span>{isSample && <span class="wd__basis">メニュー表の合計</span>}</dd></div>}
+            {minutes && <div><dt>時間の目安</dt><dd><span class="wd__approx">約</span><span class="num">{minutes}</span><span class="wd__tax">分</span></dd></div>}
+          </dl>
+        )}
 
         <div class="wd__cta" id="wd-cta">
           <ReserveLink variant="btn" label={isSample ? 'この髪型を相談する' : 'この事例を見せて相談する'} />
@@ -82,12 +94,26 @@ const jsonLd = [{
         </div>
         <p class="small muted wd__hint">予約のときに、このページを見せてください。似た仕上がりを目指せるか、髪の状態を見て一緒に決めます。{staff?.nominatable && `担当を決めたい場合は「${staff.name}を指名」を選んでください（指名料 ¥550）。`}</p>
 
+        <p class="wd__lead">{d.lead}</p>
+
+        <dl class="wd__facts">
+          {menuLinks.length > 0 && <div><dt>メニュー</dt><dd>{menuLinks.map((m, i) => <>{m.item ? <a href={`/menu#${m.item.categoryId}`}>{m.name}</a> : m.name}{i < menuLinks.length - 1 && '、'}</>)}</dd></div>}
+          {staff && <div><dt>担当</dt><dd><a href={`/staff/${staff.id}`}>{staff.name}</a>（{staff.role}）</dd></div>}
+          <div><dt>{isSample ? '掲載' : '施術'}</dt><dd><time datetime={isoDate(d.date)}>{formatMonth(d.date)}</time></dd></div>
+        </dl>
+
         <dl class="wd__story">
           {!isSample && d.request && <div><dt>ご希望</dt><dd>{d.request}</dd></div>}
           <div><dt>{isSample ? 'つくり方' : '担当の判断'}</dt><dd>{d.judgment}</dd></div>
           {d.finish && <div><dt>仕上がり</dt><dd>{d.finish}</dd></div>}
           {d.care && <div><dt>お手入れ</dt><dd>{d.care}</dd></div>}
         </dl>
+
+        {showPair && d.photos.length > 1 && (
+          <ul class="wd__more" aria-label="ほかの角度">
+            {d.photos.slice(1).map((p) => <li><Photo src={p.src} alt={p.alt} ratio="4 / 5" focus={p.focus ?? '50% 40%'} sizes="(min-width: 900px) 20vw, 50vw" /></li>)}
+          </ul>
+        )}
 
         {d.concerns.length > 0 && (
           <p class="wd__concerns small"><span class="muted">こんな相談に</span>{d.concerns.map((c) => <a href={`/works?concern=${c}`} class="chip">{getConcern(c).short}</a>)}</p>
@@ -131,12 +157,51 @@ const jsonLd = [{
   </article>
 </BaseLayout>
 
+<script>
+  // 写真の切り替え（2枚以上のときだけ描画される）。JS が無いときは全写真が縦に並ぶ。
+  const thumbs = document.querySelector<HTMLElement>('[data-thumbs]');
+  const slides = document.querySelectorAll<HTMLElement>('[data-slide]');
+  const count = document.querySelector<HTMLElement>('[data-count]');
+  thumbs?.addEventListener('click', (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-to]');
+    if (!b) return;
+    const to = Number(b.dataset.to);
+    slides.forEach((s, i) => s.classList.toggle('is-on', i === to));
+    thumbs.querySelectorAll('[data-to]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    if (count) count.textContent = String(to + 1);
+  });
+</script>
+
 <style>
   .wd { padding-block: clamp(16px, 3vw, 32px) clamp(64px, 9vw, 128px); }
   .wd__grid { display: grid; grid-template-columns: 1fr; row-gap: 24px; margin-top: 12px; }
   .wd__media { margin-inline: calc(var(--gutter) * -1); }
-  .wd__more { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
-  .wd__text { display: flex; flex-direction: column; gap: 28px; }
+  .wd__gallery { display: grid; }
+  .wd__slide { grid-area: 1 / 1; }
+  :global(.js) .wd__slide:not(.is-on) { visibility: hidden; }
+  :global(.js) .wd__slide.is-on { animation: wd-fade 0.35s var(--ease); }
+  @keyframes wd-fade { from { opacity: 0.4; } to { opacity: 1; } }
+  @media (prefers-reduced-motion: reduce) { :global(.js) .wd__slide.is-on { animation: none; } }
+  /* without JS every photograph is shown, one under another */
+  :global(html:not(.js)) .wd__gallery { grid-template-columns: 1fr; gap: 8px; }
+  :global(html:not(.js)) .wd__slide { grid-area: auto; }
+  :global(html:not(.js)) .wd__thumbs { display: none; }
+  .wd__thumbs { display: flex; align-items: center; gap: 8px; padding: 10px var(--gutter) 0; }
+  .wd__thumb { width: 48px; padding: 0; border: 0; background: none; cursor: pointer; opacity: 0.55; outline-offset: 3px; transition: opacity 0.2s; position: relative; }
+  .wd__thumb[aria-pressed='true'] { opacity: 1; }
+  .wd__thumb[aria-pressed='true']::after { content: ''; position: absolute; left: 0; right: 0; bottom: -6px; height: 2px; background: var(--ink); }
+  .wd__count { margin-left: auto; font-size: 0.8125rem; letter-spacing: 0.1em; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+  .wd__more { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .wd__plus { margin-inline: 0.2em; color: var(--ink-3); }
+  .wd__nums { display: grid; grid-template-columns: repeat(auto-fit, minmax(8.5em, 1fr)); border-block: 1px solid var(--line); }
+  .wd__nums div { padding: 12px 0; display: flex; flex-direction: column; gap: 2px; }
+  .wd__nums div + div { padding-left: 18px; border-left: 1px solid var(--line); }
+  .wd__nums dt { font-size: 0.75rem; letter-spacing: 0.08em; color: var(--ink-2); }
+  .wd__nums .num { font-size: 1.5rem; letter-spacing: 0.02em; }
+  .wd__tax, .wd__approx { font-size: 0.75rem; color: var(--ink-2); margin-left: 4px; }
+  .wd__approx { margin: 0 3px 0 0; }
+  .wd__basis { display: block; font-size: 0.75rem; color: var(--ink-2); }
+  .wd__text { display: flex; flex-direction: column; gap: 22px; }
   .wd__head { display: flex; flex-direction: column; gap: 12px; align-items: flex-start; }
   .wd__meta { font-size: 0.8125rem; letter-spacing: 0.08em; color: var(--ink-2); }
   .wd__meta a { text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--line-strong); }
@@ -153,9 +218,8 @@ const jsonLd = [{
   .wd__facts div { display: grid; grid-template-columns: 6.5em 1fr; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); align-items: baseline; }
   .wd__facts dt { font-size: 0.8125rem; color: var(--ink-2); letter-spacing: 0.06em; }
   .wd__facts a { text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--line-strong); }
-  .wd__facts .num { font-size: 1.375rem; }
   .wd__cta { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; }
-  .wd__hint { max-width: 30em; margin-top: -12px; }
+  .wd__hint { max-width: 30em; margin-top: -8px; }
   .wd__staff { margin-top: clamp(48px, 7vw, 96px); }
   .wd__staff-link { display: grid; grid-template-columns: 96px 1fr; gap: 18px; align-items: center; padding: 20px 0; border-block: 1px solid var(--line); }
   .wd__staff-name { font-size: 1.0625rem; font-weight: 500; letter-spacing: 0.06em; }
@@ -172,6 +236,8 @@ const jsonLd = [{
   @media (min-width: 900px) {
     .wd__grid { grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: clamp(16px, 2vw, 32px); align-items: start; margin-top: 20px; }
     .wd__media { grid-column: 1 / span 6; margin-inline: 0; position: sticky; top: calc(var(--header-h) + 20px); }
+    .wd__thumbs { padding-inline: 0; }
+    .wd__thumb { width: 56px; }
     .wd__text { grid-column: 8 / -1; padding-top: 8px; }
     .wd__title { font-size: clamp(1.875rem, 1.2rem + 1.4vw, 2.5rem); }
     .wd__staff-link { max-width: 640px; grid-template-columns: 120px 1fr; }

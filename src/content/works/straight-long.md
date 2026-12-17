@@ -11,6 +11,7 @@ lead: うねりの強いところだけを伸ばして、毛先には丸みを�
 photos:
   - src: ../../assets/works/straight-long.jpg
     alt: まっすぐに落ちる、黒髪のロングヘア。
+    source: raw:G9f4Enb8XVM
     angle: front
 judgment: 根元のうねりが強い部分と、毛先の傷んだ部分で薬の強さを分けます。毛先までまっすぐにしすぎないのが自然に見えるコツ。
 finish: 根元のうねりが落ち着き、毛先は少し内に入る自然な形です。

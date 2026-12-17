@@ -17,6 +17,8 @@ import { hairstyles, concerns, getTreatment, SAMPLE_LABEL, workPath, journalPath
 import { getPicks, getWorks, getJournal, findMenuItem, formatYen, coverOf } from '@/lib/works';
 
 const COVER = (import.meta.env.PUBLIC_COVER ?? 'b') as 'a' | 'b';
+const COVER_SP = (import.meta.env.PUBLIC_COVER_SP ?? 'paper') as 'band' | 'cut' | 'paper';
+const COVER_TRIAL = import.meta.env.PUBLIC_COVER_TRIAL as string | undefined;
 
 const { mode, works: picks } = await getPicks(3);
 const [lead, ...pair] = picks;
@@ -42,7 +44,7 @@ const treatLabel = (w: (typeof picks)[number]) => w.data.treatments.map((t) => g
 ---
 
 <BaseLayout cover jsonLd={[hairSalonJsonLd(Astro.site)].filter((x): x is object => !!x)}>
-  <Cover variant={COVER} />
+  <Cover variant={COVER} sp={COVER_SP} trial={COVER_TRIAL} />
 
   <!-- 01 — 今月の一例 / スタイルイメージ -->
   {lead && (

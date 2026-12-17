@@ -11,6 +11,7 @@ lead: 細めのロッドで全体に動きを。濡れた髪に少しオイル�
 photos:
   - src: ../../assets/works/perm-curl.jpg
     alt: 細かなカールのパーマスタイル。横顔。
+    source: raw:lxsduAdWXy4
     angle: side
 judgment: カールの大きさを全体でそろえず、表面だけ少し大きめにします。毛量が多い場合は、内側を先に減らしてからかけます。
 finish: 全体がふくらみすぎず、カールの一つひとつが見えます。

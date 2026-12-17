@@ -49,8 +49,28 @@ export async function getPicks(limit = 3): Promise<{ mode: 'case' | 'sample'; wo
 }
 
 /** 同じ施術または髪型の他の事例 */
+/** 写真の同一性の目印: 原本の識別子（source。LINE 投稿は原本から、サンプルは素材IDから）と同じファイル */
+const photoKeyCache = new Map<string, string[]>();
+function photoKeys(w: Work): string[] {
+  const hit = photoKeyCache.get(w.id);
+  if (hit) return hit;
+  const keys = w.data.photos.flatMap((p) => {
+    const k: string[] = [`file:${p.src.src.split('?')[0]}`];
+    if (p.source) k.push(`source:${p.source}`);
+    return k;
+  });
+  photoKeyCache.set(w.id, keys);
+  return keys;
+}
+/** 同じ原本・派生画像を含まないか（自記事以外にも同じ写真を使っている事例を関連枠から外す） */
+export function sharesPhoto(a: Work, b: Work): boolean {
+  const ka = new Set(photoKeys(a));
+  return photoKeys(b).some((k) => ka.has(k));
+}
+
+/** 近い事例。自分自身と、同じ写真（原本・派生）を使う事例は除く。足りなければ少ないまま返す */
 export async function getRelatedWorks(work: Work, limit = 3): Promise<Work[]> {
-  const all = (await getWorks()).filter((w) => w.id !== work.id);
+  const all = (await getWorks()).filter((w) => w.id !== work.id && !sharesPhoto(work, w));
   const score = (w: Work) =>
     (w.data.treatments[0] === work.data.treatments[0] ? 3 : 0) +
     (w.data.hairstyle === work.data.hairstyle ? 2 : 0) +

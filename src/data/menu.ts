@@ -26,6 +26,15 @@ export interface MenuCategory {
 
 export const menuStatus: 'demo' | 'confirmed' = 'demo';
 
+/**
+ * 料金の加算・割引（仮）。メニュー表の説明文とトップの「料金の目安」はここから作る（同じ根拠を二か所に書かない）。
+ */
+export const adjustments = {
+  longColor: { amount: 1100, label: '鎖骨下の長さのカラー' },
+  sameDayTreatment: { amount: -550, label: 'カラー・パーマと同日のトリートメント' },
+};
+const yen = (n: number) => `${n < 0 ? '−' : '+'}¥${Math.abs(n).toLocaleString('ja-JP')}`;
+
 export const menu: MenuCategory[] = [
   {
     id: 'cut',
@@ -43,7 +52,7 @@ export const menu: MenuCategory[] = [
     id: 'color',
     en: 'COLOR',
     label: 'カラー',
-    lead: 'カット別料金。ロング料金は鎖骨下から +¥1,100。',
+    lead: `カット別料金。ロング料金は鎖骨下から ${yen(adjustments.longColor.amount)}。`,
     items: [
       { name: 'カラー（全体）', price: 8250, from: true, minutes: 90, featured: true },
       { name: 'リタッチ（根元）', price: 6050, minutes: 75 },
@@ -66,7 +75,7 @@ export const menu: MenuCategory[] = [
     id: 'treatment',
     en: 'TREATMENT',
     label: 'トリートメント',
-    lead: 'カラー・パーマと同日の場合は −¥550。',
+    lead: `カラー・パーマと同日の場合は ${yen(adjustments.sameDayTreatment.amount)}。`,
     items: [
       { name: 'トリートメント', price: 4400, minutes: 30, featured: true },
       { name: '集中補修トリートメント', price: 7700, minutes: 45 },
@@ -103,10 +112,11 @@ export const priceGuide = {
     { label: 'カット＋パーマ', items: ['カット', 'パーマ'] },
     { label: 'カット＋縮毛矯正', items: ['カット', '縮毛矯正'] },
   ],
+  // 追加条件。金額は adjustments とメニューの品目から作る
   extras: [
-    'カラー・縮毛矯正は、鎖骨より長い場合 +¥1,100',
-    '指名料 ¥550（指名できるスタッフのみ）',
-    'カラー・パーマと同日のトリートメントは −¥550',
+    `カラーは鎖骨下の長さで ${yen(adjustments.longColor.amount)}（縮毛矯正のロング料金は、施術の前にお伝えします）`,
+    `指名料 ¥${(menu.flatMap((c) => c.items).find((i) => i.name === '指名料')?.price ?? 0).toLocaleString('ja-JP')}（指名できるスタッフのみ）`,
+    `${adjustments.sameDayTreatment.label}は ${yen(adjustments.sameDayTreatment.amount)}`,
   ],
 };
 

@@ -52,8 +52,9 @@ const jobs = [
   // light-coloured tops, bust framing. Head width ≈ 38–42% of the frame, eyes at ≈ 40% height.
   { id: 'kmFsL9-e5bs', out: 'staff-01', ratio: [4, 5], cx: 0.5, cy: 0.62, zoom: 1.0, tone: { sat: 0.86, bright: 1.02 } },
   { id: 'QGECZ9lT8F0', out: 'staff-02', ratio: [4, 5], cx: 0.66, cy: 0.617, zoom: 1.5, tone: { sat: 0.86, bright: 1.03 } },
-  { id: 'JddS3Gig2kU', out: 'staff-03', ratio: [4, 5], cx: 0.53, cy: 0.543, zoom: 1.25, tone: { sat: 0.86, bright: 1.0 } },
-  { id: 'OFSQ6bHjFjs', out: 'staff-04', ratio: [4, 5], cx: 0.48, cy: 0.475, zoom: 1.22, tone: { sat: 0.84, bright: 1.02 } },
+  // R3-F1: 3 and 4 brought to the same eye line (≈40%) and head size; 4 cropped tighter and calmed so the outdoor wall recedes
+  { id: 'JddS3Gig2kU', out: 'staff-03', ratio: [4, 5], cx: 0.53, cy: 0.505, zoom: 1.35, tone: { sat: 0.86, bright: 1.0 } },
+  { id: 'OFSQ6bHjFjs', out: 'staff-04', ratio: [4, 5], cx: 0.46, cy: 0.49, zoom: 1.42, tone: { sat: 0.68, bright: 1.05 } },
 
   // ---- Salon / light
   { id: 'Obm20i8OEX4', out: 'salon-light', ratio: [4, 5], cx: 0.5, cy: 0.55, tone: { sat: 0.72, warmth: 0 } },
@@ -81,7 +82,7 @@ const jobs = [
 
 // `node scripts/process-photos.mjs works` → only the works/ jobs (keeps the other files' mtimes untouched).
 const only = process.argv[2];
-const selected = only ? jobs.filter((j) => j.out.startsWith(only + '/')) : jobs;
+const selected = only ? jobs.filter((j) => j.out.startsWith(only + '/') || j.out === only || only.split(',').includes(j.out)) : jobs;
 
 await mkdir(OUT, { recursive: true });
 

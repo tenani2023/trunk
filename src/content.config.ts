@@ -36,7 +36,17 @@ const works = defineCollection({
       lead: z.string(),
       /** 仕上がり写真（先頭が表紙）。複数可 */
       photos: z
-        .array(z.object({ src: image(), alt: z.string(), angle: z.enum(['front', 'side', 'back', 'detail']).optional() }))
+        .array(
+          z.object({
+            src: image(),
+            alt: z.string(),
+            angle: z.enum(['front', 'side', 'back', 'detail']).optional(),
+            /** 髪が読める焦点（CSS object-position。例 "50% 30%"）。スタッフがプレビューで確認した値 */
+            focus: z.string().regex(/^\d{1,3}% \d{1,3}%$/).optional(),
+            /** 同じ原本から作った画像の目印（原本の識別子。関連枠で同じ写真を並べないために使う） */
+            source: z.string().optional(),
+          }),
+        )
         .min(1),
       /**
        * 施術前の写真。kind='case' かつ本人が「同一施術・同一人物」と確認したペアのみ。

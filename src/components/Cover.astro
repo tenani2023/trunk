@@ -11,12 +11,16 @@
 import Logo from '@/components/Logo.astro';
 import ReserveLink from '@/components/ReserveLink.astro';
 import { getImage } from 'astro:assets';
+import type { ImageMetadata } from 'astro';
 import { brand, area, isDemo, showDemoNotes } from '@/data/site';
 // (brand.lead is shown on PC only, beside the wordmark)
 import { media } from '@/data/media';
 
-interface Props { variant?: 'a' | 'b' }
-const { variant = 'b' } = Astro.props;
+interface Props { variant?: 'a' | 'b'; sp?: 'band' | 'cut' | 'paper'; trial?: string }
+const { variant = 'b', sp = 'paper', trial } = Astro.props;
+// comparison only: an alternative SP photograph (src/assets/photos/trial-*.jpg, never committed)
+const trials = import.meta.glob<{ default: ImageMetadata }>('../assets/photos/trial-*.jpg', { eager: true });
+const spPhoto = (trial && trials[`../assets/photos/trial-${trial}.jpg`]?.default) || media.heroSp.src;
 
 // Art-directed sources: SP gets the tall crop, PC gets the wide (a) or 4:5 (b) crop.
 const pcSrc = variant === 'a' ? media.heroPc.src : media.heroSplit.src;
@@ -24,16 +28,16 @@ const pcWidths = variant === 'a' ? [1280, 1600, 1920, 2400] : [720, 960, 1280, 1
 const pcSizes = variant === 'a' ? '100vw' : '58vw';
 const spWidths = [480, 750, 960, 1280];
 const [spAvif, pcAvif, spWebp, pcWebp, fallback] = await Promise.all([
-  getImage({ src: media.heroSp.src, widths: spWidths, format: 'avif', quality: 72 }),
+  getImage({ src: spPhoto, widths: spWidths, format: 'avif', quality: 72 }),
   getImage({ src: pcSrc, widths: pcWidths, format: 'avif', quality: 72 }),
-  getImage({ src: media.heroSp.src, widths: spWidths, format: 'webp', quality: 76 }),
+  getImage({ src: spPhoto, widths: spWidths, format: 'webp', quality: 76 }),
   getImage({ src: pcSrc, widths: pcWidths, format: 'webp', quality: 76 }),
-  getImage({ src: media.heroSp.src, width: 960, format: 'jpg', quality: 80 }),
+  getImage({ src: spPhoto, width: 960, format: 'jpg', quality: 80 }),
 ]);
 const MQ = '(min-width: 900px)';
 ---
 
-<section class:list={['cover', `cover--${variant}`]} aria-labelledby="cover-title" data-cover>
+<section class:list={['cover', `cover--${variant}`, `cover--sp-${sp}`]} aria-labelledby="cover-title" data-cover>
   <div class="cover__media">
     <picture>
       <source media={MQ} type="image/avif" srcset={pcAvif.srcSet.attribute} sizes={pcSizes} />
@@ -117,9 +121,46 @@ const MQ = '(min-width: 900px)';
   :global(.cover__btn:hover) { background: transparent; color: var(--paper); }
   .cover :global(.link::after) { background: currentColor; }
 
+  /* ---- SP 案B/C: the photograph is cut on a clean horizontal line; the type sits on its own band
+     (ink = cut, paper = paper). No gradient over the clothes, the logo never overlaps the photograph. */
+  @media (max-width: 899px) {
+    .cover--sp-cut, .cover--sp-paper {
+      display: grid; grid-template-rows: minmax(0, 1fr) auto auto; grid-template-columns: 100%;
+    }
+    .cover--sp-cut .cover__media, .cover--sp-paper .cover__media,
+    .cover--sp-cut .cover__media picture, .cover--sp-paper .cover__media picture { position: relative; inset: auto; height: 100%; }
+    .cover--sp-cut .cover__media, .cover--sp-paper .cover__media { grid-row: 1; grid-column: 1; bottom: auto; overflow: hidden; }
+    .cover--sp-cut .cover__media::after, .cover--sp-paper .cover__media::after {
+      background: linear-gradient(to bottom, rgba(26, 28, 24, 0.4) 0%, transparent 20%);
+    }
+    .cover--sp-cut .cover__media img, .cover--sp-paper .cover__media img { object-position: 50% 22%; }
+    .cover--sp-cut .cover__body, .cover--sp-paper .cover__body { display: contents; }
+    .cover--sp-cut .cover__kind, .cover--sp-paper .cover__kind {
+      grid-row: 1; grid-column: 1; align-self: start; position: relative; z-index: 1;
+      padding: calc(var(--header-h) + 14px) var(--gutter) 0;
+    }
+    .cover--sp-cut .cover__main, .cover--sp-paper .cover__main {
+      grid-row: 2; margin: 0; padding: clamp(20px, 3svh, 28px) var(--gutter) 0; position: relative; z-index: 1;
+    }
+    .cover--sp-cut .cover__foot, .cover--sp-paper .cover__foot {
+      grid-row: 3; margin: 0; padding: clamp(14px, 2.2svh, 22px) var(--gutter) max(18px, env(safe-area-inset-bottom)); position: relative; z-index: 1;
+    }
+    .cover--sp-cut .cover__demo, .cover--sp-paper .cover__demo { text-shadow: none; opacity: 0.78; }
+    .cover--sp-paper { background: var(--paper); color: var(--ink); }
+    .cover--sp-paper .cover__kind { color: var(--paper); }
+    .cover--sp-paper :global(.cover__btn) { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+    .cover--sp-paper :global(.cover__btn:hover) { background: transparent; color: var(--ink); }
+    .cover--sp-paper .cover__demo { color: var(--ink-2); opacity: 1; }
+    .cover--sp-cut .cover__copy, .cover--sp-paper .cover__copy { font-size: 1.0625rem; }
+    .cover--sp-cut .cover__text, .cover--sp-paper .cover__text { gap: 18px; }
+    .cover--sp-cut .cover__main, .cover--sp-paper .cover__main { gap: 12px; }
+    .cover--sp-cut .cover__link, .cover--sp-paper .cover__link { min-height: 44px; display: inline-flex; align-items: center; }
+  }
+
   /* short phones (375×667): keep name, photo, copy and both entrances on one screen */
   @media (max-height: 700px) and (max-width: 899px) {
     .cover { --cover-logo: clamp(4.5rem, 23vw, 7rem); }
+    .cover--sp-cut, .cover--sp-paper { --cover-logo: clamp(4.5rem, 25.5vw, 7.5rem); }
     .cover__main { gap: 10px; }
     .cover__text { gap: 12px; }
     .cover__copy { font-size: 1.0625rem; }
@@ -166,9 +207,6 @@ const MQ = '(min-width: 900px)';
     .cover--b .cover__next { display: inline-flex; align-items: center; gap: 12px; font-size: 0.8125rem; letter-spacing: 0.1em; color: var(--ink-2); }
     .cover--b .cover__next-line { width: 1px; height: 36px; background: currentColor; opacity: 0.6; }
     .cover--b .cover__demo, .cover--b .cover__next { white-space: nowrap; }
-  }
-  @media (min-width: 900px) and (max-width: 1199px) {
-    .cover--b .cover__next { display: none; }
     .cover--b .cover__lead { display: block; max-width: 22em; font-size: 0.9375rem; line-height: 1.9; color: var(--ink-2); }
     .cover--b .cover__media { left: auto; width: 56%; }
     .cover--b .cover__media::after { background: none; }
@@ -181,5 +219,8 @@ const MQ = '(min-width: 900px)';
     .cover--b .cover__copy { font-size: 1.5rem; }
     .cover--b :global(.cover__btn) { background: var(--ink); color: var(--paper); border-color: var(--ink); }
     .cover--b :global(.cover__btn:hover) { background: transparent; color: var(--ink); }
+  }
+  @media (min-width: 900px) and (max-width: 1199px) {
+    .cover--b .cover__next { display: none; }
   }
 </style>

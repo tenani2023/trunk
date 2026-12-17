@@ -11,6 +11,7 @@ lead: 眉の上で切った前髪と、耳にかかる長さのサイド。表�
 photos:
   - src: ../../assets/works/short-fringe.jpg
     alt: 眉の上で切った前髪と、毛先に明るい色を入れたショートヘア。
+    source: raw:Defp8o9qtJQ
     angle: front
 judgment: 前髪は乾いた状態で、一本ずつ長さを見ながら切ります。サイドは耳にかかる長さを残して、輪郭を隠しすぎないように。
 finish: 前髪の線がまっすぐに見え、目元に視線が集まります。

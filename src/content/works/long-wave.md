@@ -11,6 +11,7 @@ lead: 中間から毛先にだけゆるい動きをつけて、乾かすだけ�
 photos:
   - src: ../../assets/works/long-wave.jpg
     alt: 明るい壁の前、ゆるいウェーブのロングヘアの人物。引きの構図。
+    source: raw:0b_7r_dNjFs
     angle: side
 judgment: 根元はまっすぐのまま、耳の下から動きをつけます。カールを強くせず、揺れる程度にとどめるのがポイント。
 finish: 下ろしたときに毛先だけが揺れ、全体は重く見えません。

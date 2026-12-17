@@ -11,6 +11,7 @@ lead: 長さはそのまま、内側の量だけを整えて、毛先までま�
 photos:
   - src: ../../assets/works/long-light.jpg
     alt: 石の壁に光が差す中、横を向いた人物のまっすぐなロングヘア。
+    source: raw:HjxY9EE9eVY
     angle: side
 judgment: 表面の長さは切りそろえるだけにして、内側の重なりを少しずつ減らします。重さを残すと、毛先がまとまって光を返します。
 finish: 肩より下で毛先が内に収まり、横から見たときの線がまっすぐ出ます。

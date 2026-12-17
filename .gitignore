@@ -20,3 +20,4 @@ src/assets/photos/_raw/
 .private/
 .env
 .env.*
+src/assets/photos/trial-*.jpg
