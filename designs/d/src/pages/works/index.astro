@@ -1,0 +1,96 @@
+---
+/** 事例一覧 = 場面集。髪型ごとの「リール」を一日の時刻に並べる（朝のショート → 夕方のメンズ）。 */
+import Base from '../../layouts/Base.astro';
+import Photo from '../../components/Photo.astro';
+import { staff } from '@/data/staff';
+import { hairstyles, SAMPLE_LABEL, workPath } from '@/data/works';
+import { getWorks, coverOf } from '@/lib/works';
+import { reelOf } from '~/lib/tone';
+
+const works = await getWorks();
+const no = new Map(works.map((w, i) => [w.id, String(i + 1).padStart(2, '0')]));
+const reels = hairstyles.map((h) => ({ ...h, ...reelOf[h.id], works: works.filter((w) => w.data.hairstyle === h.id) })).filter((r) => r.works.length);
+const staffName = (id: string | null) => staff.find((s) => s.id === id)?.name ?? '';
+const hasSample = works.some((w) => w.data.kind === 'sample');
+---
+<Base title="施術事例" description="草津の美容室 TRUNK の施術事例（現在はスタイルイメージ）。ショート・ボブ・ミディアム・ロング・メンズを、一日の時刻に沿って並べています。" tone="dawn">
+  <section class="head" data-tone="dawn" data-time="08:00" data-word="場面集">
+    <p class="slate"><b>Scenes</b>{works.length} 場面</p>
+    <h1 class="h1">髪の場面集</h1>
+    <p class="lede">朝のショートから、夕方のメンズまで。髪型ごとに、一日の光の順に並べています。</p>
+    {hasSample && <p class="small warn">{SAMPLE_LABEL}。素材写真による見本で、TRUNK のお客様・施術ではありません。</p>}
+    <nav class="jump" aria-label="髪型で探す">
+      {reels.map((r, i) => <a href={`#${r.id}`}><span class="la">R{i + 1}</span>{r.label}<span class="cnt">{r.works.length}場面</span></a>)}
+    </nav>
+  </section>
+
+  {reels.map((r, ri) => (
+    <section class="reel" id={r.id} data-tone={r.tone} data-time={r.time} data-word={r.word} aria-labelledby={`h-${r.id}`}>
+      <header class="r-head">
+        <p class="slate"><b>Reel {ri + 1}</b>{r.time}<span class="jp">{r.word}</span></p>
+        <h2 id={`h-${r.id}`} class="r-h"><span>{r.label}</span><span class="la r-en">{r.en}</span></h2>
+        <p class="r-lead">{r.lead}</p>
+      </header>
+      <ol class="shots">
+        {r.works.map((w, i) => {
+          const c = coverOf(w);
+          const wide = i === 0;
+          return (
+            <li class:list={['shot', wide ? 'is-wide' : i % 2 ? 'is-l' : 'is-r']}>
+              <a href={workPath(w.id)} data-r5="work-link">
+                <Photo class="sh-ph" src={c.src} alt={c.alt} focus={c.focus ?? '50% 32%'} sizes={wide ? '100vw' : '(min-width: 1024px) 30vw, 46vw'} widths={wide ? [768, 1080, 1440, 1920] : [360, 600, 900]} />
+                <span class="sh-cap">
+                  <span class="la sh-no">Sc. {no.get(w.id)}</span>
+                  <span class="sh-t">{w.data.title}</span>
+                  <span class="sh-cr"><span class="la">Hair</span> {staffName(w.data.staffId)}</span>
+                  {w.data.kind === 'sample' && <span class="demo-tag">{SAMPLE_LABEL}</span>}
+                </span>
+              </a>
+            </li>
+          );
+        })}
+      </ol>
+    </section>
+  ))}
+</Base>
+
+<style>
+  .head { padding: calc(64px + 16vh) var(--pad) 12vh; }
+  .h1 { margin-top: 28px; font-weight: 500; font-size: clamp(28px, 8vw, 52px); letter-spacing: 0.2em; line-height: 1.5; }
+  .head .lede { margin-top: 20px; }
+  .warn { margin-top: 16px; max-width: 34em; }
+  .jump { margin-top: 48px; display: flex; flex-wrap: wrap; gap: 0; border-top: 1px solid var(--line); }
+  .jump a { flex: 1 1 50%; white-space: nowrap; display: flex; align-items: baseline; gap: 10px; padding: 14px 4px 12px; border-bottom: 1px solid var(--line); font-size: 14px; letter-spacing: 0.14em; }
+  .jump .la { font-size: 14px; color: var(--mute); }
+  .jump .cnt { margin-left: auto; padding-right: 14px; font-size: 11px; letter-spacing: 0.1em; color: var(--mute); }
+  .reel { padding: 18vh var(--pad) 14vh; }
+  .r-head { display: grid; gap: 14px; margin-bottom: 56px; }
+  .r-h { display: flex; align-items: baseline; gap: 18px; font-weight: 500; font-size: clamp(24px, 6.6vw, 40px); letter-spacing: 0.2em; line-height: 1.4; }
+  .r-en { font-size: 0.6em; color: var(--mute); font-weight: 400; letter-spacing: 0.02em; }
+  .r-lead { font-size: 14.5px; letter-spacing: 0.08em; }
+  .shots { display: grid; grid-template-columns: 1fr 1fr; gap: 56px 16px; align-items: start; }
+  .shot a { display: grid; gap: 14px; }
+  .is-wide { grid-column: 1 / -1; margin: 0 calc(var(--pad) * -1); }
+  .is-wide :global(.sh-ph) { aspect-ratio: 16 / 10; }
+  .is-wide .sh-cap { padding: 0 var(--pad); }
+  .is-l :global(.sh-ph), .is-r :global(.sh-ph) { aspect-ratio: 4 / 5; }
+  .is-r { margin-top: 12vh; }
+  .sh-cap { display: grid; gap: 3px; }
+  .sh-no { font-size: 14px; color: var(--mute); }
+  .sh-t { font-size: 14px; letter-spacing: 0.08em; line-height: 1.8; }
+  .sh-cr { font-size: 12px; letter-spacing: 0.12em; color: var(--mute); }
+  .shot :global(.grade img) { transition: transform 1.4s var(--ease); }
+  .shot a:hover :global(.grade img) { transform: scale(1.025); }
+  @media (min-width: 1024px) {
+    .head { padding: calc(76px + 20vh) 8vw 14vh; }
+    .head > * { max-width: 46em; }
+    .jump a { flex: 1 1 0; }
+    .reel { padding: 20vh 8vw 16vh; display: grid; grid-template-columns: 3fr 9fr; column-gap: 4vw; align-items: start; }
+    .r-head { position: sticky; top: 120px; }
+    .shots { grid-template-columns: repeat(3, 1fr); gap: 10vh 2vw; }
+    .is-wide { grid-column: 1 / -1; margin: 0 -8vw 0 0; }
+    .is-wide :global(.sh-ph) { aspect-ratio: 2.39; }
+    .is-wide .sh-cap { padding: 0; }
+    .is-r { margin-top: 14vh; }
+  }
+</style>

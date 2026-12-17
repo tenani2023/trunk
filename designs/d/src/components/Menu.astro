@@ -1,0 +1,64 @@
+---
+import { Image } from 'astro:assets';
+import { reserveHref, hours } from '@/data/site';
+import { mediaR5ByKey } from '@/data/media-r5';
+import { chapters } from '~/lib/film';
+const card = mediaR5ByKey['detail-comb-light']!;
+---
+<div class="menu" id="menu" data-tone="night" role="dialog" aria-modal="true" aria-label="目次" tabindex="-1">
+  <div class="m-in">
+    <div class="m-top">
+      <p class="slate"><b>Index</b>目次<span class="jp">— 本日の場面</span></p>
+      <a class="m-close" href="#close" data-r5="menu-close"><span class="la">Close</span><span class="x" aria-hidden="true"></span><span class="vh">目次を閉じる</span></a>
+    </div>
+    <nav aria-label="目次">
+      <ol class="m-list">
+        <li style="--i:0"><a href="/"><span class="n la">00</span><span class="t">はじめに</span><span class="e la">Opening</span></a></li>
+        {chapters.map((c, i) => (
+          <li style={`--i:${i + 1}`}><a href={c.href}><span class="n la">{c.n}</span><span class="t">{c.label}</span><span class="e la">{c.en}</span></a></li>
+        ))}
+      </ol>
+    </nav>
+    <a class="m-card" href={reserveHref} style="--i:8">
+      <span class="grade m-ph"><Image src={card.src} alt="" widths={[160, 320]} sizes="96px" loading="lazy" style={`object-position:${card.focus}`} /></span>
+      <span class="m-tx">
+        <span class="la m-en">Reserve</span>
+        <span class="m-jp">ご予約 <span aria-hidden="true">→</span></span>
+        <span class="small">平日 {hours.weekdays.value}／土日祝 {hours.weekends.value}（仮）</span>
+      </span>
+    </a>
+  </div>
+</div>
+
+<style>
+  .menu { position: fixed; inset: 0; z-index: 60; display: none; overflow-y: auto; overscroll-behavior: contain; background: var(--s-bg) !important; color: var(--s-fg) !important; --mute: var(--s-mute) !important; --line: var(--s-line) !important; }
+  .menu:target, .menu.is-open { display: block; }
+  .m-in { min-height: 100%; padding: 20px var(--pad) 40px; display: grid; grid-template-rows: auto 1fr auto; gap: 28px; max-width: 1320px; margin: 0 auto; }
+  .m-top { display: flex; justify-content: space-between; align-items: center; min-height: 44px; }
+  .m-close { display: inline-flex; align-items: center; gap: 12px; padding: 10px 0 10px 10px; }
+  .m-close .la { font-size: 15px; }
+  .x { width: 18px; height: 18px; position: relative; }
+  .x::before, .x::after { content: ''; position: absolute; left: -2px; right: -2px; top: 50%; height: 1px; background: currentColor; transform: rotate(45deg); }
+  .x::after { transform: rotate(-45deg); }
+  .m-list { align-self: center; border-top: 1px solid var(--line); }
+  .m-list a { display: grid; grid-template-columns: 3.2em 1fr auto; align-items: baseline; padding: 15px 0 13px; border-bottom: 1px solid var(--line); }
+  .m-list .n { font-size: 15px; color: var(--mute); }
+  .m-list .t { font-size: clamp(19px, 5.6vw, 30px); letter-spacing: 0.16em; line-height: 1.5; }
+  .m-list .e { font-size: 16px; color: var(--mute); }
+  .m-list a:hover .t { opacity: 0.7; }
+  .m-card { display: grid; grid-template-columns: 96px 1fr; gap: 18px; align-items: center; padding: 14px; border: 1px solid var(--line); max-width: 420px; }
+  .m-ph { aspect-ratio: 4 / 5; }
+  .m-tx { display: grid; gap: 2px; }
+  .m-en { font-size: 15px; color: var(--mute); }
+  .m-jp { font-size: 18px; letter-spacing: 0.2em; }
+  :global(html.js) .menu.is-open li, :global(html.js) .menu.is-open .m-card { animation: m-in 0.7s var(--ease) both; animation-delay: calc(60ms + var(--i) * 45ms); }
+  :global(html.js) .menu.is-open { animation: m-fade 0.32s ease-out both; }
+  @keyframes m-in { from { opacity: 0; transform: translateY(10px); } }
+  @keyframes m-fade { from { opacity: 0; } }
+  @media (min-width: 1024px) {
+    .m-in { grid-template-columns: 1fr 420px; grid-template-rows: auto 1fr; column-gap: 8vw; padding-top: 24px; }
+    .m-top { grid-column: 1 / -1; }
+    .m-card { align-self: end; margin-bottom: 8vh; }
+    .m-list .t { font-size: 32px; }
+  }
+</style>

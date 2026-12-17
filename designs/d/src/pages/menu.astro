@@ -1,0 +1,65 @@
+---
+/** 料金 = エンドクレジットの組み方。品名は右揃え、価格は左揃えで、中央の溝をはさんで読む。 */
+import Base from '../layouts/Base.astro';
+import Photo from '../components/Photo.astro';
+import { menu, menuNotes, formatPrice } from '@/data/menu';
+import { reserveHref } from '@/data/site';
+import { mediaR5ByKey as M } from '@/data/media-r5';
+const ph = M['detail-bottles']!;
+---
+<Base title="メニュー・料金" description="草津の美容室 TRUNK のメニューと料金（税込・仮の料金）。カット・カラー・パーマ・縮毛矯正・トリートメント。" tone="dusk">
+  <section class="head" data-tone="dusk" data-time="16:00" data-word="料金">
+    <Photo class="h-ph" src={ph.src} alt={ph.alt} focus={ph.focus} sizes="(min-width: 1024px) 30vw, 56vw" eager widths={[480, 768, 1080]} />
+    <div class="h-tx">
+      <p class="slate"><b>Price</b>税込</p>
+      <h1 class="h1">メニューと料金</h1>
+      <p class="small">いまの金額はすべて仮のものです。</p>
+    </div>
+  </section>
+  <section class="roll" data-tone="dusk" data-time="17:00" data-word="料金">
+    {menu.map((c) => (
+      <section class="cat" id={c.id} aria-labelledby={`c-${c.id}`}>
+        <h2 id={`c-${c.id}`} class="c-h"><span class="la">{c.en.charAt(0) + c.en.slice(1).toLowerCase()}</span><span class="jp">{c.label}</span></h2>
+        {c.lead && <p class="c-lead">{c.lead}</p>}
+        <dl class="items">
+          {c.items.map((i) => (
+            <div>
+              <dt>{i.name}{i.note && <span class="nt">{i.note}</span>}</dt>
+              <dd><span class="la pr">{formatPrice(i)}</span>{i.minutes && <span class="mn">{i.minutes}分</span>}</dd>
+            </div>
+          ))}
+        </dl>
+      </section>
+    ))}
+    <ul class="notes">{menuNotes.map((n) => <li>{n}</li>)}</ul>
+    <p class="go"><a class="cue" href={reserveHref} data-r5="reserve">予約について<span class="la">Reserve</span><span class="arr" aria-hidden="true">→</span></a></p>
+  </section>
+</Base>
+<style>
+  .head { padding: calc(64px + 10vh) var(--pad) 12vh; display: grid; grid-template-columns: 1fr 1fr; gap: 20px; align-items: end; }
+  :global(.h-ph) { aspect-ratio: 3 / 4; margin-left: calc(var(--pad) * -1); }
+  .h-tx { display: grid; gap: 14px; padding-bottom: 8px; }
+  .h1 { font-weight: 500; font-size: clamp(22px, 6.4vw, 42px); letter-spacing: 0.18em; line-height: 1.6; }
+  .roll { padding: 14vh var(--pad) 16vh; text-align: center; }
+  .cat { margin: 0 auto 13vh; max-width: 760px; }
+  .c-h { display: grid; gap: 2px; font-weight: 400; margin-bottom: 14px; }
+  .c-h .la { font-size: 30px; line-height: 1.2; }
+  .c-h .jp { font-size: 11px; letter-spacing: 0.3em; color: var(--mute); }
+  .c-lead { font-size: 12.5px; line-height: 1.9; color: var(--mute); margin-bottom: 26px; }
+  .items { display: grid; gap: 14px; }
+  .items div { display: grid; grid-template-columns: 1fr 1fr; gap: 26px; align-items: baseline; }
+  .items dt { text-align: right; font-size: 14.5px; letter-spacing: 0.08em; line-height: 1.6; }
+  .nt { display: block; font-size: 11px; color: var(--mute); letter-spacing: 0.06em; }
+  .items dd { text-align: left; display: flex; align-items: baseline; gap: 12px; }
+  .pr { font-size: 20px; font-style: normal; letter-spacing: 0.04em; }
+  .mn { font-size: 11px; color: var(--mute); letter-spacing: 0.1em; }
+  .notes { max-width: 34em; margin: 0 auto; text-align: left; display: grid; gap: 8px; font-size: 12.5px; line-height: 1.9; color: var(--mute); }
+  .notes li { padding-left: 1.3em; position: relative; }
+  .notes li::before { content: '—'; position: absolute; left: 0; }
+  .go { margin-top: 56px; }
+  @media (min-width: 1024px) {
+    .head { padding: calc(76px + 12vh) 8vw 14vh; grid-template-columns: 4fr 6fr; gap: 6vw; }
+    :global(.h-ph) { margin-left: -8vw; }
+    .items dt { font-size: 15.5px; }
+  }
+</style>

@@ -1,0 +1,26 @@
+---
+/**
+ * 映像 1 本（無音・playsinline・ポスター付き）。装飾。JS なし・動き抑制・データ節約ではポスターの静止画だけ。
+ * lazy=true なら src は画面に入る直前まで読み込まない。
+ */
+import { getImage } from 'astro:assets';
+import type { ImageMetadata } from 'astro';
+interface Props { src: string; poster: ImageMetadata; label: string; lazy?: boolean; loop?: boolean; stop?: number; class?: string; focus?: string; posterWidth?: number }
+const { src, poster, label, lazy = true, loop = true, stop, class: cls = '', focus = '50% 50%', posterWidth = 1080 } = Astro.props;
+const p = await getImage({ src: poster, width: Math.min(posterWidth, poster.width), format: 'webp', quality: 72 });
+---
+<video
+  class={cls}
+  data-film
+  data-src={lazy ? src : undefined}
+  src={lazy ? undefined : src}
+  poster={p.src}
+  muted
+  playsinline
+  loop={loop}
+  preload={lazy ? 'none' : 'metadata'}
+  data-once={stop ? '1' : undefined}
+  data-stop={stop}
+  aria-label={label}
+  style={`object-position:${focus}`}
+></video>
