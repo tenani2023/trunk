@@ -2,6 +2,7 @@
 import Base from '~/layouts/Base.astro';
 import Photo from '~/components/Photo.astro';
 import ArtPhoto from '~/components/ArtPhoto.astro';
+import TrunkMark from '~/components/TrunkMark.astro';
 import { getImage } from 'astro:assets';
 import LookStrip from '~/components/LookStrip.astro';
 import { mediaR5ByKey as M } from '@/data/media-r5';
@@ -13,9 +14,13 @@ import { hairstyles } from '@/data/works';
 import { getJournal, formatDate } from '@/lib/works';
 import { getLooks } from '~/lib/looks';
 import { COLLECTION } from '~/lib/nav';
-import hairTall from '~/assets/cover-hair-tall.webp';
-import hairWide from '~/assets/cover-hair.webp';
 
+// 表紙の写真。SP と PC で焦点を別に決める。hero-mens も試したが髪の訴求が弱く（独立レビュー）、風になびくロングに戻した。
+// ワードマークは顔と主な毛流れにかけない: SP は写真の下端（黒い服）に掛け、PC は写真の手前の黒い欄に収める。
+const COVER = 'hero-long-wind';
+const COVER_SP = 'hero-long-wind-tall';
+const COVER_F = '54% 20%';
+const COVER_FPC = '50% 24%';
 const looks = await getLooks();
 const journal = await getJournal();
 const by = (id: string) => staff.find((s) => s.id === id);
@@ -31,8 +36,8 @@ const introFrames = await Promise.all([looks[5]!, looks[10]!, looks[13]!].map(as
 <Base page="home" cover>
   <!-- 00 COVER -->
   <section class="cover" aria-label="表紙">
-    <ArtPhoto sp={M['hero-long-wind-tall']!.src} pc={M['hero-long-wind']!.src} alt={M['hero-long-wind']!.alt} priority
-      spSizes="100vw" pcSizes="(min-width: 1024px) 52vw, 60vw" focus="54% 22%" focusPc="50% 26%" class="cover__ph" />
+    <ArtPhoto sp={M[COVER_SP]!.src} pc={M[COVER]!.src} alt={M[COVER]!.alt} priority
+      spSizes="100vw" pcSizes="(min-width: 1024px) 52vw, 60vw" focus={COVER_F} focusPc={COVER_FPC} class="cover__ph" />
     <div class="intro" data-intro aria-hidden="true">
       {introFrames.map((l) => (
         <div class="intro__f" data-frame data-no={l.nn}>
@@ -43,7 +48,6 @@ const introFrames = await Promise.all([looks[5]!, looks[10]!, looks[13]!].map(as
     </div>
     <div class="cover__top">
       <p class="lbl">Lookbook {COLLECTION.season}</p>
-      <p class="cover__where">{area.pref}・{area.cityShort}の美容室</p>
     </div>
     <ul class="cover__lines" aria-label="この号の内容">
       <li><a href="#looks-h"><span class="lbl faint">P.02 — Looks</span><span>普段着に似合う髪を、{looks.length}スタイル</span></a></li>
@@ -51,15 +55,15 @@ const introFrames = await Promise.all([looks[5]!, looks[10]!, looks[13]!].map(as
       <li><a href="#pr-h"><span class="lbl faint">P.05 — Price</span><span>カットは {cut.price.toLocaleString('ja-JP')}円から</span></a></li>
       <li><a href={`/journal/${journal[0]!.id}`}><span class="lbl faint">P.06 — Notes</span><span>{journal[0]!.data.title}</span></a></li>
     </ul>
-    <p class="mast dsp" aria-hidden="true"><span>T</span><span>R</span><span>U</span><span>N</span><span>K</span></p>
-    <ArtPhoto sp={hairTall} pc={hairWide} alt="" spSizes="100vw" pcSizes="(min-width: 1024px) 52vw, 60vw" focus="54% 22%" focusPc="50% 26%" class="cover__hair" priority />
+    <div class="mast" aria-hidden="true"><TrunkMark /></div>
     <div class="cover__line">
       <h1 class="cover__title"><span class="vh">TRUNK　</span>{COLLECTION.title}。</h1>
-      <p class="lbl cover__meta">{looks.length} looks / {staff.length} staff</p>
+      <p class="cover__meta">{area.pref}・{area.cityShort}の美容室</p>
+      <a class="cover__go" href="#looks-h">{looks.length}のスタイルを見る<span aria-hidden="true">↓</span></a>
     </div>
-    <p class="cover__alt">イメージ写真／実際の施術例ではありません</p>
     <span class="cover__end" data-cover-end></span>
   </section>
+  <p class="cover__note wrap">表紙・このページの写真はイメージで、実際の施術例ではありません。</p>
 
   <!-- 01 STATEMENT -->
   <section class="st" aria-labelledby="st-h">
@@ -81,8 +85,13 @@ const introFrames = await Promise.all([looks[5]!, looks[10]!, looks[13]!].map(as
     <LookStrip looks={looks} total={looks.length} heading={`Lookbook ${COLLECTION.season}`} />
   </div>
 
-  <!-- 03 長さから -->
-  <section class="len wrap sec" aria-labelledby="len-h">
+  <!-- 03 明るい場面＋長さから（黒い節の連続を一度切る） -->
+  <section class="lt sec" aria-labelledby="len-h">
+    <figure class="lt__fig">
+      <Photo src={M['style-medium-02']!.src} alt={M['style-medium-02']!.alt} sizes="(min-width: 1024px) 50vw, 100vw" widths={[640, 960, 1280]} focus="45% 40%" class="lt__ph rv" />
+      <figcaption class="lt__cap">首を振ったときの広がりまで、長さで決まります。<span>スタイルイメージ／実際の施術例ではありません</span></figcaption>
+    </figure>
+  <div class="len">
     <h2 class="len__h hd" id="len-h">長さから選ぶ</h2>
     <ul class="len__list">
       {lens.map((h) => (
@@ -91,13 +100,14 @@ const introFrames = await Promise.all([looks[5]!, looks[10]!, looks[13]!].map(as
             <span class="len__ja">{h.label}</span>
             <span class="len__lead mute">{h.lead}</span>
             <span class="len__th" aria-hidden="true">
-              {h.looks.slice(0, 3).map((l) => <Photo src={l.cover.src} alt="" sizes="44px" widths={[120]} focus={l.cover.focus ?? '50% 30%'} />)}
+              {h.looks.slice(0, 1).map((l) => <Photo src={l.cover.src} alt="" sizes="72px" widths={[160]} focus={l.cover.focus ?? '50% 30%'} />)}
             </span>
             <span class="len__n num">{String(h.looks.length).padStart(2, '0')}</span>
           </a>
         </li>
       ))}
     </ul>
+  </div>
   </section>
 
   <!-- 04 CREDITS -->
@@ -128,11 +138,11 @@ const introFrames = await Promise.all([looks[5]!, looks[10]!, looks[13]!].map(as
   <!-- 05 PRICE -->
   <section class="pr wrap sec" aria-labelledby="pr-h">
     <div class="pr__fig">
-      <h2 class="lbl mute" id="pr-h">Price — 料金の目安</h2>
-      <p class="pr__big"><span class="dsp">{cut.price.toLocaleString('ja-JP')}</span><span class="pr__unit">円</span></p>
-      <p class="pr__cap">カット（シャンプー・ブロー込み、税込）</p>
+      <h2 class="pr__h hd" id="pr-h">料金の目安</h2>
+      <p class="pr__cap">税込。カットはシャンプー・ブロー込みです。</p>
     </div>
     <dl class="pr__list">
+      <div><dt>カット</dt><dd class="num">{formatPrice(cut)}</dd></div>
       {priceRows.map((i) => <div><dt>{i.name}</dt><dd class="num">{formatPrice(i)}</dd></div>)}
     </dl>
     <p class="pr__more"><a class="tl" href="/menu">料金表をすべて見る</a><span class="mute">　表示はすべて仮の料金です。</span></p>
@@ -158,7 +168,7 @@ const introFrames = await Promise.all([looks[5]!, looks[10]!, looks[13]!].map(as
   <section class="sl sec" aria-labelledby="sl-h">
     <Photo src={M['space-concrete']!.src} alt={M['space-concrete']!.alt} sizes="(min-width: 1024px) 40vw, 100vw" widths={[640, 960, 1280]} focus="50% 60%" class="sl__ph rv" />
     <div class="sl__txt wrap">
-      <h2 class="sl__h hd" id="sl-h">{area.cityShort}の、4席の美容室。</h2>
+      <h2 class="sl__h hd" id="sl-h">{area.cityShort}の、4人の美容室。</h2>
       <dl class="sl__dl">
         <div><dt>平日</dt><dd class="num">{hours.weekdays.value}</dd></div>
         <div><dt>土日祝</dt><dd class="num">{hours.weekends.value}</dd></div>
@@ -178,27 +188,22 @@ const introFrames = await Promise.all([looks[5]!, looks[10]!, looks[13]!].map(as
 <style>
   /* ---------- cover ---------- */
   .cover {
-    --F: calc((100vw - 16px) / 2.43); /* ワードマークの字の大きさ：「TRUNK」が幅いっぱい（2.43em は計測値） */
+    /* ワードマーク（SVG）の幅と高さ。幅/字の高さ = 3.565（tools/make-mark.py の計測値） */
+    --MW: calc(100vw - 20px); --H: calc(var(--MW) / 3.565);
     position: relative; height: calc(100svh - 26px); min-height: 560px; overflow: hidden; background: var(--ink);
   }
-  .cover :global(.cover__ph), .cover :global(.cover__hair) { position: absolute; inset: 0; }
-  .cover :global(.cover__hair) { z-index: 4; background: none; pointer-events: none; transition: opacity 0.4s linear; }
-  :global(.intro-on) .cover :global(.cover__hair) { opacity: 0; }
-  .cover__top { position: absolute; z-index: 3; left: var(--m); top: 0; height: var(--hh); display: flex; flex-direction: column; justify-content: center; gap: 1px; }
+  /* SP: 写真の下端にワードマークを「掛ける」。字の下 6 割は墨の帯に乗り、セーターの上でも読める */
+  .cover :global(.cover__ph) { position: absolute; inset: 0 0 calc(var(--H) * 0.58) 0; }
+  .cover__top { display: none; }
+  .cover__note { font-size: 11px; color: var(--p60); padding-top: 10px; }
   .cover__where { font-size: 11px; letter-spacing: 0.1em; color: var(--p60); }
-  .cover__line { position: absolute; z-index: 5; left: 0; right: 0; bottom: calc(var(--F) * 0.71 + 4px); display: flex; justify-content: space-between; align-items: end; padding: 0 var(--m) 10px; }
+  .cover__line { position: absolute; z-index: 5; left: 0; right: 0; bottom: calc(var(--H) + 10px); display: grid; gap: 2px; padding: 0 var(--m) 12px; }
   .cover__title { font-weight: 700; font-size: 17px; letter-spacing: 0.12em; line-height: 1.4; }
-  .cover__meta { color: var(--p60); }
-  .mast {
-    --k: 0.4708; /* 1em あたりの「TRUNK」の幅（計測値で調整） */
-    
-    position: absolute; z-index: 3; left: 0; right: 0; bottom: 0;
-    font-size: var(--F);
-    line-height: 0.74; height: 0.71em; overflow: hidden;
-    display: flex; justify-content: space-between; padding: 0 8px;
-    color: var(--paper);
-  }
-  .mast span { display: block; }
+  .cover__meta { font-size: 12px; letter-spacing: 0.12em; color: var(--p60); }
+  .cover__go { justify-self: end; margin-top: -1.6em; font-size: 12px; font-weight: 700; letter-spacing: 0.1em; padding: 6px 0; }
+  .cover__go span { margin-left: 6px; font-family: var(--display); }
+  .mast { position: absolute; z-index: 3; left: 10px; bottom: 6px; width: var(--MW); color: var(--paper); line-height: 0; }
+  .mast :global(svg) { display: block; width: 100%; height: auto; }
   .cover__lines { display: none; }
   .cover__alt { position: absolute; z-index: 3; right: var(--m); top: calc(var(--hh) + 6px); font-size: 10px; color: var(--p60); writing-mode: vertical-rl; letter-spacing: 0.2em; }
   .cover__end { position: absolute; bottom: 30%; left: 0; width: 1px; height: 1px; }
@@ -212,10 +217,7 @@ const introFrames = await Promise.all([looks[5]!, looks[10]!, looks[13]!].map(as
   .intro__no { position: absolute; left: var(--m); top: calc(var(--hh) + 40px); }
   .intro:global(.out) { clip-path: inset(0 0 100% 0); transition: clip-path 0.7s var(--cut); }
   @keyframes intro-safety { to { visibility: hidden; } }
-  :global(.intro-on) .mast span { transform: translateY(0); }
 
-  .mast span:nth-child(2) { animation-delay: 0.04s; } .mast span:nth-child(3) { animation-delay: 0.08s; }
-  .mast span:nth-child(4) { animation-delay: 0.12s; } .mast span:nth-child(5) { animation-delay: 0.16s; }
   @keyframes rise { from { transform: translateY(70%); } to { transform: none; } }
 
   /* ---------- statement ---------- */
@@ -229,6 +231,13 @@ const introFrames = await Promise.all([looks[5]!, looks[10]!, looks[13]!].map(as
   .st__p { font-size: 15px; line-height: 2; max-width: 30em; }
   .st__s { font-size: 12px; margin-top: 14px; }
 
+  /* ---------- bright scene (紙色の地に墨) ---------- */
+  .lt { background: var(--paper); color: var(--ink); padding: 0 0 56px; --p60: var(--i60); --rule: var(--irule); }
+  .lt__fig { margin: 0; }
+  .lt :global(.lt__ph) { aspect-ratio: 4 / 5; background: var(--paper-2); }
+  .lt__cap { padding: 10px var(--m) 0; font-size: 13px; font-weight: 700; letter-spacing: 0.06em; }
+  .lt__cap span { display: block; font-weight: 400; font-size: 10.5px; color: var(--i60); margin-top: 2px; }
+  .lt .len { padding: 48px var(--m) 0; }
   /* ---------- lengths ---------- */
   .len__h { font-size: 22px; margin-bottom: 18px; }
   .len__list { border-top: 1px solid var(--rule); }
@@ -239,13 +248,11 @@ const introFrames = await Promise.all([looks[5]!, looks[10]!, looks[13]!].map(as
   .len__ja { font-weight: 700; font-size: 18px; letter-spacing: 0.1em; }
   .len__lead { grid-column: 1; grid-row: 2; font-size: 12.5px; line-height: 1.6; }
   .len__th { grid-column: 2; grid-row: 1 / 3; display: flex; }
-  .len__th :global(.ph) { width: 30px; aspect-ratio: 3 / 4; margin-left: -6px; box-shadow: -1px 0 0 var(--ink); }
+  .len__th :global(.ph) { width: 52px; aspect-ratio: 3 / 4; }
   .len__n { grid-column: 3; grid-row: 1 / 3; font-size: 13px; color: var(--p60); width: 22px; text-align: right; }
   @media (hover: hover) {
     .len__list a { transition: padding var(--t1) var(--cut); }
     .len__list a:hover { padding-left: 10px; }
-    .len__list a:hover .len__th :global(.ph) { margin-left: 2px; }
-    .len__th :global(.ph) { transition: margin var(--t2) var(--cut); }
   }
 
   /* ---------- credits ---------- */
@@ -266,10 +273,8 @@ const introFrames = await Promise.all([looks[5]!, looks[10]!, looks[13]!].map(as
 
   /* ---------- price ---------- */
   .pr { display: grid; gap: 28px; }
-  .pr__big { display: flex; align-items: flex-end; gap: 6px; margin-top: 14px; }
-  .pr__big .dsp { font-size: 104px; line-height: 0.74; }
-  .pr__unit { font-weight: 700; font-size: 18px; }
-  .pr__cap { font-size: 13px; margin-top: 10px; color: var(--p60); }
+  .pr__h { font-size: 22px; }
+  .pr__cap { font-size: 13px; margin-top: 6px; color: var(--p60); }
   .pr__list { border-top: 1px solid var(--rule); }
   .pr__list div { display: flex; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid var(--rule); font-size: 14px; }
   .pr__list dd { font-size: 14px; }
@@ -297,14 +302,17 @@ const introFrames = await Promise.all([looks[5]!, looks[10]!, looks[13]!].map(as
   /* ================= tablet / PC ================= */
   @media (min-width: 768px) {
     .cover { height: calc(100vh - 26px); min-height: 640px; }
-    .cover { --F: calc((100vw - 64px) / 2.43 * 0.78); }
-    .cover :global(.cover__ph), .cover :global(.cover__hair) { left: auto; width: 56vw; }
+    /* PC: ワードマークは写真の手前の黒い欄に収め、K の端だけ写真の縁に掛ける */
+    .cover { --MW: calc(44vw - var(--m) + 3vw); }
+    .cover__go { display: none; }
+    .cover :global(.cover__ph) { left: auto; width: 56vw; bottom: 0; }
     .cover__where { font-size: 11px; }
-    .mast { justify-content: flex-start; gap: 0; padding: 0 var(--m); }
-    .cover__line { padding: 0 var(--m) 18px; justify-content: flex-start; gap: 40px; right: auto; }
+    .mast { left: var(--m); bottom: 10px; }
+    .cover__line { padding: 0 var(--m) 18px; right: auto; }
+    .cover__top { display: block; position: absolute; z-index: 3; left: var(--m); top: calc(var(--hh) + 64px); }
     .cover__title { font-size: 22px; }
     .intro__f { left: auto; width: 56vw; }
-    .cover__lines { display: grid; gap: 18px; position: absolute; z-index: 5; left: var(--m); top: calc(var(--hh) + 120px); width: calc(44vw - var(--m) * 2); max-width: 420px; }
+    .cover__lines { display: grid; gap: 18px; position: absolute; z-index: 5; left: var(--m); top: calc(var(--hh) + 110px); width: calc(44vw - var(--m) * 2); max-width: 420px; }
     .cover__lines a { display: grid; gap: 3px; font-weight: 700; font-size: 16px; letter-spacing: 0.08em; line-height: 1.5; }
     .cover__lines a > span:last-child { width: fit-content; background: linear-gradient(currentColor, currentColor) 0 100% / 0 1px no-repeat; transition: background-size var(--t2) var(--cut); }
     .cover__lines a:hover > span:last-child { background-size: 100% 1px; }
@@ -314,7 +322,14 @@ const introFrames = await Promise.all([looks[5]!, looks[10]!, looks[13]!].map(as
     .st__small { grid-column: 8 / span 3; grid-row: 2; }
     .st__h { font-size: 44px; }
     .sec { margin-top: 180px; }
-    .len, .pr, .nt { display: grid; grid-template-columns: repeat(12, 1fr); column-gap: var(--g); }
+    .lt { display: grid; grid-template-columns: repeat(12, 1fr); column-gap: var(--g); padding: 0 var(--m) 0 0; align-items: end; }
+    .lt__fig { grid-column: 1 / span 6; }
+    .lt :global(.lt__ph) { aspect-ratio: auto; height: 100vh; }
+    .lt__cap { padding-bottom: 24px; }
+    .lt .len { grid-column: 8 / -1; padding: 0 0 64px; display: block; }
+    .lt .len__h { margin-bottom: 24px; }
+    .lt .len__list a { grid-template-columns: 130px 1fr auto auto; }
+    .pr, .nt { display: grid; grid-template-columns: repeat(12, 1fr); column-gap: var(--g); }
     .len__h, .nt__h { grid-column: 1 / span 4; }
     .len__list, .nt__list { grid-column: 5 / -1; }
     .len__list a { grid-template-columns: 200px 1fr auto auto; grid-template-rows: auto; padding: 22px 0; }
@@ -322,16 +337,15 @@ const introFrames = await Promise.all([looks[5]!, looks[10]!, looks[13]!].map(as
     .len__th { grid-column: 3; grid-row: 1; }
     .len__n { grid-column: 4; grid-row: 1; }
     .len__ja { font-size: 22px; }
-    .len__th :global(.ph) { width: 40px; }
+    .len__th :global(.ph) { width: 64px; }
     .cr { display: grid; grid-template-columns: repeat(12, 1fr); column-gap: var(--g); }
     .cr__head { grid-column: 1 / span 4; padding-inline: var(--m) 0; }
     .cr__list { grid-column: 5 / -1; grid-template-columns: repeat(4, 1fr); padding-inline: 0 var(--m); }
     .cr__it:nth-child(even) { margin-top: 120px; }
     .cr__demo { grid-column: 5 / -1; padding-left: 0; }
     .pr__fig { grid-column: 1 / span 5; }
-    .pr__big .dsp { font-size: 200px; }
-    .pr__list { grid-column: 7 / -1; align-self: end; }
-    .pr__more { grid-column: 7 / -1; }
+    .pr__list { grid-column: 5 / -1; }
+    .pr__more { grid-column: 5 / -1; }
     .nt__t { font-size: 19px; }
     .nt__list a { grid-template-columns: 120px 1fr auto; align-items: baseline; padding: 24px 0; }
     .sl { display: grid; grid-template-columns: repeat(12, 1fr); column-gap: var(--g); padding-inline: var(--m); align-items: end; }
