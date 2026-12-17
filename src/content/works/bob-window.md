@@ -1,21 +1,21 @@
 ---
-title: あごの線で切りそろえた、窓辺のボブ
+title: あごの線で切りそろえた、黒髪のボブ
 kind: sample
 treatments: [cut]
 hairstyle: bob
-design: [ワンレングス]
-concerns: [length, time]
-date: 2026-11-18
+design: [ワンレングス, 前髪]
+concerns: [length]
+date: 2026-11-28
 staffId: aoi
-lead: あごの線でまっすぐ切りそろえ、内側だけ軽くしたボブ。乾かすだけで毛先が内に入ります。
+lead: あごの線で水平に切りそろえ、厚みのある前髪を合わせた、輪郭のはっきりしたボブ。
 photos:
-  - src: ../../assets/works/bob-window.jpg
-    alt: 窓の光を背に、あごの線で切りそろえたボブの人物。
-    source: raw:Phz4l-BWJnY
+  - src: ../../assets/photos/r5/style-bob-01.jpg
+    alt: 白い背景に白のタートルネック。首をかしげた、ぱつんと切りそろえた黒髪のボブ。（スタイルイメージ）
+    source: pexels:4927365
     angle: front
-judgment: 外側の面は残し、内側の量だけを減らします。毛先に角を作らないことで、丸みが自然に出ます。
-finish: 正面から見ると輪郭に沿い、横から見ると毛先が内に収まります。
-care: 根元から風を当てて乾かすだけで大丈夫です。アイロンは使わなくても面が出ます。
+judgment: 外側の線をまっすぐに保つため、毛先の量はほとんど減らしません。前髪は目にかからない長さで、横の線とつながる位置に。
+finish: 首をかしげても毛先の線が崩れず、黒髪の艶がそのまま出ます。
+care: 毛先を内側に入れるように乾かし、最後に冷風で表面を整えます。
 menu: [カット]
 pick: 3
 isDemo: true

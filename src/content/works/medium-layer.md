@@ -1,21 +1,21 @@
 ---
-title: 結べる長さで、顔まわりに段を入れたミディアム
+title: ゆるいウェーブを残した、鎖骨下のミディアム
 kind: sample
-treatments: [cut, color]
+treatments: [cut]
 hairstyle: medium
-design: [レイヤー, 顔まわり]
-concerns: [volume, length]
-date: 2026-10-28
+design: [ウェーブ, レイヤー]
+concerns: [frizz, volume]
+date: 2026-10-18
 staffId: rin
-lead: 鎖骨の長さに、顔まわりだけレイヤーを。結んでも下ろしても形になります。
+lead: 鎖骨下の長さで、もともとのうねりを生かして、ゆるいウェーブに見せるミディアム。
 photos:
-  - src: ../../assets/works/medium-layer.jpg
-    alt: 顔まわりにレイヤーを入れた、やわらかい色のミディアムヘア。
-    source: raw:-67sdrvMjx4
+  - src: ../../assets/photos/r5/style-medium-03.jpg
+    alt: オフホワイトのスウェット。ゆるいウェーブがかかった、鎖骨下のミディアムヘア。（スタイルイメージ）
+    source: pexels:11016914
     angle: front
-judgment: 長さは鎖骨で止め、顔まわりの段を一番短いところで頬に合わせます。色は少しだけ赤みを残したやわらかいブラウン。
-finish: 下ろすと顔まわりに動きが出て、結ぶと後れ毛が自然に残ります。
-care: 顔まわりは内側から外へ、指で流すように乾かします。
-menu: [カット, カラー（全体）]
+judgment: くせの出る位置を見ながら、うねりが広がりすぎないように内側の量を整えます。表面には長さを残して、ウェーブの形をそろえます。
+finish: 毛先が内と外に交互に動き、まとまりながらも軽く見えます。
+care: 乾かす前に毛先へ少量のクリームを。手で握るように乾かすとウェーブが出ます。
+menu: [カット]
 isDemo: true
 ---

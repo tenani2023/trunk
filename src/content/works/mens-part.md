@@ -1,21 +1,21 @@
 ---
-title: 真ん中で分ける、メンズのセンターパート
+title: 重めの前髪を流した、メンズショート
 kind: sample
 treatments: [cut]
 hairstyle: mens
-design: [センターパート]
-concerns: [time, volume]
-date: 2026-10-20
+design: [前髪]
+concerns: [time]
+date: 2026-10-25
 staffId: yuto
-lead: 前髪を伸ばして真ん中で分ける。サイドは軽く、後ろは少し重さを残します。
+lead: 前髪に重さを残して横へ流す、落ち着いた印象のメンズショート。
 photos:
-  - src: ../../assets/works/mens-part.jpg
-    alt: 前髪を真ん中で分けた、メンズのミディアムヘア。
-    source: raw:bm-ySgfMeAc
+  - src: ../../assets/photos/r5/style-mens-05.jpg
+    alt: グレーのジャケットの男性。重めの前髪を流した黒髪のショート。（スタイルイメージ）
+    source: pexels:4041087
     angle: front
-judgment: 分け目に生えぐせがある場合は、分ける位置を少しずらします。サイドを膨らませないように、内側を短めに。
-finish: 前髪が自然に左右へ流れ、横から見ても広がりません。
-care: 分け目と反対側から風を当てて根元を立ち上げると、夕方までつぶれにくくなります。
+judgment: 前髪は目にかからない長さで、流す方向に合わせて段をつけます。サイドは耳にかからない長さに整えます。
+finish: 前髪の流れが顔まわりに沿い、正面から見てもすっきりします。
+care: 前髪は流したい方向と反対から乾かすと、根元が立ってまとまります。
 menu: [メンズカット]
 isDemo: true
 ---

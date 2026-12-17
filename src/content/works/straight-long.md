@@ -4,18 +4,18 @@ kind: sample
 treatments: [straight, cut]
 hairstyle: long
 design: [ストレート]
-concerns: [frizz, damage]
-date: 2026-09-27
-staffId: rin
-lead: うねりの強いところだけを伸ばして、毛先には丸みを残したストレート。
+concerns: [frizz, time]
+date: 2026-08-30
+staffId: yuto
+lead: 根元から毛先まで、まっすぐに。うねりだけを伸ばして、自然に下りるロング。
 photos:
-  - src: ../../assets/works/straight-long.jpg
-    alt: まっすぐに落ちる、黒髪のロングヘア。
-    source: raw:G9f4Enb8XVM
-    angle: front
-judgment: 根元のうねりが強い部分と、毛先の傷んだ部分で薬の強さを分けます。毛先までまっすぐにしすぎないのが自然に見えるコツ。
-finish: 根元のうねりが落ち着き、毛先は少し内に入る自然な形です。
-care: 施術当日は結ばずに過ごしてください。乾かすときは根元から、上から下に風を当てます。
+  - src: ../../assets/photos/r5/hero-back-long.jpg
+    alt: 黒い背景の前、白いシャツの後ろ姿。肩にかかる艶のあるブラウンのロングヘア。（イメージ写真）
+    source: pexels:29254098
+    angle: back
+judgment: まっすぐにしすぎて硬く見えないよう、根元のうねりの強さに合わせて薬の強さを変えます。毛先は丸みを残して切りそろえます。
+finish: 後ろから見たときに、毛先まで一枚の面のように光が通ります。
+care: 乾かすときは上から下へ風を当てるだけ。アイロンは毛先を軽く整える程度で。
 menu: [縮毛矯正, カット]
 isDemo: true
 ---

@@ -1,21 +1,21 @@
 ---
-title: 根元は地毛のまま、毛先へ明るくなるカラー
+title: 暗い髪に、筋状のハイライト
 kind: sample
 treatments: [color, bleach]
-hairstyle: long
-design: [グラデーション]
-concerns: [tone, time]
-date: 2026-11-04
+hairstyle: bob
+design: [ハイライト]
+concerns: [tone]
+date: 2026-11-18
 staffId: rin
-lead: 根元は地毛の色のまま、中間から毛先に向かって明るく。伸びても境目が目立ちにくい設計。
+lead: 暗い髪のまま、筋状の明るい色を重ねて、動くたびに表情が変わるボブ。
 photos:
-  - src: ../../assets/works/color-gradation.jpg
-    alt: 毛先に向かって明るくなる、グラデーションカラーのロングヘア。
-    source: raw:qMclM6hzlCI
-    angle: front
-judgment: 明るくする範囲を中間から下に限定します。根元の地毛から自然につなぐため、境目をぼかしながら色を置きます。
-finish: 光が当たったときに毛先だけが明るく見え、室内では落ち着いた印象です。
-care: 色持ちのため、シャンプーはぬるめのお湯で。週に一度、紫系のシャンプーを使うと黄みが出にくくなります。
+  - src: ../../assets/photos/r5/style-color-01.jpg
+    alt: 横顔。暗い髪に明るい筋状のハイライトが入ったボブ。（スタイルイメージ）
+    source: pexels:10483489
+    angle: side
+judgment: 明るい筋が太くなりすぎないよう、表面に近い毛だけを細く取り分けて明るくします。根元は地毛の色を残します。
+finish: 横から見ると、暗い髪の上に明るい筋が浮かび、毛先の動きが強調されます。
+care: 色落ちを防ぐため、洗ったあとは早めに乾かします。シャンプーは色持ち用のものを。
 menu: [グラデーション・ハイライト]
 isDemo: true
 ---

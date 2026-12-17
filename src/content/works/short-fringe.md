@@ -1,21 +1,21 @@
 ---
-title: 眉の上で切った前髪のショート
+title: 耳にかけて軽く見せる、ショート
 kind: sample
-treatments: [cut, color]
+treatments: [cut]
 hairstyle: short
-design: [前髪]
-concerns: [length]
+design: [耳かけ]
+concerns: [length, time]
 date: 2026-09-20
 staffId: aoi
-lead: 眉の上で切った前髪と、耳にかかる長さのサイド。表情が主役になります。
+lead: 耳にかけられる長さを残し、首すじを見せて軽く仕上げるショート。
 photos:
-  - src: ../../assets/works/short-fringe.jpg
-    alt: 眉の上で切った前髪と、毛先に明るい色を入れたショートヘア。
-    source: raw:Defp8o9qtJQ
-    angle: front
-judgment: 前髪は乾いた状態で、一本ずつ長さを見ながら切ります。サイドは耳にかかる長さを残して、輪郭を隠しすぎないように。
-finish: 前髪の線がまっすぐに見え、目元に視線が集まります。
-care: 前髪は根元を左右に振りながら乾かすと、割れにくくなります。
-menu: [カット, カラー（全体）]
+  - src: ../../assets/photos/r5/style-short-01.jpg
+    alt: 暗い背景に黒のタートルネック。斜めの光の中で目線を落とす、耳にかけたショートヘア。（スタイルイメージ）
+    source: pexels:26951487
+    angle: side
+judgment: 耳にかけたときに浮かないよう、耳まわりの量を先に整えます。トップは長めに残して、かけた髪が自然に流れる長さに。
+finish: 耳にかけても下ろしても形になり、首まわりがすっきり見えます。
+care: 耳まわりは前から後ろへ向けて乾かすと、かけたときに収まりやすくなります。
+menu: [カット]
 isDemo: true
 ---

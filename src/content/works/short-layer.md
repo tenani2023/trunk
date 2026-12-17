@@ -1,21 +1,21 @@
 ---
-title: 横に流れる、動きのあるショート
+title: 丸みのある前髪で、やわらかく見せるショート
 kind: sample
 treatments: [cut]
 hairstyle: short
-design: [レイヤー]
+design: [前髪, 丸み]
 concerns: [time, volume]
 date: 2026-11-10
 staffId: aoi
-lead: トップに長さを残して段を重ね、指でほぐすだけで横に流れる動きが出るショート。
+lead: 後頭部に丸みを残し、前髪をふんわり下ろして、表情をやわらかく見せるショート。
 photos:
-  - src: ../../assets/works/short-layer.jpg
-    alt: 明るい屋外の光の中、うつむいた人物のレイヤーショート。
-    source: raw:B6urSV4bhLA
+  - src: ../../assets/photos/r5/style-short-02.jpg
+    alt: こめかみに手を添えた、丸みのある前髪のショートヘア。黒のニットに暗い背景。（スタイルイメージ）
+    source: pexels:26951488
     angle: front
-judgment: トップには長さを残し、段の境目を見せないように少しずつ重ねて切ります。分け目から横へ自然に流れる長さを決めてから量を整えます。
-finish: うつむいても毛先が散らばらず、動きだけが残ります。
-care: 乾かしたあと、ワックスを米粒ほど指先に取って、毛先をつまむだけ。
+judgment: 後頭部の丸みが出る位置に重さを残し、えりあしは首に沿わせます。前髪は眉にかかる長さで、毛先だけを軽くします。
+finish: 前髪と耳まわりが自然につながり、横から見ても丸いシルエットになります。
+care: 前髪は根元を左右に振りながら乾かすと、割れにくくなります。
 menu: [カット]
 isDemo: true
 ---

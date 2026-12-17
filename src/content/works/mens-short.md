@@ -1,21 +1,21 @@
 ---
-title: 指で散らすだけで束が出る、メンズショート
+title: サイドを短く、トップに動きを出したショート
 kind: sample
 treatments: [cut]
 hairstyle: mens
-design: [ショート]
+design: [刈り上げ]
 concerns: [time]
-date: 2026-10-12
+date: 2026-09-12
 staffId: yuto
-lead: トップに長さを残し、指で散らすだけで束が出るように。
+lead: サイドとえりあしを短くして、トップの長さで動きを出すメンズショート。
 photos:
-  - src: ../../assets/works/mens-short.jpg
-    alt: トップに長さを残した、すっきりしたメンズショート。
-    source: raw:n4KewLKFOZw
-    angle: front
-judgment: サイドと襟足は短く、トップは指でつまめる長さを残します。量を減らしすぎないことで、束が自然に出ます。
-finish: 横から見たときにトップの丸みが残り、すっきりしすぎない印象です。
-care: 乾かしたあと、少量のワックスを手のひら全体に広げてから、トップを散らします。
+  - src: ../../assets/photos/r5/style-mens-03.jpg
+    alt: 暗い背景で斜め後ろから見た男性。サイドを短くし、トップに動きを出したショート。（スタイルイメージ）
+    source: pexels:15799468
+    angle: back
+judgment: サイドは地肌が透けすぎない長さで短くし、トップは指でつまめる長さを残します。境目は段差が出ないようにつなげます。
+finish: 斜め後ろから見ると、トップの束感とサイドの短さの差がはっきり出ます。
+care: 乾かしたあと、ワックスを米粒ほど指先に取り、トップの毛先をつまむだけ。
 menu: [メンズカット]
 isDemo: true
 ---
