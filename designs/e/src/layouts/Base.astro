@@ -107,12 +107,9 @@ const sections = [
       </div>
     </footer>
 
-    <nav class="tab" aria-label="ページの切り替え（スマートフォン）">
-      <a href="/works" aria-current={on('/works') ? 'page' : undefined}>事例</a>
-      <a href="/staff" aria-current={on('/staff') ? 'page' : undefined}>スタッフ</a>
-      <a href="/menu" aria-current={on('/menu') ? 'page' : undefined}>料金</a>
-      <a href="/salon" aria-current={on('/salon') ? 'page' : undefined}>アクセス</a>
-      <a href={reserveHref} class="tab__reserve" data-r5="reserve" aria-current={on('/reserve') ? 'page' : undefined}>予約</a>
+    <nav class="tab" aria-label="目次と予約（スマートフォン）">
+      <a href="#site-index" class="tab__menu" data-r5="menu-open" aria-controls="menu" aria-expanded="false">目次<span class="hd__menuicon" aria-hidden="true"></span></a>
+      <a href={reserveHref} class="tab__reserve" data-r5="reserve" aria-current={on('/reserve') ? 'page' : undefined}><span class="sq" aria-hidden="true"></span>予約の方法</a>
     </nav>
 
     <div class="menu" id="menu" role="dialog" aria-modal="true" aria-label="目次" hidden>

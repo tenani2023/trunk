@@ -73,6 +73,15 @@ window.addEventListener('pageshow', (e) => { if (e.persisted) setToday(); });
   window.addEventListener('pageshow', settle);
 })();
 
+/* 2b. SP：表紙の上では下の帯を出さない（表紙を過ぎたら出す） */
+(() => {
+  const cover = document.querySelector<HTMLElement>('.win--cover');
+  const root = document.documentElement;
+  if (!cover || !('IntersectionObserver' in window)) { root.classList.add('tab-on'); return; }
+  root.classList.add('tab-wait');
+  new IntersectionObserver(([e]) => root.classList.toggle('tab-on', !e!.isIntersecting), { rootMargin: '0px 0px -40% 0px' }).observe(cover);
+})();
+
 /* 3. filters（単一選択：種類・担当・施術のどれか一つ） */
 document.querySelectorAll<HTMLElement>('[data-index]').forEach((ix) => {
   ix.classList.add('is-enhanced');

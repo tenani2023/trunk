@@ -684,3 +684,81 @@ html:not(.js) .win__kicker time { display: none; }
 .filt:not(.filt--collapse) .filt__body { display: contents; }
 .filt--collapse .filt__state { margin-left: auto; }
 @media (max-width: 767px) { html.js .ix--limit.is-enhanced:not(.is-all) .mon[data-over] { display: none; } }
+
+/* =====================================================================
+   ROUND 2（横断レビュー反映）
+   - 写真を囲む白い箱をやめる：ヘッダーは一本、表紙では写真の上に直接
+   - 表紙の説明は 題＋一行。注記は静かに。写真には重ねない
+   - 下の帯は「目次・予約」の二つだけ。表紙を過ぎてから出す
+   - 信号色を、アプリのボタンの青からスタジオの青鉛筆へ（彩度を落とす）
+   ===================================================================== */
+:root { --signal: #2f47a3; }
+.rings--paper .rings__line.is-last { stroke: #9aa6e0; }
+
+/* header：SP でも予約を出す（下の帯は表紙のあとで出るため） */
+@media (max-width: 1023px) {
+  .hd { height: 56px; gap: 18px; }
+  .hd__reserve { display: inline-flex; align-items: center; font-size: 13px; font-weight: 500; padding: 12px 0; white-space: nowrap; }
+  .hd .mark__sub { font-size: 10px; }
+  /* 表紙：箱をやめ、写真の上に白い文字で直接 */
+  .hd--cover { padding: 0 var(--m); height: 60px; align-items: center; gap: 18px; color: #fff; }
+  .hd--cover .hd__mark, .hd--cover .hd__menu { background: none; padding: 12px 0; height: auto; margin: 0; }
+  .hd--cover .hd__mark { padding: 8px 0; }
+  .hd--cover .mark__sub { color: rgba(255, 255, 255, 0.82); }
+  .hd--cover .hd__reserve .sq { background: #fff; }
+  .hd--cover::before { content: ''; position: absolute; inset: 0 0 -24px; background: linear-gradient(rgba(0, 0, 0, 0.32), rgba(0, 0, 0, 0)); z-index: -1; pointer-events: none; }
+}
+
+/* 表紙の説明：写真の下の紙の上へ（重ねない）。題＋一行＋静かな注記 */
+.win__kicker { color: var(--ink-2); font-weight: 400; }
+.win--cover:not(.is-peeking) [data-cap-date], .win--cover:not(.is-peeking) .win__rule { display: none; }
+.win__title.has-go::after { content: '→'; font-family: var(--mono); font-weight: 400; font-size: 0.8em; margin-left: 10px; color: var(--ink-2); transition: transform var(--t1) var(--ease), color var(--t1) linear; display: inline-block; }
+@media (hover: hover) { .win__go:hover ~ .win__cap .win__title.has-go::after { transform: translateX(4px); color: var(--signal); } }
+.win__note { font-size: 11.5px; color: var(--ink-3); }
+@media (max-width: 1023px) {
+  .win--cover .win__stage { height: calc(100svh - var(--demo) - 128px); min-height: 460px; max-height: 980px; }
+  .win--cover .win__cap { margin: 0; padding: 16px var(--m) 0; background: none; animation: none; }
+  .win--cover .win__title { font-size: 22px; line-height: 1.45; margin-top: 6px; }
+  .win--cover .win__meta { font-size: 13px; color: var(--ink-2); margin-top: 2px; }
+  .win--cover .win__note { margin-top: 8px; }
+  .win--cover .win__k { font-size: 11px; }
+}
+@media (min-width: 768px) and (max-width: 1023px) { .win--cover .win__cap { width: auto; } }
+@media (min-width: 1024px) {
+  .win--cover .win__cap { padding: 14px 18px 15px; max-width: 460px; }
+  .win--cover .win__title { font-size: 22px; }
+}
+
+/* 詳細ページ：髪型名と写真を先に。番号・日付はあとから */
+@media (max-width: 1023px) { .win:not(.win--cover) .win__k { display: none; } .win:not(.win--cover) .win__cap { padding-top: 10px; } }
+.dhead { display: flex; flex-direction: column; }
+.dhead__k { order: 4; margin-top: 16px; }
+.dhead__h { margin-top: 0; }
+
+/* SP 下の帯：目次と予約の二つ。紙色、予約だけ信号色の文字 */
+.tab { grid-template-columns: 1fr 1fr; height: calc(52px + env(safe-area-inset-bottom, 0px)); transition: transform 320ms var(--ease); }
+.tab a { display: flex; align-items: center; justify-content: center; gap: 10px; font-size: 13.5px; letter-spacing: 0.06em; min-height: 52px; }
+.tab__menu { border-right: 1px solid var(--rule); }
+.tab__reserve { background: none !important; color: var(--signal) !important; font-weight: 500; }
+.tab__reserve .sq { margin-right: 0; }
+.tab-wait .tab { transform: translateY(105%); }
+.tab-wait.tab-on .tab { transform: none; }
+@media (max-width: 1023px) { :root { --tab: 52px; } }
+
+/* 大きな予約ボタン：塗りをやめ、墨の罫と青鉛筆の印 */
+.btn-reserve { background: none; color: var(--ink); border: 1px solid var(--ink); transition: background-color var(--t1) linear, color var(--t1) linear; }
+.btn-reserve .sq { background: var(--signal); }
+@media (hover: hover) { .btn-reserve:hover { background: var(--ink); color: var(--paper); } }
+
+/* 青を散らさない：小さな情報は墨へ */
+.dhead__no { color: var(--ink); }
+.row__flag { color: var(--ink-2); border-color: var(--rule-2); }
+.filt__b[aria-pressed='true']::after { background: var(--ink); }
+.vsw button[aria-pressed='true']::after { background: var(--ink); }
+.ix--lead .sheet__i:first-child .sheet__k span:first-child::after { color: var(--ink-2); }
+.menu__list a[aria-current='page'] .menu__t::before { background: var(--ink); }
+@media (max-width: 1023px) { .win--cover { background: var(--paper); } }
+@media (max-width: 1023px) {
+  .hd--cover .hd__mark { margin-right: auto; }
+  .win--cover .win__stage { height: calc(100svh - var(--demo) - 176px); min-height: 420px; }
+}
