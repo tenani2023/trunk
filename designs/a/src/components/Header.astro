@@ -15,7 +15,7 @@ const path = Astro.url.pathname.replace(/\/$/, '') || '/';
   <div class="bar__act">
     <a class="bar__res" href={reserveHref} data-r5="reserve">予約</a>
     <a class="bar__menu" href="#menu" data-r5="menu-open" aria-controls="menu" aria-expanded="false">
-      <span class="lbl">Index</span><span class="bar__ticks" aria-hidden="true"><i></i><i></i></span>
+      <span class="bar__mt">目次</span><span class="bar__ticks" aria-hidden="true"><i></i><i></i></span>
     </a>
   </div>
 </header>
@@ -43,6 +43,7 @@ const path = Astro.url.pathname.replace(/\/$/, '') || '/';
   .bar__menu {
     display: flex; align-items: center; gap: 10px; padding: 0 0 0 16px;
   }
+  .bar__mt { font-weight: 700; font-size: 13px; letter-spacing: 0.14em; }
   .bar__ticks { display: grid; gap: 5px; width: 18px; }
   .bar__ticks i { display: block; height: 1px; background: currentColor; }
   .bar__ticks i:last-child { width: 11px; justify-self: end; transition: width var(--t1) var(--cut); }
@@ -51,7 +52,7 @@ const path = Astro.url.pathname.replace(/\/$/, '') || '/';
     .bar__res:hover { background: #fff; }
   }
   @media (min-width: 1024px) {
-    .bar__nav { display: flex; gap: 28px; margin-left: 40px; font-size: 13px; letter-spacing: 0.1em; }
+    .bar__nav { display: flex; gap: 28px; margin-left: 72px; font-size: 13px; letter-spacing: 0.1em; }
     .bar__nav a { color: var(--p60); transition: color var(--t1) linear; }
     .bar__nav a:hover, .bar__nav a[aria-current='page'] { color: var(--paper); }
     .bar__logo { font-size: 34px; }

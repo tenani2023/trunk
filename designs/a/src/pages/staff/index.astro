@@ -68,7 +68,7 @@ const rows = staff.map((s) => ({ s, ph: staffPhoto(s)!, looks: looks.filter((l) 
   @media (hover: hover) { .sf__a:hover :global(.sf__ph img) { filter: none; transform: scale(1.02); } }
   @media (min-width: 1024px) {
     .sf__head { display: grid; grid-template-columns: repeat(12, 1fr); column-gap: var(--g); margin-bottom: 96px; }
-    .sf__head > * { grid-column: 1 / span 6; }
+    .sf__head > :global(*) { grid-column: 1 / span 6; }
     .sf__lead, .sf__demo { grid-column: 8 / span 4; }
     .sf__lead { grid-row: 2; align-self: end; }
     .sf__h { font-size: 56px; }

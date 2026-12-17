@@ -52,7 +52,7 @@ const shots = ['space-concrete', 'space-light-wall', 'space-floor-light'].map((k
   .sa__info .btn { max-width: 360px; }
   @media (min-width: 1024px) {
     .sa { display: grid; grid-template-columns: repeat(12, 1fr); column-gap: var(--g); padding-inline: var(--m); }
-    .sa > * { padding-inline: 0; }
+    .sa > :global(*) { padding-inline: 0; }
     .sa__head { grid-column: 1 / span 5; }
     .sa__h { font-size: 52px; }
     .sa__ph { grid-column: 1 / span 7; grid-row: 2; padding: 0; margin-top: 72px; }

@@ -95,19 +95,23 @@ const sizes = [
 
   @media (min-width: 768px) {
     .wk__grid { grid-template-columns: repeat(12, 1fr); row-gap: 72px; }
+    /* 3枚で1段。段ごとに写真の下端をそろえ（共通の線）、大・中・小の差だけを残す */
+    .wk__grid { align-items: end; row-gap: 120px; }
     .p0 { grid-column: 1 / span 6; }
-    .p1 { grid-column: 8 / span 3; margin-top: 30vh; }
-    .p2 { grid-column: 11 / span 2; margin-top: 8vh; }
-    .p3 { grid-column: 2 / span 4; margin-top: -6vh; }
-    .p4 { grid-column: 7 / span 6; margin-top: 16vh; }
-    .p5 { grid-column: 4 / span 2; margin-top: -24vh; }
+    .p1 { grid-column: 8 / span 3; margin-top: 0; }
+    .p2 { grid-column: 11 / span 2; }
+    .p3 { grid-column: 1 / span 2; }
+    .p4 { grid-column: 4 / span 5; }
+    .p4 :global(.wk__ph) { aspect-ratio: 4 / 5; }
+    .p5 { grid-column: 10 / span 3; }
+    .wk__cap { min-height: 4.6em; }
     [data-filtered='on'] .wk__it { grid-column: auto / span 3; }
     .wk__n { font-size: 200px; }
     .wk__ja { font-size: 28px; }
     .wk__head { display: grid; grid-template-columns: repeat(12, 1fr); column-gap: var(--g); margin-bottom: 72px; }
-    .wk__head > * { grid-column: 1 / span 7; }
+    .wk__head > :global(*) { grid-column: 1 / span 7; }
     .wk__h { grid-row: 2; }
-    .wk__lead { grid-column: 8 / -1; grid-row: 2; align-self: end; padding-bottom: 6px; }
+    .wk__lead { grid-column: 8 / -1; grid-row: 2; align-self: end; padding-bottom: 6px; font-size: 13.5px; }
     .wk__filter { grid-column: 1 / -1; }
   }
 </style>

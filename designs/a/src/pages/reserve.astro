@@ -50,7 +50,7 @@ const nominatable = staff.filter((s) => s.nominatable);
   .rs__links { margin-top: 36px; font-size: 14px; }
   @media (min-width: 1024px) {
     .rs { display: grid; grid-template-columns: repeat(12, 1fr); column-gap: var(--g); }
-    .rs > * { grid-column: 1 / span 5; }
+    .rs > :global(*) { grid-column: 1 / span 5; }
     .rs__h { font-size: 52px; }
     .rs__steps { grid-column: 7 / -1; grid-row: 1 / span 4; margin-top: 0; }
     .rs__steps li { grid-template-columns: 110px 1fr; }

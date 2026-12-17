@@ -41,7 +41,7 @@ const journal = await getJournal();
   @media (hover: hover) { .jl__list a:hover .jl__no { color: var(--paper); } }
   @media (min-width: 1024px) {
     .jl { display: grid; grid-template-columns: repeat(12, 1fr); column-gap: var(--g); }
-    .jl > * { grid-column: 1 / span 4; }
+    .jl > :global(*) { grid-column: 1 / span 4; }
     .jl__list { grid-column: 5 / -1; grid-row: 1 / span 4; }
     .jl__list a { grid-template-columns: 120px 1fr; padding: 32px 0; }
     .jl__no { font-size: 96px; }

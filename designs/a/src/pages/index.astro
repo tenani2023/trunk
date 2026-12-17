@@ -46,7 +46,7 @@ const introFrames = [looks[5]!, looks[10]!, looks[13]!];
     </div>
     <ul class="cover__lines" aria-label="この号の内容">
       <li><a href="#looks-h"><span class="lbl faint">P.02 — Looks</span><span>普段着に似合う髪を、{looks.length}スタイル</span></a></li>
-      <li><a href="#cr-h"><span class="lbl faint">P.04 — Credits</span><span>担当で選ぶ。{staff.length}人のスタイリスト</span></a></li>
+      <li><a href="#cr-h"><span class="lbl faint">P.04 — Credits</span><span>担当で選ぶ。{staff.length}人のスタッフ</span></a></li>
       <li><a href="#pr-h"><span class="lbl faint">P.05 — Price</span><span>カットは {cut.price.toLocaleString('ja-JP')}円から</span></a></li>
       <li><a href={`/journal/${journal[0]!.id}`}><span class="lbl faint">P.06 — Notes</span><span>{journal[0]!.data.title}</span></a></li>
     </ul>
@@ -54,7 +54,7 @@ const introFrames = [looks[5]!, looks[10]!, looks[13]!];
     <ArtPhoto sp={hairTall} pc={hairWide} alt="" spSizes="100vw" pcSizes="(min-width: 1024px) 52vw, 60vw" focus="54% 22%" focusPc="50% 26%" class="cover__hair" priority />
     <div class="cover__line">
       <h1 class="cover__title"><span class="vh">TRUNK　</span>{COLLECTION.title}。</h1>
-      <p class="lbl cover__meta">{looks.length} looks / {staff.length} people</p>
+      <p class="lbl cover__meta">{looks.length} looks / {staff.length} staff</p>
     </div>
     <p class="cover__alt">写真はイメージです</p>
     <span class="cover__end" data-cover-end></span>
@@ -185,7 +185,7 @@ const introFrames = [looks[5]!, looks[10]!, looks[13]!];
   :global(.intro-on) .cover :global(.cover__hair) { opacity: 0; }
   .cover__top { position: absolute; z-index: 3; left: var(--m); top: 0; height: var(--hh); display: flex; flex-direction: column; justify-content: center; gap: 1px; }
   .cover__where { font-size: 11px; letter-spacing: 0.1em; color: var(--p60); }
-  .cover__line { position: absolute; z-index: 5; left: 0; right: 0; bottom: calc(var(--F) * 0.62 + 4px); display: flex; justify-content: space-between; align-items: end; padding: 0 var(--m) 10px; }
+  .cover__line { position: absolute; z-index: 5; left: 0; right: 0; bottom: calc(var(--F) * 0.71 + 4px); display: flex; justify-content: space-between; align-items: end; padding: 0 var(--m) 10px; }
   .cover__title { font-weight: 700; font-size: 17px; letter-spacing: 0.12em; line-height: 1.4; }
   .cover__meta { color: var(--p60); }
   .mast {
@@ -193,7 +193,7 @@ const introFrames = [looks[5]!, looks[10]!, looks[13]!];
     
     position: absolute; z-index: 3; left: 0; right: 0; bottom: 0;
     font-size: var(--F);
-    line-height: 0.72; height: 0.62em; overflow: hidden;
+    line-height: 0.74; height: 0.71em; overflow: hidden;
     display: flex; justify-content: space-between; padding: 0 8px;
     color: var(--paper);
   }
@@ -218,7 +218,7 @@ const introFrames = [looks[5]!, looks[10]!, looks[13]!];
   @keyframes rise { from { transform: translateY(70%); } to { transform: none; } }
 
   /* ---------- statement ---------- */
-  .sec { margin-top: 120px; }
+  .sec { margin-top: 96px; }
   .st { display: grid; grid-template-columns: repeat(12, 1fr); column-gap: var(--g); padding: 96px var(--m) 0; }
   .st :global(.st__big) { grid-column: 1 / span 8; grid-row: 1; aspect-ratio: 4 / 5; }
   .st__small { grid-column: 9 / -1; grid-row: 1; align-self: end; }
@@ -236,7 +236,7 @@ const introFrames = [looks[5]!, looks[10]!, looks[13]!];
     padding: 16px 0; border-bottom: 1px solid var(--rule);
   }
   .len__ja { font-weight: 700; font-size: 18px; letter-spacing: 0.1em; }
-  .len__lead { grid-column: 1; grid-row: 2; font-size: 12px; line-height: 1.6; }
+  .len__lead { grid-column: 1; grid-row: 2; font-size: 12.5px; line-height: 1.6; }
   .len__th { grid-column: 2; grid-row: 1 / 3; display: flex; }
   .len__th :global(.ph) { width: 30px; aspect-ratio: 3 / 4; margin-left: -6px; box-shadow: -1px 0 0 var(--ink); }
   .len__n { grid-column: 3; grid-row: 1 / 3; font-size: 13px; color: var(--p60); width: 22px; text-align: right; }
@@ -252,13 +252,13 @@ const introFrames = [looks[5]!, looks[10]!, looks[13]!];
   .cr__h { font-size: 26px; line-height: 1.5; letter-spacing: 0.1em; margin: 10px 0 14px; }
   .cr__p { font-size: 13.5px; max-width: 26em; }
   .cr__list { display: grid; grid-template-columns: 1fr 1fr; gap: 36px var(--g); padding-inline: var(--m); }
-  .cr__it:nth-child(even) { margin-top: 56px; }
+  .cr__it:nth-child(even) { margin-top: 32px; }
   .cr__it a { display: block; }
   .cr__it :global(.cr__ph) { aspect-ratio: 3 / 4; }
   .cr__it :global(.cr__ph img) { filter: grayscale(1) contrast(1.04); transition: filter var(--t2) linear; }
   .cr__cap { display: grid; gap: 1px; padding-top: 10px; }
   .cr__name { font-weight: 700; font-size: 16px; letter-spacing: 0.1em; margin-top: 2px; }
-  .cr__tag { font-size: 12px; color: var(--p60); }
+  .cr__tag { font-size: 12.5px; color: var(--p60); }
   .cr__looks { margin-top: 4px; }
   .cr__demo { font-size: 11px; color: var(--p60); margin-top: 24px; }
   @media (hover: hover) { .cr__it a:hover :global(.cr__ph img) { filter: none; } }
@@ -266,7 +266,7 @@ const introFrames = [looks[5]!, looks[10]!, looks[13]!];
   /* ---------- price ---------- */
   .pr { display: grid; gap: 28px; }
   .pr__big { display: flex; align-items: flex-end; gap: 6px; margin-top: 14px; }
-  .pr__big .dsp { font-size: 132px; line-height: 0.74; }
+  .pr__big .dsp { font-size: 104px; line-height: 0.74; }
   .pr__unit { font-weight: 700; font-size: 18px; }
   .pr__cap { font-size: 13px; margin-top: 10px; color: var(--p60); }
   .pr__list { border-top: 1px solid var(--rule); }
@@ -298,8 +298,7 @@ const introFrames = [looks[5]!, looks[10]!, looks[13]!];
     .cover { height: calc(100vh - 26px); min-height: 640px; }
     .cover { --F: calc((100vw - 64px) / 2.43 * 0.78); }
     .cover :global(.cover__ph), .cover :global(.cover__hair) { left: auto; width: 56vw; }
-    .cover__top { top: calc(var(--hh) + 32px); height: auto; gap: 6px; }
-    .cover__where { font-size: 13px; }
+    .cover__where { font-size: 11px; }
     .mast { justify-content: flex-start; gap: 0; padding: 0 var(--m); }
     .cover__line { padding: 0 var(--m) 18px; justify-content: flex-start; gap: 40px; right: auto; }
     .cover__title { font-size: 22px; }
@@ -329,7 +328,7 @@ const introFrames = [looks[5]!, looks[10]!, looks[13]!];
     .cr__it:nth-child(even) { margin-top: 120px; }
     .cr__demo { grid-column: 5 / -1; padding-left: 0; }
     .pr__fig { grid-column: 1 / span 5; }
-    .pr__big .dsp { font-size: 240px; }
+    .pr__big .dsp { font-size: 200px; }
     .pr__list { grid-column: 7 / -1; align-self: end; }
     .pr__more { grid-column: 7 / -1; }
     .nt__t { font-size: 19px; }

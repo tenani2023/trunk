@@ -36,7 +36,7 @@ const coverLook = looks[0]!;
     </nav>
     <div class="menu__side">
       <a class="menu__look" href={`/works/${coverLook.slug}`}>
-        <Photo src={coverLook.cover.src} alt="" sizes="120px" widths={[240]} focus={coverLook.cover.focus ?? '50% 30%'} class="menu__ph" />
+        <Photo src={coverLook.cover.src} alt="" sizes="(min-width: 1024px) 200px, 84px" widths={[240, 400]} focus={coverLook.cover.focus ?? '50% 30%'} class="menu__ph" />
         <span>
           <span class="lbl lbl--s">Look {coverLook.nn} — 今月の一枚</span>
           <span class="menu__lt">{coverLook.title}</span>
@@ -119,5 +119,7 @@ const coverLook = looks[0]!;
     .menu__no { font-size: 88px; }
     .menu__ja { font-size: 30px; }
     .menu__side { align-self: end; padding-bottom: 24px; }
+    .menu__look { grid-template-columns: 1fr; gap: 12px; }
+    .menu__look :global(.menu__ph) { width: 200px; }
   }
 </style>

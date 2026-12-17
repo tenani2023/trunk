@@ -25,7 +25,7 @@ for (const [src, out, fromY, toX] of jobs) {
     const fade = Math.min(1, (y - H * fromY) / (H * 0.06));
     a[i] = Math.round(t * (1 - skin) * fade * edge * 255);
   }
-  const alpha = await sharp(a, { raw: { width: W, height: H, channels: 1 } }).median(11).blur(1.2).extractChannel(0).raw().toBuffer();
+  const alpha = await sharp(a, { raw: { width: W, height: H, channels: 1 } }).median(11).blur(1.2).linear(2.6, -234).blur(0.6).extractChannel(0).raw().toBuffer();
   await sharp(data, { raw: { width: W, height: H, channels: 3 } }).joinChannel(alpha, { raw: { width: W, height: H, channels: 1 } }).webp({ quality: 80, alphaQuality: 70 }).toFile(out);
   console.log(out);
 }

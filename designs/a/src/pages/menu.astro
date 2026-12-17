@@ -59,7 +59,7 @@ const combos = priceGuide.combos.map((c) => {
 <style>
   .mn { padding-top: calc(var(--hh) + 36px); }
   .mn__big { display: flex; align-items: flex-end; gap: 8px; margin-top: 18px; }
-  .mn__big .dsp { font-size: calc((100vw - var(--m) * 2 - 40px) / 2.05); line-height: 0.74; }
+  .mn__big .dsp { font-size: calc((100vw - var(--m) * 2 - 40px) / 2.6); line-height: 0.74; }
   .mn__yen { font-size: 22px; }
   .mn__cap { font-size: 14px; margin-top: 14px; }
   .mn__demo { font-size: 11px; color: var(--p60); margin-top: 6px; }
@@ -84,8 +84,8 @@ const combos = priceGuide.combos.map((c) => {
   .mn__notes .btn { max-width: 360px; }
   @media (min-width: 1024px) {
     .mn__head { display: grid; grid-template-columns: repeat(12, 1fr); column-gap: var(--g); }
-    .mn__head > * { grid-column: 1 / -1; }
-    .mn__big .dsp { font-size: 360px; }
+    .mn__head > :global(*) { grid-column: 1 / -1; }
+    .mn__big .dsp { font-size: 260px; }
     .mn__cap, .mn__demo { grid-column: 1 / span 6; }
     .mn__combos { display: grid; grid-template-columns: repeat(12, 1fr); column-gap: var(--g); margin-top: 120px; }
     .mn__h2 { grid-column: 1 / span 4; }
