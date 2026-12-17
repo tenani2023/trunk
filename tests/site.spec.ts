@@ -198,3 +198,79 @@ test.describe('accessibility basics', () => {
     await expect(page.locator('[data-reserve-link]:visible').first()).toBeVisible();
   });
 });
+
+test.describe('R3-F1 finish', () => {
+  test('SP cover: name, hair and reserve entry on one screen; the logo never sits on the photograph', async ({ page, isMobile }) => {
+    test.skip(!isMobile, 'mobile cover');
+    for (const vp of [{ width: 360, height: 780 }, { width: 375, height: 667 }, { width: 390, height: 844 }, { width: 430, height: 932 }]) {
+      await page.setViewportSize(vp);
+      await page.goto('/');
+      const photo = await page.locator('.cover__media').boundingBox();
+      const logo = await page.locator('.cover__title').boundingBox();
+      const cta = await page.locator('[data-cover-cta] [data-reserve-link]').boundingBox();
+      expect(photo && logo && cta).toBeTruthy();
+      expect(logo!.y, `logo below photo at ${vp.width}`).toBeGreaterThanOrEqual(photo!.y + photo!.height - 1);
+      expect(cta!.y + cta!.height, `reserve in first view at ${vp.width}x${vp.height}`).toBeLessThanOrEqual(vp.height);
+    }
+  });
+
+  test('work cards: image label stays one horizontal line; every treatment is named', async ({ page }) => {
+    for (const w of [360, 375, 390, 430]) {
+      await page.setViewportSize({ width: w, height: 800 });
+      await page.goto('/works');
+      const labels = page.locator('.wcard__sample');
+      const n = await labels.count();
+      expect(n).toBeGreaterThan(0);
+      for (let i = 0; i < n; i++) {
+        const b = await labels.nth(i).boundingBox();
+        expect(b!.width).toBeGreaterThan(b!.height * 2);
+        expect(b!.height).toBeLessThan(30);
+      }
+      await expect(page.locator('.wcard__meta', { hasText: 'ほか' })).toHaveCount(0);
+    }
+    await expect(page.locator('.wcard__meta').filter({ hasText: 'カット＋トリートメント' }).first()).toBeVisible();
+  });
+
+  test('labels survive 200% text zoom without breaking into a column', async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 800 });
+    await page.goto('/works');
+    await page.addStyleTag({ content: 'html { font-size: 200% !important; }' });
+    const b = await page.locator('.wcard__sample').first().boundingBox();
+    expect(b!.width).toBeGreaterThan(b!.height * 2);
+    await noHorizontalOverflow(page);
+  });
+
+  test('detail: headline, price, time and the consult button follow the first photo directly', async ({ page, isMobile }) => {
+    test.skip(!isMobile, 'mobile order');
+    await page.goto('/works/long-light');
+    const photo = await page.locator('.wd__media').boundingBox();
+    const cta = await page.locator('#wd-cta').boundingBox();
+    await expect(page.locator('.wd__nums')).toContainText('料金の目安');
+    expect(cta!.y - (photo!.y + photo!.height)).toBeLessThan(420);
+    await expect(page.locator('[data-thumbs]')).toHaveCount(0); // single photo: no switcher
+  });
+
+  test('related works never repeat the current photograph', async ({ page }) => {
+    for (const slug of ['long-light', 'bob-window', 'medium-profile']) {
+      await page.goto(`/works/${slug}`);
+      const own = await page.locator('.wd__cover img').first().getAttribute('src');
+      const rel = await page.locator('.wd__related img').evaluateAll((els) => els.map((e) => e.getAttribute('src')));
+      expect(rel).not.toContain(own);
+    }
+  });
+
+  test('robots.txt does not block the pages whose noindex must be read', async ({ request }) => {
+    const body = await (await request.get('/robots.txt')).text();
+    expect(body).not.toMatch(/^Disallow:\s*\/\s*$/m);
+  });
+
+  test('the "Q." mark never splits across lines', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 800 });
+    await page.goto('/journal/bob-how-short');
+    // count the rendered lines of each mark's text (a split "Q" / "." gives two line tops)
+    const lines = await page.locator('.display[aria-hidden="true"]').evaluateAll((els) =>
+      els.map((e) => { const r = document.createRange(); r.selectNodeContents(e); return new Set([...r.getClientRects()].map((x) => Math.round(x.top))).size; }));
+    expect(lines.length).toBeGreaterThan(0);
+    for (const n of lines) expect(n).toBeLessThanOrEqual(1);
+  });
+});

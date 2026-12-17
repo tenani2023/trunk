@@ -372,3 +372,6 @@ a:hover .photo img, a:focus-visible .photo img { transform: scale(1.02); }
   @view-transition { navigation: none; }
 }
 
+
+/* R3-F1: the "Q." mark never splits ("Q" / ".") and never shrinks in a flex row */
+.display[aria-hidden='true'] { white-space: nowrap; flex-shrink: 0; }
