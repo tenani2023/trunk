@@ -53,7 +53,14 @@ const works = defineCollection({
        * sameAngle が true のときだけ比較スライダーを使う（別角度は並べて表示）。
        */
       before: z
-        .object({ src: image(), alt: z.string(), sameAngle: z.boolean().default(false), pairConfirmed: z.boolean().default(false) })
+        .object({
+          src: image(),
+          alt: z.string(),
+          sameAngle: z.boolean().default(false),
+          pairConfirmed: z.boolean().default(false),
+          /** 原本の識別子（photos[].source と同じ形式）。デモの表示確認で、仕上がりと同じ素材かどうかの判定に使う */
+          source: z.string().optional(),
+        })
         .optional(),
       /** 一番のご希望（case のみ。担当が聞き取った内容） */
       request: z.string().optional(),

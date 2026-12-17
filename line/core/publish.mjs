@@ -309,7 +309,7 @@ export class Publisher {
       const name = `${prefix}-b1.jpg`;
       copyFileSync(files.before.path, path.join(dir, name));
       this.copied.set(name.replace(/\.jpg$/, ''), data.pins[files.before.id].sha256);
-      before = { rel: `../../assets/works/line/${post.slug}/${name}`, alt: `同じ方の施術前${hiddenNote}` };
+      before = { rel: `../../assets/works/line/${post.slug}/${name}`, alt: `同じ方の施術前${hiddenNote}`, source: data.pins[files.before.id].source };
     }
     const md = workMarkdown({ post, snap, revision, images: { after, before }, isDemo: this.config.markDemo });
     writeFileSync(path.join(stage, 'content/works', `${post.slug}.md`), md);

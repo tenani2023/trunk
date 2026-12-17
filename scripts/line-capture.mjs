@@ -46,10 +46,11 @@ async function detail(src, out, box) {
 }
 await detail(stock, photos[1], [0.42, 0.34, 0.5, 0.5]);
 await detail(stock2, photosB[1], [0.3, 0.3, 0.6, 0.6]);
-// 「施術前」の代わり: 同じ素材写真の明るさを変えた切り抜き（撮影の確認用。実際の前後ではない）
+// 「施術前」の代わり: 仕上がりと同じ素材写真（撮影の確認用。実際の前後ではない）
 {
   const { width: w = 0, height: h = 0 } = await sharp(stock2).metadata();
-  await sharp(stock2).extract({ left: 0, top: Math.round(h * 0.05), width: w, height: Math.round(h * 0.9) }).modulate({ brightness: 0.92, saturation: 0.8 }).jpeg({ quality: 88 }).toFile(beforePhoto);
+  // 施術前の表示確認には、仕上がりと同じ素材写真をそのまま使う（加工して別の状態に見せない。サイトは原本の識別子が一致するときだけ比較を出す）
+  copyFileSync(stock2, beforePhoto);
 }
 
 const { app, stop } = await startServers({ dataDir: DATA, port: 0, demoPort: 0, astroCacheDir: path.join(PROJECT_ROOT, '.private/astro-cache') });

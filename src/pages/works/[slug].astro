@@ -25,14 +25,16 @@ const staff = d.staffId ? getStaff(d.staffId) : null;
 const primary = getTreatment(d.treatments[0]!);
 const cover = coverOf(work);
 // 施術前との比較は、実例（case）で担当が「同じ方・同じ施術」と確認したペアだけ。
-// デモの間は、隔離したLINE反映ビルド（TRUNK_CONTENT_ROOT）での表示確認に限る。
+// デモの間は、隔離したLINE反映ビルド（TRUNK_CONTENT_ROOT）での表示確認に限り、さらに施術前が仕上がりと
+// 同じ素材写真（原本の識別子が一致）のときだけ出す。別人の写真を比較として並べる余地を残さない。
 const stageBuild = !!(globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env?.TRUNK_CONTENT_ROOT;
 // 要約の文がすべて本文（ご希望・判断・仕上がり・お手入れ）にもあるときは、要約を出さない（同じ文を二度読ませない）
 const storyText = [d.request, d.judgment, d.finish, d.care].filter(Boolean).join('');
 const norm = (t: string) => t.replace(/[「」『』\s]/g, '');
 const leadSentences = d.lead.split('。').map((t) => norm(t)).filter(Boolean);
 const showLead = !(leadSentences.length && leadSentences.every((t) => norm(storyText).includes(t.replace(/^ご希望は/, ''))));
-const showPair = !!(d.before && d.before.pairConfirmed && !isSample && (!d.isDemo || stageBuild));
+const demoSameImage = !!(d.before?.source && d.before.source === cover.source);
+const showPair = !!(d.before && d.before.pairConfirmed && !isSample && (!d.isDemo || (stageBuild && demoSameImage)));
 const price = workPrice(work);
 const minutes = workMinutes(work);
 const related = await getRelatedWorks(work, 3);
@@ -83,7 +85,7 @@ const jsonLd = [{
           </p>
           <h1 class="h-xl wd__title">{d.title}</h1>
           {isSample && showDemoNotes && <p class="note-sample">{SAMPLE_LABEL}</p>}
-          {!isSample && d.isDemo && showDemoNotes && <p class="note-sample">デモ投稿です（スタッフ用LINEの動作確認で作成。写真は素材写真、内容はテスト入力）。{showPair && '施術前との比較は表示の確認用で、同じ素材写真を加工したものです。'}</p>}
+          {!isSample && d.isDemo && showDemoNotes && <p class="note-sample">デモ投稿です（スタッフ用LINEの動作確認で作成。写真は素材写真、内容はテスト入力）。{showPair && demoSameImage && '施術前との比較は表示の確認用で、仕上がりと同じ素材写真を使っています。'}</p>}
         </header>
 
         {(price || minutes) && (
