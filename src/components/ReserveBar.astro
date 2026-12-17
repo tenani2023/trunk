@@ -60,8 +60,24 @@ import ReserveLink from './ReserveLink.astro';
     if (cover) {
       // shown once the cover's entrance is 32px above the screen; hidden again only when it is 24px back in view
       // (two thresholds = hysteresis: small up/down scrolls at the boundary don't make the bar flicker)
-      new IntersectionObserver(([e]) => { if (!e!.isIntersecting && e!.boundingClientRect.top < 0 && !pastStart) { pastStart = true; update(); } }, { rootMargin: '32px 0px 0px 0px' }).observe(cover);
-      new IntersectionObserver(([e]) => { if (e!.isIntersecting && pastStart) { pastStart = false; update(); } }, { rootMargin: '-24px 0px 0px 0px' }).observe(cover);
+      // The cover is sticky and the page slides over it: the entrance is "gone" once that page has covered it
+      // (with 32px / 24px hysteresis). Without the covering page, fall back to the entrance leaving the screen.
+      const after = document.querySelector<HTMLElement>('[data-home-after]');
+      if (after) {
+        let raf = 0;
+        const check = () => {
+          raf = 0;
+          const edge = after.getBoundingClientRect().top, ctaBottom = cover.getBoundingClientRect().bottom;
+          const p = pastStart ? edge < ctaBottom - 24 : edge < ctaBottom - 32;
+          if (p !== pastStart) { pastStart = p; update(); }
+        };
+        check();
+        window.addEventListener('scroll', () => { if (!raf) raf = requestAnimationFrame(check); }, { passive: true });
+        window.addEventListener('resize', check);
+      } else {
+        new IntersectionObserver(([e]) => { if (!e!.isIntersecting && e!.boundingClientRect.top < 0 && !pastStart) { pastStart = true; update(); } }, { rootMargin: '32px 0px 0px 0px' }).observe(cover);
+        new IntersectionObserver(([e]) => { if (e!.isIntersecting && pastStart) { pastStart = false; update(); } }, { rootMargin: '-24px 0px 0px 0px' }).observe(cover);
+      }
     } else {
       // hysteresis: show past 260px, hide again only above 220px
       const onScroll = () => { const y = window.scrollY; const p = pastStart ? y > 220 : y > 260; if (p !== pastStart) { pastStart = p; update(); } };

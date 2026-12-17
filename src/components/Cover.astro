@@ -75,7 +75,8 @@ const MQ = '(min-width: 900px)';
 <style>
   .cover {
     --cover-logo: clamp(5.25rem, 27vw, 12rem);
-    position: relative; overflow: hidden;
+    /* 画面に留まり、続く紙面（.home__after）が上に被さる */
+    position: sticky; top: 0; z-index: 0; overflow: hidden;
     height: 100svh; min-height: 560px; max-height: 1080px;
     color: var(--paper); background: #1f231c;
   }
@@ -187,7 +188,7 @@ const MQ = '(min-width: 900px)';
     .cover--a .cover__text { gap: 22px; }
 
     /* 案2: paper page + tall photograph, asymmetric */
-    .cover--b { background: var(--paper); color: var(--ink); height: calc(100svh - var(--header-h)); }
+    .cover--b { background: var(--paper); color: var(--ink); height: calc(100svh - var(--header-h)); top: var(--header-h); }
     .cover--b .cover__body { padding-top: clamp(28px, 5vh, 56px); justify-content: center; }
     .cover--b .cover__main { margin-top: 0; }
     .cover--b .cover__kind { margin-bottom: clamp(20px, 3vh, 36px); }

@@ -286,13 +286,19 @@ test.describe('R4 motion contract', () => {
     await expect(cta).toBeEnabled();
   });
 
-  test('no long or looping animations on the top page (≤ 0.6 s, no infinite)', async ({ page }) => {
+  test('no looping animations; decorative entrance ≤ 2.5 s; nothing interactive waits (top page)', async ({ page }) => {
     await page.goto('/');
-    const bad = await page.evaluate(() => document.getAnimations().map((a) => {
+    const all = await page.evaluate(() => document.getAnimations().map((a) => {
       const t = a.effect?.getComputedTiming();
-      return { name: (a as CSSAnimation).animationName ?? 'transition', dur: Number(t?.duration ?? 0), it: t?.iterations, delay: Number(t?.delay ?? 0) };
-    }).filter((a) => a.it === Infinity || a.dur + a.delay > 600));
-    expect(bad).toEqual([]);
+      const el = (a.effect as KeyframeEffect | null)?.target as HTMLElement | null;
+      const scrollLinked = !!(a.timeline && !(a.timeline instanceof DocumentTimeline));
+      // entrance animations only (colour transitions of the header while it changes state are not waits)
+      const isAnim = typeof CSSAnimation !== 'undefined' && a instanceof CSSAnimation;
+      return { dur: Number(t?.duration ?? 0), it: t?.iterations, delay: Number(t?.delay ?? 0), scrollLinked, interactive: isAnim && !!el?.closest('a, button, [data-cover-cta]') };
+    }));
+    expect(all.filter((a) => a.it === Infinity)).toEqual([]);
+    expect(all.filter((a) => !a.scrollLinked && a.dur + a.delay > 2500)).toEqual([]);
+    expect(all.filter((a) => !a.scrollLinked && a.interactive && a.dur + a.delay > 300)).toEqual([]);
   });
 
   test('reduced motion: nothing animates, view transitions are off', async ({ browser }) => {

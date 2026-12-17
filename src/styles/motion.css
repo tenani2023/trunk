@@ -4,6 +4,9 @@
      quiet     … 静。短く、少なく、位置を変えない。紙と写真が「置かれる」。
      editorial … 誌面。写真が幕のように開き、見出しの罫が引かれ、大きな写真はスクロールでわずかに動く。
      minimal   … 最小。不透明度だけ。遷移は既定のクロスフェード。
+     rich      … 採用（R4 公開後の見直し）。R2 の「表紙が留まり、紙面が上に被さる」スクロールを復活し、
+                 写真は寄りから落ち着いて入り、被さる間はゆっくり寄りながら暗くなり、文字は上へ消える。
+                 段の出現・写真の開き・見出しの罫も、はっきり見える大きさに。遷移とメニューは quiet と同じ短さ。
    約束: 長いローディング・スクロールジャック・強いズーム・操作を待たせる演出をしない。
          予約・料金の入口は 0.4 秒以内に押せる。動き抑制（prefers-reduced-motion）では動かさない。
    ========================================================================== */
@@ -64,13 +67,14 @@ html[data-motion='editorial'] .section-head .display { transition: clip-path 0.9
 html[data-motion='editorial'].js .section-head[data-reveal]:not(.is-in) .display { clip-path: inset(0 0 100% 0); transform: translateY(0.35em); }
 
 /* editorial: 大きな写真はスクロールに合わせて枠の中でわずかに動く（ブラウザのスクロール連動。JS もスクロールの横取りもしない） */
+@keyframes m-drift { from { transform: translateY(-3%) scale(1.06); } to { transform: translateY(3%) scale(1.06); } }
 @supports (animation-timeline: view()) {
-  @keyframes m-drift { from { transform: translateY(-3%) scale(1.06); } to { transform: translateY(3%) scale(1.06); } }
+  @keyframes m-drift-ed { from { transform: translateY(-3%) scale(1.06); } to { transform: translateY(3%) scale(1.06); } }
   html[data-motion='editorial'] :is(.feat__lead, .salon__fig) .photo img { animation: m-drift linear both; animation-timeline: view(); animation-range: cover; }
 }
 
 /* 保険: 表示用のスクリプトが3秒たっても動かない（読み込み失敗など）ときは、隠したままにしない */
-html.reveal-off [data-reveal] { opacity: 1 !important; transform: none !important; }
+html.reveal-off [data-reveal] { opacity: 1 !important; transform: none !important; transition: none !important; }
 html.reveal-off .photo { clip-path: none !important; }
 html.reveal-off .kicker__rule { transform: none !important; }
 
@@ -129,6 +133,66 @@ a:focus-visible .photo img { transform: none; }
 /* タップの青い残像を出さない（フォーカスの輪は :focus-visible で出す） */
 html { -webkit-tap-highlight-color: transparent; }
 
+
+/* ==========================================================================
+   rich（採用）— R4 公開後の見直し。quiet は「動きが無い・寂しい」との評価だったため、
+   R2 で好評だった表紙の重なりと、はっきり見える出現を戻す。予約の入口はこれまでどおり最初から押せる。
+   ========================================================================== */
+@keyframes m-zoom-settle { from { transform: scale(1.1); } to { transform: none; } }
+html[data-motion='rich'].js:not(.revisit) .cover__media img { animation: m-zoom-settle 2.2s var(--m-out) both; }
+html[data-motion='rich'].js:not(.revisit) .cover__media { animation: m-fade 0.9s var(--m-out) both; }
+html[data-motion='rich'].js:not(.revisit) .cover__title .logo { animation: m-mask 1s var(--m-out) 0.2s both; }
+html[data-motion='rich'].js:not(.revisit) .cover__kind { --rise: 14px; animation: m-rise 0.9s var(--m-out) 0.45s both; }
+html[data-motion='rich'].js:not(.revisit) .cover__copy { --rise: 16px; animation: m-rise 0.9s var(--m-out) 0.4s both; }
+html[data-motion='rich'].js:not(.revisit) .cover__actions { animation: m-fade 0.25s var(--m-out) both; }
+html[data-motion='rich'].js:not(.revisit) .cover__foot { animation: m-fade 0.9s var(--m-out) 0.6s both; }
+
+/* 表紙に紙面が被さる間（スクロール連動。対応ブラウザだけ。スクロールを横取りしない） */
+@supports (animation-timeline: scroll()) {
+  @keyframes m-creep { from { transform: none; } to { transform: scale(1.08); } }
+  @keyframes m-lift { to { opacity: 0; translate: 0 -48px; } }
+  html[data-motion='rich'] .cover__media picture { display: block; height: 100%; animation: m-creep linear both; animation-timeline: scroll(root); animation-range: 0 100vh; }
+  html[data-motion='rich'] .cover::after { content: ''; position: absolute; inset: 0; z-index: 2; pointer-events: none; background: #141612; opacity: 0; animation: m-dim-in linear both; animation-timeline: scroll(root); animation-range: 0 100vh; }
+  @keyframes m-dim-in { to { opacity: 0.45; } }
+  @media (min-width: 900px) { html[data-motion='rich'] .cover::after { left: auto; width: 56%; } }
+  html[data-motion='rich'] .cover__main { animation: m-lift linear both; animation-timeline: scroll(root); animation-range: 0 60vh; }
+}
+@supports (animation-timeline: scroll()) {
+  html[data-motion='rich'] .cover__kind { animation: m-lift linear both; animation-timeline: scroll(root); animation-range: 0 40vh; }
+  html[data-motion='rich'].js:not(.revisit) .cover__kind { animation: m-rise 0.9s var(--m-out) 0.45s both, m-lift linear both; animation-timeline: auto, scroll(root); animation-range: normal, 0 40vh; }
+}
+
+/* 段の出現: はっきり見えるが、待たせない長さ */
+html[data-motion='rich'].js [data-reveal] { transition-duration: 0.85s; transition-timing-function: var(--m-out); }
+html[data-motion='rich'].js [data-reveal]:not(.is-in) { opacity: 0; transform: translateY(28px); }
+html[data-motion='rich'] .photo { transition: clip-path 1.1s var(--m-out); }
+html[data-motion='rich'].js [data-reveal]:not(.is-in) .photo { clip-path: inset(0 0 18% 0); }
+html[data-motion='rich'] [data-reveal] .photo img { transition: transform 1.4s var(--m-out); }
+html[data-motion='rich'].js [data-reveal]:not(.is-in) .photo img { transform: scale(1.08); }
+html[data-motion='rich'] .kicker__rule { transform-origin: left center; transition: transform 0.8s var(--m-out) 0.2s; }
+html[data-motion='rich'].js [data-reveal]:not(.is-in) .kicker__rule { transform: scaleX(0); }
+html[data-motion='rich'] .section-head .display { transition: clip-path 0.9s var(--m-out), transform 0.9s var(--m-out); }
+html[data-motion='rich'].js .section-head[data-reveal]:not(.is-in) .display { clip-path: inset(0 0 100% 0); transform: translateY(0.35em); }
+/* 大きな写真はスクロールに合わせて枠の中でわずかに動く（奥行き） */
+@supports (animation-timeline: view()) {
+  html[data-motion='rich'] :is(.feat__lead, .salon__fig) .photo img { animation: m-drift linear both; animation-timeline: view(); animation-range: cover; }
+}
+
+/* 遷移・メニュー・予約バーは quiet と同じ（短く、待たせない） */
+html[data-motion='rich']::view-transition-old(root) { animation: m-vt-out 0.14s var(--m-in) both; }
+html[data-motion='rich']::view-transition-new(root) { animation: m-vt-in 0.28s var(--m-out) 0.1s both; }
+html[data-motion='rich']::view-transition-group(*) { animation-duration: 0.45s; animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1); }
+html[data-motion='rich'].js :is(.wd__head, .pf__text, .ja__head) { --rise: 12px; animation: m-rise 0.55s var(--m-out) 0.1s both; }
+html[data-motion='rich'].js .menu.is-open .menu__link { --rise: 12px; animation: m-rise 0.4s var(--m-out) both; animation-delay: calc(0.04s + var(--i, 0) * 0.035s); }
+html[data-motion='rich'].js .rbar:not(.is-shown) { transform: translateY(100%); }
+html[data-motion='rich'].js .rbar.is-shown { transition: transform 0.45s var(--m-out), visibility 0s; }
+
+/* PC のホバー: 写真はゆっくり寄る（R2 と同じ）＋見出しの下線 */
+@media (hover: hover) and (pointer: fine) {
+  html[data-motion='rich'] .photo img { transition: transform 1.2s var(--m-out); }
+  html[data-motion='rich'] a:hover .photo img { transform: scale(1.04); }
+}
+
 /* ---------- 7. 動き抑制 ---------- */
 @media (prefers-reduced-motion: reduce) {
   @view-transition { navigation: none; }
@@ -140,4 +204,6 @@ html { -webkit-tap-highlight-color: transparent; }
   html[data-motion].js [data-reveal]:not(.is-in) .kicker__rule { transform: none; }
   html[data-motion].js .section-head[data-reveal]:not(.is-in) .display { clip-path: none; transform: none; }
   html[data-motion].js .menu:not(.is-open) { clip-path: none; }
+  html[data-motion] .cover::after { display: none; }
+  html[data-motion] .cover__main, html[data-motion] .cover__kind { opacity: 1 !important; translate: none !important; }
 }

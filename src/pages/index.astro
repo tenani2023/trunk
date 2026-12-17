@@ -46,6 +46,9 @@ const treatLabel = (w: (typeof picks)[number]) => w.data.treatments.map((t) => g
 <BaseLayout cover jsonLd={[hairSalonJsonLd(Astro.site)].filter((x): x is object => !!x)}>
   <Cover variant={COVER} sp={COVER_SP} trial={COVER_TRIAL} />
 
+  <!-- 表紙より後ろはすべて1枚の紙面。表紙は画面に留まり、この紙面がスクロールで上に被さってくる（R2 の表現を R4 で復活） -->
+  <div class="home__after" data-home-after>
+
   <!-- 01 — 今月の一例 / スタイルイメージ -->
   {lead && (
     <section class="feat" aria-labelledby="feat-title">
@@ -231,9 +234,12 @@ const treatLabel = (w: (typeof picks)[number]) => w.data.treatments.map((t) => g
       </div>
     </div>
   </section>
+  </div>
 </BaseLayout>
 
 <style>
+  /* 表紙に被さる紙面。上端にごく薄い影を落として「紙が重なる」ことを見せる */
+  .home__after { position: relative; z-index: 1; background: var(--paper); box-shadow: 0 -18px 40px -12px rgba(20, 22, 18, 0.22); }
   section { scroll-margin-top: var(--header-h); }
 
   /* ---------- 01 feature ---------- */

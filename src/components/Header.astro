@@ -186,12 +186,16 @@ const isActive = (href: string) => path === href || path.startsWith(href + '/');
   onScroll();
   window.addEventListener('scroll', onScroll, { passive: true });
 
-  // overlay header: solid once the cover is mostly gone
+  // overlay header: solid once the page that slides over the (sticky) cover reaches the header.
+  // The cover stays in the viewport while it is being covered, so its own visibility can't be used.
   const coverEl = document.querySelector<HTMLElement>('[data-cover]');
-  if (header?.classList.contains('header--overlay') && coverEl && 'IntersectionObserver' in window) {
-    const hh = () => header.offsetHeight;
-    const io = new IntersectionObserver(([e]) => header.classList.toggle('is-solid', !e!.isIntersecting), { rootMargin: `-${hh() + 1}px 0px 0px 0px`, threshold: 0 });
-    io.observe(coverEl);
+  const afterEl = document.querySelector<HTMLElement>('[data-home-after]');
+  if (header?.classList.contains('header--overlay') && coverEl && afterEl) {
+    let raf = 0;
+    const check = () => { raf = 0; header.classList.toggle('is-solid', afterEl.getBoundingClientRect().top <= header.offsetHeight + 1); };
+    check();
+    window.addEventListener('scroll', () => { if (!raf) raf = requestAnimationFrame(check); }, { passive: true });
+    window.addEventListener('resize', check);
     header.classList.add('is-armed');
   }
 
