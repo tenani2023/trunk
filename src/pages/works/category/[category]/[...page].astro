@@ -1,37 +1,27 @@
 ---
-/**
- * /works/category/cut, /works/category/cut/2 … カテゴリ別の事例一覧。
- * 「草津 カット」のような地名＋施術名の検索の受け皿になるページ。1カテゴリ = 1ランディングページ。
- */
-import type { GetStaticPaths } from 'astro';
+/** 施術別の一覧（正規の受け皿）。掲載が1件以上ある施術だけページを作る（薄いページを量産しない）。 */
 import BaseLayout from '@/layouts/BaseLayout.astro';
-import WorksList from '@/components/WorksList.astro';
+import WorksIndex from '@/components/WorksIndex.astro';
 import { getWorks } from '@/lib/works';
-import { workCategories, getWorkCategory, WORKS_PER_PAGE, type WorkCategoryId } from '@/data/works';
-import { brand, area } from '@/data/site';
+import { treatments, WORKS_PER_PAGE, treatmentPath } from '@/data/works';
+import type { GetStaticPaths } from 'astro';
 
-export const getStaticPaths = (async ({ paginate }) => {
-  const works = await getWorks();
-  return workCategories.flatMap((c) =>
-    paginate(
-      works.filter((w) => w.data.category === c.id),
-      { params: { category: c.id }, pageSize: WORKS_PER_PAGE },
-    ),
-  );
+export const getStaticPaths = (async () => {
+  const all = await getWorks();
+  return treatments.flatMap((t) => {
+    const list = all.filter((w) => w.data.treatments.includes(t.id));
+    if (!list.length) return [];
+    const last = Math.ceil(list.length / WORKS_PER_PAGE);
+    return Array.from({ length: last }, (_, i) => ({ params: { category: t.id, page: i === 0 ? undefined : String(i + 1) }, props: { t, n: i + 1, last } }));
+  });
 }) satisfies GetStaticPaths;
 
-const { page } = Astro.props;
-const category = getWorkCategory(Astro.params.category as WorkCategoryId);
+const { t, n, last } = Astro.props;
 const all = await getWorks();
-const counts = Object.fromEntries(workCategories.map((c) => [c.id, all.filter((w) => w.data.category === c.id).length]));
-const suffix = page.currentPage > 1 ? `（${page.currentPage}ページ目）` : '';
-const title = `${area.cityShort}で${category.label}なら｜${category.label}の施術事例${suffix}`;
-const description = `${category.description} ${area.nearby.join('・')}からも。（${brand.name}）`;
-const first = page.data[0];
+const list = all.filter((w) => w.data.treatments.includes(t.id));
+const works = list.slice((n - 1) * WORKS_PER_PAGE, n * WORKS_PER_PAGE);
 ---
 
-<BaseLayout title={title} description={description} noindex={page.data.some((w) => w.data.isDemo)} ogImage={first?.data.after}>
-  {page.url.prev && <link slot="head" rel="prev" href={page.url.prev} />}
-  {page.url.next && <link slot="head" rel="next" href={page.url.next} />}
-  <WorksList page={page} category={category} counts={counts} totalCount={all.length} />
+<BaseLayout title={`${t.label}の施術事例`} description={t.description}>
+  <WorksIndex works={works} all={all} current={t} page={{ current: n, last, prev: n > 1 ? treatmentPath(t.id, n - 1) : undefined, next: n < last ? treatmentPath(t.id, n + 1) : undefined }} />
 </BaseLayout>

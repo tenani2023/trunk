@@ -1,47 +1,46 @@
 ---
 /**
- * media.ts のキーから最適化済み <picture> を描画する。
- * 枠の比率（aspect-ratio）と焦点（object-position）はデータから受け取り、
- * スマホ／PCで別の焦点を CSS 変数で切り替える。
+ * 最適化済み <picture> を描画する。
+ *   - id:  media.ts のキー（表紙・スタッフ・店内）
+ *   - src: 画像を直接（施術事例・コラムの写真。content collection の image()）
+ * 枠の比率（aspect-ratio）と焦点（object-position）を CSS 変数で受け取り、スマホ／PCで切り替える。
+ * transitionName を渡すと、一覧→詳細で写真がつながる（cross-document view transition）。
  */
+import type { ImageMetadata } from 'astro';
 import { Picture } from 'astro:assets';
 import { media, type MediaKey } from '@/data/media';
 
 interface Props {
-  id: MediaKey;
+  id?: MediaKey;
+  src?: ImageMetadata;
   /** 画面幅に対する表示幅。srcset 選択に使う（例: "(min-width: 900px) 33vw, 50vw"） */
   sizes: string;
-  /** 枠の比率を上書き（既定は media の ratio） */
+  /** 枠の比率（例 "4 / 5"）。既定は media の ratio、src 指定時は 4 / 5 */
   ratio?: string;
+  focus?: string;
+  focusDesktop?: string;
   loading?: 'lazy' | 'eager';
   fetchpriority?: 'high' | 'low' | 'auto';
-  /** 生成する最大幅 */
   widths?: number[];
   class?: string;
-  /** alt を上書き（装飾的に使う場合は "" を渡す） */
   alt?: string;
+  transitionName?: string;
 }
 
-const {
-  id,
-  sizes,
-  ratio,
-  loading = 'lazy',
-  fetchpriority = 'auto',
-  widths = [360, 540, 720, 960, 1280],
-  class: className = '',
-  alt,
-} = Astro.props;
+const { id, src, sizes, ratio, focus, focusDesktop, loading = 'lazy', fetchpriority = 'auto', widths = [360, 540, 720, 960, 1280], class: className = '', alt, transitionName } = Astro.props;
 
-const item = media[id];
-const style = `--ratio:${ratio ?? item.ratio};--focus-m:${item.focus.mobile};--focus-d:${item.focus.desktop}`;
+const item = id ? media[id] : null;
+const image = (item?.src ?? src)!;
+const fm = focus ?? item?.focus.mobile ?? '50% 40%';
+const fd = focusDesktop ?? item?.focus.desktop ?? fm;
+const style = `--ratio:${ratio ?? item?.ratio ?? '4 / 5'};--focus-m:${fm};--focus-d:${fd}${transitionName ? `;view-transition-name:${transitionName}` : ''}`;
 ---
 
-<div class:list={['photo', className]} style={style} data-media={id} data-status={item.status}>
+<div class:list={['photo', className]} style={style} data-media={id} data-status={item?.status}>
   <Picture
-    src={item.src}
-    alt={alt ?? item.alt}
-    widths={widths.filter((w) => w <= item.src.width)}
+    src={image}
+    alt={alt ?? item?.alt ?? ''}
+    widths={widths.filter((w) => w <= image.width)}
     sizes={sizes}
     formats={['avif', 'webp']}
     fallbackFormat="jpg"

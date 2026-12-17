@@ -9,7 +9,8 @@ import { getImage } from 'astro:assets';
 
 import Header from '@/components/Header.astro';
 import Footer from '@/components/Footer.astro';
-import { brand, isDemo } from '@/data/site';
+import ReserveBar from '@/components/ReserveBar.astro';
+import { brand, isDemo, showDemoNotes } from '@/data/site';
 
 interface Props {
   title?: string;
@@ -19,8 +20,12 @@ interface Props {
   /** OGP 画像（src/assets の画像）。絶対URLが必要なので astro.config の `site` 設定後に出力される */
   ogImage?: ImageMetadata;
   ogType?: 'website' | 'article';
+  /** トップ: 表紙の上にヘッダーを重ねる（デモ表示は表紙の中に出す） */
+  cover?: boolean;
+  /** 構造化データ（確認済みの公開情報のみ。デモ中は渡さない） */
+  jsonLd?: object[];
 }
-const { title, description = brand.description, noindex = false, ogImage, ogType = 'website' } = Astro.props;
+const { title, description = brand.description, noindex = false, ogImage, ogType = 'website', cover = false, jsonLd = [] } = Astro.props;
 const fullTitle = title ? `${title} | ${brand.name}` : `${brand.name} — ${brand.kind}｜${brand.tagline}`;
 const canonical = Astro.site ? new URL(Astro.url.pathname, Astro.site).href : null;
 const og = ogImage && Astro.site ? await getImage({ src: ogImage, width: 1200, height: 630, fit: 'cover', format: 'jpg', quality: 80 }) : null;
@@ -81,16 +86,21 @@ const og = ogImage && Astro.site ? await getImage({ src: ogImage, width: 1200, h
         })();
       </script>
     )}
+    {!isDemo && jsonLd.map((d) => <script type="application/ld+json" set:html={JSON.stringify(d)} />)}
     <slot name="head" />
     <script is:inline>document.documentElement.classList.replace('no-js', 'js');</script>
   </head>
   <body>
     <a href="#main" class="skip-link">本文へ移動</a>
-    <Header />
+    {isDemo && showDemoNotes && !cover && (
+      <p class="demo-strip"><strong>DEMO</strong>デモサイトです。店舗情報・料金・スタッフ・写真は仮のもので、予約は送信されません。</p>
+    )}
+    <Header overlay={cover} />
     <main id="main" tabindex="-1">
       <slot />
     </main>
     <Footer />
+    <ReserveBar />
 
     <script>
       // Scroll reveal — small, once, disabled under reduced motion (CSS handles the fallback).

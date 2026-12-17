@@ -1,0 +1,70 @@
+---
+/**
+ * スマホ下部の小さな「料金／予約」バー（不透明）。
+ * - トップでは表紙内の予約入口（[data-cover-cta]）が上へ去ってから現れる（二重表示を避ける）。
+ * - 他のページでは少しスクロールしてから現れる。本文中の予約ボタンやフッターが見えている間は隠れる。
+ * - メニュー展開中は隠れる（メニュー内に予約がある）。JS が無い／失敗したときは出さない
+ *   （その場合もヘッダーの Menu → フッターの予約リンクと、表紙の予約ボタンで予約先に届く）。
+ * - safe-area を考慮。200%拡大では文字が折り返してもボタンが押せる高さを保つ。
+ */
+import ReserveLink from './ReserveLink.astro';
+---
+
+<div class="rbar" data-rbar aria-hidden="true">
+  <div class="rbar__inner">
+    <a href="/menu" class="rbar__price" tabindex="-1">料金<span class="arrow" aria-hidden="true">→</span></a>
+    <ReserveLink variant="btn" label="予約する" class="rbar__reserve" />
+  </div>
+</div>
+
+<style>
+  .rbar { display: none; }
+  @media (max-width: 899px) {
+    :global(.js) .rbar {
+      display: block; position: fixed; left: 0; right: 0; bottom: 0; z-index: 40;
+      background: var(--paper); border-top: 1px solid var(--line);
+      padding: 8px var(--gutter) max(8px, env(safe-area-inset-bottom));
+      transform: translateY(110%); transition: transform 0.45s var(--ease), visibility 0s linear 0.45s;
+      visibility: hidden;
+    }
+    :global(.js) .rbar.is-shown { transform: none; visibility: visible; transition: transform 0.45s var(--ease), visibility 0s; }
+  }
+  .rbar__inner { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .rbar__price { display: inline-flex; align-items: center; gap: 0.5em; min-height: 44px; padding-right: 8px; font-size: 0.9375rem; font-weight: 500; letter-spacing: 0.06em; }
+  .rbar__price .arrow { font-family: var(--font-display); font-size: 1.2em; }
+  :global(.rbar__reserve) { flex: 0 1 60%; min-height: 46px; }
+  @media (prefers-reduced-motion: reduce) { :global(.js) .rbar { transition: none !important; } }
+</style>
+
+<script>
+  const bar = document.querySelector<HTMLElement>('[data-rbar]');
+  if (bar && 'IntersectionObserver' in window) {
+    const links = Array.from(bar.querySelectorAll<HTMLElement>('a'));
+    const cover = document.querySelector<HTMLElement>('[data-cover-cta]');
+    const blockers = Array.from(document.querySelectorAll<HTMLElement>('main [data-reserve-link]:not(.rbar__reserve), #footer'))
+      .filter((el) => !cover?.contains(el));
+    const visible = new Set<Element>();
+    let pastStart = false;
+    const update = () => {
+      const menuOpen = document.querySelector('[data-menu].is-open') !== null;
+      const show = pastStart && visible.size === 0 && !menuOpen;
+      bar.classList.toggle('is-shown', show);
+      bar.setAttribute('aria-hidden', String(!show));
+      links.forEach((a) => a.tabIndex = show ? 0 : -1);
+      document.documentElement.classList.toggle('has-rbar', show);
+    };
+    const io = new IntersectionObserver((es) => {
+      for (const e of es) { if (e.isIntersecting) visible.add(e.target); else visible.delete(e.target); }
+      update();
+    }, { threshold: 0.01 });
+    blockers.forEach((el) => io.observe(el));
+    if (cover) {
+      // shown once the cover's entrance has left the top of the screen
+      new IntersectionObserver(([e]) => { pastStart = !e!.isIntersecting && e!.boundingClientRect.top < 0; update(); }).observe(cover);
+    } else {
+      const onScroll = () => { const p = window.scrollY > 240; if (p !== pastStart) { pastStart = p; update(); } };
+      onScroll(); window.addEventListener('scroll', onScroll, { passive: true });
+    }
+    new MutationObserver(update).observe(document.querySelector('[data-menu]') ?? document.body, { attributes: true, attributeFilter: ['class'] });
+  }
+</script>

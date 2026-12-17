@@ -1,102 +1,114 @@
 ---
+/**
+ * スタッフ詳細。人柄（紹介・相談してほしいこと）→ 本人の判断がわかる事例 → 執筆・確認した記事 → 予約。
+ * 指名できない担当には指名ボタンを出さない。
+ */
 import BaseLayout from '@/layouts/BaseLayout.astro';
+import Breadcrumbs from '@/components/Breadcrumbs.astro';
 import Photo from '@/components/Photo.astro';
-import StyleCard from '@/components/StyleCard.astro';
-import DemoNote from '@/components/DemoNote.astro';
+import WorkCard from '@/components/WorkCard.astro';
 import ReserveLink from '@/components/ReserveLink.astro';
 import { staff } from '@/data/staff';
-import { getStylesByStaff } from '@/data/styles';
+import { showDemoNotes } from '@/data/site';
+import { journalPath } from '@/data/works';
+import { getWorksByStaff, getJournalByAuthor, formatDate } from '@/lib/works';
 
 export function getStaticPaths() {
   return staff.map((m) => ({ params: { id: m.id }, props: { member: m } }));
 }
 const { member } = Astro.props;
-const related = getStylesByStaff(member.id);
+const works = await getWorksByStaff(member.id);
+const articles = await getJournalByAuthor(member.id);
 const idx = staff.findIndex((m) => m.id === member.id);
 const prev = staff[(idx - 1 + staff.length) % staff.length]!;
 const next = staff[(idx + 1) % staff.length]!;
 ---
 
-<BaseLayout title={`${member.name}（${member.role}）`} description={`${member.name} — ${member.tagline}（デモプロフィール）`}>
-  <article class="person">
-    <div class="wrap grid person__top">
-      <figure class="person__fig" data-reveal>
-        <Photo id={member.image} sizes="(min-width: 900px) 40vw, 100vw" loading="eager" fetchpriority="high" />
+<BaseLayout title={`${member.name}（${member.role}）`} description={`${member.name}（${member.role}）。${member.tagline}`}>
+  <article class="pf">
+    <div class="wrap"><Breadcrumbs items={[{ href: '/', label: 'トップ' }, { href: '/staff', label: 'スタッフ' }, { label: member.name }]} /></div>
+    <div class="wrap pf__top">
+      <figure class="pf__fig">
+        <Photo id={member.image} sizes="(min-width: 900px) 38vw, 100vw" loading="eager" fetchpriority="high" transitionName={`staff-${member.id}`} />
       </figure>
-      <div class="person__text">
-        <p class="label" data-reveal>{member.role}</p>
-        <h1 class="person__name h-jp" data-reveal>{member.name}<span class="person__kana small muted">{member.kana}</span></h1>
-        <p class="person__en display" data-reveal>{member.nameEn}</p>
-        <p class="person__tag" data-reveal>{member.tagline}</p>
-        <div class="person__bio" data-reveal>
-          {member.bio.map((p) => <p>{p}</p>)}
-        </div>
-        <dl class="person__meta small" data-reveal>
-          <div><dt class="label">得意なこと</dt><dd>{member.specialties.join(' / ')}</dd></div>
-          <div><dt class="label">指名予約</dt><dd>{member.nominatable ? '可（指名料 ¥550）' : 'アシスタントのため指名予約はありません'}</dd></div>
+      <div class="pf__text">
+        <p class="pf__role">{member.role}</p>
+        <h1 class="pf__name">{member.name}<span class="pf__kana">{member.kana}</span></h1>
+        <p class="pf__en display">{member.nameEn}</p>
+        <p class="pf__tag">{member.tagline}</p>
+        <div class="pf__bio prose">{member.bio.map((p) => <p>{p}</p>)}</div>
+        <dl class="pf__meta">
+          <div><dt>こんな相談を</dt><dd>{member.askMe}</dd></div>
+          <div><dt>得意なこと</dt><dd>{member.specialties.join('、')}</dd></div>
+          <div><dt>指名</dt><dd>{member.nominatable ? '指名できます（指名料 ¥550）' : '指名予約はありません。施術やシャンプーで担当します。'}</dd></div>
         </dl>
-        <div class="person__actions" data-reveal>
-          <ReserveLink variant="btn" label={member.nominatable ? `${member.name}を指名して予約` : '予約する'} />
+        <div class="pf__actions">
+          {member.nominatable ? <ReserveLink variant="btn" label={`${member.name}を指名して予約`} staffId={member.id} /> : <ReserveLink variant="btn" label="予約する" />}
           <a href="/staff" class="link">スタッフ一覧<span class="arrow" aria-hidden="true">→</span></a>
         </div>
-        <DemoNote text="デモプロフィールです。氏名・役職・紹介は仮で、写真は素材写真です。" class="person__demo" />
+        {member.isDemo && showDemoNotes && <p class="note-sample">デモプロフィールです。氏名・役職・紹介は仮で、写真は素材写真です。</p>}
       </div>
     </div>
 
-    {related.length > 0 && (
-      <section class="person__styles section--tight" aria-labelledby="related-title">
-        <div class="wrap">
-          <div class="person__styles-head">
-            <h2 id="related-title" class="display">Styles by {member.nameEn.split(' ')[0]}</h2>
-            <p class="h-jp small muted">担当スタイル</p>
-          </div>
-          <ol class="person__styles-grid">
-            {related.map((s, i) => (
-              <li><StyleCard style={s} index={i} sizes="(min-width: 900px) 28vw, 46vw" /></li>
-            ))}
-          </ol>
-        </div>
+    {works.length > 0 && (
+      <section class="pf__sec wrap" aria-labelledby="pf-works">
+        <h2 id="pf-works" class="pf__h">{member.name.split(' ')[1] ?? member.name}が担当した事例</h2>
+        <ul class="pf__works">
+          {works.slice(0, 6).map((w) => <li><WorkCard work={w} showStaff={false} sizes="(min-width: 900px) 22vw, 50vw" /></li>)}
+        </ul>
+        {works.length > 6 && <a href={`/works?staff=${member.id}`} class="link">すべて見る（{works.length}件）<span class="arrow" aria-hidden="true">→</span></a>}
       </section>
     )}
 
-    <nav class="person__nav wrap" aria-label="前後のスタッフ">
-      <a href={`/staff/${prev.id}`} class="person__nav-link"><span class="label">Prev</span><span>{prev.name}</span></a>
-      <a href={`/staff/${next.id}`} class="person__nav-link person__nav-link--next"><span class="label">Next</span><span>{next.name}</span></a>
+    {articles.length > 0 && (
+      <section class="pf__sec wrap" aria-labelledby="pf-journal">
+        <h2 id="pf-journal" class="pf__h">書いたコラム</h2>
+        <ul class="pf__qs">
+          {articles.map((a) => (
+            <li><a href={journalPath(a.id)} class="pf__q"><span class="display" aria-hidden="true">Q.</span><span class="pf__qt">{a.data.title}</span><time class="small muted" datetime={a.data.date.toISOString()}>{formatDate(a.data.date)}</time></a></li>
+          ))}
+        </ul>
+      </section>
+    )}
+
+    <nav class="pf__pager wrap" aria-label="ほかのスタッフ">
+      <a href={`/staff/${prev.id}`} class="pf__pg"><span class="small muted">←</span>{prev.name}</a>
+      <a href={`/staff/${next.id}`} class="pf__pg pf__pg--next">{next.name}<span class="small muted">→</span></a>
     </nav>
   </article>
 </BaseLayout>
 
 <style>
-  .person__top { padding-top: 0; row-gap: 24px; }
-  .person__fig { grid-column: 1 / -1; margin-inline: calc(var(--gutter) * -1); }
-  .person__fig :global(.photo) { --ratio: 4 / 5; max-height: 72svh; }
-  .person__text { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 10px; padding-bottom: 24px; }
-  .person__name { font-size: 1.625rem; display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
-  .person__en { font-size: clamp(2.5rem, 10vw, 4.5rem); color: var(--ink-2); margin-top: -4px; }
-  .person__tag { font-size: 1.125rem; font-weight: 500; letter-spacing: 0.02em; margin-top: 8px; }
-  .person__bio { display: flex; flex-direction: column; gap: 8px; max-width: 34em; margin-top: 4px; }
-  .person__meta { display: grid; gap: 12px; margin-top: 12px; padding-top: 16px; border-top: 1px solid var(--line); }
-  .person__meta dd { margin-top: 2px; }
-  .person__actions { display: flex; align-items: center; gap: 20px; flex-wrap: wrap; margin-top: 16px; }
-  :global(.person__demo) { margin-top: 12px; }
-
+  .pf { padding-block: clamp(16px, 3vw, 32px) clamp(48px, 7vw, 96px); }
+  .pf__top { display: grid; grid-template-columns: 1fr; row-gap: 24px; margin-top: 12px; }
+  .pf__fig { margin-inline: calc(var(--gutter) * -1); }
+  .pf__text { display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
+  .pf__role { font-size: 0.8125rem; letter-spacing: 0.14em; color: var(--ink-2); }
+  .pf__name { font-size: clamp(1.75rem, 1.3rem + 1.8vw, 2.5rem); font-weight: 500; letter-spacing: 0.1em; line-height: 1.3; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; }
+  .pf__kana { font-size: 0.8125rem; letter-spacing: 0.1em; color: var(--ink-2); font-weight: 400; }
+  .pf__en { font-size: clamp(2rem, 1.4rem + 2.4vw, 3.25rem); line-height: 1; color: var(--ink-2); }
+  .pf__tag { font-size: 1.125rem; font-weight: 500; letter-spacing: 0.04em; margin-top: 14px; }
+  .pf__bio { color: var(--ink); }
+  .pf__meta { width: 100%; border-top: 1px solid var(--line); margin-top: 10px; }
+  .pf__meta div { display: grid; grid-template-columns: 7em 1fr; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+  .pf__meta dt { font-size: 0.8125rem; color: var(--ink-2); letter-spacing: 0.06em; padding-top: 0.15em; }
+  .pf__meta dd { font-size: 0.9375rem; line-height: 1.8; }
+  .pf__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; margin-top: 10px; }
+  .pf__sec { margin-top: clamp(56px, 8vw, 112px); }
+  .pf__h { font-size: 1.125rem; font-weight: 500; letter-spacing: 0.06em; margin-bottom: 20px; }
+  .pf__works { display: grid; grid-template-columns: 1fr 1fr; column-gap: 14px; row-gap: 32px; margin-bottom: 20px; }
+  .pf__qs { border-top: 1px solid var(--line); }
+  .pf__q { display: grid; grid-template-columns: 2em 1fr; column-gap: 8px; padding: 16px 0; border-bottom: 1px solid var(--line); }
+  .pf__q .display { grid-row: span 2; font-size: 1.5rem; font-style: italic; color: var(--moss); line-height: 1.1; }
+  .pf__qt { font-weight: 500; line-height: 1.6; }
+  .pf__q:hover .pf__qt { text-decoration: underline; text-underline-offset: 4px; }
+  .pf__pager { display: flex; justify-content: space-between; margin-top: clamp(56px, 8vw, 112px); padding-top: 20px; border-top: 1px solid var(--line); }
+  .pf__pg { display: inline-flex; gap: 10px; align-items: center; min-height: 44px; font-weight: 500; letter-spacing: 0.06em; }
   @media (min-width: 900px) {
-    .person__top { padding-top: clamp(24px, 3vw, 48px); align-items: start; }
-    .person__fig { grid-column: 1 / span 5; margin-inline: 0; position: sticky; top: calc(var(--header-h) + 24px); }
-    .person__fig :global(.photo) { max-height: none; }
-    .person__text { grid-column: 7 / -1; padding-top: 8px; padding-bottom: 48px; }
-    .person__name { font-size: 1.875rem; }
-    .person__meta { grid-template-columns: 1fr 1fr; }
+    .pf__top { grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: clamp(16px, 2vw, 32px); align-items: end; margin-top: 20px; }
+    .pf__fig { grid-column: 1 / span 5; margin-inline: 0; }
+    .pf__text { grid-column: 7 / -1; padding-bottom: 8px; }
+    .pf__works { grid-template-columns: repeat(4, minmax(0, 1fr)); column-gap: clamp(16px, 2vw, 32px); }
+    .pf__qs { max-width: 760px; }
   }
-
-  .person__styles { border-top: 1px solid var(--line); }
-  .person__styles-head { display: flex; flex-direction: column; gap: 4px; margin-bottom: 24px; }
-  .person__styles-head .display { font-size: clamp(2rem, 6vw, 3.5rem); }
-  .person__styles-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px 12px; }
-  @media (min-width: 900px) { .person__styles-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 48px clamp(24px, 3vw, 48px); } }
-
-  .person__nav { display: flex; justify-content: space-between; border-top: 1px solid var(--line); padding-block: 20px 40px; }
-  .person__nav-link { display: flex; flex-direction: column; gap: 2px; min-height: 44px; justify-content: center; }
-  .person__nav-link--next { text-align: right; align-items: flex-end; }
-  .person__nav-link:hover span:last-child { text-decoration: underline; text-underline-offset: 4px; }
 </style>

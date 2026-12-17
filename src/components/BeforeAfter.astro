@@ -1,0 +1,57 @@
+---
+/**
+ * 施術前後の表示（実例 kind='case' かつ担当が同一施術と確認したペアのみ）。
+ * 既定は仕上がり（After）。ボタンで施術前に切り替える。同じ角度のペア（sameAngle）だけスライダーも使える。
+ * 別人の写真・生成した施術前・加工した写真は使わない（content.config.ts / LINE 投稿で担保）。
+ * JS が無い場合は2枚を縦に並べて表示する。
+ */
+import type { ImageMetadata } from 'astro';
+import Photo from './Photo.astro';
+
+interface Props {
+  before: { src: ImageMetadata; alt: string; sameAngle: boolean };
+  after: { src: ImageMetadata; alt: string };
+}
+const { before, after } = Astro.props;
+---
+
+<div class="ba" data-ba data-mode="after" data-slider={before.sameAngle ? 'yes' : 'no'}>
+  <div class="ba__stage">
+    <div class="ba__layer ba__layer--after"><Photo src={after.src} alt={after.alt} sizes="(min-width: 900px) 50vw, 100vw" /></div>
+    <div class="ba__layer ba__layer--before"><Photo src={before.src} alt={before.alt} sizes="(min-width: 900px) 50vw, 100vw" /></div>
+    {before.sameAngle && <input class="ba__range" type="range" min="0" max="100" value="50" aria-label="施術前と仕上がりの境目" data-ba-range hidden />}
+  </div>
+  <div class="ba__ctrl" role="group" aria-label="写真の切り替え" hidden data-ba-ctrl>
+    <button type="button" class="chip" aria-pressed="true" data-ba-set="after">仕上がり</button>
+    <button type="button" class="chip" aria-pressed="false" data-ba-set="before">施術前</button>
+    {before.sameAngle && <button type="button" class="chip" aria-pressed="false" data-ba-set="slider">重ねて比べる</button>}
+  </div>
+</div>
+
+<style>
+  .ba__stage { display: grid; gap: 12px; }
+  :global(.js) .ba__stage { position: relative; display: block; }
+  :global(.js) .ba__layer--before { position: absolute; inset: 0; opacity: 0; transition: opacity 0.4s var(--ease); }
+  :global(.js) .ba[data-mode='before'] .ba__layer--before { opacity: 1; }
+  :global(.js) .ba[data-mode='slider'] .ba__layer--before { opacity: 1; clip-path: inset(0 calc(100% - var(--split, 50%)) 0 0); transition: none; }
+  .ba__range { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: ew-resize; margin: 0; }
+  .ba[data-mode='slider'] .ba__stage::after { content: ''; position: absolute; top: 0; bottom: 0; left: var(--split, 50%); width: 1px; background: var(--paper); pointer-events: none; }
+  .ba__ctrl { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+  @media (prefers-reduced-motion: reduce) { :global(.js) .ba__layer--before { transition: none; } }
+</style>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-ba]').forEach((root) => {
+    const ctrl = root.querySelector<HTMLElement>('[data-ba-ctrl]');
+    const range = root.querySelector<HTMLInputElement>('[data-ba-range]');
+    if (!ctrl) return;
+    ctrl.hidden = false;
+    const set = (mode: string) => {
+      root.dataset.mode = mode;
+      ctrl.querySelectorAll<HTMLButtonElement>('[data-ba-set]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.baSet === mode)));
+      if (range) range.hidden = mode !== 'slider';
+    };
+    ctrl.addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-ba-set]'); if (b) set(b.dataset.baSet!); });
+    range?.addEventListener('input', () => root.style.setProperty('--split', `${range.value}%`));
+  });
+</script>

@@ -43,56 +43,40 @@ function grade(img, { warmth = 1, sat = 0.92, gamma = 1.0, bright = 1.0 } = {}) 
 
 /** @type {Job[]} */
 const jobs = [
-  // Hero — R2: hair is the subject (short layered hair in soft daylight). Same photo for SP and PC, different crops.
-  { id: 'CwDiph-y_TQ', out: 'hero-portrait', ratio: [4, 5], cx: 0.55, cy: 0.36, zoom: 1.05, tone: { sat: 0.88, bright: 1.0 } },
-  { id: 'CwDiph-y_TQ', out: 'hero-wide', ratio: [4, 3], cx: 0.55, cy: 0.4, zoom: 1.0, tone: { sat: 0.9 }, width: 2400 },
+  // ---- R3 cover (表紙). One photograph, three crops: SP tall, PC wide (案1), PC split (案2).
+  { id: 'CwDiph-y_TQ', out: 'hero-sp', ratio: [9, 16], cx: 0.6, cy: 0.42, zoom: 1.0, tone: { sat: 0.9 } },
+  { id: 'CwDiph-y_TQ', out: 'hero-pc', ratio: [16, 10], cx: 0.5, cy: 0.43, zoom: 1.0, tone: { sat: 0.9 }, width: 2400 },
+  { id: 'CwDiph-y_TQ', out: 'hero-split', ratio: [4, 5], cx: 0.6, cy: 0.42, zoom: 1.12, tone: { sat: 0.9 } },
 
-  // Concept details — R2: the former hero portrait becomes the hair-texture detail (strands in backlight).
-  { id: '0NN4f10YE5g', out: 'concept-hair', ratio: [4, 5], cx: 0.24, cy: 0.2, zoom: 2.0, tone: { sat: 0.95, bright: 1.02 } },
-  { id: 'Obm20i8OEX4', out: 'concept-light', ratio: [3, 4], cx: 0.5, cy: 0.55, tone: { sat: 0.9 } },
+  // ---- Staff (4:5). R3: four portraits under the same conditions — pale wall, soft daylight,
+  // light-coloured tops, bust framing. Head width ≈ 38–42% of the frame, eyes at ≈ 40% height.
+  { id: 'kmFsL9-e5bs', out: 'staff-01', ratio: [4, 5], cx: 0.5, cy: 0.62, zoom: 1.0, tone: { sat: 0.86, bright: 1.02 } },
+  { id: 'QGECZ9lT8F0', out: 'staff-02', ratio: [4, 5], cx: 0.66, cy: 0.617, zoom: 1.5, tone: { sat: 0.86, bright: 1.03 } },
+  { id: 'JddS3Gig2kU', out: 'staff-03', ratio: [4, 5], cx: 0.53, cy: 0.543, zoom: 1.25, tone: { sat: 0.86, bright: 1.0 } },
+  { id: 'OFSQ6bHjFjs', out: 'staff-04', ratio: [4, 5], cx: 0.48, cy: 0.475, zoom: 1.22, tone: { sat: 0.84, bright: 1.02 } },
 
-  // Styles (3:4)
-  { id: 'HD6QL8UmnGM', out: 'style-bob', ratio: [3, 4], cx: 0.5, cy: 0.38, zoom: 1.05 },
-  { id: 'B6urSV4bhLA', out: 'style-short-layer', ratio: [3, 4], cx: 0.45, cy: 0.4, zoom: 1.0, tone: { sat: 0.9 } },
-  { id: 'Defp8o9qtJQ', out: 'style-short-fringe', ratio: [3, 4], cx: 0.5, cy: 0.5, zoom: 1.0, tone: { sat: 0.9 } },
-  { id: '-67sdrvMjx4', out: 'style-medium-layer', ratio: [3, 4], cx: 0.45, cy: 0.42, zoom: 1.0, tone: { sat: 0.85 } },
-  { id: 'p0kwFu51vao', out: 'style-long', ratio: [3, 4], cx: 0.5, cy: 0.38, zoom: 1.0 },
-  { id: 'bm-ySgfMeAc', out: 'style-mens-part', ratio: [3, 4], cx: 0.5, cy: 0.35, zoom: 1.0, tone: { sat: 0.9 } },
-  { id: 'lxsduAdWXy4', out: 'style-perm', ratio: [3, 4], cx: 0.5, cy: 0.45, zoom: 1.0 },
-  { id: 'qMclM6hzlCI', out: 'style-color', ratio: [3, 4], cx: 0.5, cy: 0.42, zoom: 1.0 },
-  { id: 'n4KewLKFOZw', out: 'style-mens-short', ratio: [3, 4], cx: 0.5, cy: 0.5, zoom: 1.0, tone: { sat: 0.95, warmth: 1 } },
-
-  // Staff (4:5) — R2-F1: four portraits with the same shooting conditions: pale plain background,
-  // soft light, bust framing at a similar distance. Head width ≈ 40% of the frame, eyes at ≈ 38–42% height.
-  { id: 'Phz4l-BWJnY', out: 'staff-01', ratio: [4, 5], cx: 0.5, cy: 0.44, zoom: 1.0, tone: { sat: 0.86, bright: 1.0 } },
-  { id: 'kmFsL9-e5bs', out: 'staff-02', ratio: [4, 5], cx: 0.5, cy: 0.55, zoom: 1.22, tone: { sat: 0.86, bright: 1.02 } },
-  { id: 'JddS3Gig2kU', out: 'staff-03', ratio: [4, 5], cx: 0.55, cy: 0.42, zoom: 1.3, tone: { sat: 0.86, bright: 1.0 } },
-  { id: 'jhIAP6Le4OY', out: 'staff-04', ratio: [4, 5], cx: 0.6, cy: 0.42, zoom: 1.4, tone: { sat: 0.86, bright: 1.0 } },
-
-  // Salon
-  { id: 'wmS0POWkVrg', out: 'salon-main', ratio: [4, 5], cx: 0.5, cy: 0.5, tone: { sat: 0.9 } },
-  { id: 'wmS0POWkVrg', out: 'salon-main-wide', ratio: [16, 10], cx: 0.5, cy: 0.55, tone: { sat: 0.9 }, width: 2400 },
+  // ---- Salon / light
+  { id: 'Obm20i8OEX4', out: 'salon-light', ratio: [4, 5], cx: 0.5, cy: 0.55, tone: { sat: 0.9 } },
+  { id: 'wmS0POWkVrg', out: 'salon-main', ratio: [4, 5], cx: 0.5, cy: 0.5, tone: { sat: 0.88 } },
+  { id: 'wmS0POWkVrg', out: 'salon-main-wide', ratio: [16, 10], cx: 0.5, cy: 0.55, tone: { sat: 0.88 }, width: 2400 },
   { id: 'QjUsb_ir3II', out: 'salon-detail', ratio: [4, 3], cx: 0.5, cy: 0.5, tone: { sat: 0.9 } },
-  { id: 'gI9rvJK61L8', out: 'salon-products', ratio: [4, 5], cx: 0.42, cy: 0.5, zoom: 1.0, tone: { sat: 0.9 } },
+  { id: 'gI9rvJK61L8', out: 'salon-products', ratio: [4, 5], cx: 0.42, cy: 0.5, tone: { sat: 0.9 } },
+  { id: 'EIk0I03OrEo', out: 'salon-mirror', ratio: [4, 5], cx: 0.5, cy: 0.5, tone: { sat: 0.9 } },
 
-  // Works (施術事例) — demo before/after pairs, 3:4, written to src/assets/works/.
-  // The two photos of a pair are different people (stock material); each case is flagged isDemo.
-  { id: 'QGECZ9lT8F0', out: 'works/bob-before', ratio: [3, 4], cx: 0.55, cy: 0.42, zoom: 1.0, tone: { sat: 0.88 } },
-  { id: 'HD6QL8UmnGM', out: 'works/bob-after', ratio: [3, 4], cx: 0.5, cy: 0.38, zoom: 1.05 },
-  { id: 'G9f4Enb8XVM', out: 'works/short-layer-before', ratio: [3, 4], cx: 0.5, cy: 0.4, zoom: 1.0, tone: { sat: 0.85 } },
-  { id: 'B6urSV4bhLA', out: 'works/short-layer-after', ratio: [3, 4], cx: 0.45, cy: 0.4, zoom: 1.0, tone: { sat: 0.9 } },
-  { id: 'iGzHMzRZjRs', out: 'works/mens-part-before', ratio: [3, 4], cx: 0.5, cy: 0.4, zoom: 1.0, tone: { sat: 0.9 } },
-  { id: 'bm-ySgfMeAc', out: 'works/mens-part-after', ratio: [3, 4], cx: 0.5, cy: 0.35, zoom: 1.0, tone: { sat: 0.9 } },
-  { id: 'OuxJHYeUYpk', out: 'works/grad-color-before', ratio: [3, 4], cx: 0.5, cy: 0.42, zoom: 1.0, tone: { sat: 0.85, bright: 1.04 } },
-  { id: 'qMclM6hzlCI', out: 'works/grad-color-after', ratio: [3, 4], cx: 0.5, cy: 0.42, zoom: 1.0 },
-  { id: 'N6DAg3r5YFc', out: 'works/highlight-after', ratio: [3, 4], cx: 0.5, cy: 0.45, zoom: 1.0, tone: { sat: 0.95 } },
-  { id: 'ZIRCZUqvl0g', out: 'works/perm-before', ratio: [3, 4], cx: 0.5, cy: 0.42, zoom: 1.0, tone: { sat: 0.88 } },
-  { id: 'lxsduAdWXy4', out: 'works/perm-after', ratio: [3, 4], cx: 0.5, cy: 0.45, zoom: 1.0 },
-  { id: '8HYnWP4MRGQ', out: 'works/mens-perm-before', ratio: [3, 4], cx: 0.5, cy: 0.4, zoom: 1.1, tone: { sat: 0.85 } },
-  { id: 'OFSQ6bHjFjs', out: 'works/mens-perm-after', ratio: [3, 4], cx: 0.5, cy: 0.42, zoom: 1.0, tone: { sat: 0.9 } },
-  { id: 'HjxY9EE9eVY', out: 'works/straight-before', ratio: [3, 4], cx: 0.5, cy: 0.45, zoom: 1.0, tone: { sat: 0.88 } },
-  { id: '0b_7r_dNjFs', out: 'works/straight-after', ratio: [3, 4], cx: 0.5, cy: 0.4, zoom: 1.0, tone: { sat: 0.9 } },
-  { id: 'hZMfmBuCRkw', out: 'works/kids-after', ratio: [3, 4], cx: 0.5, cy: 0.42, zoom: 1.0, tone: { sat: 0.9 } },
+  // ---- Style images (スタイルイメージ). 4:5, after-only. Stock photographs — NOT TRUNK's work,
+  // never paired with a "before". Written to src/assets/works/ so the content collection can reference them.
+  { id: 'HjxY9EE9eVY', out: 'works/long-light', ratio: [4, 5], cx: 0.5, cy: 0.62, zoom: 1.25, tone: { sat: 0.9 } },
+  { id: '0NN4f10YE5g', out: 'works/medium-profile', ratio: [4, 5], cx: 0.45, cy: 0.45, zoom: 1.0, tone: { sat: 0.9 } },
+  { id: '0b_7r_dNjFs', out: 'works/long-wave', ratio: [4, 5], cx: 0.5, cy: 0.55, zoom: 1.0, tone: { sat: 0.9 } },
+  { id: 'Phz4l-BWJnY', out: 'works/bob-window', ratio: [4, 5], cx: 0.5, cy: 0.45, zoom: 1.0, tone: { sat: 0.86 } },
+  { id: 'B6urSV4bhLA', out: 'works/short-layer', ratio: [4, 5], cx: 0.45, cy: 0.42, zoom: 1.0, tone: { sat: 0.88 } },
+  { id: 'qMclM6hzlCI', out: 'works/color-gradation', ratio: [4, 5], cx: 0.5, cy: 0.5, zoom: 1.0, tone: { sat: 0.9 } },
+  { id: '-67sdrvMjx4', out: 'works/medium-layer', ratio: [4, 5], cx: 0.42, cy: 0.42, zoom: 1.0, tone: { sat: 0.82 } },
+  { id: 'bm-ySgfMeAc', out: 'works/mens-part', ratio: [4, 5], cx: 0.5, cy: 0.38, zoom: 1.0, tone: { sat: 0.82 } },
+  { id: 'n4KewLKFOZw', out: 'works/mens-short', ratio: [4, 5], cx: 0.5, cy: 0.5, zoom: 1.0, tone: { sat: 0.95 } },
+  { id: 'lxsduAdWXy4', out: 'works/perm-curl', ratio: [4, 5], cx: 0.5, cy: 0.45, zoom: 1.0, tone: { sat: 0.86 } },
+  { id: 'G9f4Enb8XVM', out: 'works/straight-long', ratio: [4, 5], cx: 0.5, cy: 0.45, zoom: 1.0, tone: { sat: 0.88, bright: 1.04 } },
+  { id: 'Defp8o9qtJQ', out: 'works/short-fringe', ratio: [4, 5], cx: 0.45, cy: 0.5, zoom: 1.0, tone: { sat: 0.86 } },
 ];
 
 // `node scripts/process-photos.mjs works` → only the works/ jobs (keeps the other files' mtimes untouched).

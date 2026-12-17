@@ -3,20 +3,26 @@ import Logo from './Logo.astro';
 import ReserveLink from './ReserveLink.astro';
 import { nav, showDemoNotes } from '@/data/site';
 
+interface Props {
+  /** トップの表紙の上に重ねる（透明・ロゴなし）。表紙が去ると紙色のヘッダーに戻る */
+  overlay?: boolean;
+}
+const { overlay = false } = Astro.props;
+const headerNav = nav.filter((n) => n.href !== '/reserve');
+
 const path = Astro.url.pathname.replace(/\/$/, '') || '/';
 const isActive = (href: string) => path === href || path.startsWith(href + '/');
 ---
 
-<header class="header" data-header>
+<header class:list={['header', overlay && 'header--overlay']} data-header>
   <div class="header__inner wrap">
     <a href="/" class="header__logo" aria-label="TRUNK トップページ">
       <Logo size="1.5rem" />
-      {showDemoNotes && <span class="demo-tag header__demo" title="デモサイト：店舗情報・料金・写真は仮のものです">DEMO</span>}
     </a>
 
     <nav class="header__nav" aria-label="メイン">
       <ul class="header__list">
-        {nav.map((item) => (
+        {headerNav.map((item) => (
           <li>
             <a href={item.href} class:list={['header__link', isActive(item.href) && 'is-active']} aria-current={isActive(item.href) ? 'page' : undefined}>
               {item.label}
@@ -77,6 +83,18 @@ const isActive = (href: string) => path === href || path.startsWith(href + '/');
     transition: border-color 0.3s var(--ease);
   }
   .header.is-scrolled { border-bottom-color: var(--line); }
+
+  /* overlay on the cover: transparent, paper-coloured, no small wordmark (the cover carries the big one).
+     Becomes the normal paper header once the cover has scrolled away. */
+  .header--overlay .header__logo { opacity: 0; pointer-events: none; transition: opacity 0.4s var(--ease); }
+  .header--overlay.is-solid .header__logo { opacity: 1; pointer-events: auto; }
+  @media (max-width: 899px) {
+    .header--overlay { position: fixed; left: 0; right: 0; color: var(--paper); background: transparent; backdrop-filter: none; -webkit-backdrop-filter: none; transition: background 0.4s var(--ease), color 0.4s var(--ease), border-color 0.4s var(--ease); }
+    .header--overlay :global(.header__reserve) { background: transparent; color: var(--paper); border-color: rgba(244, 242, 237, 0.7); }
+    .header--overlay.is-solid { color: var(--ink); background: color-mix(in srgb, var(--paper) 94%, transparent); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); border-bottom-color: var(--line); }
+    .header--overlay.is-solid :global(.header__reserve) { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+  }
+
   .header__inner {
     height: 100%;
     display: flex; align-items: center; justify-content: space-between; gap: 16px;
@@ -172,6 +190,14 @@ const isActive = (href: string) => path === href || path.startsWith(href + '/');
   const onScroll = () => header?.classList.toggle('is-scrolled', window.scrollY > 8);
   onScroll();
   window.addEventListener('scroll', onScroll, { passive: true });
+
+  // overlay header: solid once the cover is mostly gone
+  const coverEl = document.querySelector<HTMLElement>('[data-cover]');
+  if (header?.classList.contains('header--overlay') && coverEl && 'IntersectionObserver' in window) {
+    const hh = () => header.offsetHeight;
+    const io = new IntersectionObserver(([e]) => header.classList.toggle('is-solid', !e!.isIntersecting), { rootMargin: `-${hh() + 1}px 0px 0px 0px`, threshold: 0 });
+    io.observe(coverEl);
+  }
 
   if (menu && panel && openBtn && closeBtn) {
     let lastFocus: HTMLElement | null = null;

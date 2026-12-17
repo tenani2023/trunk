@@ -1,0 +1,155 @@
+---
+/**
+ * コラム記事。問い（Q.）→ 冒頭の短い答え（A.）→ 本文（判断が分かれる条件・実例・手入れ・相談の前に）
+ * → 関連事例と料金 → 担当と確認日 → 相談。写真が無い記事は文字だけで誌面にする。
+ * 医療的な断定・架空の体験・読んでいない人の監修名は載せない（reviewerId は実際に確認した人のみ）。
+ */
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import Breadcrumbs from '@/components/Breadcrumbs.astro';
+import Photo from '@/components/Photo.astro';
+import WorkCard from '@/components/WorkCard.astro';
+import ReserveLink from '@/components/ReserveLink.astro';
+import { render } from 'astro:content';
+import { getStaff } from '@/data/staff';
+import { brand, showDemoNotes } from '@/data/site';
+import { journalPath, journalTopicLabel } from '@/data/works';
+import { getJournal, getWorks, findMenuItem, formatYen, formatDate, isoDate, type Article } from '@/lib/works';
+import type { GetStaticPaths } from 'astro';
+
+export const getStaticPaths = (async () => (await getJournal()).map((a) => ({ params: { slug: a.id }, props: { article: a } }))) satisfies GetStaticPaths;
+
+const { article } = Astro.props as { article: Article };
+const d = article.data;
+const { Content, headings } = await render(article);
+const author = getStaff(d.authorId);
+const reviewer = d.reviewerId ? getStaff(d.reviewerId) : null;
+const works = (await getWorks()).filter((w) => d.relatedWorks.includes(w.id));
+const menuRows = d.relatedMenu.map((n) => ({ n, i: findMenuItem(n) })).filter((r) => r.i);
+const others = (await getJournal()).filter((a) => a.id !== article.id).slice(0, 3);
+const toc = headings.filter((h) => h.depth === 2);
+const jsonLd = [{
+  '@context': 'https://schema.org', '@type': 'Article', headline: d.title, description: d.answer,
+  datePublished: isoDate(d.date), dateModified: isoDate(d.updated ?? d.date),
+  author: author ? { '@type': 'Person', name: author.name } : undefined, publisher: { '@type': 'Organization', name: brand.name },
+}];
+---
+
+<BaseLayout title={d.title} description={d.answer} ogType="article" ogImage={d.photo?.src} noindex={d.isDemo} jsonLd={d.isDemo ? [] : jsonLd}>
+  <article class="ja">
+    <div class="wrap"><Breadcrumbs items={[{ href: '/', label: 'トップ' }, { href: '/journal', label: 'コラム' }, { label: d.title }]} /></div>
+
+    <header class="wrap ja__head">
+      <p class="ja__meta small">{d.topics.map(journalTopicLabel).join('・')}<span aria-hidden="true">　／　</span><time datetime={isoDate(d.date)}>{formatDate(d.date)}</time></p>
+      <p class="display ja__q" aria-hidden="true">Q.</p>
+      <h1 class="ja__title">{d.title}</h1>
+      <div class="ja__answer">
+        <span class="display ja__a" aria-hidden="true">A.</span>
+        <p>{d.answer}</p>
+      </div>
+      {d.isDemo && showDemoNotes && <p class="note-sample">紙面サンプルです（仮のテーマ・仮の筆者）。</p>}
+    </header>
+
+    {d.photo && <figure class="wrap ja__fig"><Photo src={d.photo.src} alt={d.photo.alt} ratio="16 / 10" sizes="(min-width: 900px) 70vw, 100vw" loading="eager" /></figure>}
+
+    <div class="wrap ja__grid">
+      <aside class="ja__side">
+        {author && (
+          <a href={`/staff/${author.id}`} class="ja__author">
+            <Photo id={author.image} sizes="64px" ratio="1 / 1" />
+            <span><span class="small muted">書いた人</span><br />{author.name}<span class="small muted">（{author.role}）</span></span>
+          </a>
+        )}
+        {reviewer && <p class="small">確認：{reviewer.name}</p>}
+        <p class="small muted">{d.updated ? `更新 ${formatDate(d.updated)}` : `掲載 ${formatDate(d.date)}`}</p>
+        {toc.length > 1 && (
+          <nav class="ja__toc" aria-label="この記事の見出し">
+            <ol>{toc.map((h, i) => <li><a href={`#${h.slug}`}><span class="num">{i + 1}</span>{h.text}</a></li>)}</ol>
+          </nav>
+        )}
+      </aside>
+      <div class="ja__body prose-j">
+        <Content />
+      </div>
+    </div>
+
+    {(works.length > 0 || menuRows.length > 0) && (
+      <section class="wrap ja__rel" aria-labelledby="ja-rel">
+        <h2 id="ja-rel" class="ja__h">この話に近い事例と料金</h2>
+        {works.length > 0 && <ul class="ja__works">{works.map((w) => <li><WorkCard work={w} sizes="(min-width: 900px) 22vw, 50vw" /></li>)}</ul>}
+        {menuRows.length > 0 && (
+          <dl class="ja__menu">
+            {menuRows.map((r) => <div><dt><a href={`/menu#${r.i!.categoryId}`}>{r.n}</a></dt><dd class="num">{formatYen(r.i!)}</dd></div>)}
+          </dl>
+        )}
+      </section>
+    )}
+
+    <section class="wrap ja__cta">
+      <p class="ja__cta-t">読んでみて気になったら、そのまま相談してください。</p>
+      <div class="ja__cta-a">
+        <ReserveLink variant="btn" label="予約・相談する" />
+        {author?.nominatable && <ReserveLink variant="link" label={`${author.name}に相談する`} staffId={author.id} />}
+      </div>
+    </section>
+
+    {others.length > 0 && (
+      <nav class="wrap ja__others" aria-label="ほかのコラム">
+        <h2 class="ja__h">ほかのコラム</h2>
+        <ul>{others.map((a) => <li><a href={journalPath(a.id)}><span class="display" aria-hidden="true">Q.</span><span>{a.data.title}</span></a></li>)}</ul>
+      </nav>
+    )}
+  </article>
+</BaseLayout>
+
+<style>
+  .ja { padding-block: clamp(16px, 3vw, 32px) clamp(64px, 9vw, 128px); }
+  .ja__head { display: flex; flex-direction: column; gap: 14px; margin-top: clamp(20px, 4vw, 48px); }
+  .ja__meta { color: var(--ink-2); letter-spacing: 0.08em; }
+  .ja__q { font-size: clamp(5rem, 22vw, 11rem); line-height: 0.72; font-style: italic; color: var(--moss); margin: 8px 0 -4px -0.04em; }
+  .ja__title { font-size: clamp(1.875rem, 1.2rem + 3.2vw, 3.75rem); font-weight: 500; line-height: 1.32; letter-spacing: 0.03em; font-feature-settings: 'palt' 1; max-width: 15em; }
+  .ja__answer { display: grid; grid-template-columns: 2.2em 1fr; gap: 6px; max-width: 36em; padding: 18px 0 0; margin-top: 8px; border-top: 1px solid var(--ink); font-size: 1.0625rem; line-height: 1.95; }
+  .ja__a { font-size: 1.875rem; font-style: italic; color: var(--moss); line-height: 1; }
+  .ja__fig { margin-top: clamp(32px, 5vw, 64px); }
+  .ja__grid { display: grid; grid-template-columns: 1fr; row-gap: 28px; margin-top: clamp(36px, 6vw, 80px); }
+  .ja__side { display: flex; flex-direction: column; gap: 10px; padding-bottom: 20px; border-bottom: 1px solid var(--line); }
+  .ja__author { display: grid; grid-template-columns: 56px 1fr; gap: 12px; align-items: center; font-weight: 500; }
+  .ja__toc ol { display: flex; flex-direction: column; gap: 4px; margin-top: 8px; }
+  .ja__toc a { display: flex; gap: 10px; align-items: baseline; font-size: 0.875rem; line-height: 1.6; padding: 4px 0; }
+  .ja__toc .num { color: var(--ink-3); font-size: 1rem; }
+  .ja__toc a:hover { text-decoration: underline; text-underline-offset: 3px; }
+
+  .prose-j { max-width: var(--measure); font-size: 1.0625rem; line-height: 2; }
+  .prose-j :global(h2) { font-size: 1.3125rem; font-weight: 500; letter-spacing: 0.04em; line-height: 1.5; margin: 2.6em 0 0.9em; padding-top: 0.9em; border-top: 1px solid var(--line); scroll-margin-top: calc(var(--header-h) + 16px); }
+  .prose-j :global(h2:first-child) { margin-top: 0; }
+  .prose-j :global(p + p) { margin-top: 1.1em; }
+  .prose-j :global(ul) { margin: 1.2em 0; display: flex; flex-direction: column; gap: 0.5em; padding: 1em 1.2em; background: var(--paper-2); }
+  .prose-j :global(li) { padding-left: 1.3em; text-indent: -1.3em; line-height: 1.8; font-size: 0.96em; }
+  .prose-j :global(li::before) { content: '—'; margin-right: 0.5em; color: var(--moss); }
+
+  .ja__rel { margin-top: clamp(56px, 8vw, 112px); }
+  .ja__h { font-size: 1.125rem; font-weight: 500; letter-spacing: 0.06em; margin-bottom: 20px; }
+  .ja__works { display: grid; grid-template-columns: 1fr 1fr; column-gap: 14px; row-gap: 28px; }
+  .ja__menu { margin-top: 28px; border-top: 1px solid var(--line); max-width: 640px; }
+  .ja__menu div { display: flex; justify-content: space-between; align-items: baseline; padding: 14px 0; border-bottom: 1px solid var(--line); }
+  .ja__menu a { text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--line-strong); }
+  .ja__menu .num { font-size: 1.5rem; }
+  .ja__cta { margin-top: clamp(48px, 7vw, 96px); padding-top: 28px; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 16px; }
+  .ja__cta-t { font-size: 1.125rem; font-weight: 500; letter-spacing: 0.04em; }
+  .ja__cta-a { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: center; }
+  .ja__others { margin-top: clamp(56px, 8vw, 112px); }
+  .ja__others ul { border-top: 1px solid var(--line); }
+  .ja__others a { display: flex; gap: 12px; align-items: baseline; padding: 16px 0; border-bottom: 1px solid var(--line); font-weight: 500; line-height: 1.6; }
+  .ja__others .display { font-size: 1.5rem; font-style: italic; color: var(--moss); font-weight: 400; }
+  .ja__others a:hover span:last-child { text-decoration: underline; text-underline-offset: 4px; }
+
+  @media (min-width: 900px) {
+    .ja__head { padding-left: calc((100% - var(--gutter) * 2) * 3 / 12 + var(--gutter)); }
+    .ja__q { margin-left: -0.5em; }
+    .ja__grid { grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: clamp(16px, 2vw, 32px); align-items: start; }
+    .ja__side { grid-column: 1 / span 2; position: sticky; top: calc(var(--header-h) + 28px); border-bottom: 0; }
+    .ja__body { grid-column: 4 / span 7; }
+    .ja__works { grid-template-columns: repeat(4, minmax(0, 1fr)); column-gap: clamp(16px, 2vw, 32px); }
+    .ja__rel, .ja__cta, .ja__others { padding-left: calc((100% - var(--gutter) * 2) * 3 / 12 + var(--gutter)); }
+    .ja__cta { flex-direction: row; justify-content: space-between; align-items: center; }
+  }
+</style>

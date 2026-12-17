@@ -1,48 +1,94 @@
 /**
- * コンテンツコレクション。
- * works: 施術事例。src/content/works/<slug>.md（frontmatter + 本文）。写真は src/assets/works/ に置き、
- *        frontmatter から相対パスで参照する（ビルド時に AVIF/WebP と srcset を自動生成）。
+ * コンテンツコレクション（公開対象のみ。下書き・同意記録・原本・個人情報はここに置かない）。
+ *
+ * works:   施術事例とスタイルイメージ。src/content/works/<slug>.md。写真は src/assets/works/。
+ *          kind: 'case'   … 実際の施術例（掲載許諾済み）。LINE 投稿から生成される。
+ *                'sample' … 素材写真による「スタイルイメージ」。実際の施術例ではない。
+ * journal: コラム。src/content/journal/<slug>.md。読者の問いをタイトルにする。
  */
 import { defineCollection } from 'astro:content';
 import { glob } from 'astro/loaders';
 import { z } from 'astro/zod';
-import { workCategoryIds } from './data/works';
+import { treatmentIds, hairstyleIds, concernIds, journalTopicIds } from './data/works';
 
 const works = defineCollection({
   loader: glob({ pattern: '**/*.md', base: './src/content/works' }),
   schema: ({ image }) =>
     z.object({
-      /** 見出し。検索される言葉（長さ・施術名）を自然に含める */
       title: z.string(),
-      category: z.enum(workCategoryIds),
-      /** 補助の言葉（例: ボブ, 前下がり, 30代）。詳細ページに表示し、検索の手がかりにする */
-      tags: z.array(z.string()).default([]),
-      /** 施術日（公開順もこの日付） */
+      kind: z.enum(['case', 'sample']),
+      /** 施術（複数可、先頭が主施術） */
+      treatments: z.array(z.enum(treatmentIds)).min(1),
+      hairstyle: z.enum(hairstyleIds),
+      /** デザインの補助語（前髪、レイヤー など） */
+      design: z.array(z.string()).default([]),
+      concerns: z.array(z.enum(concernIds)).default([]),
       date: z.coerce.date(),
-      /** 担当スタッフ ID（staff.ts）。未設定なら表示しない */
       staffId: z.string().nullable().default(null),
       /** 1〜2文の要約。一覧と meta description に使う */
       lead: z.string(),
-      after: image(),
-      afterAlt: z.string(),
-      /** ビフォー写真は任意。無い事例はアフターだけで載る */
-      before: image().optional(),
-      beforeAlt: z.string().optional(),
-      /** 施術メニュー（menu.ts の品名と一致させると料金・所要時間を自動表示） */
+      /** 仕上がり写真（先頭が表紙）。複数可 */
+      photos: z
+        .array(z.object({ src: image(), alt: z.string(), angle: z.enum(['front', 'side', 'back', 'detail']).optional() }))
+        .min(1),
+      /**
+       * 施術前の写真。kind='case' かつ本人が「同一施術・同一人物」と確認したペアのみ。
+       * sameAngle が true のときだけ比較スライダーを使う（別角度は並べて表示）。
+       */
+      before: z.object({ src: image(), alt: z.string(), sameAngle: z.boolean().default(false) }).optional(),
+      /** 一番のご希望（case のみ。担当が聞き取った内容） */
+      request: z.string().optional(),
+      /** 今回いちばん工夫したこと／つくり方の判断 */
+      judgment: z.string(),
+      /** 仕上がり */
+      finish: z.string().optional(),
+      /** お手入れ */
+      care: z.string().optional(),
+      /** 施術メニュー（menu.ts の品名）。料金・時間は担当が承認したもののみ表示 */
       menu: z.array(z.string()).default([]),
-      /** 所要時間の目安（分）。menu から引けない場合に手で入れる */
-      minutes: z.number().optional(),
-      /** 来店時の髪の状態・お悩み */
-      concerns: z.array(z.string()).default([]),
-      /** 仕上がりを一言で */
-      result: z.string().optional(),
-      /** トップに載せる候補（新しい順に 4 件） */
-      featured: z.boolean().default(false),
-      /** true = 素材写真によるデモ事例（実際の施術例ではない）。本番では false にする */
+      /** 担当が承認した税込金額（不明なら出さない） */
+      approvedPrice: z.object({ price: z.number(), from: z.boolean().default(false) }).optional(),
+      approvedMinutes: z.number().optional(),
+      /** トップでの手動選出の順位（小さいほど上）。未設定は選出しない */
+      pick: z.number().optional(),
+      /** 公開写真の掲載範囲（同意記録そのものは非公開領域にある） */
+      exposure: z.enum(['face', 'face-hidden', 'back-only']).default('face'),
+      /** 公開データの由来。line = スタッフ用LINE から生成 */
+      origin: z.enum(['manual', 'line']).default('manual'),
+      /** LINE 投稿の版（反映確認用） */
+      revision: z.number().optional(),
+      updated: z.coerce.date().optional(),
       isDemo: z.boolean().default(false),
-      /** true の間は公開しない */
       draft: z.boolean().default(false),
     }),
 });
 
-export const collections = { works };
+const journal = defineCollection({
+  loader: glob({ pattern: '**/*.md', base: './src/content/journal' }),
+  schema: ({ image }) =>
+    z.object({
+      /** 読者の問い */
+      title: z.string(),
+      /** 冒頭の短い答え（一覧と meta description にも使う） */
+      answer: z.string(),
+      topics: z.array(z.enum(journalTopicIds)).min(1),
+      date: z.coerce.date(),
+      updated: z.coerce.date().optional(),
+      /** 執筆したスタッフ */
+      authorId: z.string(),
+      /** 内容を確認したスタッフ（実際に読んだ人のみ） */
+      reviewerId: z.string().optional(),
+      relatedWorks: z.array(z.string()).default([]),
+      relatedMenu: z.array(z.string()).default([]),
+      photo: z.object({ src: image(), alt: z.string() }).optional(),
+      /** トップで大きく扱う */
+      pick: z.number().optional(),
+      origin: z.enum(['manual', 'line']).default('manual'),
+      revision: z.number().optional(),
+      /** true = 紙面サンプル（仮案）。実測の人気テーマではない */
+      isDemo: z.boolean().default(false),
+      draft: z.boolean().default(false),
+    }),
+});
+
+export const collections = { works, journal };

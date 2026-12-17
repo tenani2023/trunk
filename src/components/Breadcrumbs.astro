@@ -6,7 +6,8 @@
 import { isDemo } from '@/data/site';
 
 interface Crumb {
-  href: string;
+  /** 最後（現在のページ）は省略可。省略時は Astro.url を使う */
+  href?: string;
   label: string;
 }
 interface Props {
@@ -18,7 +19,7 @@ const abs = (href: string) => (Astro.site ? new URL(href, Astro.site).href : hre
 const jsonLd = {
   '@context': 'https://schema.org',
   '@type': 'BreadcrumbList',
-  itemListElement: items.map((c, i) => ({ '@type': 'ListItem', position: i + 1, name: c.label, item: abs(c.href) })),
+  itemListElement: items.map((c, i) => ({ '@type': 'ListItem', position: i + 1, name: c.label, item: abs(c.href ?? Astro.url.pathname) })),
 };
 ---
 

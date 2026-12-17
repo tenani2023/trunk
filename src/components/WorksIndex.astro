@@ -1,0 +1,158 @@
+---
+/**
+ * 施術事例の一覧（/works と /works/category/<施術>）。
+ *   施術 … ページ（URL）で切り替え。カテゴリURLは正規の受け皿。
+ *   悩み・担当 … その場で絞り込み（?concern= / ?staff= を URL に保持。戻ると復元される）。
+ * 最初の画面から作品が見えるよう、見出しと絞り込みは短く。流れるタグ・地名の列挙は置かない。
+ * 0件・1件・多数のどれでも余白だけが残らない組み方にする。
+ */
+import WorkCard from './WorkCard.astro';
+import Breadcrumbs from './Breadcrumbs.astro';
+import { staff } from '@/data/staff';
+import { treatments, concerns, treatmentPath, worksPath, SAMPLE_LABEL, type Treatment } from '@/data/works';
+import type { Work } from '@/lib/works';
+import { showDemoNotes } from '@/data/site';
+
+interface Props {
+  works: Work[];
+  /** 全件（施術の件数表示用） */
+  all: Work[];
+  current?: Treatment;
+  page: { current: number; last: number; prev?: string; next?: string };
+}
+const { works, all, current, page } = Astro.props;
+const countT = (id: string) => all.filter((w) => w.data.treatments.includes(id as never)).length;
+const usedConcerns = concerns.filter((c) => works.some((w) => w.data.concerns.includes(c.id)));
+const usedStaff = staff.filter((s) => works.some((w) => w.data.staffId === s.id));
+const anySample = works.some((w) => w.data.kind === 'sample');
+const crumbs = current ? [{ href: '/', label: 'トップ' }, { href: '/works', label: '施術事例' }, { label: current.label }] : [{ href: '/', label: 'トップ' }, { label: '施術事例' }];
+---
+
+<section class="wi">
+  <div class="wrap">
+    <Breadcrumbs items={crumbs} />
+    <header class="wi__head">
+      <h1 class="h-xl">{current ? `${current.label}の施術事例` : '施術事例'}</h1>
+      <p class="wi__lead muted">{current ? current.lead : '担当が何を考えて、どう仕上げたか。写真と一緒に載せています。'}</p>
+    </header>
+
+    <nav class="wi__treat" aria-label="施術で絞り込む">
+      <a href={worksPath()} class="chip" aria-current={!current ? 'page' : undefined}>すべて<span class="count">{all.length}</span></a>
+      {treatments.filter((t) => countT(t.id) > 0).map((t) => (
+        <a href={treatmentPath(t.id)} class="chip" aria-current={current?.id === t.id ? 'page' : undefined}>{t.label}<span class="count">{countT(t.id)}</span></a>
+      ))}
+    </nav>
+
+    {(usedConcerns.length > 1 || usedStaff.length > 1) && (
+      <div class="wi__filters" data-wi-filters hidden>
+        {usedConcerns.length > 1 && (
+          <div class="wi__group" role="group" aria-label="悩みで絞り込む">
+            <span class="wi__glabel">悩み</span>
+            {usedConcerns.map((c) => <button type="button" class="chip" aria-pressed="false" data-filter="concern" data-value={c.id}>{c.short}</button>)}
+          </div>
+        )}
+        {usedStaff.length > 1 && (
+          <div class="wi__group" role="group" aria-label="担当で絞り込む">
+            <span class="wi__glabel">担当</span>
+            {usedStaff.map((s) => <button type="button" class="chip" aria-pressed="false" data-filter="staff" data-value={s.id}>{s.name}</button>)}
+          </div>
+        )}
+      </div>
+    )}
+
+    {anySample && showDemoNotes && <p class="note-sample wi__note">現在の掲載はすべて{SAMPLE_LABEL.replace('／', '（')}）。</p>}
+    <p class="wi__status small muted" aria-live="polite" data-wi-status></p>
+
+    {works.length > 0 ? (
+      <ul class="wi__grid" data-wi-grid>
+        {works.map((w, i) => (
+          <li class:list={['wi__cell', i % 7 === 0 && 'wi__cell--lg']}>
+            <WorkCard work={w} loading={i < 4 ? 'eager' : 'lazy'} sizes={i % 7 === 0 ? '(min-width: 900px) 46vw, 100vw' : '(min-width: 900px) 22vw, 50vw'} />
+          </li>
+        ))}
+      </ul>
+    ) : (
+      <div class="wi__empty">
+        <p>まだ掲載がありません。</p>
+        <a href={worksPath()} class="link">すべての施術事例<span class="arrow" aria-hidden="true">→</span></a>
+      </div>
+    )}
+    <div class="wi__empty" data-wi-empty hidden>
+      <p>この条件に合う事例は、まだありません。</p>
+      <button type="button" class="link" data-wi-reset>条件をはずす<span class="arrow" aria-hidden="true">→</span></button>
+    </div>
+
+    {page.last > 1 && (
+      <nav class="wi__pager" aria-label="ページ">
+        {page.prev ? <a href={page.prev} class="link"><span class="arrow" aria-hidden="true">←</span>前へ</a> : <span></span>}
+        <span class="num">{page.current} / {page.last}</span>
+        {page.next ? <a href={page.next} class="link">次へ<span class="arrow" aria-hidden="true">→</span></a> : <span></span>}
+      </nav>
+    )}
+  </div>
+</section>
+
+<style>
+  .wi { padding-block: clamp(20px, 3vw, 40px) clamp(64px, 9vw, 128px); }
+  .wi__head { display: flex; flex-direction: column; gap: 10px; margin: 18px 0 22px; }
+  .wi__lead { max-width: 30em; font-size: 0.9375rem; }
+  .wi__treat, .wi__group { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; margin-inline: calc(var(--gutter) * -1); padding-inline: var(--gutter); padding-block: 2px; }
+  .wi__treat::-webkit-scrollbar, .wi__group::-webkit-scrollbar { display: none; }
+  .wi__filters { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+  .wi__glabel { flex: none; display: inline-flex; align-items: center; min-width: 2.5em; font-size: 0.75rem; letter-spacing: 0.1em; color: var(--ink-2); }
+  .wi__group .chip { min-height: 36px; font-size: 0.8125rem; padding: 0 12px; }
+  .wi__note { margin-top: 18px; }
+  .wi__status:empty { display: none; }
+  .wi__status { margin-top: 10px; }
+  .wi__grid { display: grid; grid-template-columns: 1fr 1fr; column-gap: 14px; row-gap: 36px; margin-top: 28px; }
+  .wi__cell--lg { grid-column: 1 / -1; }
+  .wi__cell[hidden] { display: none; }
+  .wi__empty { padding: 48px 0; display: flex; flex-direction: column; gap: 12px; align-items: flex-start; border-top: 1px solid var(--line); margin-top: 28px; }
+  .wi__pager { display: flex; justify-content: space-between; align-items: center; margin-top: 56px; padding-top: 20px; border-top: 1px solid var(--line); }
+  @media (min-width: 900px) {
+    .wi__treat, .wi__group { flex-wrap: wrap; overflow: visible; margin-inline: 0; padding-inline: 0; }
+    .wi__filters { flex-direction: row; gap: 32px; }
+    .wi__grid { grid-template-columns: repeat(4, minmax(0, 1fr)); column-gap: clamp(16px, 2vw, 32px); row-gap: 56px; margin-top: 40px; }
+    .wi__cell--lg { grid-column: span 2; grid-row: span 2; }
+  }
+</style>
+
+<script>
+  const box = document.querySelector<HTMLElement>('[data-wi-filters]');
+  const grid = document.querySelector<HTMLElement>('[data-wi-grid]');
+  if (box && grid) {
+    box.hidden = false;
+    const cells = Array.from(grid.children) as HTMLElement[];
+    const status = document.querySelector<HTMLElement>('[data-wi-status]');
+    const empty = document.querySelector<HTMLElement>('[data-wi-empty]');
+    const state: Record<string, string | null> = { concern: null, staff: null };
+    const url = new URL(location.href);
+    for (const k of Object.keys(state)) state[k] = url.searchParams.get(k);
+
+    const apply = (push = false) => {
+      let shown = 0;
+      cells.forEach((li) => {
+        const card = li.querySelector<HTMLElement>('.wcard')!;
+        const ok = (!state.concern || card.dataset.concerns!.split(' ').includes(state.concern)) && (!state.staff || card.dataset.staff === state.staff);
+        li.hidden = !ok; if (ok) shown++;
+        // keep the first visible card large only when nothing is filtered
+        li.classList.toggle('wi__cell--lg', !state.concern && !state.staff && cells.indexOf(li) % 7 === 0);
+      });
+      box.querySelectorAll<HTMLButtonElement>('[data-filter]').forEach((b) => b.setAttribute('aria-pressed', String(state[b.dataset.filter!] === b.dataset.value)));
+      const active = Object.values(state).some(Boolean);
+      if (status) status.textContent = active ? `${shown}件` : '';
+      if (empty) empty.hidden = shown > 0;
+      const u = new URL(location.href);
+      for (const [k, v] of Object.entries(state)) v ? u.searchParams.set(k, v) : u.searchParams.delete(k);
+      if (push) history.replaceState(history.state, '', u);
+    };
+    box.addEventListener('click', (e) => {
+      const b = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-filter]');
+      if (!b) return;
+      const k = b.dataset.filter!; state[k] = state[k] === b.dataset.value ? null : b.dataset.value!;
+      apply(true);
+    });
+    document.querySelector('[data-wi-reset]')?.addEventListener('click', () => { state.concern = null; state.staff = null; apply(true); });
+    apply();
+  }
+</script>

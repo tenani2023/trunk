@@ -92,6 +92,24 @@ export const menuNotes = [
   '初回の方は、仕上がりの希望を伺う時間として +15分ほど見込んでご予約ください。',
 ];
 
+/**
+ * 料金の抜粋（トップ）。初めての方が合計を想像できるように、単品・組合せ・追加条件を並べる。
+ * 組合せの金額は menu の品名から計算する（二重加算しない）。仮の料金。
+ */
+export const priceGuide = {
+  single: ['カット', 'メンズカット'],
+  combos: [
+    { label: 'カット＋カラー', items: ['カット', 'カラー（全体）'] },
+    { label: 'カット＋パーマ', items: ['カット', 'パーマ'] },
+    { label: 'カット＋縮毛矯正', items: ['カット', '縮毛矯正'] },
+  ],
+  extras: [
+    'カラー・縮毛矯正は、鎖骨より長い場合 +¥1,100',
+    '指名料 ¥550（指名できるスタッフのみ）',
+    'カラー・パーマと同日のトリートメントは −¥550',
+  ],
+};
+
 export const featuredMenu = menu.flatMap((c) => c.items.filter((i) => i.featured).map((i) => ({ ...i, category: c })));
 
 export const formatPrice = (item: Pick<MenuItem, 'price' | 'from'>) =>

@@ -11,18 +11,23 @@ interface Props {
   /** 'btn' | 'link' | 'plain' */
   variant?: 'btn' | 'btn-ghost' | 'link' | 'plain';
   id?: string;
+  /** 指名の意味を持つリンク。内部の予約案内では ?staff= で受け渡し、案内ページに「指名」を明示する。
+   *  外部予約サービスへ遷移する場合は指名を引き継げないため、文言に「予約画面で選択」を添える。 */
+  staffId?: string;
 }
-const { class: className = '', label = '予約する', variant = 'btn', id } = Astro.props;
+const { class: className = '', label = '予約する', variant = 'btn', id, staffId } = Astro.props;
+const href = staffId && !reserveIsExternal ? `${reserveHref}?staff=${staffId}` : reserveHref;
+const text = staffId && reserveIsExternal ? `${label}（担当は予約画面で選択）` : label;
 const cls = variant === 'btn' ? 'btn' : variant === 'btn-ghost' ? 'btn btn--ghost' : variant === 'link' ? 'link' : '';
 ---
 
 <a
   id={id}
-  href={reserveHref}
+  href={href}
   class:list={[cls, className]}
   target={reserveIsExternal ? '_blank' : undefined}
   rel={reserveIsExternal ? 'noopener' : undefined}
   data-reserve-link
 >
-  {label}{variant === 'link' && <span class="arrow" aria-hidden="true">→</span>}
+  {text}{variant === 'link' && <span class="arrow" aria-hidden="true">→</span>}
 </a>

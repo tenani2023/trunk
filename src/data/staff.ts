@@ -23,8 +23,8 @@ export interface StaffMember {
   /** 指名予約の可否（デモ設定） */
   nominatable: boolean;
   image: MediaKey;
-  /** 関連するスタイルID（styles.ts） */
-  styleIds: string[];
+  /** 「こんな相談をしてほしい」の一行（トップ・一覧で人柄の違いを出す） */
+  askMe: string;
   /** true の間は「デモプロフィール」表示が付く */
   isDemo: boolean;
 }
@@ -44,7 +44,7 @@ export const staff: StaffMember[] = [
     specialties: ['ショート', 'ボブ', '骨格に合わせたカット'],
     nominatable: true,
     image: 'staff01',
-    styleIds: ['bob', 'short-layer', 'short-fringe'],
+    askMe: '短くしたいけれど、似合うか不安なとき。',
     isDemo: true,
   },
   {
@@ -61,7 +61,7 @@ export const staff: StaffMember[] = [
     specialties: ['カラー', 'ロング', 'ダメージを抑えた施術設計'],
     nominatable: true,
     image: 'staff02',
-    styleIds: ['color', 'long', 'medium-layer'],
+    askMe: '色を変えたいけれど、傷みが気になるとき。',
     isDemo: true,
   },
   {
@@ -78,7 +78,7 @@ export const staff: StaffMember[] = [
     specialties: ['メンズ', 'パーマ', '質感を活かすカット'],
     nominatable: true,
     image: 'staff03',
-    styleIds: ['mens-part', 'mens-short', 'perm'],
+    askMe: '朝の手間を、できるだけ減らしたいとき。',
     isDemo: true,
   },
   {
@@ -95,7 +95,7 @@ export const staff: StaffMember[] = [
     specialties: ['シャンプー', 'トリートメント', 'ホームケアの相談'],
     nominatable: false,
     image: 'staff04',
-    styleIds: [],
+    askMe: '家でのシャンプーや乾かし方に迷うとき。',
     isDemo: true,
   },
 ];

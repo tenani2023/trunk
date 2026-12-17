@@ -66,7 +66,10 @@ export const contact = {
   phoneDisplay: { value: '000-000-0000（デモ表示）', status: 'demo' } satisfies Confirmable<string>,
   /** 外部予約URL（Hot Pepper Beauty、minimo、自社予約など）。未設定なら /reserve へ誘導。 */
   reserveUrl: null as string | null,
-  /** 予約の窓口は LINE・Instagram・電話・ホットペッパーの4つ。URL が入ると /reserve のボタンが有効になる */
+  /**
+   * お客様向けの LINE 公式アカウント（予約・相談用）。URL が入ると /reserve のボタンが有効になる。
+   * ※スタッフ用の投稿LINE（事例・コラム投稿）とは別のチャネル。スタッフ用の情報はこのサイトに一切出さない。
+   */
   lineUrl: null as string | null,
   instagramUrl: null as string | null,
   hotpepperUrl: null as string | null,
@@ -95,23 +98,32 @@ export function getProductionBlockers(): string[] {
 }
 
 /**
- * 画面上の DEMO 表示（タグ・注記）を出すか。false でも noindex と差し替え設計（isDemo）はそのまま。
- * 関係者には「デモである」ことを伝えているため、表示は止めている。
+ * 画面上の DEMO 表示（ページ上部の帯・人物や事例の近くの注記）を出すか。
+ * R3: 判読できるデモ表示を維持する方針（TRUNK_R3_DESIGN_AND_LINE.md §2）。isDemo の間は常に出す。
  */
-export const showDemoNotes = false;
+export const showDemoNotes = true;
 
 export const productionBlockers = getProductionBlockers();
 /** true の間はデモ扱い（noindex、DEMO表示、予約は送信されない） */
 export const isDemo = productionBlockers.length > 0;
 
 export const nav = [
-  { href: '/styles', label: 'スタイル', en: 'Styles' },
   { href: '/works', label: '施術事例', en: 'Works' },
+  { href: '/styles', label: '髪型から探す', en: 'Styles' },
   { href: '/staff', label: 'スタッフ', en: 'People' },
-  { href: '/menu', label: 'メニュー・料金', en: 'Menu' },
+  { href: '/menu', label: 'メニュー・料金', en: 'Price' },
+  { href: '/journal', label: 'コラム', en: 'Journal' },
   { href: '/salon', label: 'サロン・アクセス', en: 'Salon' },
   { href: '/reserve', label: '予約について', en: 'Reserve' },
 ] as const;
+
+/** 予約方法のうち、URL か電話が設定されているもの（設定のあるものだけを表示する） */
+export const reserveChannels = [
+  { id: 'line', label: 'LINE', href: contact.lineUrl },
+  { id: 'hotpepper', label: 'ホットペッパービューティー', href: contact.hotpepperUrl },
+  { id: 'instagram', label: 'Instagram', href: contact.instagramUrl },
+  { id: 'tel', label: 'お電話', href: contact.phone ? `tel:${contact.phone}` : null },
+].filter((c): c is { id: string; label: string; href: string } => !!c.href);
 
 /** 予約リンクの行き先。外部URLが設定されているときだけ外部へ。 */
 export const reserveHref = contact.reserveUrl ?? '/reserve';

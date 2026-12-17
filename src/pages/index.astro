@@ -1,380 +1,366 @@
 ---
+/**
+ * トップ（R3）。読み順:
+ *   表紙 → 01 今月の一例（実例が無い間はスタイルイメージ特集）→ 02 髪型・悩みから探す → 03 スタッフ
+ *   → 04 料金の目安 → 05 コラム → 06 サロン → 予約 → フッター
+ * 各段の視線の起点: 作品=大判写真 / スタッフ=人物 / 料金=数字 / コラム=問い。英字の大見出しを全段に重ねない。
+ */
 import BaseLayout from '@/layouts/BaseLayout.astro';
-import Hero from '@/components/Hero.astro';
+import Cover from '@/components/Cover.astro';
 import Photo from '@/components/Photo.astro';
 import ReserveLink from '@/components/ReserveLink.astro';
-import SectionHead from '@/components/SectionHead.astro';
 import StaffCard from '@/components/StaffCard.astro';
-import WorkCard from '@/components/WorkCard.astro';
-import DemoNote from '@/components/DemoNote.astro';
-import { brand, location, hours, area } from '@/data/site';
-import { featuredStyles } from '@/data/styles';
-import { getWorks } from '@/lib/works';
-import { staff } from '@/data/staff';
-import { featuredMenu, formatPrice, menuStatus } from '@/data/menu';
-import { getImage } from 'astro:assets';
-import { media } from '@/data/media';
+import { location, hours, isDemo, showDemoNotes, reserveChannels } from '@/data/site';
+import { staff, getStaff } from '@/data/staff';
+import { priceGuide, menuStatus } from '@/data/menu';
+import { hairstyles, concerns, getTreatment, SAMPLE_LABEL, workPath, journalPath, journalTopicLabel } from '@/data/works';
+import { getPicks, getWorks, getJournal, findMenuItem, formatYen, coverOf } from '@/lib/works';
 
-// ヒーロー画像（LCP）を先読み。<Photo> と同じ widths / sizes / 形式で生成する。
-const heroPreload = await getImage({
-  src: media.heroPortrait.src,
-  widths: [640, 960, 1280, 1800, 2400],
-  format: 'avif',
-  quality: 78,
-  fit: 'cover',
-  position: 'center',
-});
-const heroSizes = '100vw';
-// 施術事例: featured を優先して新しい順に 4 件
-const allWorks = await getWorks();
-const latestWorks = [...allWorks.filter((w) => w.data.featured), ...allWorks.filter((w) => !w.data.featured)].slice(0, 6);
-const hasDemoWorks = latestWorks.some((w) => w.data.isDemo);
+const COVER = (import.meta.env.PUBLIC_COVER ?? 'b') as 'a' | 'b';
+
+const { mode, works: picks } = await getPicks(3);
+const [lead, ...pair] = picks;
+const all = await getWorks();
+const styleCount = (id: string) => all.filter((w) => w.data.hairstyle === id).length;
+const concernCount = (id: string) => all.filter((w) => w.data.concerns.includes(id as never)).length;
+
+const articles = await getJournal();
+const mainArticle = articles.find((a) => a.data.pick != null) ?? articles[0];
+const sideArticles = articles.filter((a) => a !== mainArticle).slice(0, 2);
+
+const sum = (names: string[]) => {
+  const items = names.map(findMenuItem);
+  if (items.some((i) => !i)) return null;
+  return { price: items.reduce((n, i) => n + i!.price, 0), from: items.some((i) => i!.from) };
+};
+const priceRows = [
+  ...priceGuide.single.map((n) => ({ label: n, p: sum([n]), kind: '単品' })),
+  ...priceGuide.combos.map((c) => ({ label: c.label, p: sum(c.items), kind: '組合せ' })),
+].filter((r) => r.p);
+
+const treatLabel = (w: (typeof picks)[number]) => w.data.treatments.map((t) => getTreatment(t).label).join(' ＋ ');
 ---
 
-<BaseLayout>
-  <link slot="head" rel="preload" as="image" imagesrcset={heroPreload.srcSet.attribute} imagesizes={heroSizes} type="image/avif" fetchpriority="high" />
-  <!-- A. First view — Hero.astro. Sticky: the sections below slide over it while scrolling. -->
-  <Hero />
+<BaseLayout cover>
+  <Cover variant={COVER} />
 
-  <div class="home__after">
-  <!-- B. Concept -->
-  <section class="concept section" aria-labelledby="concept-title">
-    <div class="wrap grid">
-      <div class="concept__text" data-reveal>
-        <p class="label">Concept</p>
-        <h2 id="concept-title" class="concept__title h-jp">{brand.tagline}</h2>
-        {brand.concept.map((line) => <p class="concept__p">{line}</p>)}
+  <!-- 01 — 今月の一例 / スタイルイメージ -->
+  {lead && (
+    <section class="feat" aria-labelledby="feat-title">
+      <div class="wrap">
+        <p class="kicker feat__kicker" data-reveal><span class="num">01</span><span class="kicker__rule"></span>{mode === 'case' ? '今月の一例' : 'スタイルイメージ'}</p>
       </div>
-      <figure class="concept__fig concept__fig--a" data-reveal>
-        <Photo id="conceptHair" sizes="(min-width: 900px) 30vw, 62vw" />
-      </figure>
-      <figure class="concept__fig concept__fig--b" data-reveal style="--reveal-delay:.12s">
-        <Photo id="conceptLight" sizes="(min-width: 900px) 20vw, 42vw" />
-        <figcaption class="caption">光の入る、静かな席。</figcaption>
-      </figure>
-    </div>
-  </section>
-
-  <!-- C. Selected styles — photos only. Six frames of different sizes, staggered; a tiny category label is the only text. -->
-  <section class="sel section" aria-labelledby="styles-title">
-    <div class="wrap">
-      <div class="sel__head">
-        <SectionHead en="Selected Styles" jp="長さと質感で選んだ6つ" />
-        <a href="/styles" class="link sel__all">すべてのスタイル<span class="arrow" aria-hidden="true">→</span></a>
-      </div>
-      <ol class="sel__grid">
-        {featuredStyles.map((s, i) => (
-          <li class:list={['sel__item', `sel__item--${i + 1}`]} data-reveal style={`--reveal-delay:${(i % 3) * 0.1}s`}>
-            <a href="/styles" class="sel__link" aria-label={`${s.name} — すべてのスタイルを見る`}>
-              <Photo id={s.image} sizes="(min-width: 900px) 30vw, 60vw" />
-              <span class="sel__cat label" aria-hidden="true">{s.category}</span>
-            </a>
-          </li>
-        ))}
-      </ol>
-      <a href="/styles" class="link sel__all--m">すべてのスタイル<span class="arrow" aria-hidden="true">→</span></a>
-    </div>
-  </section>
-
-  <!-- C2. Works — 施術事例。横に流れるレール（ネイティブスクロール＋スナップ）。各カードは Before/After が 1 枚のフレームに同居。 -->
-  <section class="works section" aria-labelledby="works-title">
-    <div class="wrap works__head">
-      <SectionHead en="Works" jp="最近の施術事例" />
-      <div class="works__side" data-reveal>
-        <p class="works__lead">{area.cityShort}の店舗での、カット・カラー・パーマ・縮毛矯正の仕上がり。担当スタイリストの考えと一緒に載せています。</p>
-        <div class="works__btns" data-rail-btns>
-          <button type="button" class="works__btn" data-rail-prev aria-label="前の事例へ"><span class="display">←</span></button>
-          <button type="button" class="works__btn" data-rail-next aria-label="次の事例へ"><span class="display">→</span></button>
+      <div class="wrap feat__grid">
+        <a href={workPath(lead.id)} class="feat__lead" data-reveal>
+          <Photo src={coverOf(lead).src} alt={coverOf(lead).alt} ratio="4 / 5" focus="50% 40%" sizes="(min-width: 900px) 46vw, 100vw" transitionName={`work-${lead.id}`} class="feat__photo" />
+        </a>
+        <div class="feat__text" data-reveal style="--reveal-delay:.1s">
+          <p class="feat__meta">{treatLabel(lead)}{lead.data.staffId && <span> ／ {getStaff(lead.data.staffId)?.name}</span>}</p>
+          <h2 id="feat-title" class="h-xl feat__title"><a href={workPath(lead.id)}>{lead.data.title}</a></h2>
+          <dl class="feat__dl">
+            {mode === 'case' && lead.data.request ? (
+              <div><dt>ご希望</dt><dd>{lead.data.request}</dd></div>
+            ) : (
+              <div><dt>テーマ</dt><dd>{lead.data.lead}</dd></div>
+            )}
+            <div><dt>{mode === 'case' ? '担当の判断' : 'つくり方'}</dt><dd>{lead.data.judgment}</dd></div>
+          </dl>
+          {lead.data.kind === 'sample' && <p class="note-sample">{SAMPLE_LABEL}</p>}
+          <a href={workPath(lead.id)} class="link">くわしく見る<span class="arrow" aria-hidden="true">→</span></a>
         </div>
       </div>
-    </div>
-    <ol class="rail" data-rail aria-label="最近の施術事例">
-      {latestWorks.map((w, i) => (
-        <li class="rail__item">
-          <WorkCard work={w} index={i} sizes="(min-width: 900px) 26vw, 76vw" />
-        </li>
-      ))}
-      <li class="rail__item rail__item--end">
-        <a href="/works" class="rail__all">
-          <span class="display rail__all-en">All<br /><em>works.</em></span>
-          <span class="rail__all-jp label">すべての施術事例 <span class="num">{allWorks.length}</span></span>
-        </a>
-      </li>
-    </ol>
-    <div class="wrap works__foot">
-      {hasDemoWorks && <DemoNote text="事例の写真は素材写真によるイメージで、TRUNKの実際の施術例ではありません。" />}
-      <a href="/works" class="link">すべての施術事例<span class="arrow" aria-hidden="true">→</span></a>
+      {pair.length > 0 && (
+        <div class="wrap feat__pair">
+          {pair.map((w, i) => (
+            <a href={workPath(w.id)} class:list={['feat__item', i === 0 ? 'feat__item--near' : 'feat__item--far']} data-reveal style={`--reveal-delay:${i * 0.08}s`}>
+              <Photo src={coverOf(w).src} alt={coverOf(w).alt} ratio={i === 0 ? '1 / 1' : '3 / 4'} focus={i === 0 ? '40% 40%' : '50% 50%'} sizes="(min-width: 900px) 34vw, 60vw" transitionName={`work-${w.id}`} />
+              <p class="feat__item-meta">{treatLabel(w)}</p>
+              <h3 class="feat__item-title">{w.data.title}</h3>
+            </a>
+          ))}
+        </div>
+      )}
+      <div class="wrap feat__more" data-reveal>
+        <a href="/works" class="link">施術事例をすべて見る<span class="arrow" aria-hidden="true">→</span></a>
+      </div>
+    </section>
+  )}
+
+  <!-- 02 — 髪型から・悩みから探す -->
+  <section class="find" aria-labelledby="find-title">
+    <div class="wrap find__grid">
+      <div class="find__head" data-reveal>
+        <p class="kicker"><span class="num">02</span><span class="kicker__rule"></span>探す</p>
+        <h2 id="find-title" class="h-sec">髪型から、悩みから。</h2>
+        <p class="find__lead muted">なりたい形が決まっていなくても大丈夫です。気になっていることから、近い事例を探せます。</p>
+      </div>
+      <nav class="find__col" aria-label="髪型から探す" data-reveal>
+        <h3 class="find__label">髪型から探す</h3>
+        <ul class="find__list">
+          {hairstyles.filter((h) => styleCount(h.id) > 0).map((h) => (
+            <li><a href={`/styles#${h.id}`} class="find__row"><span class="find__en display">{h.en}</span><span class="find__jp">{h.label}</span><span class="find__n num">{styleCount(h.id)}</span></a></li>
+          ))}
+        </ul>
+      </nav>
+      <nav class="find__col" aria-label="悩みから探す" data-reveal style="--reveal-delay:.08s">
+        <h3 class="find__label">悩みから探す</h3>
+        <ul class="find__list">
+          {concerns.filter((c) => concernCount(c.id) > 0).map((c) => (
+            <li><a href={`/works?concern=${c.id}`} class="find__row find__row--jp"><span class="find__jp">{c.label}</span><span class="find__n num">{concernCount(c.id)}</span></a></li>
+          ))}
+        </ul>
+      </nav>
     </div>
   </section>
 
-  <!-- D. People -->
-  <section class="people section on-ink people--r2" aria-labelledby="people-title">
+  <!-- 03 — スタッフ -->
+  <section class="people on-ink" aria-labelledby="people-title">
     <div class="wrap">
-      <div class="people__head">
-        <SectionHead en="People" jp="4人でやっています" />
-        <p class="people__lead" data-reveal>スタイリスト3人とアシスタント1人。それぞれの得意と、話しやすさを知ってから選んでください。</p>
+      <div class="people__head" data-reveal>
+        <p class="kicker"><span class="num">03</span><span class="kicker__rule"></span>スタッフ</p>
+        <h2 id="people-title" class="h-sec">4人でやっている、小さな店です。</h2>
+        <p class="people__lead">スタイリスト3人とアシスタント1人。得意なことと、相談しやすさで選んでください。</p>
       </div>
-      <ol class="people__grid">
+      <ul class="people__grid">
         {staff.map((m, i) => (
-          <li><StaffCard member={m} index={i} sizes="(min-width: 900px) 22vw, 46vw" /></li>
+          <li data-reveal style={`--reveal-delay:${(i % 4) * 0.07}s`}><StaffCard member={m} sizes="(min-width: 900px) 22vw, 45vw" /></li>
         ))}
-      </ol>
-      <div class="people__foot">
-        <DemoNote text="デモプロフィールです。氏名・役職・紹介は仮で、写真は素材写真です。" />
+      </ul>
+      <div class="people__foot" data-reveal>
+        {isDemo && showDemoNotes && <p class="note-sample">デモプロフィールです。写真は素材写真で、名前・役職・紹介は仮のものです。</p>}
         <a href="/staff" class="link">スタッフ紹介<span class="arrow" aria-hidden="true">→</span></a>
       </div>
     </div>
   </section>
 
-  <!-- E. Menu -->
-  <section class="menu section" aria-labelledby="menu-title">
-    <div class="wrap grid">
-      <div class="menu__head">
-        <SectionHead en="Menu" jp="主なメニューと料金" />
-        <p class="small muted" data-reveal>すべて税込。「〜」は髪の長さ・状態により変動します。</p>
+  <!-- 04 — 料金の目安 -->
+  <section class="price" aria-labelledby="price-title">
+    <div class="wrap price__grid">
+      <div class="price__head" data-reveal>
+        <p class="kicker"><span class="num">04</span><span class="kicker__rule"></span>料金</p>
+        <h2 id="price-title" class="h-sec">はじめての方の目安</h2>
+        <p class="muted price__lead">すべて税込。「〜」は髪の長さ・量で変わり、施術の前に金額をお伝えします。</p>
+        {menuStatus === 'demo' && <p class="note-sample">仮の料金です。</p>}
       </div>
-      <dl class="menu__list" data-reveal>
-        {featuredMenu.map((item) => (
-          <div class="menu__row">
-            <dt>
-              <span class="menu__cat label">{item.category.en}</span>
-              <span class="menu__name">{item.name}</span>
-            </dt>
-            <dd class="menu__price"><span class="num">{formatPrice(item)}</span></dd>
-          </div>
-        ))}
-      </dl>
-      <div class="menu__foot">
-        <a href="/menu" class="link">メニュー・料金をすべて見る<span class="arrow" aria-hidden="true">→</span></a>
-        {menuStatus === 'demo' && <DemoNote text="料金はすべて仮の金額です。" />}
-      </div>
-    </div>
-  </section>
-
-  <!-- F. Salon & access -->
-  <section class="salon section" aria-labelledby="salon-title">
-    <div class="wrap grid">
-      <figure class="salon__fig salon__fig--main" data-reveal>
-        <Photo id="salonMain" sizes="(min-width: 900px) 46vw, 100vw" />
-      </figure>
-      <div class="salon__text" data-reveal>
-        <SectionHead en="Salon" jp="サロンとアクセス" />
-        <dl class="salon__info">
-          <div><dt class="label">Address</dt><dd>{location.postal.value}<br />{location.address.value}</dd></div>
-          <div><dt class="label">Access</dt><dd>{location.access.value}</dd></div>
-          <div><dt class="label">Hours</dt><dd>平日 {hours.weekdays.value}<br />土日祝 {hours.weekends.value}</dd></div>
-          <div><dt class="label">Closed</dt><dd>{hours.closed.value}</dd></div>
+      <div class="price__body">
+        <dl class="price__list">
+          {priceRows.map((r, i) => (
+            <div class="price__row" data-reveal style={`--reveal-delay:${i * 0.05}s`}>
+              <dt><span class="price__kind">{r.kind}</span>{r.label}</dt>
+              <dd class="num price__num">{formatYen(r.p!)}</dd>
+            </div>
+          ))}
         </dl>
-        <a href="/salon" class="link">サロン・アクセスの詳細<span class="arrow" aria-hidden="true">→</span></a>
-        <DemoNote text="店舗写真はイメージで、実店舗ではありません。住所・営業時間も仮の表示です。" />
+        <ul class="price__extras small" data-reveal>
+          {priceGuide.extras.map((e) => <li>{e}</li>)}
+        </ul>
+        <a href="/menu" class="link" data-reveal>メニュー・料金をすべて見る<span class="arrow" aria-hidden="true">→</span></a>
       </div>
-      <figure class="salon__fig salon__fig--detail" data-reveal style="--reveal-delay:.1s">
-        <Photo id="salonDetail" sizes="(min-width: 900px) 30vw, 60vw" />
-      </figure>
     </div>
   </section>
 
-  <!-- G. Reserve -->
-  <section class="reserve section--tight" aria-labelledby="reserve-title">
-    <div class="wrap reserve__inner" data-reveal>
-      <div>
-        <p class="label">Reservation</p>
-        <h2 id="reserve-title" class="reserve__title display">Come <em>as you are.</em></h2>
-        <p class="reserve__lead">はじめての方も、髪のことを相談するだけでも。<br class="br-pc" />空いている日時から選べます。</p>
+  <!-- 05 — コラム -->
+  {mainArticle && (
+    <section class="journal" aria-labelledby="journal-title">
+      <div class="wrap">
+        <p class="kicker" data-reveal><span class="num">05</span><span class="kicker__rule"></span><span id="journal-title">コラム</span></p>
       </div>
-      <div class="reserve__actions">
-        <ReserveLink variant="btn" label="予約する" />
-        <a href="/reserve" class="link">予約について<span class="arrow" aria-hidden="true">→</span></a>
+      <div class="wrap journal__grid">
+        <article class="journal__main" data-reveal>
+          <a href={journalPath(mainArticle.id)} class="journal__main-link">
+            <p class="journal__q display" aria-hidden="true">Q.</p>
+            <h3 class="h-xl journal__title">{mainArticle.data.title}</h3>
+            <p class="journal__answer">{mainArticle.data.answer}</p>
+            <p class="journal__by small muted">{mainArticle.data.topics.map(journalTopicLabel).join('・')} ／ {getStaff(mainArticle.data.authorId)?.name}</p>
+          </a>
+        </article>
+        <ul class="journal__side">
+          {sideArticles.map((a, i) => (
+            <li data-reveal style={`--reveal-delay:${0.08 + i * 0.06}s`}>
+              <a href={journalPath(a.id)} class="journal__item">
+                <span class="journal__item-q display" aria-hidden="true">Q.</span>
+                <span class="journal__item-title">{a.data.title}</span>
+                <span class="journal__item-by small muted">{getStaff(a.data.authorId)?.name}</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </div>
+      <div class="wrap journal__foot" data-reveal>
+        {articles.some((a) => a.data.isDemo) && showDemoNotes && <p class="note-sample">紙面サンプルです（仮のテーマ）。</p>}
+        <a href="/journal" class="link">コラムをすべて読む<span class="arrow" aria-hidden="true">→</span></a>
+      </div>
+    </section>
+  )}
+
+  <!-- 06 — サロン -->
+  <section class="salon" aria-labelledby="salon-title">
+    <div class="wrap salon__grid">
+      <figure class="salon__fig" data-reveal>
+        <Photo id="salonLight" sizes="(min-width: 900px) 42vw, 100vw" />
+        <figcaption class="caption">店内のイメージ写真です（実店舗の写真ではありません）。</figcaption>
+      </figure>
+      <div class="salon__text" data-reveal style="--reveal-delay:.08s">
+        <p class="kicker"><span class="num">06</span><span class="kicker__rule"></span>サロン</p>
+        <h2 id="salon-title" class="h-sec">光の入る、静かな席で。</h2>
+        <dl class="info">
+          <div><dt>住所</dt><dd>{location.postal.value}<br />{location.address.value}</dd></div>
+          <div><dt>アクセス</dt><dd>{location.access.value}</dd></div>
+          <div><dt>営業時間</dt><dd>平日 {hours.weekdays.value}<br />土日祝 {hours.weekends.value}</dd></div>
+          <div><dt>定休日</dt><dd>{hours.closed.value}</dd></div>
+        </dl>
+        {isDemo && <p class="note-sample">住所・営業時間は仮の表示です。地図は住所の確定後に表示します。</p>}
+        <a href="/salon" class="link">サロン・アクセス<span class="arrow" aria-hidden="true">→</span></a>
       </div>
     </div>
   </section>
-  </div>
+
+  <!-- 予約 -->
+  <section class="come" aria-labelledby="come-title">
+    <div class="wrap come__inner" data-reveal>
+      <h2 id="come-title" class="display come__title">Come <em>as you are.</em></h2>
+      <div class="come__text">
+        <p>はじめての方も、髪のことを相談するだけでも。写真がなくても、言葉で伝えてもらえれば大丈夫です。</p>
+        <div class="come__actions">
+          <ReserveLink variant="btn" label="予約する" />
+          <a href="/reserve" class="link">予約の方法<span class="arrow" aria-hidden="true">→</span></a>
+        </div>
+        {reserveChannels.length === 0 && isDemo && <p class="note-sample">予約窓口は準備中です（デモでは予約は送信されません）。</p>}
+      </div>
+    </div>
+  </section>
 </BaseLayout>
 
 <style>
-  /* ---------------- Hero cover ---------------- */
-  /* Everything after the hero sits on its own paper layer above the sticky hero, so it covers it on scroll. */
-  .home__after { position: relative; z-index: 1; background: var(--paper); }
+  section { scroll-margin-top: var(--header-h); }
 
-  /* ---------------- Concept ---------------- */
-  .concept .grid { row-gap: 28px; }
-  .concept__text { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 12px; }
-  .concept__title { font-size: 1.375rem; margin-top: 4px; }
-  .concept__p { max-width: 34em; }
-  .concept__fig--a { grid-column: 1 / span 8; margin-top: 8px; }
-  .concept__fig--b { grid-column: 7 / -1; margin-top: clamp(40px, 12vw, 80px); align-self: end; }
-  @media (max-width: 899px) {
-    .concept__fig--b { grid-column: 8 / -1; margin-top: -40px; }
-  }
+  /* ---------- 01 feature ---------- */
+  .feat { padding-block: clamp(56px, 10vw, 140px) clamp(48px, 8vw, 112px); }
+  .feat__kicker { margin-bottom: 20px; }
+  .feat__grid { display: grid; grid-template-columns: 1fr; row-gap: 22px; }
+  .feat__lead { display: block; margin-inline: calc(var(--gutter) * -1); }
+  .feat__text { display: flex; flex-direction: column; gap: 14px; align-items: flex-start; }
+  .feat__meta { font-size: 0.8125rem; letter-spacing: 0.08em; color: var(--ink-2); }
+  .feat__title a:hover { text-decoration: underline; text-underline-offset: 6px; text-decoration-thickness: 1px; }
+  .feat__dl { display: flex; flex-direction: column; gap: 12px; border-top: 1px solid var(--line); padding-top: 14px; width: 100%; }
+  .feat__dl div { display: grid; grid-template-columns: 5.5em 1fr; gap: 12px; }
+  .feat__dl dt { font-size: 0.8125rem; color: var(--ink-2); letter-spacing: 0.08em; padding-top: 0.2em; }
+  .feat__dl dd { font-size: 0.9375rem; line-height: 1.8; }
+  .feat__pair { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: 12px; row-gap: 36px; margin-top: clamp(48px, 9vw, 120px); }
+  .feat__item { display: flex; flex-direction: column; gap: 8px; }
+  .feat__item--near { grid-column: 1 / span 9; }
+  .feat__item--far { grid-column: 4 / -1; }
+  .feat__item-meta { font-size: 0.75rem; letter-spacing: 0.08em; color: var(--ink-2); margin-top: 4px; }
+  .feat__item-title { font-size: 1rem; font-weight: 500; line-height: 1.6; letter-spacing: 0.03em; }
+  .feat__item:hover .feat__item-title { text-decoration: underline; text-underline-offset: 5px; text-decoration-thickness: 1px; }
+  .feat__more { margin-top: clamp(28px, 5vw, 56px); }
+
+  /* ---------- 02 find ---------- */
+  .find { padding-block: clamp(48px, 8vw, 112px); border-top: 1px solid var(--line); }
+  .find__grid { display: grid; grid-template-columns: 1fr; row-gap: 40px; }
+  .find__head { display: flex; flex-direction: column; gap: 12px; }
+  .find__lead { max-width: 26em; }
+  .find__label { font-size: 0.8125rem; letter-spacing: 0.1em; color: var(--ink-2); font-weight: 500; margin-bottom: 8px; }
+  .find__list { border-top: 1px solid var(--line); }
+  .find__row { display: grid; grid-template-columns: auto 1fr auto; align-items: baseline; gap: 14px; min-height: 56px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+  .find__row--jp { grid-template-columns: 1fr auto; }
+  .find__en { font-size: 1.75rem; line-height: 1; min-width: 4.2em; }
+  .find__jp { font-size: 0.9375rem; letter-spacing: 0.04em; }
+  .find__n { font-size: 1.125rem; color: var(--ink-3); }
+  .find__row:hover .find__en { font-style: italic; }
+  .find__row:hover .find__jp { text-decoration: underline; text-underline-offset: 5px; text-decoration-thickness: 1px; }
+
+  /* ---------- 03 people ---------- */
+  .people { padding-block: clamp(64px, 10vw, 136px); }
+  .people__head { display: flex; flex-direction: column; gap: 12px; margin-bottom: clamp(32px, 5vw, 56px); }
+  .people__lead { color: var(--on-ink-2); max-width: 28em; }
+  .people__grid { display: grid; grid-template-columns: 1fr 1fr; column-gap: 14px; row-gap: 40px; }
+  .people__foot { display: flex; flex-direction: column; align-items: flex-start; gap: 16px; margin-top: clamp(36px, 5vw, 56px); }
+
+  /* ---------- 04 price ---------- */
+  .price { padding-block: clamp(56px, 9vw, 128px); }
+  .price__grid { display: grid; grid-template-columns: 1fr; row-gap: 28px; }
+  .price__head { display: flex; flex-direction: column; gap: 12px; align-items: flex-start; }
+  .price__lead { max-width: 24em; font-size: 0.9375rem; }
+  .price__list { border-top: 1px solid var(--line); }
+  .price__row { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: 18px 0 16px; border-bottom: 1px solid var(--line); }
+  .price__row dt { display: flex; flex-direction: column; gap: 2px; font-size: 1rem; font-weight: 500; letter-spacing: 0.04em; }
+  .price__kind { font-size: 0.6875rem; letter-spacing: 0.14em; color: var(--ink-3); font-weight: 400; }
+  .price__num { font-size: clamp(2rem, 1.4rem + 2.6vw, 3.25rem); letter-spacing: -0.01em; white-space: nowrap; }
+  .price__extras { display: flex; flex-direction: column; gap: 4px; margin: 18px 0 14px; color: var(--ink-2); }
+  .price__extras li::before { content: '—'; margin-right: 0.6em; color: var(--ink-3); }
+
+  /* ---------- 05 journal ---------- */
+  .journal { padding-block: clamp(56px, 9vw, 128px); border-top: 1px solid var(--line); }
+  .journal__grid { display: grid; grid-template-columns: 1fr; row-gap: 32px; margin-top: 24px; }
+  .journal__main-link { display: flex; flex-direction: column; gap: 14px; }
+  .journal__q { font-size: clamp(4.5rem, 20vw, 9rem); line-height: 0.75; font-style: italic; color: var(--moss); margin-left: -0.04em; }
+  .journal__title { max-width: 16em; }
+  .journal__main-link:hover .journal__title { text-decoration: underline; text-underline-offset: 8px; text-decoration-thickness: 1px; }
+  .journal__answer { max-width: var(--measure); color: var(--ink); }
+  .journal__side { border-top: 1px solid var(--line); }
+  .journal__item { display: grid; grid-template-columns: 2em 1fr; column-gap: 8px; row-gap: 4px; padding: 18px 0; border-bottom: 1px solid var(--line); }
+  .journal__item-q { grid-row: span 2; font-size: 1.75rem; line-height: 1; font-style: italic; color: var(--moss); }
+  .journal__item-title { font-size: 1.0625rem; font-weight: 500; line-height: 1.6; letter-spacing: 0.03em; }
+  .journal__item:hover .journal__item-title { text-decoration: underline; text-underline-offset: 5px; text-decoration-thickness: 1px; }
+  .journal__foot { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; margin-top: 28px; }
+
+  /* ---------- 06 salon ---------- */
+  .salon { padding-block: clamp(40px, 7vw, 104px) clamp(56px, 9vw, 128px); }
+  .salon__grid { display: grid; grid-template-columns: 1fr; row-gap: 28px; }
+  .salon__fig { margin-inline: calc(var(--gutter) * -1); }
+  .salon__fig .caption { padding-inline: var(--gutter); }
+  .salon__text { display: flex; flex-direction: column; gap: 16px; align-items: flex-start; }
+  .info { display: flex; flex-direction: column; width: 100%; border-top: 1px solid var(--line); margin-top: 6px; }
+  .info div { display: grid; grid-template-columns: 6em 1fr; gap: 12px; padding: 14px 0; border-bottom: 1px solid var(--line); }
+  .info dt { font-size: 0.8125rem; color: var(--ink-2); letter-spacing: 0.08em; padding-top: 0.15em; }
+  .info dd { font-size: 0.9375rem; line-height: 1.8; }
+
+  /* ---------- reserve ---------- */
+  .come { padding-block: clamp(56px, 9vw, 120px); border-top: 1px solid var(--line); }
+  .come__inner { display: flex; flex-direction: column; gap: 24px; }
+  .come__title { font-size: clamp(3rem, 13vw, 8.5rem); line-height: 0.9; letter-spacing: -0.015em; margin-left: -0.03em; }
+  .come__text { display: flex; flex-direction: column; gap: 20px; align-items: flex-start; }
+  .come__actions { display: flex; align-items: center; gap: 24px; flex-wrap: wrap; }
+
   @media (min-width: 900px) {
-    .concept .grid { row-gap: 0; }
-    .concept__text { grid-column: 1 / span 5; padding-right: 32px; padding-top: 24px; }
-    .concept__title { font-size: 1.625rem; }
-    .concept__fig--a { grid-column: 7 / span 4; margin-top: 0; }
-    .concept__fig--b { grid-column: 11 / -1; margin-top: clamp(80px, 12vw, 160px); }
-  }
+    .feat__grid { grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: clamp(16px, 2vw, 32px); align-items: end; }
+    .feat__lead { grid-column: 1 / span 6; margin-inline: 0; }
+    .feat__text { grid-column: 8 / -1; padding-bottom: 8px; gap: 18px; }
+    .feat__dl dd { font-size: 1rem; }
+    .feat__pair { column-gap: clamp(16px, 2vw, 32px); align-items: start; }
+    .feat__item--near { grid-column: 2 / span 5; }
+    .feat__item--far { grid-column: 8 / span 4; margin-top: clamp(80px, 12vw, 200px); }
+    .feat__item-title { font-size: 1.0625rem; }
 
-  /* ---------------- Selected styles ---------------- */
-  .sel__head { display: flex; justify-content: space-between; align-items: flex-end; gap: 24px; }
-  .sel__all { display: none; margin-bottom: clamp(24px, 4vw, 48px); flex: none; }
-  .sel__all--m { margin-top: 28px; }
-  .sel__link { display: block; }
-  .sel__link :global(.photo) { --ratio: 3 / 4; }
-  .sel__cat { display: block; margin-top: 8px; color: var(--ink-3); font-size: 0.625rem; }
-  /* SP: a loose 12-column collage — wide, narrow, offset — instead of a tidy 2-up */
-  .sel__grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: 12px; row-gap: 28px; }
-  .sel__item--1 { grid-column: 1 / span 7; }
-  .sel__item--2 { grid-column: 8 / -1; margin-top: 45%; }
-  .sel__item--3 { grid-column: 2 / span 6; margin-top: -8%; }
-  .sel__item--4 { grid-column: 8 / -1; margin-top: 22%; }
-  .sel__item--5 { grid-column: 1 / span 5; margin-top: -12%; }
-  .sel__item--6 { grid-column: 6 / -1; margin-top: 6%; }
-  @media (min-width: 600px) { .sel__grid { column-gap: 24px; } }
-  @media (min-width: 900px) {
-    .sel__all { display: inline-flex; }
-    .sel__all--m { display: none; }
-    .sel__grid { column-gap: clamp(20px, 2.5vw, 40px); row-gap: clamp(40px, 5vw, 80px); }
-    .sel__item--1 { grid-column: 1 / span 4; margin-top: 0; }
-    .sel__item--2 { grid-column: 6 / span 3; margin-top: clamp(80px, 9vw, 140px); align-self: start; }
-    .sel__item--3 { grid-column: 10 / span 3; margin-top: clamp(16px, 2vw, 32px); }
-    .sel__item--4 { grid-column: 2 / span 3; margin-top: clamp(-40px, -3vw, -24px); }
-    .sel__item--5 { grid-column: 6 / span 4; margin-top: 0; }
-    .sel__item--6 { grid-column: 11 / span 2; margin-top: clamp(64px, 7vw, 120px); }
-  }
+    .find__grid { grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: clamp(16px, 2vw, 32px); }
+    .find__head { grid-column: 1 / span 4; }
+    .find__col:nth-of-type(1) { grid-column: 5 / span 4; }
+    .find__col:nth-of-type(2) { grid-column: 9 / span 4; }
+    .find__en { font-size: 2rem; }
 
-  /* ---------------- Works ---------------- */
-  .works { border-top: 1px solid var(--line); overflow: hidden; }
-  .works__head { display: flex; flex-direction: column; gap: 8px; }
-  .works__side { display: flex; flex-direction: column; gap: 12px; margin-top: -12px; margin-bottom: 8px; }
-  .works__lead { max-width: 34em; color: var(--ink-2); font-size: 0.9375rem; }
-  .works__btns { display: none; gap: 8px; }
-  .works__btn {
-    width: 48px; height: 48px; border: 1px solid var(--line-strong); border-radius: 50%;
-    display: inline-flex; align-items: center; justify-content: center; font-size: 1.375rem; line-height: 1;
-    transition: background 0.25s var(--ease), color 0.25s var(--ease);
-  }
-  .works__btn:hover { background: var(--ink); color: var(--paper); border-color: var(--ink); }
-  .works__btn[disabled] { opacity: 0.3; pointer-events: none; }
+    .people__head { flex-direction: column; }
+    .people__grid { grid-template-columns: repeat(4, minmax(0, 1fr)); column-gap: clamp(16px, 2vw, 32px); }
+    .people__foot { flex-direction: row; justify-content: space-between; align-items: center; }
 
-  /* Rail: native horizontal scroll with snap. Edge padding lines the first card up with .wrap. */
-  .rail {
-    --rail-pad: max(var(--gutter), calc((100vw - var(--max)) / 2 + var(--gutter)));
-    display: flex; gap: 14px;
-    overflow-x: auto; overflow-y: hidden;
-    scroll-snap-type: x mandatory;
-    padding: 8px var(--rail-pad) 8px;
-    scroll-padding-inline: var(--rail-pad);
-    scrollbar-width: none; -webkit-overflow-scrolling: touch;
-    overscroll-behavior-x: contain;
-  }
-  .rail::-webkit-scrollbar { display: none; }
-  .rail__item { flex: 0 0 min(76vw, 360px); scroll-snap-align: start; }
-  .rail__item--end { flex-basis: min(60vw, 280px); display: flex; }
-  .rail__all {
-    flex: 1; display: flex; flex-direction: column; justify-content: space-between;
-    aspect-ratio: 3 / 4; padding: 20px;
-    border: 1px solid var(--line-strong); border-radius: var(--radius);
-    transition: background 0.3s var(--ease), color 0.3s var(--ease);
-  }
-  .rail__all:hover { background: var(--ink); color: var(--paper); border-color: var(--ink); }
-  .rail__all:hover .rail__all-jp { color: var(--on-ink-2); }
-  .rail__all-en { font-size: clamp(2.5rem, 9vw, 4rem); line-height: 0.95; }
-  .rail__all-jp .num { font-size: 1rem; }
-  .works__foot { display: flex; flex-direction: column; gap: 16px; margin-top: 24px; }
-  @media (min-width: 900px) {
-    .works__head { flex-direction: row; justify-content: space-between; align-items: flex-end; }
-    .works__side { align-items: flex-end; margin: 0 0 clamp(24px, 4vw, 48px); }
-    .works__lead { text-align: right; }
-    :global(.js) .works__btns { display: flex; }
-    .rail { gap: clamp(20px, 2.5vw, 40px); padding-top: 16px; }
-    .rail__item { flex-basis: clamp(280px, 26vw, 400px); }
-    .rail__item--end { flex-basis: clamp(220px, 20vw, 300px); }
-    .works__foot { flex-direction: row; justify-content: space-between; align-items: center; margin-top: 32px; }
-  }
+    .price__grid { grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: clamp(16px, 2vw, 32px); align-items: start; }
+    .price__head { grid-column: 1 / span 4; position: sticky; top: calc(var(--header-h) + 32px); }
+    .price__body { grid-column: 6 / -1; }
+    .price__row { padding: 22px 0 20px; }
+    .price__row dt { font-size: 1.0625rem; }
 
-  /* ---------------- People ---------------- */
-  .people--r2 { padding-block: clamp(48px, 7vw, 96px); }
-  .people__head { display: flex; flex-direction: column; gap: 8px; }
-  .people__lead { max-width: 34em; color: var(--on-ink-2); margin-top: -12px; margin-bottom: 28px; font-size: 0.9375rem; }
-  .people__grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 12px; row-gap: 32px; }
-  .people__foot { display: flex; flex-direction: column; gap: 16px; margin-top: 40px; }
-  @media (min-width: 900px) {
-    .people__head { flex-direction: row; justify-content: space-between; align-items: flex-end; }
-    .people__lead { margin: 0 0 clamp(24px, 4vw, 48px); text-align: right; }
-    .people__grid { grid-template-columns: repeat(4, minmax(0, 1fr)); column-gap: clamp(20px, 2.5vw, 40px); }
-    .people__foot { flex-direction: row; justify-content: space-between; align-items: center; margin-top: 56px; }
-  }
+    .journal__grid { grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: clamp(16px, 2vw, 32px); align-items: end; }
+    .journal__main { grid-column: 1 / span 7; }
+    .journal__side { grid-column: 9 / -1; }
+    .journal__foot { flex-direction: row; justify-content: space-between; align-items: center; }
 
-  /* ---------------- Menu ---------------- */
-  .menu .grid { row-gap: 8px; }
-  .menu__head { grid-column: 1 / -1; }
-  .menu__list { grid-column: 1 / -1; border-top: 1px solid var(--line); }
-  .menu__row {
-    display: flex; align-items: baseline; justify-content: space-between; gap: 16px;
-    padding: 14px 0; border-bottom: 1px solid var(--line);
-  }
-  .menu__row dt { display: flex; flex-direction: column; gap: 2px; }
-  .menu__name { font-size: 0.9688rem; }
-  .menu__price { white-space: nowrap; }
-  .menu__foot { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 12px; margin-top: 16px; }
-  @media (min-width: 900px) {
-    .menu__head { grid-column: 1 / span 4; }
-    .menu__list { grid-column: 6 / -1; }
-    .menu__row { padding: 18px 0; }
-    .menu__row dt { flex-direction: row; align-items: baseline; gap: 20px; }
-    .menu__cat { min-width: 9ch; }
-    .menu__name { font-size: 1rem; }
-    .menu__foot { grid-column: 6 / -1; flex-direction: row; justify-content: space-between; align-items: center; margin-top: 24px; }
-  }
+    .salon__grid { grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: clamp(16px, 2vw, 32px); align-items: center; }
+    .salon__fig { grid-column: 1 / span 6; margin-inline: 0; }
+    .salon__fig .caption { padding-inline: 0; }
+    .salon__text { grid-column: 8 / -1; }
 
-  /* ---------------- Salon ---------------- */
-  .salon .grid { row-gap: 24px; }
-  .salon__fig--main { grid-column: 1 / -1; margin-inline: calc(var(--gutter) * -1); }
-  .salon__fig--main :global(.photo) { --ratio: 4 / 5; max-height: 70svh; }
-  .salon__text { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 20px; }
-  .salon__info { display: grid; grid-template-columns: 1fr; gap: 14px; }
-  .salon__info dd { margin-top: 2px; font-size: 0.9375rem; }
-  .salon__fig--detail { grid-column: 5 / -1; }
-  @media (min-width: 900px) {
-    .salon .grid { row-gap: 0; align-items: start; }
-    .salon__fig--main { grid-column: 1 / span 6; margin-inline: 0; grid-row: 1 / span 2; }
-    .salon__fig--main :global(.photo) { max-height: none; }
-    .salon__text { grid-column: 8 / -1; padding-top: 8px; }
-    .salon__info { grid-template-columns: 1fr 1fr; gap: 18px 24px; }
-    .salon__fig--detail { grid-column: 8 / span 4; margin-top: clamp(40px, 5vw, 72px); }
-  }
-
-  /* ---------------- Reserve ---------------- */
-  .reserve { border-top: 1px solid var(--line); }
-  .reserve__inner { display: flex; flex-direction: column; gap: 24px; }
-  .reserve__title { font-size: clamp(2.75rem, 11vw, 6rem); margin-top: 8px; }
-  .reserve__lead { margin-top: 14px; max-width: 32em; }
-  .reserve__actions { display: flex; align-items: center; gap: 24px; flex-wrap: wrap; }
-  .br-pc { display: none; }
-  @media (min-width: 900px) {
-    .reserve__inner { flex-direction: row; justify-content: space-between; align-items: flex-end; }
-    .reserve__actions { padding-bottom: 8px; }
-    .br-pc { display: inline; }
+    .come__inner { flex-direction: row; justify-content: space-between; align-items: flex-end; gap: 48px; }
+    .come__title { font-size: clamp(5rem, 8.5vw, 8.5rem); }
+    .come__text { max-width: 26em; }
   }
 </style>
-
-<script>
-  // Works rail: prev / next buttons for mouse users (the rail itself is native scroll + snap).
-  const rail = document.querySelector<HTMLElement>('[data-rail]');
-  const prevBtn = document.querySelector<HTMLButtonElement>('[data-rail-prev]');
-  const nextBtn = document.querySelector<HTMLButtonElement>('[data-rail-next]');
-  if (rail && prevBtn && nextBtn) {
-    const step = () => (rail.querySelector<HTMLElement>('.rail__item')?.offsetWidth ?? 300) + 24;
-    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const go = (dir: number) => rail.scrollBy({ left: dir * step(), behavior: reduce ? 'auto' : 'smooth' });
-    prevBtn.addEventListener('click', () => go(-1));
-    nextBtn.addEventListener('click', () => go(1));
-    const update = () => {
-      prevBtn.disabled = rail.scrollLeft <= 2;
-      nextBtn.disabled = rail.scrollLeft + rail.clientWidth >= rail.scrollWidth - 2;
-    };
-    rail.addEventListener('scroll', update, { passive: true });
-    window.addEventListener('resize', update);
-    update();
-  }
-</script>

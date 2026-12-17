@@ -1,34 +1,64 @@
 /**
- * 施術事例の取得・整形。ページからはここを通す（getCollection を直接呼ばない）。
+ * 施術事例・スタイルイメージ・コラムの取得と整形。ページからはここを通す（getCollection を直接呼ばない）。
  */
 import { getCollection, type CollectionEntry } from 'astro:content';
 import { menu, type MenuItem } from '@/data/menu';
-import type { WorkCategoryId } from '@/data/works';
+import type { ConcernId, HairstyleId, TreatmentId } from '@/data/works';
 
 export type Work = CollectionEntry<'works'>;
+export type Article = CollectionEntry<'journal'>;
 
-let cache: Work[] | null = null;
+let worksCache: Work[] | null = null;
+let journalCache: Article[] | null = null;
 
 /** 公開中の事例を新しい順に */
 export async function getWorks(): Promise<Work[]> {
-  if (!cache) {
+  if (!worksCache) {
     const all = await getCollection('works', ({ data }) => !data.draft);
-    cache = all.sort((a, b) => b.data.date.getTime() - a.data.date.getTime());
+    worksCache = all.sort((a, b) => b.data.date.getTime() - a.data.date.getTime());
   }
-  return cache;
+  return worksCache;
 }
 
-export const getWorksByCategory = async (id: WorkCategoryId) => (await getWorks()).filter((w) => w.data.category === id);
+export async function getJournal(): Promise<Article[]> {
+  if (!journalCache) {
+    const all = await getCollection('journal', ({ data }) => !data.draft);
+    journalCache = all.sort((a, b) => b.data.date.getTime() - a.data.date.getTime());
+  }
+  return journalCache;
+}
 
-/** 同カテゴリの他の事例（足りなければ新しいものを足す） */
+export const primaryTreatment = (w: Work): TreatmentId => w.data.treatments[0]!;
+export const getWorksByTreatment = async (id: TreatmentId) => (await getWorks()).filter((w) => w.data.treatments.includes(id));
+export const getWorksByHairstyle = async (id: HairstyleId) => (await getWorks()).filter((w) => w.data.hairstyle === id);
+export const getWorksByConcern = async (id: ConcernId) => (await getWorks()).filter((w) => w.data.concerns.includes(id));
+export const getWorksByStaff = async (id: string) => (await getWorks()).filter((w) => w.data.staffId === id);
+export const getJournalByAuthor = async (id: string) => (await getJournal()).filter((a) => a.data.authorId === id || a.data.reviewerId === id);
+
+/**
+ * トップの「今月の一例」。手動選出（pick）を優先し、足りなければ新しい順で補う。
+ * 実例（case）が1件でもあれば実例だけを使い、無ければスタイルイメージの特集に切り替える。
+ */
+export async function getPicks(limit = 3): Promise<{ mode: 'case' | 'sample'; works: Work[] }> {
+  const all = await getWorks();
+  const cases = all.filter((w) => w.data.kind === 'case' && !w.data.isDemo);
+  const pool = cases.length ? cases : all;
+  const picked = pool.filter((w) => w.data.pick != null).sort((a, b) => a.data.pick! - b.data.pick!);
+  const rest = pool.filter((w) => w.data.pick == null);
+  return { mode: cases.length ? 'case' : 'sample', works: [...picked, ...rest].slice(0, limit) };
+}
+
+/** 同じ施術または髪型の他の事例 */
 export async function getRelatedWorks(work: Work, limit = 3): Promise<Work[]> {
   const all = (await getWorks()).filter((w) => w.id !== work.id);
-  const same = all.filter((w) => w.data.category === work.data.category);
-  const rest = all.filter((w) => w.data.category !== work.data.category);
-  return [...same, ...rest].slice(0, limit);
+  const score = (w: Work) =>
+    (w.data.treatments[0] === work.data.treatments[0] ? 3 : 0) +
+    (w.data.hairstyle === work.data.hairstyle ? 2 : 0) +
+    w.data.concerns.filter((c) => work.data.concerns.includes(c)).length;
+  return all.sort((a, b) => score(b) - score(a)).slice(0, limit);
 }
 
-/** menu.ts から品名で引く（料金・所要時間の表示用） */
+/** menu.ts から品名で引く */
 export function findMenuItem(name: string): (MenuItem & { categoryId: string }) | undefined {
   for (const c of menu) {
     const item = c.items.find((i) => i.name === name);
@@ -37,19 +67,25 @@ export function findMenuItem(name: string): (MenuItem & { categoryId: string }) 
   return undefined;
 }
 
-/** 所要時間の目安。frontmatter の minutes が優先、無ければメニューの合計 */
-export function workMinutes(work: Work): number | null {
-  if (work.data.minutes) return work.data.minutes;
-  const sum = work.data.menu.reduce((n, name) => n + (findMenuItem(name)?.minutes ?? 0), 0);
-  return sum > 0 ? sum : null;
-}
-
-/** 料金の目安（メニューの合計）。「〜」付きの品があれば合計にも付ける */
+/** 料金の目安。担当が承認した金額があればそれ、無ければメニューの合計。品名が引けなければ出さない */
 export function workPrice(work: Work): { price: number; from: boolean } | null {
-  const items = work.data.menu.map(findMenuItem).filter((i): i is NonNullable<typeof i> => !!i);
-  if (!items.length) return null;
-  return { price: items.reduce((n, i) => n + i.price, 0), from: items.some((i) => i.from) };
+  if (work.data.approvedPrice) return work.data.approvedPrice;
+  if (!work.data.menu.length) return null;
+  const items = work.data.menu.map(findMenuItem);
+  if (items.some((i) => !i)) return null;
+  const list = items as NonNullable<(typeof items)[number]>[];
+  return { price: list.reduce((n, i) => n + i.price, 0), from: list.some((i) => i.from) };
 }
 
-export const formatWorkDate = (d: Date) => `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, '0')}`;
+export function workMinutes(work: Work): number | null {
+  if (work.data.approvedMinutes) return work.data.approvedMinutes;
+  const items = work.data.menu.map(findMenuItem);
+  if (!items.length || items.some((i) => !i?.minutes)) return null;
+  return items.reduce((n, i) => n + (i?.minutes ?? 0), 0);
+}
+
+export const formatYen = (p: { price: number; from?: boolean }) => `¥${p.price.toLocaleString('ja-JP')}${p.from ? '〜' : ''}`;
+export const formatMonth = (d: Date) => `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, '0')}`;
+export const formatDate = (d: Date) => `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')}`;
 export const isoDate = (d: Date) => d.toISOString().slice(0, 10);
+export const coverOf = (w: Work) => w.data.photos[0]!;

@@ -1,276 +1,179 @@
 ---
 /**
- * /works/<slug> 施術事例の詳細。検索向けのテンプレ:
- *   パンくず（BreadcrumbList）→ カテゴリ・日付・担当 → h1 → 要約 → ビフォーアフター（ドラッグ比較）
- *   → 施術データ（メニュー・料金目安・所要時間・お悩み・仕上がり）→ 本文（h2 で区切る）
- *   → タグ → 担当スタイリスト＋予約 → 関連事例 → 前後の事例。Article の構造化データ付き。
- * PC はルックブック型: 左に比較フレームが固定され、右の文章を読み進める。
+ * 施術事例・スタイルイメージの詳細（正規URL）。
+ * 初期表示は仕上がり写真。施術前の写真は実例（case）かつ担当が同一施術と確認したペアだけ、ボタンで切り替え。
+ * 写真の近くに施術の判断をテキストで置く → 料金・担当・関連コラム・相談へつなぐ（個別記事から入っても判断できる）。
  */
-import type { GetStaticPaths } from 'astro';
-import { render } from 'astro:content';
-import { getImage } from 'astro:assets';
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import Breadcrumbs from '@/components/Breadcrumbs.astro';
-import CompareSlider from '@/components/CompareSlider.astro';
-import WorkCard from '@/components/WorkCard.astro';
 import Photo from '@/components/Photo.astro';
+import BeforeAfter from '@/components/BeforeAfter.astro';
+import WorkCard from '@/components/WorkCard.astro';
 import ReserveLink from '@/components/ReserveLink.astro';
-import DemoNote from '@/components/DemoNote.astro';
-import { getWorks, getRelatedWorks, findMenuItem, workMinutes, workPrice, formatWorkDate, isoDate } from '@/lib/works';
-import { getWorkCategory, workCategoryPath, workPath } from '@/data/works';
 import { getStaff } from '@/data/staff';
-import { formatPrice, menuStatus } from '@/data/menu';
-import { brand, area, isDemo, showDemoNotes } from '@/data/site';
+import { brand, showDemoNotes } from '@/data/site';
+import { getTreatment, getHairstyle, getConcern, treatmentPath, journalPath, SAMPLE_LABEL } from '@/data/works';
+import { getWorks, getJournal, getRelatedWorks, findMenuItem, workPrice, workMinutes, formatYen, formatMonth, isoDate, coverOf, type Work } from '@/lib/works';
+import type { GetStaticPaths } from 'astro';
 
-export const getStaticPaths = (async () => {
-  const works = await getWorks();
-  return works.map((w) => ({ params: { slug: w.id }, props: { work: w } }));
-}) satisfies GetStaticPaths;
+export const getStaticPaths = (async () => (await getWorks()).map((w) => ({ params: { slug: w.id }, props: { work: w } }))) satisfies GetStaticPaths;
 
-const { work } = Astro.props;
-const { data } = work;
-const { Content } = await render(work);
-const cat = getWorkCategory(data.category);
-const owner = data.staffId ? getStaff(data.staffId) : undefined;
-const related = await getRelatedWorks(work, 3);
-const all = await getWorks();
-const idx = all.findIndex((w) => w.id === work.id);
-const prev = all[idx + 1]; // 古い方
-const next = all[idx - 1]; // 新しい方
-const minutes = workMinutes(work);
+const { work } = Astro.props as { work: Work };
+const d = work.data;
+const isSample = d.kind === 'sample';
+const staff = d.staffId ? getStaff(d.staffId) : null;
+const primary = getTreatment(d.treatments[0]!);
+const cover = coverOf(work);
+const extra = d.photos.slice(1);
 const price = workPrice(work);
-const menuRows = data.menu.map((name) => ({ name, item: findMenuItem(name) }));
-
-const title = `${data.title}｜${area.cityShort}の${cat.label}事例`;
-const description = `${data.lead} ${area.pref}${area.city}の${brand.kind} ${brand.name} の${cat.label}事例${owner ? `（担当: ${owner.name}）` : ''}。`;
-
-// Article 構造化データ。絶対URLは site 設定後に有効（未設定のデモでは相対）。
-const abs = (href: string) => (Astro.site ? new URL(href, Astro.site).href : href);
-const ogAfter = await getImage({ src: data.after, width: 1200, format: 'jpg', quality: 80 });
-const ogBefore = data.before ? await getImage({ src: data.before, width: 1200, format: 'jpg', quality: 80 }) : null;
-const jsonLd = {
-  '@context': 'https://schema.org',
-  '@type': 'Article',
-  headline: data.title,
-  description: data.lead,
-  image: [abs(ogAfter.src), ...(ogBefore ? [abs(ogBefore.src)] : [])],
-  datePublished: isoDate(data.date),
-  dateModified: isoDate(data.date),
-  inLanguage: 'ja',
-  articleSection: cat.label,
-  keywords: [area.cityShort, cat.label, ...data.tags].join(','),
-  mainEntityOfPage: abs(workPath(work.id)),
-  ...(owner ? { author: { '@type': 'Person', name: owner.name, url: abs(`/staff/${owner.id}`), jobTitle: owner.role } } : {}),
-  publisher: {
-    '@type': 'HairSalon',
-    name: brand.name,
-    url: abs('/'),
-    areaServed: [area.city, ...area.nearby].map((name) => ({ '@type': 'City', name })),
-  },
-};
-const crumbs = [
-  { href: '/', label: 'トップ' },
-  { href: '/works', label: '施術事例' },
-  { href: workCategoryPath(cat.id), label: cat.label },
-  { href: workPath(work.id), label: data.title },
-];
+const minutes = workMinutes(work);
+const related = await getRelatedWorks(work, 3);
+const articles = (await getJournal()).filter((a) => a.data.relatedWorks.includes(work.id)).slice(0, 2);
+const menuLinks = d.menu.map((n) => ({ name: n, item: findMenuItem(n) }));
+const jsonLd = [{
+  '@context': 'https://schema.org', '@type': 'Article', headline: d.title, description: d.lead,
+  datePublished: isoDate(d.date), dateModified: isoDate(d.updated ?? d.date),
+  author: staff ? { '@type': 'Person', name: staff.name } : undefined, publisher: { '@type': 'Organization', name: brand.name },
+}];
 ---
 
-<BaseLayout title={title} description={description} noindex={data.isDemo} ogImage={data.after} ogType="article">
-  {/* Article 構造化データ。デモ中は出さない（仮の名前・写真をマークアップしない）。isDemo が外れると自動で有効 */}
-  {!isDemo && <script slot="head" type="application/ld+json" set:html={JSON.stringify(jsonLd)} />}
-  <article class="work">
-    <div class="wrap work__layout">
-      <header class="work__head">
-        <Breadcrumbs items={crumbs} class="work__crumbs" />
-        <p class="label work__meta">
-          <a href={workCategoryPath(cat.id)} class="work__cat">{cat.en}</a>
-          <time datetime={isoDate(data.date)} class="work__date">{formatWorkDate(data.date)}</time>
-          {owner && <a href={`/staff/${owner.id}`} class="work__owner">{owner.name}</a>}
-        </p>
-        <h1 class="work__title h-jp">{data.title}</h1>
-      </header>
-
-      <figure class="work__visual">
-        <CompareSlider work={work} />
-        <figcaption class="caption work__cap">
-          {data.before ? '線を左右に動かして、ビフォーとアフターを比べられます。' : 'アフターのみの事例です。'}
-          {showDemoNotes && data.isDemo && ' 写真は素材写真によるイメージ（ビフォー・アフターは別の人物）で、実際の施術例ではありません。'}
-        </figcaption>
-      </figure>
-
-      <div class="work__text">
-        <p class="work__lead" data-reveal>{data.lead}</p>
-
-        <dl class="work__dl small" data-reveal>
-          {menuRows.length > 0 && (
-            <div>
-              <dt class="label">Menu</dt>
-              <dd>
-                <ul class="work__menu">
-                  {menuRows.map(({ name, item }) => (
-                    <li>
-                      <a href={`/menu#${item?.categoryId ?? cat.menuId}`} class="work__menu-link">{name}</a>
-                      {item && <span class="work__price num">{formatPrice(item)}</span>}
-                    </li>
-                  ))}
-                  {price && menuRows.length > 1 && (
-                    <li class="work__menu-total"><span>合計の目安</span><span class="work__price num">{formatPrice(price)}</span></li>
-                  )}
-                </ul>
-                {showDemoNotes && menuStatus === 'demo' && <span class="work__note">料金は仮の金額です。</span>}
-              </dd>
-            </div>
-          )}
-          {minutes && (
-            <div>
-              <dt class="label">Time</dt>
-              <dd>約 <span class="num">{minutes}</span> 分</dd>
-            </div>
-          )}
-          {data.concerns.length > 0 && (
-            <div>
-              <dt class="label">Before</dt>
-              <dd>
-                <ul class="work__concerns">{data.concerns.map((c) => <li>{c}</li>)}</ul>
-              </dd>
-            </div>
-          )}
-          {data.result && (
-            <div>
-              <dt class="label">After</dt>
-              <dd>{data.result}</dd>
-            </div>
-          )}
-          {owner && (
-            <div>
-              <dt class="label">Stylist</dt>
-              <dd><a href={`/staff/${owner.id}`} class="work__menu-link">{owner.name}</a>（{owner.role}）</dd>
-            </div>
-          )}
-        </dl>
-
-        <div class="prose" data-reveal>
-          <Content />
-        </div>
-        {data.tags.length > 0 && (
-          <ul class="work__tags small" aria-label="タグ" data-reveal>
-            <li><a href={workCategoryPath(cat.id)}>#{area.cityShort}</a></li>
-            <li><a href={workCategoryPath(cat.id)}>#{cat.label}</a></li>
-            {data.tags.map((t) => <li>#{t}</li>)}
+<BaseLayout title={d.title} description={d.lead} ogImage={cover.src} ogType="article" noindex={d.isDemo} jsonLd={d.isDemo ? [] : jsonLd}>
+  <article class="wd">
+    <div class="wrap">
+      <Breadcrumbs items={[{ href: '/', label: 'トップ' }, { href: '/works', label: '施術事例' }, { href: treatmentPath(primary.id), label: primary.label }, { label: d.title }]} />
+    </div>
+    <div class="wrap wd__grid">
+      <div class="wd__media">
+        {d.before && !isSample ? (
+          <BeforeAfter before={d.before} after={cover} />
+        ) : (
+          <Photo src={cover.src} alt={cover.alt} ratio="4 / 5" focus="50% 40%" sizes="(min-width: 900px) 52vw, 100vw" loading="eager" fetchpriority="high" transitionName={`work-${work.id}`} class="wd__cover" />
+        )}
+        {extra.length > 0 && (
+          <ul class="wd__more">
+            {extra.map((p) => <li><Photo src={p.src} alt={p.alt} ratio="4 / 5" sizes="(min-width: 900px) 25vw, 50vw" /></li>)}
           </ul>
         )}
-        {data.isDemo && <DemoNote text="デモ事例です。文章は仮で、写真は素材写真（ビフォー・アフターは別の人物）です。実際の施術例ではありません。" class="work__demo" />}
+      </div>
 
-        <div class="work__cta" data-reveal>
-          {owner && (
-            <a href={`/staff/${owner.id}`} class="work__stylist" aria-label={`${owner.name}のプロフィール`}>
-              <Photo id={owner.image} sizes="96px" widths={[192]} class="work__stylist-photo" alt="" />
-            </a>
-          )}
-          <div class="work__cta-text">
-            <p class="label">Reservation</p>
-            <p class="work__cta-title h-jp">{owner ? `${owner.name}に相談する` : '相談してみる'}</p>
-            <p class="small muted">写真と同じにしなくて大丈夫です。{area.cityShort}の店舗で、髪質と毎朝の手間を聞いてから形を決めます。</p>
-          </div>
-          <div class="work__cta-actions">
-            <ReserveLink variant="btn" label={owner?.nominatable ? `${owner.name}を指名して予約` : '予約する'} />
-            <a href="/menu" class="link">メニュー・料金<span class="arrow" aria-hidden="true">→</span></a>
-          </div>
+      <div class="wd__text">
+        <header class="wd__head">
+          <p class="wd__meta">
+            {d.treatments.map((t, i) => <><a href={treatmentPath(t)}>{getTreatment(t).label}</a>{i < d.treatments.length - 1 && ' ＋ '}</>)}
+            <span class="wd__sep">／</span>{getHairstyle(d.hairstyle).label}
+          </p>
+          <h1 class="h-xl wd__title">{d.title}</h1>
+          <p class="wd__lead">{d.lead}</p>
+          {isSample && showDemoNotes && <p class="note-sample">{SAMPLE_LABEL}</p>}
+        </header>
+
+        <dl class="wd__story">
+          {!isSample && d.request && <div><dt>ご希望</dt><dd>{d.request}</dd></div>}
+          <div><dt>{isSample ? 'つくり方' : '担当の判断'}</dt><dd>{d.judgment}</dd></div>
+          {d.finish && <div><dt>仕上がり</dt><dd>{d.finish}</dd></div>}
+          {d.care && <div><dt>お手入れ</dt><dd>{d.care}</dd></div>}
+        </dl>
+
+        {d.concerns.length > 0 && (
+          <p class="wd__concerns small"><span class="muted">こんな相談に</span>{d.concerns.map((c) => <a href={`/works?concern=${c}`} class="chip">{getConcern(c).short}</a>)}</p>
+        )}
+
+        <dl class="wd__facts">
+          {menuLinks.length > 0 && <div><dt>メニュー</dt><dd>{menuLinks.map((m, i) => <>{m.item ? <a href={`/menu#${m.item.categoryId}`}>{m.name}</a> : m.name}{i < menuLinks.length - 1 && '、'}</>)}</dd></div>}
+          {price && <div><dt>料金の目安</dt><dd><span class="num">{formatYen(price)}</span><span class="small muted">（税込{isSample ? '・メニュー表の合計' : ''}）</span></dd></div>}
+          {minutes && <div><dt>時間の目安</dt><dd>約<span class="num"> {minutes} </span>分</dd></div>}
+          {staff && <div><dt>担当</dt><dd><a href={`/staff/${staff.id}`}>{staff.name}</a>（{staff.role}）</dd></div>}
+          <div><dt>{isSample ? '掲載' : '施術'}</dt><dd><time datetime={isoDate(d.date)}>{formatMonth(d.date)}</time></dd></div>
+        </dl>
+
+        <div class="wd__cta">
+          <ReserveLink variant="btn" label={isSample ? 'この髪型を相談する' : 'この事例を見せて相談する'} />
+          {staff?.nominatable && <ReserveLink variant="link" label={`${staff.name}を指名して予約`} staffId={staff.id} />}
         </div>
+        <p class="small muted wd__hint">予約のときに、このページを見せてください。似た仕上がりを目指せるか、髪の状態を見て一緒に決めます。</p>
       </div>
     </div>
 
-    {related.length > 0 && (
-      <section class="work__related section--tight" aria-labelledby="related-title">
-        <div class="wrap">
-          <div class="work__related-head">
-            <h2 id="related-title" class="display">More <em>works.</em></h2>
-            <a href={workCategoryPath(cat.id)} class="link">{cat.label}の事例をすべて見る<span class="arrow" aria-hidden="true">→</span></a>
+    {staff && (
+      <aside class="wd__staff wrap" aria-label="担当">
+        <a href={`/staff/${staff.id}`} class="wd__staff-link">
+          <Photo id={staff.image} sizes="120px" ratio="4 / 5" />
+          <div>
+            <p class="small muted">担当</p>
+            <p class="wd__staff-name">{staff.name}<span class="display"> {staff.nameEn}</span></p>
+            <p class="small">{staff.askMe.replace('とき。', 'ときに相談してください。')}</p>
           </div>
-          <ol class="work__related-grid">
-            {related.map((w, i) => (
-              <li><WorkCard work={w} index={i} sizes="(min-width: 900px) 28vw, 46vw" /></li>
-            ))}
-          </ol>
-        </div>
+        </a>
+      </aside>
+    )}
+
+    {articles.length > 0 && (
+      <section class="wd__rel wrap" aria-labelledby="rel-j">
+        <h2 id="rel-j" class="wd__rel-h">この施術に関するコラム</h2>
+        <ul class="wd__qs">
+          {articles.map((a) => (
+            <li><a href={journalPath(a.id)} class="wd__q"><span class="display" aria-hidden="true">Q.</span><span>{a.data.title}</span></a></li>
+          ))}
+        </ul>
       </section>
     )}
 
-    <nav class="work__nav wrap" aria-label="前後の事例">
-      {prev ? <a href={workPath(prev.id)} class="work__nav-link"><span class="label">Prev</span><span>{prev.data.title}</span></a> : <span />}
-      {next ? <a href={workPath(next.id)} class="work__nav-link work__nav-link--next"><span class="label">Next</span><span>{next.data.title}</span></a> : <span />}
-    </nav>
+    {related.length > 0 && (
+      <section class="wd__rel wrap" aria-labelledby="rel-w">
+        <h2 id="rel-w" class="wd__rel-h">近い事例</h2>
+        <ul class="wd__related">
+          {related.map((w) => <li><WorkCard work={w} sizes="(min-width: 900px) 28vw, 50vw" /></li>)}
+        </ul>
+      </section>
+    )}
   </article>
 </BaseLayout>
 
 <style>
-  .work__layout { display: grid; grid-template-columns: 1fr; row-gap: 20px; padding-top: clamp(12px, 3vw, 40px); }
-  .work__head { display: flex; flex-direction: column; gap: 10px; }
-  :global(.work__crumbs) { margin-bottom: 4px; }
-  .work__meta { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; }
-  .work__cat:hover, .work__owner:hover { text-decoration: underline; text-underline-offset: 3px; }
-  .work__date { font-family: var(--font-display); font-size: 0.9375rem; letter-spacing: 0.02em; text-transform: none; color: var(--ink-3); }
-  .work__owner { text-transform: none; letter-spacing: 0.06em; }
-  .work__title { font-size: clamp(1.375rem, 4.6vw, 2.125rem); max-width: 24em; }
+  .wd { padding-block: clamp(16px, 3vw, 32px) clamp(64px, 9vw, 128px); }
+  .wd__grid { display: grid; grid-template-columns: 1fr; row-gap: 24px; margin-top: 12px; }
+  .wd__media { margin-inline: calc(var(--gutter) * -1); }
+  .wd__more { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+  .wd__text { display: flex; flex-direction: column; gap: 28px; }
+  .wd__head { display: flex; flex-direction: column; gap: 12px; align-items: flex-start; }
+  .wd__meta { font-size: 0.8125rem; letter-spacing: 0.08em; color: var(--ink-2); }
+  .wd__meta a { text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--line-strong); }
+  .wd__sep { margin-inline: 0.5em; color: var(--ink-3); }
+  .wd__lead { font-size: 1.0625rem; line-height: 1.9; }
+  .wd__story { display: flex; flex-direction: column; border-top: 1px solid var(--line); }
+  .wd__story div { padding: 18px 0; border-bottom: 1px solid var(--line); display: flex; flex-direction: column; gap: 6px; }
+  .wd__story dt { font-size: 0.8125rem; letter-spacing: 0.1em; color: var(--moss); font-weight: 500; }
+  .wd__story dd { line-height: 1.95; }
+  .wd__concerns { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .wd__concerns .muted { margin-right: 4px; }
+  .wd__concerns .chip { min-height: 34px; font-size: 0.8125rem; }
+  .wd__facts { display: flex; flex-direction: column; }
+  .wd__facts div { display: grid; grid-template-columns: 6.5em 1fr; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); align-items: baseline; }
+  .wd__facts dt { font-size: 0.8125rem; color: var(--ink-2); letter-spacing: 0.06em; }
+  .wd__facts a { text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--line-strong); }
+  .wd__facts .num { font-size: 1.375rem; }
+  .wd__cta { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; }
+  .wd__hint { max-width: 30em; margin-top: -12px; }
+  .wd__staff { margin-top: clamp(48px, 7vw, 96px); }
+  .wd__staff-link { display: grid; grid-template-columns: 96px 1fr; gap: 18px; align-items: center; padding: 20px 0; border-block: 1px solid var(--line); }
+  .wd__staff-name { font-size: 1.0625rem; font-weight: 500; letter-spacing: 0.06em; }
+  .wd__staff-name .display { font-size: 1.125rem; color: var(--ink-2); font-weight: 400; letter-spacing: 0; }
+  .wd__rel { margin-top: clamp(48px, 7vw, 96px); }
+  .wd__rel-h { font-size: 1.125rem; font-weight: 500; letter-spacing: 0.06em; margin-bottom: 18px; }
+  .wd__qs { border-top: 1px solid var(--line); }
+  .wd__q { display: flex; gap: 12px; align-items: baseline; padding: 16px 0; border-bottom: 1px solid var(--line); font-weight: 500; line-height: 1.6; }
+  .wd__q .display { font-size: 1.5rem; font-style: italic; color: var(--moss); font-weight: 400; }
+  .wd__q:hover span:last-child { text-decoration: underline; text-underline-offset: 4px; }
+  .wd__related { display: grid; grid-template-columns: 1fr 1fr; column-gap: 14px; row-gap: 32px; }
+  .wd__related li:nth-child(3) { display: none; }
 
-  /* SP: the compare frame bleeds to both edges */
-  .work__visual { margin-inline: calc(var(--gutter) * -1); }
-  .work__cap { padding-inline: var(--gutter); }
-
-  .work__text { display: flex; flex-direction: column; gap: 24px; padding-top: 8px; }
-  .work__lead { max-width: 36em; font-size: 1.0625rem; }
-  .work__dl { display: grid; gap: 14px; padding-top: 16px; border-top: 1px solid var(--line); }
-  .work__dl dd { margin-top: 2px; }
-  .work__menu { display: flex; flex-direction: column; gap: 2px; }
-  .work__menu li { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; }
-  .work__menu-total { margin-top: 4px; padding-top: 4px; border-top: 1px solid var(--line); color: var(--ink-2); }
-  .work__menu-link { text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--line-strong); }
-  .work__menu-link:hover { text-decoration-color: currentColor; }
-  .work__price { white-space: nowrap; }
-  .work__note { display: block; margin-top: 4px; font-size: 0.75rem; color: var(--ink-3); }
-  .work__concerns li::before { content: '— '; color: var(--ink-3); }
-
-  .prose { display: flex; flex-direction: column; gap: 12px; max-width: 36em; }
-  .prose :global(h2) { font-family: var(--font-body); font-weight: 500; font-feature-settings: 'palt' 1; letter-spacing: 0.02em; line-height: 1.5; font-size: 1.0625rem; margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--line); }
-  .prose :global(h2:first-child) { margin-top: 0; padding-top: 0; border-top: 0; }
-  .prose :global(ul) { padding-left: 1.2em; list-style: disc; }
-  .work__tags { display: flex; flex-wrap: wrap; gap: 4px 14px; color: var(--ink-2); }
-  .work__tags a:hover { text-decoration: underline; text-underline-offset: 3px; }
-  :global(.work__demo) { max-width: 36em; }
-
-  .work__cta { display: grid; grid-template-columns: auto 1fr; gap: 16px 20px; align-items: center; padding-top: 24px; border-top: 1px solid var(--line); }
-  .work__stylist { display: block; width: 64px; }
-  :global(.work__stylist-photo) { --ratio: 1 / 1 !important; border-radius: 50%; }
-  .work__cta-text { display: flex; flex-direction: column; gap: 4px; }
-  .work__cta-title { font-size: 1.25rem; }
-  .work__cta-actions { grid-column: 1 / -1; display: flex; align-items: center; gap: 20px; flex-wrap: wrap; }
-
-  .work__related { border-top: 1px solid var(--line); margin-top: clamp(40px, 6vw, 80px); }
-  .work__related-head { display: flex; flex-direction: column; gap: 4px; margin-bottom: 24px; }
-  .work__related-head .display { font-size: clamp(2rem, 6vw, 3.5rem); }
-  .work__related-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px 12px; }
-
-  .work__nav { display: flex; justify-content: space-between; gap: 24px; border-top: 1px solid var(--line); padding-block: 20px 40px; }
-  .work__nav-link { display: flex; flex-direction: column; gap: 2px; min-height: 44px; justify-content: center; max-width: 48%; font-size: 0.875rem; }
-  .work__nav-link--next { text-align: right; align-items: flex-end; margin-left: auto; }
-  .work__nav-link:hover span:last-child { text-decoration: underline; text-underline-offset: 4px; }
-
-  /* PC: lookbook. Frame stays on the left while the text column scrolls. */
   @media (min-width: 900px) {
-    .work__layout { grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: clamp(12px, 2vw, 32px); row-gap: 0; align-items: start; }
-    .work__head { grid-column: 1 / -1; gap: 12px; padding-bottom: clamp(24px, 3vw, 40px); }
-      .work__visual { grid-column: 1 / span 7; margin-inline: 0; position: sticky; top: calc(var(--header-h) + 24px); }
-    .work__cap { padding-inline: 0; }
-    .work__text { grid-column: 9 / -1; padding-top: 0; padding-bottom: 32px; gap: 28px; }
-    .work__cta { grid-template-columns: auto 1fr; }
-    .work__stylist { width: 72px; }
-    .work__related-head { flex-direction: row; justify-content: space-between; align-items: flex-end; margin-bottom: 32px; }
-    .work__related-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 48px clamp(24px, 3vw, 48px); }
-    .work__nav-link { font-size: 0.9375rem; }
-  }
-  @media (min-width: 1280px) {
-    .work__visual { grid-column: 1 / span 6; }
-    .work__text { grid-column: 8 / -1; }
+    .wd__grid { grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: clamp(16px, 2vw, 32px); align-items: start; margin-top: 20px; }
+    .wd__media { grid-column: 1 / span 6; margin-inline: 0; position: sticky; top: calc(var(--header-h) + 20px); }
+    .wd__text { grid-column: 8 / -1; padding-top: 8px; }
+    .wd__title { font-size: clamp(1.875rem, 1.2rem + 1.4vw, 2.5rem); }
+    .wd__staff-link { max-width: 640px; grid-template-columns: 120px 1fr; }
+    .wd__related { grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: clamp(16px, 2vw, 32px); }
+    .wd__related li:nth-child(3) { display: block; }
   }
 </style>

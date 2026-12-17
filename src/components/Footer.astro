@@ -1,7 +1,6 @@
 ---
 import Logo from './Logo.astro';
-import ReserveLink from './ReserveLink.astro';
-import { brand, nav, location, hours, contact, showDemoNotes } from '@/data/site';
+import { brand, nav, location, hours, contact, showDemoNotes, area } from '@/data/site';
 ---
 
 <footer class="footer on-ink" id="footer">
@@ -9,11 +8,7 @@ import { brand, nav, location, hours, contact, showDemoNotes } from '@/data/site
     <div class="footer__top">
       <div class="footer__brand" data-reveal>
         <Logo size="clamp(4.5rem, 16vw, 10.5rem)" />
-        <p class="footer__kind label">Hair salon — {brand.kind}</p>
-      </div>
-      <div class="footer__reserve" data-reveal>
-        <p class="footer__lead">ご予約はこちらから。<br />ご相談だけのご来店も歓迎です。</p>
-        <ReserveLink variant="btn" label="予約する" />
+        <p class="footer__kind">{brand.kind} ／ {area.pref.replace('県', '')}・{area.cityShort}</p>
       </div>
     </div>
 
@@ -61,7 +56,7 @@ import { brand, nav, location, hours, contact, showDemoNotes } from '@/data/site
     padding-bottom: clamp(32px, 5vw, 64px);
   }
   .footer__brand { display: flex; flex-direction: column; gap: 12px; }
-  .footer__kind { margin-left: 2px; }
+  .footer__kind { margin-left: 2px; font-size: 0.875rem; letter-spacing: 0.1em; color: var(--on-ink-2); }
   .footer__reserve { display: flex; flex-direction: column; gap: 18px; align-items: flex-start; }
   .footer__lead { font-size: 0.9375rem; line-height: 1.9; }
 
