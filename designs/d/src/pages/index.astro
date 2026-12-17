@@ -39,12 +39,12 @@ const single = priceGuide.single.map((n) => menu.flatMap((c) => c.items).find((i
   <!-- Sc.00 開店前：窓辺の光と髪（一枚の画面。映像が止まっていても完成している） -->
   <section class="s0" data-tone="morning" data-time="09:30" data-word="開店前" aria-labelledby="t0">
     <figure class="s0-stage" data-frame="full" data-light>
-      <Image class="s0-img" data-media src={hero.src} alt={hero.alt} widths={[640, 960, 1280]} sizes="(min-width: 1024px) 100vw, 100vw" loading="eager" fetchpriority="high" quality={80} style="object-position: 50% 44%" />
+      <Image class="s0-img" data-media src={hero.src} alt={hero.alt} widths={[640, 960, 1280]} sizes="(min-width: 1024px) 100vw, 100vw" loading="eager" fetchpriority="high" quality={80} style="object-position: 50% 30%" />
       <!-- カーテン越しの光の揺れだけを重ねる（読み込み後・動きを減らす設定では無し） -->
       <video class="s0-light" data-film data-src={vCurtain.src} data-eager="load" muted loop playsinline preload="none" aria-hidden="true" tabindex="-1"></video>
       <div class="s0-copy">
-        <p class="s0-kicker">{area.pref}{area.city}の{brand.kind}</p>
         <h1 id="t0" class="s0-mark">TRUNK</h1>
+        <p class="s0-kicker">{area.pref}{area.city}の{brand.kind}</p>
         <p class="s0-lead">{brand.lead}</p>
         <p class="s0-links">
           <a class="s0-rsv" href={reserveHref} data-r5="reserve">予約する<span aria-hidden="true">→</span></a>
@@ -188,10 +188,17 @@ const single = priceGuide.single.map((n) => menu.flatMap((c) => c.items).find((i
   .s0-light { -webkit-mask-image: radial-gradient(52% 40% at 50% 52%, transparent 30%, #000 100%); mask-image: radial-gradient(52% 40% at 50% 52%, transparent 30%, #000 100%); }
   :global(html:not(.js)) .s0-light { display: none; }
   /* 下だけ、壁と同じ色へ薄く溶かす（文字のための地。髪にはかけない） */
+  /* SP: 写真は上 7 割（髪に文字を重ねない）。下端を壁と同じ色へ溶かし、その面に文字 */
+  @media (max-width: 1023px) {
+    .s0-stage { background: #e8e5e0; }
+    .s0-stage :global(.s0-img) { height: 70%; }
+    .s0-light { height: 70%; }
+    .s0-stage::after { inset: calc(70% - 120px) 0 auto 0 !important; height: 121px !important; background: linear-gradient(180deg, rgba(232,229,224,0), #e8e5e0) !important; }
+  }
   .s0-stage::after { content: ''; position: absolute; inset: auto 0 0 0; height: 34%; background: linear-gradient(180deg, rgba(236,232,226,0), rgba(236,232,226,.72) 55%, rgba(236,232,226,.9)); pointer-events: none; }
   .s0-copy { position: absolute; z-index: 2; left: var(--pad); right: var(--pad); bottom: 52px; }
-  .s0-kicker { font-size: 13px; letter-spacing: 0.2em; }
-  .s0-mark { font-family: var(--la); font-weight: 400; font-size: clamp(52px, 16vw, 132px); line-height: 1; letter-spacing: 0.24em; margin: 8px -0.24em 14px -0.04em; }
+  .s0-kicker { font-size: 14px; letter-spacing: 0.2em; margin-bottom: 10px; }
+  .s0-mark { font-family: var(--la); font-weight: 400; font-size: clamp(52px, 16vw, 132px); line-height: 1; letter-spacing: 0.24em; margin: 0 -0.24em 10px -0.04em; }
   .s0-lead { font-size: 14.5px; line-height: 1.95; letter-spacing: 0.04em; max-width: 24em; }
   .s0-links { margin-top: 18px; display: flex; gap: 22px; align-items: baseline; font-size: 14px; letter-spacing: 0.14em; }
   .s0-rsv { display: inline-flex; gap: 10px; padding: 12px 18px; background: #1d2023; color: #f1efea; }
@@ -201,11 +208,11 @@ const single = priceGuide.single.map((n) => menu.flatMap((c) => c.items).find((i
   .s0 :global(.film-toggle) { top: 74px; right: 10px; min-height: 36px; padding: 6px 10px; font-size: 11px; color: #1d2023; background: rgba(240, 237, 232, 0.66); }
   /* 背の低い画面（375×667 など）: 顔を上へ、文字を小さく（文字が顔に重ならないように） */
   @media (max-width: 1023px) and (max-height: 720px) {
-    .s0-stage :global(.s0-img) { object-position: 50% 18% !important; }
+    .s0-stage :global(.s0-img) { height: 64%; object-position: 50% 30% !important; }
+    .s0-stage::after { inset: calc(64% - 100px) 0 auto 0 !important; height: 101px !important; }
     .s0-mark { font-size: 44px; margin-bottom: 8px; }
     .s0-lead { font-size: 13px; line-height: 1.8; }
     .s0-links { margin-top: 12px; }
-    .s0-stage::after { height: 40%; }
   }
   :global(html:not(.seen)) .s0-copy > * { animation: rise 0.9s var(--ease) both; }
   :global(html:not(.seen)) .s0-mark { animation-delay: 0.08s; }
