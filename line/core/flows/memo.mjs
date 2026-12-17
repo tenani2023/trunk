@@ -7,7 +7,7 @@
 import { text as textMsg } from '../msg.mjs';
 import { journalTopicIds, journalTopicLabel } from '../../site-data.mjs';
 import { audit } from '../../db.mjs';
-import { aggregateText, MEMO_MAX, redactPersonal } from '../content/memos.mjs';
+import { aggregateText, MEMO_MAX } from '../content/memos.mjs';
 
 /** 話題のチップの並び（相談に出やすい順） */
 const ORDER = ['concern', 'homecare', 'color', 'cut', 'straight', 'perm', 'bleach', 'treatment', 'season', 'spa', 'other'];
@@ -36,9 +36,7 @@ export const memoSteps = {
       t.q(`「${journalTopicLabel(t.session.ctx.memoTopic)}」の相談を、一言で送ってください（${MEMO_MAX}文字まで）。\n例：ブリーチなしで、どこまで明るくできる？`, [], ['back', 'cancel']);
     },
     text(t, s) {
-      // 模擬画面の会話の記録（mock_transcript）にも元の文を残さない（伏せた文に置き換える。実LINE には無い記録）
-      t.e.db.prepare(`UPDATE mock_transcript SET payload = ? WHERE id = (SELECT MAX(id) FROM mock_transcript WHERE user_id = ? AND kind = 'text')`)
-        .run(JSON.stringify({ text: redactPersonal(s).text }), t.userId);
+      // 模擬画面の会話の記録（mock_transcript）は、記録する時点で伏せている（mock-platform.mjs）
       const r = t.e.content.memos.add({ staffId: t.staff.staffId, userId: t.userId, topics: [t.session.ctx.memoTopic], text: s });
       if (!r.ok) {
         t.say(textMsg(r.reason));

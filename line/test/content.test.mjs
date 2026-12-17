@@ -367,7 +367,7 @@ test('LINE のコラム: 確認画面に品質チェックを出し、止める�
 // ───────── 独立レビュー（Codex）の指摘への回帰試験
 
 test('回帰: 「お」「ご」で始まる名前・「子」で終わる名前も伏せる。「〜の」の前の名前も伏せ、一般の呼び方は残す', () => {
-  for (const [input, gone] of [['おおたさんの相談', 'おおた'], ['金子さんから', '金子'], ['ご本人の田中様', '田中'], ['高橋のお母さんが同席', '高橋']]) {
+  for (const [input, gone] of [['おおたさんの相談', 'おおた'], ['金子さんから', '金子'], ['ご本人の田中様', '田中'], ['高橋のお母さんが同席', '高橋'], ['あいのお母さん', 'あい'], ['ゆきの娘さん', 'ゆき']]) {
     const r = redactPersonal(input);
     assert.ok(!r.text.includes(gone), `${input} → ${r.text}`);
     assert.equal(r.redactions['名前'], 1, input);
@@ -393,9 +393,13 @@ test('回帰: 入力の文に作った主張を書き足した文・小見出し
   assert.ok(evaluateArticle({ draft: appended, trace: okTrace }).blocking.some((i) => i.code === 'untraced'));
   const heading = { ...okDraft, sections: [{ h: '副作用なしで発毛しますか？', paras: okDraft.sections[0].paras }] };
   assert.ok(evaluateArticle({ draft: heading, trace: okTrace }).blocking.some((i) => i.code === 'medical' && /小見出し/.test(i.where)));
-  // 句点・つなぎの語の違いだけなら通す
-  const tiny = { ...okDraft, answer: '当日の夜から洗って大丈夫です。乾かすときは、根元を押さえつけないことのほうが大事です。' };
+  // 句読点の違い・つなぎの語だけなら通す
+  const tiny = { ...okDraft, answer: '当日の夜から洗って大丈夫です！また、乾かすときに、根元を押さえつけないことのほうが大事です。' };
   assert.equal(evaluateArticle({ draft: tiny, trace: okTrace }).blocking.length, 0);
+  // 短い書き足し・似ているだけの文は通さない
+  for (const a of ['当日の夜から洗って大丈夫です。傷みも消える。', '当日の夜から洗って大丈夫なので、色落ちも防げます。', '当日の夜から洗って大丈夫です、傷みも消える。']) {
+    assert.ok(evaluateArticle({ draft: { ...okDraft, answer: a }, trace: okTrace }).blocking.some((i) => i.code === 'untraced'), a);
+  }
 });
 
 test('回帰: 生成数の上限は、確かめると同時に1件分を確保する（続けて確保しても超えない）。失敗したら戻す', () => {

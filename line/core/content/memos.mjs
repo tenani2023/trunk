@@ -29,7 +29,8 @@ function splitName(word) {
   for (const r of REL_SORTED) {
     if (!word.endsWith(r)) continue;
     const head = word.slice(0, -r.length);
-    if (/^(この|その|あの|うちの|どの|[ぁ-ん]{0,3}の)?$/.test(head)) return { keep: word, name: null };
+    // 前が指示語だけ（決まった語のみ。ひらがなの名前「あいの」などを通さない）
+    if (/^(この|その|あの|どの|うちの|お隣の|隣の|ご近所の)?$/.test(head)) return { keep: word, name: null };
     // 「高橋のお母」→「〇〇のお母」（の の前は名前として伏せる）
     const m = /^(.+?)(の|は|が|も|と)$/.exec(head);
     if (m) {

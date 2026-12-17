@@ -165,6 +165,8 @@ test('回帰: robots.txt は %XX と ASCII 以外の文字をそろえてから�
   assert.equal(robotsAllows(g, 'X/1', '/%E9%AB%AA/a').allowed, false, '「髪」の UTF-8');
   assert.equal(robotsAllows(g, 'X/1', '/%e9%ab%aa/a').allowed, false, '小文字の %xx');
   assert.equal(robotsAllows(g, 'X/1', '/public/a').allowed, true);
+  // 具体さ（長さ）も正規化した形で比べる: Allow: /%61（= /a）より Disallow: /ab が長い
+  assert.equal(robotsAllows(parseRobots('User-agent: *\nAllow: /%61\nDisallow: /ab'), 'X/1', '/ab').allowed, false);
 });
 
 test('回帰: Search Console の取得が途中まで（truncated）の期間は、行が無い検索語を 0 ではなく不明（null）にする', async () => {

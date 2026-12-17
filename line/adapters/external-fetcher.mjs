@@ -109,7 +109,7 @@ export function robotsAllows(groups, userAgent, pathAndQuery) {
   const target = normalizeRobotsPath(pathAndQuery);
   for (const g of use) for (const r of g.rules) {
     if (!ruleRe(r.path).test(target)) continue;
-    const len = r.path.length;
+    const len = normalizeRobotsPath(r.path).length; // 長さ（具体さ）も、照合と同じ正規化した形で比べる
     if (!best || len > best.len || (len === best.len && r.allow && !best.allow)) best = { len, allow: r.allow };
   }
   const delay = use.map((g) => g.crawlDelay).filter((x) => x != null);

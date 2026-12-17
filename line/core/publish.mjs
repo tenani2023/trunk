@@ -377,7 +377,7 @@ export class Publisher {
       child.stdout.on('data', (d) => (out += d));
       child.stderr.on('data', (d) => (out += d));
       // 時間切れ（10分）: この子プロセス（と、その子）だけを PID で止める
-      const timer = setTimeout(() => killChildTree(child), 10 * 60 * 1000);
+      const timer = setTimeout(() => { if (this.children.has(child)) killChildTree(child); }, 10 * 60 * 1000);
       child.on('error', (e) => { clearTimeout(timer); this.children.delete(child); reject(e); });
       child.on('close', (code) => {
         clearTimeout(timer);
@@ -477,16 +477,22 @@ function swap(next, cur) {
  * @param {import('node:child_process').ChildProcess} child
  */
 export function killChildTree(child) {
-  if (!child?.pid || child.exitCode !== null || child.signalCode !== null) return;
+  if (!child?.pid) return;
+  const exited = child.exitCode !== null || child.signalCode !== null;
   if (process.platform === 'win32') {
+    if (exited) return; // 終わった PID は別のプロセスに再利用されうるので触らない
     spawnSync('taskkill', ['/PID', String(child.pid), '/T', '/F'], { stdio: 'ignore', windowsHide: true, timeout: 10_000 });
   } else {
+    // spawn 時に detached で作った、このビルドのプロセスグループだけ。親が先に終わっても、出力の管を持つ子孫が残っていれば
+    // グループは残っている（呼び出し側は 'close' 前の子だけを渡す）ので、グループごと止める
     try {
-      process.kill(-child.pid, 'SIGKILL'); // spawn 時に detached で作った、このビルドのプロセスグループだけ
+      process.kill(-child.pid, 'SIGKILL');
     } catch {
-      try {
-        child.kill('SIGKILL');
-      } catch { /* 既に終わっている */ }
+      if (!exited) {
+        try {
+          child.kill('SIGKILL');
+        } catch { /* 既に終わっている */ }
+      }
     }
   }
 }

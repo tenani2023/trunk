@@ -23,9 +23,11 @@ export const QUALITY_DEFAULTS = {
   minChars: 80,
   maxChars: 6000,
   maxSentenceChars: 120,
-  traceContainment: 0.85,
   duplicateBody: 0.5,
 };
+
+/** 書き足してよいのは、文末の言い回し・つなぎの語だけ（正規化後の文字列） */
+const CONNECTIVE_ONLY = /^(?:です|ます|でした|ました|ですね|ますね|ね|よ|また|なお|そして|ただし|まず|つぎに|次に|最後に|は|が|も|の|に|を|と|て|で|ので|から)*$/;
 
 const MEDICAL = /治(る|り|ります|せ|療)|完治|改善(します|する|できます)|効(く|きます)|効果があり|副作用|医学的|医療|皮膚科|アレルギー(が出ない|になりません|は起き)|頭皮の(病気|炎症)|発毛|育毛|抜け毛が(止|減)|薄毛が(治|改善)|安全です|無害/;
 const CLAIM = /必ず|絶対|100\s*[%％]|誰でも|日本一|No\.?\s*1|ナンバーワン|業界初|最高の|地域(最|一)|唯一の/i;
@@ -78,18 +80,14 @@ export function evaluateArticle({ draft, trace = {}, mode = 'new', targetSlug = 
     const core = s.text.replace(/^「[^」]+」では、/, ''); // 事例の題名の前置き（題名は入力）
     const n = baseNorm(core);
     if (n.length < 6) continue;
-    // 記事の文が入力の文の一部（そのまま・短くしたもの）ならたどれる。入力の文に何かを書き足した文は、
-    // 足した部分が短い（つなぎの語程度・6文字まで）ときだけ認める（「入力の文＋作った主張」を通さない）
-    let ok = inputSentences.some((x) => x.length >= 6 && (x.includes(n) || (n.includes(x) && n.length - x.length <= 6)));
-    if (!ok) {
-      const tri = ngrams(n, 3);
-      ok = inputSentences.some((x) => {
-        const xt = ngrams(x, 3);
-        let k = 0;
-        for (const g of tri) if (xt.has(g)) k++;
-        return tri.size > 0 && k / tri.size >= cfg.traceContainment;
-      });
-    }
+    // 入力の文と同じ文（句読点・空白の違いは無視）だけをたどれるとみなす。入力の文に書き足した文は、足した部分が
+    // 文末の言い回し・つなぎの語だけのときに限る（「入力の文＋作った主張」を、似ているという理由だけで通さない）
+    const ok = inputSentences.some((x) => {
+      if (x === n) return true;
+      if (x.length < 6 || !n.includes(x)) return false;
+      const rest = n.split(x).join('');
+      return CONNECTIVE_ONLY.test(rest);
+    });
     traced.push({ ...s, traced: ok });
     if (!ok) block('untraced', `入力（答え・事例・料金表・出典）にたどれない文：「${s.text.slice(0, 40)}」`, s.where);
   }
