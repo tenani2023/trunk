@@ -80,9 +80,9 @@ test('classifyPair は理由を返す（説明できる判定）', () => {
   assert.match(classifyPair({ isDemo: false, pair: { ...confirmed, confirmed: false }, before: { source: 'a' }, cover: { source: 'b' } }).reason, /確認していない/);
 });
 
-// サイトのテンプレート（src/pages/works/[slug].astro）は R4-A と並行してリードが編集する。pairKind を使う条件に変わるまで todo として表示する
+// サイトのテンプレート（src/pages/works/[slug].astro）が shouldShowPair と同じ条件で表示を分けていること（R4 で統合）
 // （条件は shouldShowPair と同じ: 実運用は isDemo でなく source が異なる、デモは isDemo・隔離ビルド・source が一致。種類が無ければ出さない）
-test('サイトのテンプレートが before.pairKind で表示を分ける', { todo: 'テンプレートの表示条件をリードが pairKind に更新する（R4-B の報告に条件を記載）' }, async () => {
+test('サイトのテンプレートが before.pairKind で表示を分ける', async () => {
   const { readFileSync } = await import('node:fs');
   const path = await import('node:path');
   const { PROJECT_ROOT } = await import('../config.mjs');
@@ -90,4 +90,7 @@ test('サイトのテンプレートが before.pairKind で表示を分ける', 
   assert.match(src, /pairKind/);
   assert.match(src, /confirmed-same-person/);
   assert.match(src, /demo-same-source/);
+  assert.match(src, /pk === 'confirmed-same-person' && !d\.isDemo && !!bs && !!cs && bs !== cs/);
+  assert.match(src, /pk === 'demo-same-source' && d\.isDemo && stageBuild && !!bs && bs === cs/);
+  assert.doesNotMatch(src, /!d\.isDemo \|\| \(stageBuild/); // 旧条件（種類を見ない）が残っていない
 });

@@ -33,8 +33,16 @@ const storyText = [d.request, d.judgment, d.finish, d.care].filter(Boolean).join
 const norm = (t: string) => t.replace(/[「」『』\s]/g, '');
 const leadSentences = d.lead.split('。').map((t) => norm(t)).filter(Boolean);
 const showLead = !(leadSentences.length && leadSentences.every((t) => norm(storyText).includes(t.replace(/^ご希望は/, ''))));
-const demoSameImage = !!(d.before?.source && d.before.source === cover.source);
-const showPair = !!(d.before && d.before.pairConfirmed && !isSample && (!d.isDemo || (stageBuild && demoSameImage)));
+// R4: 比較の種類（pairKind）で2つの経路をはっきり分ける。pairKind の無い比較は出さない。
+//   confirmed-same-person … 実運用。デモでない実例で、担当が「同じ方・同じ施術」と確認し、施術前と仕上がりの原本が別のもの
+//   demo-same-source      … 表示確認。隔離したデモ反映ビルドだけで、施術前と仕上がりが同じ原本のもの（実際の施術前ではない）
+// 別人の写真を比較として並べる経路は無い（line/core/pair-kind.mjs の shouldShowPair と同じ条件）。
+const pk = d.before?.pairKind;
+const bs = d.before?.source;
+const cs = cover.source;
+const realPair = pk === 'confirmed-same-person' && !d.isDemo && !!bs && !!cs && bs !== cs;
+const demoPair = pk === 'demo-same-source' && d.isDemo && stageBuild && !!bs && bs === cs;
+const showPair = !!(d.before && d.before.pairConfirmed && !isSample && (realPair || demoPair));
 const price = workPrice(work);
 const minutes = workMinutes(work);
 const related = await getRelatedWorks(work, 3);
@@ -85,7 +93,7 @@ const jsonLd = [{
           </p>
           <h1 class="h-xl wd__title">{d.title}</h1>
           {isSample && showDemoNotes && <p class="note-sample">{SAMPLE_LABEL}</p>}
-          {!isSample && d.isDemo && showDemoNotes && <p class="note-sample">デモ投稿です（スタッフ用LINEの動作確認で作成。写真は素材写真、内容はテスト入力）。{showPair && demoSameImage && '施術前との比較は表示の確認用で、仕上がりと同じ素材写真を使っています。'}</p>}
+          {!isSample && d.isDemo && showDemoNotes && <p class="note-sample">デモ投稿です（スタッフ用LINEの動作確認で作成。写真は素材写真、内容はテスト入力）。{demoPair && '施術前との比較は表示の確認用で、仕上がりと同じ素材写真を使っています（実際の施術前ではありません）。'}</p>}
         </header>
 
         {(price || minutes) && (
