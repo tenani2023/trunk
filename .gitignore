@@ -21,3 +21,5 @@ src/assets/photos/_raw/
 .env
 .env.*
 src/assets/photos/trial-*.jpg
+.claude/worktrees/
+.claude/settings.local.json
