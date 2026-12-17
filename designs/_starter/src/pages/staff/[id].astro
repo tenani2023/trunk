@@ -1,0 +1,7 @@
+---
+import Base from '../../layouts/Base.astro';
+import { staff } from '@/data/staff';
+export const getStaticPaths = () => staff.map((s) => ({ params: { id: s.id }, props: { member: s } }));
+const { member } = Astro.props;
+---
+<Base title={member.name}><h1>{member.name}</h1><p>{member.role}</p></Base>

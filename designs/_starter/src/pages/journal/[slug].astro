@@ -1,0 +1,10 @@
+---
+import Base from '../../layouts/Base.astro';
+import { getJournal } from '@/lib/works';
+import { render } from 'astro:content';
+import type { GetStaticPaths } from 'astro';
+export const getStaticPaths = (async () => (await getJournal()).map((a) => ({ params: { slug: a.id }, props: { article: a } }))) satisfies GetStaticPaths;
+const { article } = Astro.props;
+const { Content } = await render(article);
+---
+<Base title={article.data.title}><h1>{article.data.title}</h1><p>{article.data.answer}</p><Content /></Base>

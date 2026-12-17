@@ -1,0 +1,20 @@
+---
+// ひな形: 共有データの使い方の見本（デザインは各案で作る）
+import Base from '../layouts/Base.astro';
+import { Image } from 'astro:assets';
+import { brand, area, nav, reserveHref } from '@/data/site';
+import { staff } from '@/data/staff';
+import { getWorks, getJournal, coverOf } from '@/lib/works';
+import { workPath, journalPath, SAMPLE_LABEL } from '@/data/works';
+const works = await getWorks();
+const journal = await getJournal();
+---
+<Base>
+  <h1>{brand.name}</h1>
+  <p>{brand.kind} — {area.pref}{area.city}</p>
+  <nav>{nav.map((n) => <a href={n.href}>{n.label}</a>)}</nav>
+  <a href={reserveHref}>予約する</a>
+  <ul>{works.map((w) => <li><a href={workPath(w.id)}><Image src={coverOf(w).src} alt={coverOf(w).alt} width={300} />{w.data.title}</a>{w.data.kind === 'sample' && <small>{SAMPLE_LABEL}</small>}</li>)}</ul>
+  <ul>{staff.map((s) => <li><a href={`/staff/${s.id}`}>{s.name}</a></li>)}</ul>
+  <ul>{journal.map((a) => <li><a href={journalPath(a.id)}>{a.data.title}</a></li>)}</ul>
+</Base>

@@ -7,7 +7,7 @@ import path from 'node:path';
 const base = (process.argv[2] || process.env.BASE_PATH || '').replace(/\/+$/, '');
 if (!base || !base.startsWith('/')) { console.error('Usage: node scripts/rebase-dist.mjs /sub-path'); process.exit(1); }
 
-const dist = 'dist';
+const dist = process.argv[3] || 'dist'; // R5: 出力先を指定できる（案ごとのプレビュー用）
 const files = [];
 (function walk(d) {
   for (const f of readdirSync(d)) {

@@ -1,0 +1,15 @@
+---
+import Base from '../../layouts/Base.astro';
+import { getWorks, coverOf, workPrice, formatYen } from '@/lib/works';
+import { SAMPLE_LABEL } from '@/data/works';
+import type { GetStaticPaths } from 'astro';
+export const getStaticPaths = (async () => (await getWorks()).map((w) => ({ params: { slug: w.id }, props: { work: w } }))) satisfies GetStaticPaths;
+const { work } = Astro.props;
+const price = workPrice(work);
+---
+<Base title={work.data.title} description={work.data.lead}>
+  <h1>{work.data.title}</h1>
+  {work.data.kind === 'sample' && <p>{SAMPLE_LABEL}</p>}
+  <p>{coverOf(work).alt}</p>
+  {price && <p>{formatYen(price)}</p>}
+</Base>

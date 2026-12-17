@@ -1,0 +1,28 @@
+---
+/**
+ * 案のひな形の共通レイアウト。各案はこれを自由に作り直してよいが、次は必ず守る:
+ * - <html lang="ja">、<meta name="robots" content="noindex, nofollow">（デモ中は全ページ）
+ * - 判読できるデモ表示（店舗情報・写真・料金が仮であること、予約は送信されないこと）
+ * - JS が無くても本文・ナビゲーション・予約導線が使える。prefers-reduced-motion を尊重
+ * - 予約の入口は reserveHref（site.ts）。外部の予約・送信は行わない
+ */
+import { brand, isDemo } from '@/data/site';
+interface Props { title?: string; description?: string }
+const { title, description = brand.lead } = Astro.props;
+const fullTitle = title ? `${title} — ${brand.name}` : `${brand.name} — ${brand.kind}`;
+---
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    {isDemo && <meta name="robots" content="noindex, nofollow" />}
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  </head>
+  <body>
+    {isDemo && <p data-demo-note>DEMO — 店舗情報・料金・スタッフ・写真は仮のもので、予約は送信されません。</p>}
+    <main id="main"><slot /></main>
+  </body>
+</html>

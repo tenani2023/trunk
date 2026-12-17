@@ -23,3 +23,6 @@ src/assets/photos/_raw/
 src/assets/photos/trial-*.jpg
 .claude/worktrees/
 .claude/settings.local.json
+dist-designs/
+dist-preview/
+.astro-designs/
