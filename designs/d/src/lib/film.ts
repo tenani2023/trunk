@@ -6,7 +6,7 @@ export type Tone = 'dawn' | 'morning' | 'noon' | 'afternoon' | 'dusk' | 'night';
 /** bg / fg / mute / line / tint。JS が場面の境目でこの値を補間する */
 export const palette: Record<Tone, [string, string, string, string, string]> = {
   dawn: ['#0e1317', '#dfe4e6', '#9aa4aa', 'rgba(223,228,230,.22)', 'rgba(60,100,150,.12)'],
-  morning: ['#e2e6e6', '#182026', '#4b565e', 'rgba(24,32,38,.18)', 'rgba(140,175,200,.08)'],
+  morning: ['#e4e5e2', '#182026', '#4b565e', 'rgba(24,32,38,.18)', 'rgba(140,175,200,.08)'],
   noon: ['#ebe8e2', '#1c1d1d', '#55514b', 'rgba(28,29,29,.16)', 'rgba(255,250,240,0)'],
   afternoon: ['#e8dccb', '#2a1f17', '#5e4f3f', 'rgba(42,31,23,.18)', 'rgba(225,160,90,.08)'],
   dusk: ['#2a1b13', '#f1e3d1', '#c6ac92', 'rgba(241,227,209,.2)', 'rgba(235,135,55,.08)'],

@@ -44,6 +44,8 @@ const script = [
         <div class="st-meta">
           {member && <a href={`/staff/${member.id}`} data-r5="staff-link" class="st-who"><span class="lb">担当</span>{member.name}</a>}
           {price && <span class="st-pr"><span class="lb">目安</span><span class="la">{formatYen(price)}</span></span>}
+          {d.concerns.length > 0 && <span class="st-cn"><span class="lb">相談</span>{d.concerns.map((x) => getConcern(x).short).join('・')}</span>}
+          {minutes && <span><span class="lb">時間</span>約 {minutes} 分</span>}
         </div>
         <a class="st-rsv" href={reserveHref} data-r5="reserve">{member?.nominatable ? `${member.name.split(' ')[0]}さんに予約・相談する` : 'この髪型を相談する'}<span aria-hidden="true">→</span></a>
       </div>
@@ -55,7 +57,7 @@ const script = [
     <div class="script">
       {script.map((s, i) => (
         <section class="sc" data-reveal style={`--d:${i}`}>
-          <h2 class="sc-h"><span class="la">{s.en}</span><span class="jp">{s.jp}</span></h2>
+          <h2 class="sc-h">{s.jp}</h2>
           <p class="sc-t">{s.text}</p>
         </section>
       ))}
@@ -115,7 +117,7 @@ const script = [
   .body { padding: 56px var(--pad) 80px; }
   .lead { margin-bottom: 48px; }
   .script { display: grid; gap: 40px; }
-  .sc-h { display: flex; align-items: baseline; gap: 14px; margin-bottom: 12px; font-weight: 400; }
+  .sc-h { margin-bottom: 8px; font-weight: 500; font-size: 15px; letter-spacing: 0.16em; color: var(--mute); }
   .sc-h .la { font-size: 22px; }
   .sc-h .jp { font-size: 11px; letter-spacing: 0.26em; color: var(--mute); }
   .sc-t { font-size: 15.5px; line-height: 2.15; letter-spacing: 0.08em; max-width: 28em; }

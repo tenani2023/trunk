@@ -85,7 +85,7 @@ function frame() {
     const light = stage && els.every((el) => !!el?.closest('[data-light]'));
     hdr.classList.toggle('on-media', stage && !light);
     hdr.classList.toggle('on-light', light);
-    hdr.dataset.under = media ? 'media' : stage && !light ? 'ink' : '';
+    hdr.dataset.under = media || light ? 'media' : stage ? 'ink' : '';
   }
   // 字幕
   for (const s of subs) {
