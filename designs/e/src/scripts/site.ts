@@ -75,7 +75,8 @@ window.addEventListener('pageshow', (e) => { if (e.persisted) setToday(); });
 
 /* 2b. SP：表紙の上では下の帯を出さない（表紙を過ぎたら出す） */
 (() => {
-  const cover = document.querySelector<HTMLElement>('.win--cover .win__stage');
+  // 表紙があるページは表紙（と説明）を過ぎてから、ほかのページはヘッダーが画面から出てから
+  const cover = document.querySelector<HTMLElement>('.win--cover') ?? document.querySelector<HTMLElement>('.hd');
   const root = document.documentElement;
   if (!cover || !('IntersectionObserver' in window)) { root.classList.add('tab-on'); return; }
   root.classList.add('tab-wait');

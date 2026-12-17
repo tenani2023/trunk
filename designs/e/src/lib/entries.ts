@@ -92,6 +92,9 @@ export async function getEntries(): Promise<Entry[]> {
  */
 export const COVER_SERIES = ['style-bob-02', 'style-bob-03', 'style-medium-01'];
 export const inCoverSeries = (e: Entry) => !!e.img && COVER_SERIES.some((k) => e.img!.src.src.includes(`/${k}.`));
+/** 写真の光（デモ素材のカタログ media-r5 の mood）。表紙と並べる写真を同じ調子で揃えるために使う */
+import { mediaR5 } from '@/data/media-r5';
+export const isMonochrome = (e: Entry) => !!e.img && mediaR5.some((m) => m.mood.includes('monochrome') && e.img!.src.src.includes(`/${m.key}.`));
 export async function getCover(): Promise<Entry> {
   const e = await getEntries();
   return e.find(inCoverSeries) ?? e.find((x) => x.img)!;

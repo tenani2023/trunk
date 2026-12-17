@@ -4,7 +4,7 @@ import Window from '~/components/Window.astro';
 import IndexList from '~/components/IndexList.astro';
 import Rings from '~/components/Rings.astro';
 import { Image } from 'astro:assets';
-import { getEntries, getCover, getRings, ymd, no } from '~/lib/entries';
+import { getEntries, getCover, getRings, ymd, no, isMonochrome } from '~/lib/entries';
 import { peekPlain } from '~/lib/peek';
 import { staff } from '@/data/staff';
 import { staffPhoto } from '@/data/r5';
@@ -20,7 +20,7 @@ const rings = await getRings();
 const nWorks = entries.filter((e) => e.kind === 'work').length;
 const nJournal = entries.length - nWorks;
 const show = entries.slice(0, 24);
-const featured = entries.filter((e) => e.kind === 'work' && e.no !== cover.no).slice(0, 3);
+const featured = entries.filter((e) => e.kind === 'work' && e.no !== cover.no && isMonochrome(e)).slice(0, 3);
 
 const people = await Promise.all(staff.map(async (s) => {
   const ph = staffPhoto(s)!;
@@ -60,7 +60,7 @@ const priceRows = [
   </section>
 
   <section class="feat" aria-labelledby="feat-h">
-    <h2 class="feat__h" id="feat-h">このほかの、最近の記録</h2>
+    <h2 class="feat__h" id="feat-h">表紙と同じ調子の記録</h2>
     <ol class="feat__list">
       {featured.map((e, i) => (
         <li class="feat__i">
