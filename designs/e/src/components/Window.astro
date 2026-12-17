@@ -18,12 +18,11 @@ interface Props {
   vt?: string;
   cover?: boolean;
   href?: string;
+  mono?: boolean;
 }
-const { img, no, date, title, meta, note, kicker, vt, cover = false, href } = Astro.props;
-const now = new Date();
-const today = `${String(now.getMonth() + 1).padStart(2, '0')}.${String(now.getDate()).padStart(2, '0')}`;
+const { img, no, date, title, meta, note, kicker, vt, cover = false, href, mono = false } = Astro.props;
 ---
-<aside class:list={['win', cover && 'win--cover']} data-window aria-label="写真">
+<aside class:list={['win', cover && 'win--cover', mono && 'win--mono']} data-window aria-label="写真">
   <div class="win__in">
     <div class="win__stage" style={vt ? `view-transition-name:${vt}` : undefined} data-vt-static={vt ? '' : undefined} data-window-stage>
       <Image
@@ -45,7 +44,7 @@ const today = `${String(now.getMonth() + 1).padStart(2, '0')}.${String(now.getDa
     <a class="win__mark" href="/" aria-label="TRUNK トップ（目次）"><Mark sub /></a>
     <div class="win__cap" data-window-cap>
       <p class="win__k mono">
-        {kicker && <span class="win__kicker"><span data-today-k={`本日の${kicker}`}>{kicker}</span> <time data-today>{today}</time></span>}
+        {kicker && <span class="win__kicker" data-today-k={`本日の${kicker}`}>{kicker}</span>}
         <span data-cap-no>{no}</span>
         <span class="win__rule" aria-hidden="true"></span>
         <span data-cap-date>{date}</span>

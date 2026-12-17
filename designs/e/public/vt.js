@@ -8,6 +8,8 @@
     document.querySelectorAll('[data-vt-on]').forEach(function (el) { el.style.viewTransitionName = ''; el.removeAttribute('data-vt-on'); });
   }
   function name(el, n) { if (el) { el.style.viewTransitionName = n; el.setAttribute('data-vt-on', ''); } }
+  // 中断された遷移（「戻る」直後の再遷移など）の拒否を、未処理のエラーにしない
+  function quiet(vt) { ['ready', 'finished', 'updateCallbackDone'].forEach(function (k) { if (vt[k]) vt[k].catch(function () {}); }); }
   function norm(u) { try { return new URL(u, location.href).pathname.replace(/\/$/, ''); } catch (e) { return ''; } }
   function rowFor(url) {
     var p = norm(url);
@@ -26,12 +28,15 @@
     else name(a.querySelector('[data-vt-thumb]') || a.querySelector('[data-vt-photo]'), 'win');
   }
   addEventListener('pageswap', function (ev) {
-    if (!ev.viewTransition || !ev.activation || !ev.activation.entry) return;
+    if (!ev.viewTransition) return;
+    quiet(ev.viewTransition);
+    if (!ev.activation || !ev.activation.entry) return;
     clear();
     mark(rowFor(ev.activation.entry.url));
   });
   addEventListener('pagereveal', function (ev) {
     if (!ev.viewTransition) return;
+    quiet(ev.viewTransition);
     var nav = window.navigation;
     var from = nav && nav.activation && nav.activation.from && nav.activation.from.url;
     var run = function () { if (from) mark(rowFor(from)); };

@@ -69,7 +69,7 @@ const sections = [
               <a href={s.href} aria-current={on(s.href) ? 'page' : undefined}>{s.label === 'サロン・アクセス' ? 'サロン' : s.label}</a>
             ))}
           </nav>
-          <p class="hd__today" aria-label="本日の日付">
+          <p class="hd__today">
             <span class="hd__todayk" data-today-k>更新</span><time data-today>{todayText}</time><span class="hd__wd" data-today-wd>{wd[today.getDay()]}</span>
           </p>
           <a class="hd__reserve" href={reserveHref} data-r5="reserve"><span class="sq" aria-hidden="true"></span>予約</a>

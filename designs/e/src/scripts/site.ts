@@ -95,16 +95,33 @@ document.querySelectorAll<HTMLElement>('[data-index]').forEach((ix) => {
   const reset = bar.querySelector<HTMLButtonElement>('[data-filter-reset]');
   const empty = ix.querySelector<HTMLElement>('[data-filter-empty]');
   const btns = [...bar.querySelectorAll<HTMLButtonElement>('[data-f]')];
+  const mons = [...ix.querySelectorAll<HTMLElement>('[data-mon]')];
+  const sum = bar.querySelector<HTMLElement>('[data-filter-sum]');
+  const toggle = bar.querySelector<HTMLButtonElement>('[data-filter-toggle]');
+  const body = bar.querySelector<HTMLElement>('[data-filter-body]');
+  if (toggle && body) {
+    const wide = matchMedia('(min-width: 1024px)');
+    const setOpen = (o: boolean) => { toggle.setAttribute('aria-expanded', String(o)); body.hidden = !o; };
+    setOpen(wide.matches);
+    toggle.addEventListener('click', () => setOpen(toggle.getAttribute('aria-expanded') !== 'true'));
+    wide.addEventListener('change', () => setOpen(wide.matches));
+  }
   const apply = (key: string) => {
     const [k, v] = key.split(':');
     const test = (r: HTMLElement) => key === 'all' || (k === 'kind' && r.dataset.kind === v) || (k === 'staff' && r.dataset.staff === v) || (k === 'cat' && (r.dataset.cats ?? '').split(' ').includes(v!));
     let n = 0;
     rows.forEach((r) => { const ok = test(r); r.hidden = !ok; if (ok) n++; });
     cells.forEach((r) => { r.hidden = !test(r); });
+    mons.forEach((m) => {
+      let el = m.nextElementSibling as HTMLElement | null, any = false;
+      while (el && !el.hasAttribute('data-mon')) { if (el.hasAttribute('data-row') && !el.hidden) { any = true; break; } el = el.nextElementSibling as HTMLElement | null; }
+      m.hidden = !any;
+    });
     if (key !== 'all') showAll();
     btns.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.f === key)));
     const label = btns.find((b) => b.dataset.f === key)?.dataset.label ?? '';
     if (status) status.textContent = key === 'all' ? `${n}件` : `${label}　${n}件`;
+    if (sum) sum.textContent = key === 'all' ? `すべて　${n}件` : `${label}　${n}件`;
     if (reset) reset.hidden = key === 'all';
     if (empty) empty.hidden = n > 0;
     const vis = ix.dataset.view === 'photo' ? cells : rows;
@@ -119,7 +136,6 @@ document.querySelectorAll<HTMLElement>('[data-index]').forEach((ix) => {
   const win = document.querySelector<HTMLElement>('[data-window]');
   if (!win) return;
   const pc = matchMedia('(min-width: 1024px) and (hover: hover)');
-  if (!pc.matches) return;
   const layer = win.querySelector<HTMLElement>('[data-window-layer]')!;
   const go = win.querySelector<HTMLAnchorElement>('[data-window-go]');
   const q = (s: string) => win.querySelector<HTMLElement>(s);
@@ -140,8 +156,13 @@ document.querySelectorAll<HTMLElement>('[data-index]').forEach((ix) => {
     win.classList.toggle('is-peeking', !!src);
     const href = d ? d.peekHref ?? '' : initial.href;
     if (go) {
-      if (href) { go.setAttribute('href', href); go.setAttribute('aria-label', d ? `${d.peekTitle || d.peekNo}を見る` : initial.label); go.hidden = false; }
-      else go.hidden = true;
+      if (href) {
+        go.setAttribute('href', href);
+        go.setAttribute('aria-label', d ? `${d.peekTitle || d.peekNo}を見る` : initial.label);
+        go.hidden = false;
+        const kind = href.startsWith('/works/') ? 'work-link' : href.startsWith('/staff/') ? 'staff-link' : '';
+        if (kind) go.dataset.r5 = kind; else delete go.dataset.r5;
+      } else go.hidden = true;
     }
     if (capGo) capGo.hidden = !href;
   };
@@ -187,15 +208,17 @@ document.querySelectorAll<HTMLElement>('[data-index]').forEach((ix) => {
     caption(src); // 写真の準備ができてから、説明と同時に切り替える
     reveal(node);
   };
-  const soon = (src: HTMLElement | null) => { clearTimeout(timer); timer = window.setTimeout(() => show(src), src ? 90 : 160); };
+  const soon = (src: HTMLElement | null) => { clearTimeout(timer); if (!pc.matches) return; timer = window.setTimeout(() => show(src), src ? 90 : 160); };
+  pc.addEventListener('change', () => { if (!pc.matches) { clearTimeout(timer); token++; current = undefined; [...layer.children].forEach((k) => k.remove()); caption(null); } });
   document.querySelectorAll<HTMLElement>('[data-row], [data-peek-item]').forEach((r) => {
     r.addEventListener('pointerenter', () => soon(r));
     r.addEventListener('focusin', () => soon(r));
   });
   document.querySelectorAll<HTMLElement>('.rows, [data-peek-group]').forEach((g) => {
-    g.addEventListener('pointerleave', () => soon(base));
+    g.addEventListener('pointerleave', (e) => { if (win.contains(e.relatedTarget as Node)) return; soon(base); });
     g.addEventListener('focusout', (e) => { if (!g.contains(e.relatedTarget as Node)) soon(base); });
   });
+  win.addEventListener('pointerleave', (e) => { if (!(e.relatedTarget as Element | null)?.closest?.('.rows, [data-peek-group]')) soon(base); });
   const secs = [...document.querySelectorAll<HTMLElement>('[data-peek-section]')];
   if (secs.length) {
     const io = new IntersectionObserver((list) => {

@@ -58,11 +58,6 @@ const extra = d.photos.slice(1);
       )}
     </dl>
 
-    <figure class="crop">
-      <div class="crop__ph"><Image src={c.src} alt="" widths={[640, 960]} sizes="(min-width:1024px) 24vw, 50vw" format="webp" quality={78} style={`object-position:${c.focus ?? '50% 40%'}`} /></div>
-      <figcaption><span class="mono">部分</span>同じ写真を拡大しています。毛先と輪郭の見え方の参考に。</figcaption>
-    </figure>
-
     <ol class="notes">
       {notes.map((n, i) => (
         <li><p class="notes__k"><span class="mono">{String(i + 1).padStart(2, '0')}</span>{n.k}</p><p class="notes__v">{n.v}</p></li>

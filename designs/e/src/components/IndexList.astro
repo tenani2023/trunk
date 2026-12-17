@@ -25,8 +25,14 @@ interface Props {
   /** 最初の一枚を大きく（事例一覧） */
   lead?: boolean;
   spLimit?: number;
+  /** 月の区切りを入れる */
+  months?: boolean;
+  /** 絞り込みを折りたたむ（SP） */
+  collapse?: boolean;
 }
-const { entries, coverNo, filters = 'kind', label = '記録', eagerThumbs = 0, id, variant = 'plain', thumbs = false, grid = false, gridOnly = false, lead = false, spLimit } = Astro.props;
+const { entries, coverNo, filters = 'kind', label = '記録', eagerThumbs = 0, id, variant = 'plain', thumbs = false, grid = false, gridOnly = false, lead = false, spLimit, months = false, collapse = false } = Astro.props;
+const monthKey = (d: Date) => `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, '0')}`;
+const monthCount = (k: string) => entries.filter((e) => monthKey(e.date) === k).length;
 const hasGrid = grid || gridOnly;
 const rows = await Promise.all(entries.map(async (e) => ({ e, peek: await peekOf(e) })));
 const count = (fn: (e: Entry) => boolean) => entries.filter(fn).length;
@@ -62,7 +68,9 @@ const sizesSheet = lead ? '(min-width:1440px) 22vw, (min-width:1024px) 23vw, (mi
   data-view={hasGrid ? 'photo' : undefined}
 >
   {filters !== 'none' && (
-    <div class="filt" data-filter hidden>
+    <div class:list={['filt', collapse && 'filt--collapse']} data-filter hidden>
+      {collapse && <button type="button" class="filt__toggle" aria-expanded="false" data-filter-toggle>絞り込み<span class="filt__sum mono" data-filter-sum>すべて　{entries.length}件</span></button>}
+      <div class="filt__body" data-filter-body>
       {groups.map((g) => (
         <div class="filt__g" role="group" aria-label={g.name}>
           <span class="filt__name lbl">{g.name}</span>
@@ -77,6 +85,7 @@ const sizesSheet = lead ? '(min-width:1440px) 22vw, (min-width:1024px) 23vw, (mi
         <span class="mono" aria-live="polite" data-filter-status>{entries.length}件</span>
         <button type="button" class="filt__reset" data-filter-reset hidden>解除</button>
       </p>
+      </div>
     </div>
   )}
   {hasSample && <p class="ix__sample">※ 事例の写真は{SAMPLE_LABEL}。</p>}
@@ -97,6 +106,10 @@ const sizesSheet = lead ? '(min-width:1440px) 22vw, (min-width:1024px) 23vw, (mi
   {!gridOnly && (
     <ol class="rows" aria-label={label}>
       {rows.map(({ e, peek }, i) => (
+        <Fragment>
+        {months && (i === 0 || monthKey(rows[i - 1]!.e.date) !== monthKey(e.date)) && (
+          <li class="mon" aria-hidden="true" data-mon data-over={spLimit && i >= spLimit ? '' : undefined}><span class="mono">{monthKey(e.date)}</span><span>{monthCount(monthKey(e.date))}件</span></li>
+        )}
         <li
           class:list={['row', `row--${e.kind}`, coverNo === e.no && 'is-cover']}
           data-kind={e.kind}
@@ -120,6 +133,7 @@ const sizesSheet = lead ? '(min-width:1440px) 22vw, (min-width:1024px) 23vw, (mi
             )}
           </a>
         </li>
+        </Fragment>
       ))}
     </ol>
   )}

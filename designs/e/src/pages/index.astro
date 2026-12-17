@@ -75,7 +75,7 @@ const priceRows = [
         <figcaption class="mono" data-rings-label>{rings[0]!.month} — {rings[rings.length - 1]!.month.slice(5)}　{entries.length}本</figcaption>
       </figure>
     </div>
-    <IndexList entries={show} coverNo={cover.no} filters="kind" eagerThumbs={3} id="index" spLimit={8} />
+    <IndexList entries={show} coverNo={cover.no} filters="kind" eagerThumbs={3} id="index" spLimit={8} months />
   </section>
 
   <section class="sec" id="people" aria-labelledby="people-h" data-peek-section {...people[0]!.peek}>
@@ -131,10 +131,7 @@ const priceRows = [
         <Image src={space.src} alt={space.alt} widths={[480, 720, 960]} sizes="100vw" format="webp" quality={72} />
         <figcaption>空間イメージ・店舗ではありません</figcaption>
       </figure>
-      <div class="pair">
-        <a class="more" href="/salon">サロン・アクセス</a>
-        <a class="more more--sig" href={reserveHref} data-r5="reserve">予約の方法を見る</a>
-      </div>
+      <a class="more" href="/salon">サロン・アクセス</a>
     </div>
   </section>
 

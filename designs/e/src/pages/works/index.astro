@@ -17,7 +17,7 @@ const oldest = works[works.length - 1]!;
       <button type="button" data-v="rows" aria-pressed="false">行</button>
     </div>
   </header>
-  <IndexList entries={works} filters="treatment" variant="works" thumbs grid lead label="施術事例" />
+  <IndexList entries={works} filters="treatment" variant="works" thumbs grid lead eagerThumbs={6} months collapse label="施術事例" />
 </Base>
 
 <style>

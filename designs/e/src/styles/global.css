@@ -614,3 +614,72 @@ html { scroll-padding-top: 16px; scroll-padding-bottom: calc(var(--tab) + 16px);
 .more--sig { border-color: var(--signal); color: var(--signal); }
 .ix__sample { word-break: auto-phrase; }
 @media (min-width: 1024px) { .intro { padding-top: 60px; } .ixs { margin-top: 28px; } }
+
+/* 入場：表紙だけ。写真が上から下へ現れ、ラベルが貼られる（初回の 1 秒以内に完了） */
+@media (prefers-reduced-motion: no-preference) {
+  .win--cover .win__stage > img { animation: cover-in 900ms var(--ease) both; }
+  .win--cover .win__cap { animation: tag-in 520ms var(--ease) 420ms both; }
+  .win--cover .win__mark, .hd--cover .hd__mark, .hd--cover .hd__menu { animation: tag-in 420ms var(--ease) 260ms both; }
+}
+@keyframes cover-in { from { clip-path: inset(0 0 100% 0); transform: scale(1.04); } to { clip-path: inset(0 0 0 0); transform: none; } }
+@keyframes tag-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+html:not(.js) .win__kicker time { display: none; }
+
+/* ===== R4 ===== */
+/* 月の区切り */
+.mon { display: flex; justify-content: space-between; align-items: baseline; padding: 26px var(--m) 8px; font-size: 12px; color: var(--ink-2); border-bottom: 1px solid var(--rule-2); }
+.mon .mono { font-size: 12px; color: var(--ink); font-weight: 500; }
+.mon[hidden] { display: none; }
+.rows > .mon:first-child { padding-top: 14px; }
+@media (max-width: 767px) { .ix--limit.is-enhanced:not(.is-all) .mon[data-over] { display: none; } }
+@media (min-width: 768px) { .row__y { display: none; } }
+@media (min-width: 1024px) {
+  .row__a { grid-template-columns: 36px 52px 56px minmax(0, 1fr) 96px; column-gap: 14px; }
+  .ix--works .row__a { grid-template-columns: 36px 52px 120px minmax(0, 1fr) 96px; }
+  .ix--thumbs .row__a { grid-template-columns: 36px 52px 120px minmax(0, 1fr) 96px 44px; }
+  .row__date, .row__kind, .row__who { color: var(--ink-2); }
+}
+
+/* 絞り込みの折りたたみ（SP・タブレット） */
+.filt__toggle { display: flex; width: 100%; align-items: center; gap: 14px; min-height: 48px; font-size: 14px; font-weight: 500; }
+.filt__toggle::after { content: ''; margin-left: auto; width: 8px; height: 8px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: rotate(45deg) translateY(-3px); transition: transform var(--t1) var(--ease); }
+.filt__toggle[aria-expanded='true']::after { transform: rotate(-135deg) translateY(-1px); }
+.filt__sum { font-size: 12px; font-weight: 400; color: var(--ink-2); }
+.filt--collapse { display: block; }
+.filt--collapse .filt__body { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 28px; padding-bottom: 6px; }
+.filt--collapse .filt__body[hidden] { display: none; }
+@media (min-width: 1024px) { .filt__toggle { display: none; } }
+
+/* works 一覧の見出し：SP では短く */
+@media (max-width: 767px) {
+  [data-page='works'] .ph { padding: 28px var(--m) 18px; }
+  [data-page='works'] .ph__h { font-size: 22px; }
+  [data-page='works'] .ph__p { display: none; }
+  [data-page='works'] .vsw { margin-top: 12px; }
+  [data-page='works'] .sheet { padding-top: 14px; }
+}
+
+/* 表紙ラベル：下部の帯から離す */
+@media (max-width: 1023px) {
+  .win--cover .win__stage { height: calc(100svh - var(--demo) - var(--tab) - 150px); }
+  .win--cover .win__cap { padding-bottom: 14px; }
+}
+
+/* SP 下部の帯：紙色、予約だけ青 */
+.tab { background: rgba(239, 238, 234, 0.96); color: var(--ink); border-top: 1px solid var(--ink); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+.tab a { border-right: 1px solid var(--rule); font-size: 12.5px; letter-spacing: 0.04em; }
+.tab a[aria-current='page'] { box-shadow: inset 0 3px 0 var(--ink); font-weight: 500; }
+.tab__reserve { color: #fff; }
+
+.win--mono .win__stage img { filter: grayscale(1) contrast(1.04); }
+.win__panel .q { color: #a3a29d; }
+
+/* フッター：SP は目次を 2 列に */
+@media (max-width: 1023px) {
+  .ft__index ol { display: grid; grid-template-columns: 1fr 1fr; column-gap: 20px; }
+  .ft__index a { grid-template-columns: 28px 1fr auto; font-size: 13.5px; }
+  .ft__in { gap: 32px; padding-top: 40px; }
+}
+.js .ix--limit:not(.is-all) .mon[data-over] { display: flex; }
+.filt:not(.filt--collapse) .filt__body { display: contents; }
+.filt--collapse .filt__state { margin-left: auto; }
