@@ -27,6 +27,11 @@ const cover = coverOf(work);
 // 施術前との比較は、実例（case）で担当が「同じ方・同じ施術」と確認したペアだけ。
 // デモの間は、隔離したLINE反映ビルド（TRUNK_CONTENT_ROOT）での表示確認に限る。
 const stageBuild = !!(globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env?.TRUNK_CONTENT_ROOT;
+// 要約の文がすべて本文（ご希望・判断・仕上がり・お手入れ）にもあるときは、要約を出さない（同じ文を二度読ませない）
+const storyText = [d.request, d.judgment, d.finish, d.care].filter(Boolean).join('');
+const norm = (t: string) => t.replace(/[「」『』\s]/g, '');
+const leadSentences = d.lead.split('。').map((t) => norm(t)).filter(Boolean);
+const showLead = !(leadSentences.length && leadSentences.every((t) => norm(storyText).includes(t.replace(/^ご希望は/, ''))));
 const showPair = !!(d.before && d.before.pairConfirmed && !isSample && (!d.isDemo || stageBuild));
 const price = workPrice(work);
 const minutes = workMinutes(work);
@@ -78,7 +83,7 @@ const jsonLd = [{
           </p>
           <h1 class="h-xl wd__title">{d.title}</h1>
           {isSample && showDemoNotes && <p class="note-sample">{SAMPLE_LABEL}</p>}
-          {!isSample && d.isDemo && showDemoNotes && <p class="note-sample">デモ投稿です（スタッフ用LINEの動作確認で作成。写真は素材写真、内容はテスト入力）。</p>}
+          {!isSample && d.isDemo && showDemoNotes && <p class="note-sample">デモ投稿です（スタッフ用LINEの動作確認で作成。写真は素材写真、内容はテスト入力）。{showPair && '施術前との比較は表示の確認用で、同じ素材写真を加工したものです。'}</p>}
         </header>
 
         {(price || minutes) && (
@@ -94,7 +99,7 @@ const jsonLd = [{
         </div>
         <p class="small muted wd__hint">予約のときに、このページを見せてください。似た仕上がりを目指せるか、髪の状態を見て一緒に決めます。{staff?.nominatable && `担当を決めたい場合は「${staff.name}を指名」を選んでください（指名料 ¥550）。`}</p>
 
-        <p class="wd__lead">{d.lead}</p>
+        {showLead && <p class="wd__lead">{d.lead}</p>}
 
         <dl class="wd__facts">
           {menuLinks.length > 0 && <div><dt>メニュー</dt><dd>{menuLinks.map((m, i) => <>{m.item ? <a href={`/menu#${m.item.categoryId}`}>{m.name}</a> : m.name}{i < menuLinks.length - 1 && '、'}</>)}</dd></div>}

@@ -66,6 +66,13 @@ async function snap(name, p = page, full = false) {
   shot += 1;
   const file = `${String(shot).padStart(2, '0')}-${name}.png`;
   await p.waitForTimeout(250);
+  if (full) {
+    // walk the page so lazy images and reveals load before a full-page shot (capture artefact otherwise)
+    await p.evaluate(async () => { const H = document.documentElement.scrollHeight; for (let y = 0; y < H; y += Math.round(innerHeight * 0.6)) { scrollTo(0, y); await new Promise((r) => setTimeout(r, 200)); } scrollTo(0, 0); await new Promise((r) => setTimeout(r, 400)); });
+    await p.evaluate(() => document.querySelectorAll('[data-reveal]').forEach((e) => e.classList.add('is-in')));
+    // fixed UI (header, reserve bar, skip link) would otherwise be stamped mid-page in a full-page shot
+    await p.addStyleTag({ content: '.rbar,.skip-link{display:none!important}.header{position:relative!important}' }).catch(() => {});
+  }
   await p.screenshot({ path: path.join(OUT, file), fullPage: full });
   shots.push(file);
   console.log('  ', file);

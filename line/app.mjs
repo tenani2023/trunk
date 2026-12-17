@@ -263,7 +263,7 @@ export function createApp(over = {}) {
     if (!existsSync(root)) return send(res, 404, '<!doctype html><meta charset="utf-8"><p style="font-family:sans-serif;padding:24px">まだデモ反映はありません。</p>', 'text/html; charset=utf-8');
     const items = revokedItems(db);
     // 許可が撤回された事例は、取り下げの反映を待たずにページと画像の配信を止める
-    if (withdrawnPath(p, items)) return send(res, 410, '<!doctype html><meta charset="utf-8"><meta name="robots" content="noindex"><p style="font-family:sans-serif;padding:24px">この事例は掲載を取り下げました。</p>', 'text/html; charset=utf-8', { 'cache-control': 'no-store' });
+    if (withdrawnPath(p, items)) return send(res, 410, '<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>掲載を取り下げました — TRUNK（デモ）</title><body style="margin:0;background:#f4f2ed;color:#20241d;font-family:sans-serif;line-height:1.9"><main style="max-width:32em;padding:72px 24px"><p style="font-size:.75rem;letter-spacing:.12em;color:#5d6157">410 — DEMO</p><h1 style="font-size:1.25rem;font-weight:500;margin:.4em 0 .8em">この事例は掲載を取り下げました。</h1><p style="font-size:.9375rem">お客様のご希望により、ページと写真の配信を止めています。</p><p style="margin-top:2em"><a href="/works" style="color:inherit">施術事例の一覧へ</a></p></main></body></html>', 'text/html; charset=utf-8', { 'cache-control': 'no-store' });
     let file = path.join(root, p);
     if (existsSync(file) && statSync(file).isDirectory()) file = path.join(file, 'index.html');
     else if (!existsSync(file) && existsSync(`${file}.html`)) file = `${file}.html`;

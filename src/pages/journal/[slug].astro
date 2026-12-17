@@ -46,7 +46,7 @@ const jsonLd = [{
         <span class="display ja__a" aria-hidden="true">A.</span>
         <p>{d.answer}</p>
       </div>
-      {d.isDemo && showDemoNotes && <p class="note-sample">紙面サンプルです（仮のテーマ・仮の筆者）。</p>}
+      {d.isDemo && showDemoNotes && <p class="note-sample">{d.origin === 'line' ? 'デモ投稿です（スタッフ用LINEの動作確認で作成。内容はテスト入力、候補の根拠はテストデータ）。' : '紙面サンプルです（仮のテーマ・仮の筆者）。'}</p>}
     </header>
 
     {d.photo && <figure class="wrap ja__fig"><Photo src={d.photo.src} alt={d.photo.alt} ratio="16 / 10" sizes="(min-width: 900px) 70vw, 100vw" loading="eager" /></figure>}
