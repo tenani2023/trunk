@@ -1,0 +1,126 @@
+---
+/**
+ * 全画面のメニュー＝雑誌の目次。紙の色に墨の文字（サイト本体の黒と反転させ、開いた瞬間に「頁が変わる」）。
+ * JS なし: #menu の :target で開き、「閉じる」は # へのリンク。JS あり: ボタンとして開閉、Esc・フォーカスの閉じ込め。
+ */
+import { reserveHref, hours } from '@/data/site';
+import { navA, COLLECTION } from '~/lib/nav';
+import { getLooks } from '~/lib/looks';
+import { staff } from '@/data/staff';
+import { getJournal } from '@/lib/works';
+import Photo from './Photo.astro';
+const looks = await getLooks();
+const journal = await getJournal();
+const counts: Record<string, string> = { '/works': `${looks.length} looks`, '/staff': `${staff.length} people`, '/journal': `${journal.length} notes` };
+const coverLook = looks[3]!;
+---
+<div class="menu" id="menu" data-menu aria-label="目次">
+  <div class="menu__in">
+    <div class="menu__top">
+      <p class="lbl">Contents — Lookbook {COLLECTION.season}</p>
+      <a class="menu__close lbl" href="#" data-r5="menu-close">Close<span aria-hidden="true" class="menu__x"></span></a>
+    </div>
+    <nav aria-label="目次">
+      <ol class="menu__list">
+        <li class="menu__row"><a href="/"><span class="dsp menu__no">00</span><span class="menu__ja">表紙</span><span class="lbl menu__ct">Cover</span></a></li>
+        {navA.map((n) => (
+          <li class="menu__row">
+            <a href={n.href}>
+              <span class="dsp menu__no">{n.no}</span>
+              <span class="menu__ja">{n.label}</span>
+              <span class="lbl menu__ct">{counts[n.href] ?? n.en}</span>
+            </a>
+          </li>
+        ))}
+      </ol>
+    </nav>
+    <div class="menu__side">
+      <a class="menu__res" href={reserveHref}><span>予約する</span><span class="lbl">Reserve →</span></a>
+      <dl class="menu__hours">
+        <div><dt>平日</dt><dd class="num">{hours.weekdays.value}</dd></div>
+        <div><dt>土日祝</dt><dd class="num">{hours.weekends.value}</dd></div>
+        <div><dt>定休日</dt><dd>{hours.closed.value}</dd></div>
+      </dl>
+      <a class="menu__look" href={`/works/${coverLook.slug}`}>
+        <Photo src={coverLook.cover.src} alt="" sizes="(min-width: 1024px) 200px, 84px" widths={[240, 400]} focus={coverLook.cover.focus ?? '50% 30%'} class="menu__ph" />
+        <span>
+          <span class="lbl lbl--s">Look {coverLook.nn} — 次に見るなら</span>
+          <span class="menu__lt">{coverLook.title}</span>
+          <span class="menu__note">スタイルイメージ／実際の施術例ではありません</span>
+        </span>
+      </a>
+      <p class="menu__demo">デモサイト：営業時間・料金・写真は仮のものです。</p>
+    </div>
+  </div>
+</div>
+
+<style>
+  .menu {
+    position: fixed; inset: 0; z-index: 60;
+    background: var(--paper); color: var(--ink);
+    overflow-y: auto; overscroll-behavior: contain;
+    visibility: hidden;
+    clip-path: inset(0 0 100% 0);
+  }
+  .menu:target, .menu.is-open { visibility: visible; clip-path: inset(0 0 0 0); }
+  :global(.ready) .menu { transition: clip-path 0.4s var(--cut), visibility 0s linear 0.4s; }
+  .menu :focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+  :global(.ready) .menu.is-open { transition: clip-path 0.4s var(--cut), visibility 0s; }
+  .menu__in { min-height: 100%; padding: 0 var(--m) 32px; display: grid; grid-template-rows: auto 1fr auto; }
+  .menu__top { height: var(--hh); display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--irule); }
+  .menu__close { display: flex; align-items: center; gap: 12px; height: 44px; }
+  .menu__x { position: relative; width: 16px; height: 16px; }
+  .menu__x::before, .menu__x::after { content: ''; position: absolute; left: 0; top: 50%; width: 100%; height: 1px; background: currentColor; transform: rotate(45deg); }
+  .menu__x::after { transform: rotate(-45deg); }
+
+  .menu__list { padding: 8px 0 24px; }
+  .menu__row a {
+    display: grid; grid-template-columns: 64px 1fr auto; align-items: baseline;
+    padding: 9px 0 7px; border-bottom: 1px solid var(--irule);
+  }
+  .menu__no { font-size: 46px; line-height: 0.86; }
+  .menu__ja { font-weight: 700; font-size: 19px; letter-spacing: 0.08em; }
+  .menu__ct { color: var(--i60); }
+  @media (hover: hover) {
+    .menu__row a { transition: padding var(--t1) var(--cut); }
+    .menu__row a:hover { padding-left: 10px; }
+  }
+
+  .menu__side { display: grid; gap: 22px; }
+  .menu__look { display: grid; grid-template-columns: 84px 1fr; gap: 14px; align-items: end; }
+  .menu__look :global(.menu__ph) { aspect-ratio: 3 / 4; }
+  .menu__lt { display: block; font-weight: 700; font-size: 14px; line-height: 1.6; margin: 4px 0 2px; }
+  .menu__note { display: block; font-size: 10px; color: var(--i60); }
+  .menu__hours { display: grid; gap: 2px; font-size: 13px; }
+  .menu__hours div { display: grid; grid-template-columns: 64px 1fr; }
+  .menu__hours dt { color: var(--i60); }
+  .menu__res {
+    display: flex; justify-content: space-between; align-items: center;
+    min-height: 56px; padding: 0 20px; background: var(--ink); color: var(--paper);
+    font-weight: 700; letter-spacing: 0.1em;
+  }
+  .menu__demo { font-size: 11px; color: var(--i60); }
+
+  /* 項目は「切り抜き」で順に出る（JS で .is-open が付いたときだけ） */
+  :global(.ready) .menu__row, :global(.ready) .menu__side { opacity: 0; transform: translateY(10px); }
+  :global(.ready) .menu.is-open .menu__row, :global(.ready) .menu.is-open .menu__side {
+    opacity: 1; transform: none;
+    transition: opacity 0.2s linear, transform 0.35s var(--out);
+    transition-delay: calc(0.14s + var(--i, 0) * 0.022s);
+  }
+  .menu__row:nth-child(1) { --i: 0; } .menu__row:nth-child(2) { --i: 1; } .menu__row:nth-child(3) { --i: 2; }
+  .menu__row:nth-child(4) { --i: 3; } .menu__row:nth-child(5) { --i: 4; } .menu__row:nth-child(6) { --i: 5; }
+  .menu__row:nth-child(7) { --i: 6; } .menu__side { --i: 8; }
+
+  @media (min-width: 1024px) {
+    .menu__in { grid-template-columns: 1fr 340px; grid-template-rows: auto 1fr; column-gap: 80px; padding-bottom: 40px; }
+    .menu__top { grid-column: 1 / -1; }
+    .menu__list { padding-top: 28px; }
+    .menu__row a { grid-template-columns: 120px 1fr auto; padding: 10px 0 8px; }
+    .menu__no { font-size: 88px; }
+    .menu__ja { font-size: 30px; }
+    .menu__side { align-self: end; padding-bottom: 24px; }
+    .menu__look { grid-template-columns: 1fr; gap: 12px; }
+    .menu__look :global(.menu__ph) { width: 200px; }
+  }
+</style>

@@ -1,0 +1,61 @@
+---
+import Base from '~/layouts/Base.astro';
+import Photo from '~/components/Photo.astro';
+import { mediaR5ByKey as M } from '@/data/media-r5';
+import { brand, location, hours, contact, area, reserveHref } from '@/data/site';
+const shots = ['space-concrete', 'space-light-wall', 'space-floor-light'].map((k) => M[k]!);
+---
+<Base title="サロン・アクセス" description={`${area.pref}${area.city}の美容室 TRUNK の場所・営業時間・アクセス。（デモ：住所・営業時間は仮）`}>
+  <section class="sa">
+    <header class="sa__head wrap">
+      <p class="lbl mute">Salon — {area.pref}{area.city}</p>
+      <h1 class="sa__h hd">{area.cityShort}の、<br />4人の美容室。</h1>
+      <p class="sa__lead mute">{brand.concept.join('')}</p>
+    </header>
+    <div class="sa__ph">
+      {shots.map((p, k) => <figure class:list={[`f${k}`]}><Photo src={p.src} alt={p.alt} sizes={k === 0 ? '(min-width: 1024px) 50vw, 100vw' : '(min-width: 1024px) 24vw, 50vw'} widths={[480, 800, 1200]} focus={p.focus} class="rv" loading={k === 0 ? 'eager' : 'lazy'} /></figure>)}
+      <p class="sa__pn">空間の写真はイメージで、TRUNK の店舗ではありません。</p>
+    </div>
+    <div class="sa__info wrap">
+      <dl>
+        <div><dt>住所</dt><dd>{location.postal.value}<br />{location.address.value}</dd></div>
+        <div><dt>アクセス</dt><dd>{location.access.value}</dd></div>
+        <div><dt>営業時間</dt><dd>平日 <span class="num">{hours.weekdays.value}</span><br />土日祝 <span class="num">{hours.weekends.value}</span></dd></div>
+        <div><dt>最終受付</dt><dd>{hours.lastEntry.value}</dd></div>
+        <div><dt>定休日</dt><dd>{hours.closed.value}</dd></div>
+        <div><dt>電話</dt><dd>{contact.phoneDisplay.value}</dd></div>
+        <div><dt>お支払い</dt><dd>{contact.payment.value.join('・')}</dd></div>
+      </dl>
+      <p class="sa__demo">住所・電話・営業時間・お支払い方法はすべて仮のもの（デモ）です。地図は住所が決まってから掲載します。</p>
+      <p class="sa__near mute">{area.nearby.join('・')}からも、車で通いやすい場所を想定しています。</p>
+      <a class="btn" href={reserveHref} data-r5="reserve"><span>予約について</span><span class="arrow lbl" aria-hidden="true"></span></a>
+    </div>
+  </section>
+</Base>
+<style>
+  .sa { padding-top: calc(var(--hh) + 36px); }
+  .sa__h { font-size: 32px; line-height: 1.45; letter-spacing: 0.12em; margin: 12px 0 14px; }
+  .sa__lead { font-size: 14px; max-width: 30em; }
+  .sa__ph { display: grid; grid-template-columns: repeat(6, 1fr); gap: var(--g); margin-top: 48px; padding-inline: var(--m); }
+  .sa__ph figure :global(.ph) { aspect-ratio: 3 / 4; }
+  .f0 { grid-column: 1 / -1; }
+  .f0 :global(.ph) { aspect-ratio: 4 / 3 !important; }
+  .f1 { grid-column: 1 / span 3; }
+  .f2 { grid-column: 4 / span 3; margin-top: 56px; }
+  .sa__pn { grid-column: 1 / -1; font-size: 11px; color: var(--p60); }
+  .sa__info { margin-top: 64px; display: grid; gap: 20px; }
+  .sa__info dl { font-size: 14px; border-top: 1px solid var(--rule); }
+  .sa__info dl div { display: grid; grid-template-columns: 88px 1fr; padding: 12px 0; border-bottom: 1px solid var(--rule); }
+  .sa__info dt { color: var(--p60); }
+  .sa__demo { font-size: 11.5px; color: var(--p60); border-left: 1px solid var(--p40); padding-left: 10px; }
+  .sa__near { font-size: 13px; }
+  .sa__info .btn { max-width: 360px; }
+  @media (min-width: 1024px) {
+    .sa { display: grid; grid-template-columns: repeat(12, 1fr); column-gap: var(--g); padding-inline: var(--m); }
+    .sa > :global(*) { padding-inline: 0; }
+    .sa__head { grid-column: 1 / span 5; }
+    .sa__h { font-size: 52px; }
+    .sa__ph { grid-column: 1 / span 7; grid-row: 2; padding: 0; margin-top: 72px; }
+    .sa__info { grid-column: 9 / span 4; grid-row: 2; align-self: start; margin-top: 72px; position: sticky; top: calc(var(--hh) + 24px); }
+  }
+</style>

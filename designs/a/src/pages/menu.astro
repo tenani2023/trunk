@@ -1,0 +1,96 @@
+---
+/** 料金。最初の画面は「カット 6,600円」の大きな数字ひとつ（この画面の display）。以下は罫線だけの表。 */
+import Base from '~/layouts/Base.astro';
+import { menu, menuNotes, priceGuide, formatPrice } from '@/data/menu';
+import { reserveHref } from '@/data/site';
+const items = menu.flatMap((c) => c.items);
+const find = (n: string) => items.find((i) => i.name === n)!;
+const cut = find('カット');
+const combos = priceGuide.combos.map((c) => {
+  const its = c.items.map(find);
+  return { label: c.label, price: its.reduce((n, i) => n + i.price, 0), from: its.some((i) => i.from) };
+});
+---
+<Base title="料金" description="TRUNK の料金表。カット・カラー・パーマ・トリートメント（税込・デモの仮料金）。">
+  <section class="mn">
+    <header class="mn__head wrap">
+      <p class="lbl mute">Price list — 税込</p>
+      <h1 class="vh">料金</h1>
+      <p class="mn__big" aria-label={`カット ${cut.price.toLocaleString('ja-JP')}円`}><span class="dsp">{cut.price.toLocaleString('ja-JP')}</span><span class="mn__yen hd">円</span></p>
+      <p class="mn__cap">カット。カウンセリング、シャンプー、ブローまで含みます。</p>
+      <p class="mn__demo">表示している料金はすべて仮のもの（デモ）です。</p>
+    </header>
+
+    <div class="mn__combos wrap">
+      <h2 class="hd mn__h2">よくある組み合わせ</h2>
+      <dl>
+        {combos.map((c) => <div><dt>{c.label}</dt><dd class="num">¥{c.price.toLocaleString('ja-JP')}{c.from ? '〜' : ''}</dd></div>)}
+      </dl>
+      <ul class="mn__extra">{priceGuide.extras.map((e) => <li>{e}</li>)}</ul>
+    </div>
+
+    <div class="mn__cats wrap">
+      {menu.map((c, k) => (
+        <section class="mn__cat" aria-labelledby={`c-${c.id}`}>
+          <div class="mn__ch">
+            <span class="dsp mn__cn">{String(k + 1).padStart(2, '0')}</span>
+            <h2 class="hd mn__ct" id={`c-${c.id}`}>{c.label}</h2>
+            {c.lead && <p class="mn__cl mute">{c.lead}</p>}
+          </div>
+          <dl class="mn__rows">
+            {c.items.map((i) => (
+              <div>
+                <dt>{i.name}{i.note && <span class="mn__note mute">{i.note}</span>}</dt>
+                <dd><span class="num">{formatPrice(i)}</span>{i.minutes && <span class="mn__min faint num">{i.minutes}分</span>}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+      ))}
+    </div>
+
+    <div class="mn__notes wrap">
+      <ul>{menuNotes.map((n) => <li>{n}</li>)}</ul>
+      <a class="btn" href={reserveHref} data-r5="reserve"><span>予約について</span><span class="arrow lbl" aria-hidden="true"></span></a>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .mn { padding-top: calc(var(--hh) + 36px); }
+  .mn__big { display: flex; align-items: flex-end; gap: 8px; margin-top: 18px; }
+  .mn__big .dsp { font-size: calc((100vw - var(--m) * 2 - 40px) / 2.6); line-height: 0.74; }
+  .mn__yen { font-size: 22px; }
+  .mn__cap { font-size: 14px; margin-top: 14px; }
+  .mn__demo { font-size: 11px; color: var(--p60); margin-top: 6px; }
+  .mn__combos { margin-top: 64px; }
+  .mn__h2 { font-size: 18px; margin-bottom: 12px; }
+  .mn__combos dl div { display: flex; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid var(--rule); font-size: 15px; }
+  .mn__combos dl div:first-child { border-top: 1px solid var(--rule); }
+  .mn__extra { margin-top: 14px; display: grid; gap: 4px; font-size: 12.5px; color: var(--p60); }
+  .mn__extra li::before { content: '— '; }
+  .mn__cats { margin-top: 80px; display: grid; gap: 56px; }
+  .mn__ch { display: grid; grid-template-columns: auto 1fr; column-gap: 12px; align-items: end; margin-bottom: 12px; }
+  .mn__cn { font-size: 48px; line-height: 0.78; color: var(--p40); grid-row: 1 / span 2; }
+  .mn__ct { font-size: 20px; letter-spacing: 0.12em; line-height: 1.2; }
+  .mn__cl { font-size: 12px; line-height: 1.7; grid-column: 2; }
+  .mn__rows div { display: grid; grid-template-columns: 1fr auto; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--rule); font-size: 14.5px; }
+  .mn__rows div:first-child { border-top: 1px solid var(--paper); }
+  .mn__rows dd { text-align: right; display: grid; justify-items: end; }
+  .mn__note { display: block; font-size: 11.5px; }
+  .mn__min { font-size: 11px; }
+  .mn__notes { margin-top: 72px; display: grid; gap: 28px; }
+  .mn__notes ul { display: grid; gap: 6px; font-size: 13px; color: var(--p60); }
+  .mn__notes .btn { max-width: 360px; }
+  @media (min-width: 1024px) {
+    .mn__head { display: grid; grid-template-columns: repeat(12, 1fr); column-gap: var(--g); }
+    .mn__head > :global(*) { grid-column: 1 / -1; }
+    .mn__big .dsp { font-size: 260px; }
+    .mn__cap, .mn__demo { grid-column: 1 / span 6; }
+    .mn__combos { display: grid; grid-template-columns: repeat(12, 1fr); column-gap: var(--g); margin-top: 120px; }
+    .mn__h2 { grid-column: 1 / span 4; }
+    .mn__combos dl, .mn__extra { grid-column: 5 / -1; }
+    .mn__cats { grid-template-columns: 1fr 1fr; column-gap: 80px; row-gap: 72px; margin-top: 140px; }
+    .mn__notes { grid-template-columns: 1fr auto; align-items: end; }
+  }
+</style>

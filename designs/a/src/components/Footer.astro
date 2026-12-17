@@ -1,0 +1,58 @@
+---
+import { brand, location, hours, reserveHref, area } from '@/data/site';
+import { navA, COLLECTION } from '~/lib/nav';
+---
+<footer class="ft" id="footer">
+  <div class="ft__grid wrap">
+    <div class="ft__res">
+      <p class="lbl mute">Reservation</p>
+      <p class="ft__q hd">髪型が決まっていなくても、予約できます。</p>
+      <p class="mute ft__s">長さと手入れの希望を、当日お聞きします。写真があれば見せてください。</p>
+      <a class="btn" href={reserveHref}><span>予約について</span><span class="arrow lbl" aria-hidden="true"></span></a>
+    </div>
+    <nav class="ft__nav" aria-label="サイト内のページ">
+      <ul>
+        <li><a href="/">表紙</a></li>
+        {navA.map((n) => <li><a href={n.href}>{n.label}</a></li>)}
+      </ul>
+    </nav>
+    <div class="ft__info">
+      <p class="hd">{brand.kind} {brand.name}</p>
+      <p class="mute">{location.postal.value}<br />{location.address.value}<br />{location.access.value}</p>
+      <p class="mute">平日 <span class="num">{hours.weekdays.value}</span>／土日祝 <span class="num">{hours.weekends.value}</span><br />定休日 {hours.closed.value}</p>
+      <p class="ft__demo">これはデモサイトです。住所・営業時間・料金・スタッフ・写真はすべて仮のもので、予約や送信は行われません。</p>
+    </div>
+  </div>
+  <div class="ft__base wrap">
+    <span class="lbl faint">Lookbook {COLLECTION.season} — {area.pref}{area.city}</span>
+    <span class="lbl faint">© 2026 TRUNK (demo)</span>
+  </div>
+  <p class="ft__mark dsp" aria-hidden="true">TRUNK</p>
+</footer>
+
+<style>
+  .ft { position: relative; margin-top: 120px; border-top: 1px solid var(--rule); overflow: hidden; }
+  .ft__grid { display: grid; gap: 48px; padding-top: 48px; padding-bottom: 40px; }
+  .ft__q { font-size: 21px; margin: 10px 0 8px; }
+  .ft__s { font-size: 13.5px; margin-bottom: 22px; }
+  .ft__res .btn { width: 100%; max-width: 360px; }
+  .ft__nav ul { columns: 2; column-gap: 20px; font-size: 14px; }
+  .ft__nav li { padding: 4px 0; break-inside: avoid; }
+  .ft__nav a { color: var(--p60); }
+  .ft__nav a:hover { color: var(--paper); }
+  .ft__info { display: grid; gap: 12px; font-size: 13px; line-height: 1.8; }
+  .ft__info .hd { font-size: 14px; }
+  .ft__demo { font-size: 11.5px; color: var(--p60); border-left: 1px solid var(--p40); padding-left: 10px; }
+  .ft__base { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding-bottom: 14px; }
+  .ft__mark {
+    font-size: calc((100vw - var(--m) * 2) / 2.45);
+    margin: 0 var(--m); line-height: 0.74; height: 0.56em; overflow: hidden;
+    color: var(--ink-3);
+    user-select: none;
+  }
+  @media (min-width: 1024px) {
+    .ft { margin-top: 180px; }
+    .ft__grid { grid-template-columns: 5fr 3fr 4fr; gap: var(--g); padding-top: 72px; padding-bottom: 64px; }
+    .ft__q { font-size: 26px; }
+  }
+</style>

@@ -1,0 +1,60 @@
+---
+import { reserveHref } from '@/data/site';
+import { navA } from '~/lib/nav';
+interface Props { cover?: boolean }
+const { cover = false } = Astro.props;
+const path = Astro.url.pathname.replace(/\/$/, '') || '/';
+---
+<header class:list={['bar', cover && 'bar--cover']} data-header>
+  <a class="bar__logo dsp" href="/" aria-label="TRUNK トップページ">TRUNK</a>
+  <nav class="bar__nav" data-r5="nav" aria-label="主要なページ">
+    {navA.slice(0, 5).map((n) => (
+      <a href={n.href} aria-current={path.startsWith(n.href) ? 'page' : undefined}>{n.label}</a>
+    ))}
+  </nav>
+  <div class="bar__act">
+    <a class="bar__res" href={reserveHref} data-r5="reserve">予約</a>
+    <a class="bar__menu" href="#menu" data-r5="menu-open" aria-controls="menu" aria-expanded="false">
+      <span class="bar__mt">目次</span><span class="bar__ticks" aria-hidden="true"><i></i><i></i></span>
+    </a>
+  </div>
+</header>
+
+<style>
+  .bar {
+    position: sticky; top: 0; z-index: 30;
+    height: var(--hh); margin-bottom: calc(var(--hh) * -1);
+    display: flex; align-items: center; gap: 16px;
+    padding-inline: var(--m);
+    background: var(--ink);
+    transition: background-color var(--t1) linear;
+  }
+  :global(.js) .bar--cover { background: transparent; }
+  :global(.js) .bar--cover.is-solid { background: var(--ink); }
+  .bar__logo { font-size: 30px; line-height: 1; padding-top: 3px; transition: opacity var(--t1) linear; }
+  :global(.js) .bar--cover:not(.is-solid) .bar__logo:not(:focus-visible) { opacity: 0; pointer-events: none; }
+  .bar__nav { display: none; }
+  .bar__act { margin-left: auto; display: flex; align-items: stretch; height: 40px; }
+  .bar__res {
+    display: grid; place-items: center; padding: 0 18px;
+    background: var(--paper); color: var(--ink);
+    font-weight: 700; font-size: 13px; letter-spacing: 0.14em;
+  }
+  .bar__menu {
+    display: flex; align-items: center; gap: 10px; padding: 0 0 0 16px;
+  }
+  .bar__mt { font-weight: 700; font-size: 13px; letter-spacing: 0.14em; }
+  .bar__ticks { display: grid; gap: 5px; width: 18px; }
+  .bar__ticks i { display: block; height: 1px; background: currentColor; }
+  .bar__ticks i:last-child { width: 11px; justify-self: end; transition: width var(--t1) var(--cut); }
+  @media (hover: hover) {
+    .bar__menu:hover .bar__ticks i:last-child { width: 18px; }
+    .bar__res:hover { background: #fff; }
+  }
+  @media (min-width: 1024px) {
+    .bar__nav { display: flex; gap: 28px; margin-left: 72px; font-size: 13px; letter-spacing: 0.1em; }
+    .bar__nav a { color: var(--p60); transition: color var(--t1) linear; }
+    .bar__nav a:hover, .bar__nav a[aria-current='page'] { color: var(--paper); }
+    .bar__logo { font-size: 34px; }
+  }
+</style>

@@ -1,0 +1,38 @@
+---
+/**
+ * 写真の箱。比率は親の CSS で決める（.ph は親の大きさいっぱいに広がる）。
+ * reveal: スクロールで「下から上へ」の切り抜き（clip-path）で現れる。JS が無い・動き抑制では最初から見える。
+ * vt: 一覧 → 詳細で写真をつなぐ view-transition-name（同じページで重複させない）。
+ */
+import type { ImageMetadata } from 'astro';
+import { Image } from 'astro:assets';
+
+interface Props {
+  src: ImageMetadata;
+  alt: string;
+  sizes: string;
+  widths?: number[];
+  loading?: 'lazy' | 'eager';
+  priority?: boolean;
+  focus?: string;
+  class?: string;
+  vt?: string;
+  reveal?: boolean;
+}
+const { src, alt, sizes, widths = [400, 640, 960, 1280, 1600], loading = 'lazy', priority = false, focus = '50% 35%', class: cls, vt, reveal = false } = Astro.props;
+const style = `--f:${focus}${vt ? `;view-transition-name:${vt}` : ''}`;
+---
+<div class:list={['ph', cls, reveal && 'rv']} style={style}>
+  <Image
+    src={src}
+    alt={alt}
+    widths={widths.filter((w) => w <= src.width)}
+    sizes={sizes}
+    format="webp"
+    quality={76}
+    loading={priority ? 'eager' : loading}
+    decoding={priority ? 'sync' : 'async'}
+    fetchpriority={priority ? 'high' : 'auto'}
+    layout="none"
+  />
+</div>
