@@ -81,9 +81,11 @@ function frame() {
     // 下が全面の写真・映像なら背景なしで明るい文字、映像の黒い舞台（帯）なら黒い背景、それ以外は場面の色
     const els = [innerWidth * 0.08, innerWidth * 0.5, innerWidth * 0.92].map(under);
     const stage = els.every((el) => !!el?.closest('[data-frame="full"]'));
-    const media = stage && els.every((el) => !!el?.closest('.grade, .film-poster, video'));
-    hdr.classList.toggle('on-media', stage);
-    hdr.dataset.under = media ? 'media' : stage ? 'ink' : '';
+    const media = stage && els.every((el) => !!el?.closest('.grade, .film-poster, video, [data-media]'));
+    const light = stage && els.every((el) => !!el?.closest('[data-light]'));
+    hdr.classList.toggle('on-media', stage && !light);
+    hdr.classList.toggle('on-light', light);
+    hdr.dataset.under = media || light ? 'media' : stage ? 'ink' : '';
   }
   // 字幕
   for (const s of subs) {
@@ -131,7 +133,11 @@ if (canPlay()) {
     }
   }, { rootMargin: '240px 0px', threshold: 0.3 });
   for (const v of videos) {
-    if (v.dataset.eager) load(v);
+    if (v.dataset.eager === 'load') {
+      // 最初の画面の写真が出たあとで（window の load 後）だけ映像を取りに行く
+      const go = () => setTimeout(() => { load(v); if (v.getBoundingClientRect().top < innerHeight && canPlay()) v.play().catch(() => {}); }, 300);
+      if (document.readyState === 'complete') go(); else addEventListener('load', go, { once: true });
+    } else if (v.dataset.eager) load(v);
     io.observe(v);
     const stop = v.dataset.stop ? Number(v.dataset.stop) : null;
     if (stop) {
