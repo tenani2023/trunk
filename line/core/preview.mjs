@@ -6,7 +6,7 @@
 import { createHmac } from 'node:crypto';
 import { concernLabel, hairstyleLabel, staffById, treatmentLabel, yen, journalTopicLabel, findMenuItem } from '../site-data.mjs';
 import { bodyMarkdown } from './markdown.mjs';
-import { pairValid } from './case-images.mjs';
+import { pairValid, FOCUS } from './case-images.mjs';
 
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
@@ -72,7 +72,9 @@ export function renderCasePreview({ snap, mediaUrl, images }) {
   const media = before
     ? `<img class="cover" src="${mediaUrl(after[0].id)}" alt=""><div class="ba"><figure><img src="${mediaUrl(before.id)}" alt=""><figcaption>施術前</figcaption></figure><figure><img src="${mediaUrl(after[0].id)}" alt=""><figcaption>仕上がり</figcaption></figure></div>`
     : `<img class="cover" src="${mediaUrl(after[0]?.id)}" alt="">`;
-  const more = after.length > 1 ? `<div class="more">${after.slice(1).map((i) => `<img src="${mediaUrl(i.id)}" alt="">`).join('')}</div>` : '';
+  // 2枚目以降はスタッフが選んだ切り取りの位置（サイトの photos[].focus と同じ object-position）
+  const pos = (id) => (data.focus?.[id] ? ` style="object-position:${FOCUS[data.focus[id]]}"` : '');
+  const more = after.length > 1 ? `<div class="more">${after.slice(1).map((i) => `<img src="${mediaUrl(i.id)}"${pos(i.id)} alt="">`).join('')}</div>` : '';
   const body = `<p class="crumb">トップ ／ 施術事例 ／ ${esc(treatmentLabel(data.treatments[0]))}</p>
   <div>${media}${more}</div>
   <div class="wrap">

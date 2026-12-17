@@ -131,6 +131,41 @@ CREATE TABLE IF NOT EXISTS mock_transcript (
   created_at TEXT NOT NULL
 );
 
+-- 送信予定（トランザクションの中で記録し、コミット後に送る = outbox パターン）。
+-- send_key は重複排除のキー（実LINEの push では X-Line-Retry-Key に使う UUID）。
+-- held = 下書きの生成など後続の処理（tasks）の結果を足してから送る。
+CREATE TABLE IF NOT EXISTS outbound (
+  id          INTEGER PRIMARY KEY AUTOINCREMENT,
+  event_id    TEXT,
+  user_id     TEXT NOT NULL,
+  reply_token TEXT,
+  messages    TEXT NOT NULL,
+  status      TEXT NOT NULL CHECK (status IN ('held','pending','sending','sent','failed')),
+  send_key    TEXT NOT NULL UNIQUE,
+  attempts    INTEGER NOT NULL DEFAULT 0,
+  last_error  TEXT,
+  created_at  TEXT NOT NULL,
+  sent_at     TEXT
+);
+
+-- コミット後に行う外部処理（AI の下書きなど）。結果は別のトランザクションで反映し、held の送信に足す。
+CREATE TABLE IF NOT EXISTS tasks (
+  id          INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id     TEXT NOT NULL,
+  outbound_id INTEGER,
+  type        TEXT NOT NULL,
+  payload     TEXT NOT NULL,
+  status      TEXT NOT NULL CHECK (status IN ('pending','done','dropped')),
+  created_at  TEXT NOT NULL,
+  finished_at TEXT
+);
+
+-- 小さな設定値（許可撤回の世代 revocation_epoch、デモ配信中の出力が作られた世代 dist_epoch など）
+CREATE TABLE IF NOT EXISTS kv (
+  k TEXT PRIMARY KEY,
+  v TEXT NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS jobs (
   id          INTEGER PRIMARY KEY AUTOINCREMENT,
   type        TEXT NOT NULL,
@@ -187,6 +222,31 @@ function migrate(db) {
   // 順不同対策: 最後に処理したイベントの時刻と、いまの質問を出したイベントの時刻
   add('sessions', 'last_ts', 'INTEGER NOT NULL DEFAULT 0');
   add('sessions', 'step_ts', 'INTEGER NOT NULL DEFAULT 0');
+  // 処理済みの記録: 入力が当たった下書きと質問の版（{postId, step, seq}）
+  add('webhook_events', 'applied_to', 'TEXT');
+  // 模擬の送信箱: 重複排除キーと返信トークン（再起動しても「使用済み」を覚えておく）
+  add('outbox', 'send_key', 'TEXT');
+  add('outbox', 'reply_token', 'TEXT');
+  db.exec('CREATE UNIQUE INDEX IF NOT EXISTS outbox_send_key ON outbox(send_key) WHERE send_key IS NOT NULL');
+  // 反映ジョブの作り直し回数（許可撤回の世代が変わったときの再ビルド）
+  add('jobs', 'requeues', 'INTEGER NOT NULL DEFAULT 0');
+  // 写真の原本の識別子（サイトの関連事例で同じ原本を並べないため。photo-source.mjs）
+  add('images', 'source', 'TEXT');
+}
+
+/** kv の読み書き（数値） */
+export const kvGet = (db, k, d = 0) => {
+  const r = db.prepare('SELECT v FROM kv WHERE k = ?').get(k);
+  return r ? Number(r.v) : d;
+};
+export const kvSet = (db, k, v) => db.prepare('INSERT INTO kv (k, v) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v').run(k, String(v));
+
+/** 処理の途中での停止（テスト用の故障注入）。これを受けた側は「プロセスが落ちた」ものとして以後なにもしない */
+export class SimulatedCrash extends Error {
+  constructor(where) {
+    super(`simulated crash: ${where}`);
+    this.where = where;
+  }
 }
 
 /** 小さなトランザクション helper（入れ子は SAVEPOINT） */

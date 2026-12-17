@@ -147,13 +147,11 @@ test('#5 遅れて届いた写真は、別の段階（施術前）として保�
   await h.tap('rin', 'カット');
   await h.tap('rin', 'カットで進む');
   await h.tap('rin', 'ボブ');
-  await h.tap('rin', '顔出し可');
-  await h.tap('rin', 'いいえ');
-  await h.tap('rin', '施術前と仕上がり');
+  await h.tap('rin', '顔出し可（18歳以上）');
   const sentAt = h.app.platform.ts(); // 仕上がりの段階で送った写真（届くのが遅れる）
   const lateImg = await h.app.platform.imageEvent(USERS.rin, await testImage({ hue: 90 }), sentAt);
   await h.image('rin', await testImage());
-  await h.tap('rin', '写真はこれで完了'); // ここで施術前の段階へ
+  await h.tap('rin', '施術前の写真も送る'); // ここで施術前の段階へ
   assert.match(h.lastText('rin'), /施術前の写真/);
   await h.app.platform.deliver([lateImg]);
   await h.idle();
@@ -173,17 +171,18 @@ test('#6 前後の確認は施術前と表紙の両方の画像IDに結びつく
   assert.equal(pairValid(post.data), true);
   // 表紙を2枚目に変える
   await moveTo('yuto', 'c.afterReview');
-  await h.tap('yuto', '表紙を選ぶ');
+  await h.tap('yuto', '表紙を変える');
   await h.tap('yuto', '2枚目');
   let d = h.app.posts.get(post.id).data;
   assert.equal(d.pair.confirmed, null, '確認は無効');
   assert.equal(pairValid(d), false);
-  await h.tap('yuto', 'この並びでOK');
-  await h.tap('yuto', '写真はこれで完了');
+  assert.match(h.lastText('yuto'), /1枚目を表紙にしています/, '表紙・切り取りの確認に戻る');
+  assert.equal(d.focusChecked.key === d.afterOrder.join(','), false, '並びが変わったので切り取りの確認もやり直し');
+  await h.tap('yuto', '表紙・切り取りOK');
   assert.match(h.lastText('yuto'), /同じお客様の、今回の施術の前後/, 'もう一度確認を求める');
   // 「仕上がりだけ」に変えたら施術前とペアを外す
-  await moveTo('yuto', 'c.mode');
-  await h.tap('yuto', '仕上がりだけ');
+  await moveTo('yuto', 'c.after');
+  await h.tap('yuto', '完了（仕上がりだけ）');
   d = h.app.posts.get(post.id).data;
   assert.equal(d.pair, null);
   assert.deepEqual(d.beforeIds, []);
@@ -196,8 +195,8 @@ test('#7 「後ろ姿のみ」の確認は写真の集合に結びつく。写�
   assert.ok(post.data.backCheck?.key);
   await moveTo('aoi', 'c.after');
   await h.image('aoi', await testImage({ hue: 140 }));
-  await h.tap('aoi', '写真はこれで完了');
-  await h.tap('aoi', 'この並びでOK');
+  await h.tap('aoi', '完了（仕上がりだけ）');
+  await h.tap('aoi', '表紙・切り取りOK');
   assert.match(h.lastText('aoi'), /後ろ姿のみ/, '確認をもう一度求める');
   await h.tap('aoi', 'あとで');
 });
@@ -314,9 +313,7 @@ test('#14 解凍爆弾: 全体をデコードする前に寸法と総画素数�
   await h.tap('yuto', 'カット');
   await h.tap('yuto', 'カットで進む');
   await h.tap('yuto', 'メンズ');
-  await h.tap('yuto', '顔出し可');
-  await h.tap('yuto', 'いいえ');
-  await h.tap('yuto', '仕上がりだけ');
+  await h.tap('yuto', '顔出し可（18歳以上）');
   const id = session('yuto').postId;
   const t0 = Date.now();
   await h.image('yuto', hugePng(30000, 30000)); // 9億画素（展開すると約2.7GB）

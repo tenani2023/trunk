@@ -10,6 +10,7 @@
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import path from 'node:path';
 import { parseFrontmatter, parseBody } from './markdown.mjs';
+import { importSearchConsoleExport, importGa4Export } from './sources.mjs';
 import { journalTopicLabel, staffById, treatmentLabel, hairstyleLabel, concernLabel } from '../site-data.mjs';
 
 /** 比較用の正規化 */
@@ -41,7 +42,9 @@ export const DUP_THRESHOLD = 0.42;
 function readJson(file) {
   if (!existsSync(file)) return { missing: true, reason: 'ファイルなし', source: path.basename(file) };
   try {
-    return JSON.parse(readFileSync(file, 'utf8'));
+    const o = JSON.parse(readFileSync(file, 'utf8'));
+    // line/fixtures/*.test.json は固定例（テストデータ）。real: true と明記された取り込み結果だけを実データとして扱う
+    return { ...o, real: o.real === true, label: o.real === true ? (o.label ?? '実データ') : 'テストデータ' };
   } catch {
     return { missing: true, reason: '読み込めません', source: path.basename(file) };
   }
@@ -53,32 +56,37 @@ export class TopicPlanner {
    * @param {string} o.root           リポジトリ（src/content/journal を読む）
    * @param {string} o.fixturesDir    テストデータ
    * @param {() => {articles: any[], cases: any[]}} o.livePosts  公開済みのLINE投稿
+   * @param {string[]} [o.extraJournalDirs]  既存記事として一緒に読むフォルダ（試験の「既存記事と重複」の条件用）
    */
-  constructor({ root, fixturesDir, livePosts }) {
+  constructor({ root, fixturesDir, livePosts, extraJournalDirs = [] }) {
     this.root = root;
     this.fixturesDir = fixturesDir;
     this.livePosts = livePosts;
+    this.extraJournalDirs = extraJournalDirs;
   }
 
+  /** 根拠データ。エクスポートのフォルダがあれば取り込み（sources.mjs）、無ければ固定例の JSON */
   evidence() {
     const f = (n) => readJson(path.join(this.fixturesDir, n));
+    const sc = path.join(this.fixturesDir, 'search-console-export');
+    const ga = path.join(this.fixturesDir, 'ga4-export');
     return {
       notes: f('consult-notes.test.json'),
-      search: f('search-console.test.json'),
-      analytics: f('analytics.test.json'),
+      search: existsSync(sc) ? importSearchConsoleExport(sc) : f('search-console.test.json'),
+      analytics: existsSync(ga) ? importGa4Export(ga) : f('analytics.test.json'),
       external: f('external-topics.test.json'),
     };
   }
 
   /** 既存記事（手書き + 公開済みLINEコラム。LINE で改善済みならそちらを優先） */
   articles() {
-    const dir = path.join(this.root, 'src/content/journal');
-    const list = existsSync(dir)
+    // 過去記事は実取得: リポジトリの src/content/journal を毎回読む（+ 公開済みの LINE コラム）
+    const list = [path.join(this.root, 'src/content/journal'), ...this.extraJournalDirs].flatMap((dir) => (existsSync(dir)
       ? readdirSync(dir).filter((f) => f.endsWith('.md')).map((f) => {
         const { data, body } = parseFrontmatter(readFileSync(path.join(dir, f), 'utf8'));
         return { slug: f.replace(/\.md$/, ''), title: data.title, answer: data.answer, topics: data.topics ?? [], date: data.date, updated: data.updated, sections: parseBody(body), relatedWorks: data.relatedWorks ?? [], relatedMenu: data.relatedMenu ?? [], authorId: data.authorId, source: 'site' };
       })
-      : [];
+      : []));
     const live = this.livePosts().articles;
     const bySlug = new Map(list.map((a) => [a.slug, a]));
     for (const a of live) bySlug.set(a.slug, { ...bySlug.get(a.slug), ...a, source: 'line' });
@@ -127,7 +135,8 @@ export class TopicPlanner {
     const merged = [];
     // 同点なら相談メモ・事例から出た候補を先に（外部情報だけの候補より根拠が近い）
     const rank = { note: 0, case: 1, theme: 1, external: 2 };
-    for (const c of scored.sort((a, b) => b.score - a.score || rank[a.origin] - rank[b.origin])) {
+    // さらに同点なら、相談メモの件数（直近28日）が多いほうを先に
+    for (const c of scored.sort((a, b) => b.score - a.score || rank[a.origin] - rank[b.origin] || b.noteCount - a.noteCount)) {
       const same = merged.find((m) =>
         (c.mode === 'update' && m.mode === 'update' && m.target.slug === c.target.slug) ||
         similarity(m.title, c.title) >= DUP_THRESHOLD ||
@@ -149,33 +158,73 @@ export class TopicPlanner {
 
   #score(seed, { notes, cases, external, ev, month }) {
     const why = [];
+    /** 今書く理由（一行・数値なし）の候補 [優先度, 文]。季節 > 検索の増加 > 既存記事の閲覧 > 相談の増加 > 事例 > 検索 > 相談 > 公開情報 > 自分のテーマ */
+    const now = [];
     let score = 0;
-    // 相談メモ（同じ問い・近い問い）
+    let testData = false;
     // 近い問いの相談メモ（言い回しの一致だけで拾わないよう、弱い一致はカテゴリの重なりも条件にする）
     const near = (n) => { const s = similarity(n.question, seed.title); return s >= DUP_THRESHOLD || (s >= 0.3 && (n.topics ?? []).some((x) => seed.topics.includes(x))); };
     const ns = seed.note ? [seed.note] : notes.filter(near);
     for (const n of ns) {
       score += 3;
-      why.push(`相談メモ：直近28日 ${n.count28}件（前28日 ${n.count28prev ?? '不明'}件）・${staffById(n.staffId)?.name ?? n.staffId}`);
-      if (n.season?.includes(month)) { score += 1; why.push(`季節：${month}月の相談に多い話題（相談メモより）`); }
+      testData ||= !ev.notes.real;
+      why.push(`相談メモ（${ev.notes.label}）：直近28日 ${n.count28}件（前28日 ${n.count28prev ?? '不明'}件）・${staffById(n.staffId)?.name ?? n.staffId}`);
+      if (n.season?.includes(month)) { score += 1; now.push([1, '今の季節の相談に多い話題']); why.push(`季節：${month}月の相談に多い話題（相談メモより）`); }
+      if (n.count28prev != null && n.count28 > n.count28prev) now.push([4, '相談メモで最近増えている質問']);
+      else now.push([7, '相談メモにある質問']);
     }
     // 公開事例
     const cs = seed.case ? [seed.case] : cases.filter((c) => seed.topics.some((t) => c.treatments.includes(t)) || similarity(c.title, seed.title) >= 0.3).slice(0, 3);
-    if (cs.length) { score += 2; why.push(`公開事例：${cs.map((c) => `「${c.title}」`).join('、')}`); }
-    // 検索（テストデータ）。表示回数とクリックを分けて書く。欠測なら書かない（作らない）
+    if (cs.length) {
+      score += 2;
+      why.push(`公開事例：${cs.map((c) => `「${c.title}」`).join('、')}`);
+      now.push([5, seed.case ? `公開した事例「${seed.case.title}」の判断を説明できる` : '近い公開事例がある']);
+    }
+    // 検索。表示回数とクリックを分けて書く。欠測なら書かない（作らない）
     if (!ev.search.missing) {
       const hits = (ev.search.queries ?? []).filter((r) => queryMatch(seed.title, r.query) >= 0.5);
       if (hits.length) {
         const sum = (k, p) => hits.reduce((s, r) => s + (r[k]?.[p] ?? 0), 0);
         score += sum('clicks', 'current') > 0 ? 2 : 1;
-        why.push(`検索（テストデータ ${ev.search.periods.current.start}〜${ev.search.periods.current.end}）：表示 ${sum('impressions', 'current')}回（前28日 ${sum('impressions', 'previous')}回）・クリック ${sum('clicks', 'current')}回`);
+        testData ||= !ev.search.real;
+        const per = ev.search.periods?.current;
+        why.push(`検索（${ev.search.label}${per ? ` ${per.start}〜${per.end}` : ''}）：表示 ${sum('impressions', 'current')}回（前期間 ${sum('impressions', 'previous')}回）・クリック ${sum('clicks', 'current')}回／検索語「${hits.map((r) => r.query).join('」「')}」`);
+        now.push(sum('impressions', 'current') > sum('impressions', 'previous') ? [2, '検索での表示が増えている'] : [6, '検索で表示されている']);
       }
     }
     // 外部の公開情報（テーマと日付だけ）
     const ex = seed.ext ? [seed.ext] : external.filter((x) => similarity(x.question, seed.title) >= 0.3 || similarity(x.theme, seed.title) >= 0.3);
-    for (const x of ex) { score += 1; why.push(`公開情報（テストデータ）：${x.theme}（確認日 ${x.checkedAt}）`); }
+    for (const x of ex) {
+      score += 1;
+      testData ||= !ev.external.real;
+      why.push(`公開情報（${ev.external.label}）：${x.theme}（確認日 ${x.checkedAt}）`);
+      now.push([8, `公開情報で話題（${x.theme}）`]);
+    }
+    if (seed.origin === 'theme') now.push([9, 'ご自身で入力したテーマ']);
 
     const dup = this.findDuplicate(seed.title);
+    // 関連記事: 同じ問いの記事（更新の対象）か、近い内容の記事
+    let related = dup ? dup.article : null;
+    if (!related) {
+      let best = null;
+      for (const a of this.articles()) {
+        // 近い内容: 言い回しが近く（0.3以上）、カテゴリも重なる記事だけ（言い回しの偶然の一致で関連にしない）
+        const s = similarity(seed.title, a.title);
+        if (s >= 0.3 && (a.topics ?? []).some((x) => seed.topics.includes(x)) && (!best || s > best.s)) best = { a, s };
+      }
+      related = best?.a ?? null;
+    }
+    // 閲覧（アクセス解析）。対象の記事のページだけ。検索のクリックとは別に書く
+    if (related && !ev.analytics.missing) {
+      const pg = (ev.analytics.pages ?? []).find((p) => p.page.replace(/\/$/, '') === `/journal/${related.slug}`);
+      if (pg) {
+        testData ||= !ev.analytics.real;
+        const per = ev.analytics.periods?.current;
+        why.push(`閲覧（${ev.analytics.label}${per ? ` ${per.start}〜${per.end}` : ''}）：/journal/${related.slug} ${pg.views.current}回（前期間 ${pg.views.previous}回）`);
+        if (dup) { score += 1; now.push([3, '既存の記事が読まれている']); }
+      }
+    }
+    if (dup) why.push(`既存記事：「${dup.article.title}」と同じ問い（一致度 ${dup.score.toFixed(2)}）→ 新しい記事にせず更新`);
     const materials = {
       answer: ns.map((n) => n.answer).filter(Boolean),
       conditions: ns.map((n) => n.conditions).filter(Boolean),
@@ -191,9 +240,13 @@ export class TopicPlanner {
       origin: seed.origin,
       mode: dup ? 'update' : 'new',
       target: dup ? { slug: dup.article.slug, title: dup.article.title, source: dup.article.source, postId: dup.article.postId, authorId: dup.article.authorId } : null,
+      related: related ? { slug: related.slug, title: related.title } : null,
+      whyNow: now.sort((x, y) => x[0] - y[0])[0]?.[1] ?? '根拠データなし（ご自身のテーマ）',
+      testData,
       why: why.length ? why : ['根拠データなし（ご自身のテーマ）'],
       relatedWorks: materials.cases.map((c) => c.slug),
       noteIds: ns.map((n) => n.id),
+      noteCount: ns.reduce((a, n) => a + (n.count28 ?? 0), 0),
       materials,
       score,
     };
@@ -217,7 +270,7 @@ function caseSeed(c) {
 }
 
 function sourcesSummary(ev) {
-  const line = (label, x) => x.missing ? `${label}：欠測（${x.reason ?? '未取得'}）` : `${label}：テストデータ（${String(x.fetchedAt ?? '').slice(0, 10)}時点）`;
+  const line = (label, x) => x.missing ? `${label}：欠測（${x.reason ?? '未取得'}）` : `${label}：${x.label ?? 'テストデータ'}（${String(x.fetchedAt ?? '').slice(0, 10)}時点）`;
   return [
     line('相談メモ', ev.notes),
     line('検索', ev.search),

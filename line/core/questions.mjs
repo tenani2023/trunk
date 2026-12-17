@@ -69,3 +69,24 @@ export function judgmentIsEnough(answers) {
 }
 
 export const fieldOf = (qid) => (qid === 'request' ? 'request' : qid === 'care' ? 'care' : qid === 'judgment' ? 'judgment' : 'judgment');
+
+/**
+ * スタッフが入力した文（ご希望・追加質問の答え）に出てきた悩みを、悩みの選択の初期値にする。
+ * 文にその言葉があるときだけ（推測で足さない）。最後の確認でスタッフが切り替えられる。
+ * 「軽く」のように意味の広い言葉だけでは拾わない（「毛先は軽く内に入れる」などを毛量の悩みにしない）。
+ */
+const CONCERN_WORDS = {
+  frizz: /うねり|広がり|広がる|くせ毛|クセ毛|まとまらな/,
+  damage: /パサつ|パサパサ|傷み|ダメージ|切れ毛|枝毛/,
+  time: /朝の手間|朝の支度|時短|乾かすだけで|手間を減ら|セットが楽/,
+  length: /長さ|短くし|伸ばし|結べる/,
+  volume: /毛量|ボリューム|量が多|重たく見え|膨らみ|ぺたんこ/,
+  tone: /赤み|色落ち|退色|黄ばみ/,
+  gray: /白髪/,
+};
+
+/** @param {string[]} texts @returns {string[]} 悩みID（表示順） */
+export function suggestConcerns(texts) {
+  const all = texts.filter(Boolean).join('\n');
+  return Object.entries(CONCERN_WORDS).filter(([, re]) => re.test(all)).map(([id]) => id);
+}

@@ -11,12 +11,13 @@
  * デモ反映の配信（127.0.0.1:8788）: .private/demo-dist をそのまま配信
  */
 import http from 'node:http';
-import { createReadStream, existsSync, readFileSync, statSync } from 'node:fs';
+import { createReadStream, existsSync, readFileSync, readdirSync, rmSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadConfig } from './config.mjs';
 import { openDb, DEMO_USERS, demoUserId, UNKNOWN_DEMO_USER } from './db.mjs';
 import { MockLineClient } from './line-client.mjs';
+import { Outbox } from './outbox.mjs';
 import { WebhookReceiver, verifySignature } from './webhook.mjs';
 import { MockPlatform } from './mock-platform.mjs';
 import { Posts } from './core/posts.mjs';
@@ -26,6 +27,8 @@ import { Publisher } from './core/publish.mjs';
 import { TopicPlanner } from './core/topics.mjs';
 import { Engine } from './core/engine.mjs';
 import { renderCasePreview, renderColumnPreview, token } from './core/preview.mjs';
+import { revokedItems, findStructural, sanitizeHtml, sanitizeXml, scrubServed, currentEpoch, distEpoch } from './core/revocation.mjs';
+import { FOCUS } from './core/case-images.mjs';
 
 const UI_FILE = fileURLToPath(new URL('./ui/index.html', import.meta.url));
 
@@ -34,10 +37,15 @@ export function createApp(over = {}) {
   const config = loadConfig(over);
   const db = openDb(config.dbPath);
   const client = new MockLineClient(db, config.mockContentDir);
+  /** 故障注入で「落ちた」ことにした起動は、以後なにもしない（テスト用。通常は常に false） */
+  const life = { dead: false };
+  /** テスト用の故障注入点（beforeCommit / afterCommit / beforeSend / afterSend）。通常は空 */
+  const hooks = {};
+  const outbox = new Outbox({ db, client, life, hooks });
   const posts = new Posts(db);
   const images = new ImageStore(config);
   const ai = new MockAiWriter();
-  const publisher = new Publisher({ db, posts, config });
+  const publisher = new Publisher({ db, posts, config, life });
 
   /** 公開中の LINE 投稿（候補づくり用。公開した版の控えから読む） */
   const livePosts = () => {
@@ -59,17 +67,20 @@ export function createApp(over = {}) {
   const topics = new TopicPlanner({ root: config.root, fixturesDir: over.fixturesDir ?? path.join(config.root, 'line/fixtures'), livePosts });
 
   /** 確認用の画像URL。file を渡すと、その版に固定したファイル（pins）を指す */
-  const mediaUrl = (id, variant = 'clean', file) => {
+  const mediaUrl = (id, variant = 'clean', file, o = {}) => {
     if (file) {
       const f = path.basename(file);
       return `${config.publicBase}/media/${id}?v=pin&f=${encodeURIComponent(f)}&t=${token(config.mediaSecret, 'media', id, 'pin', f)}`;
     }
-    return `${config.publicBase}/media/${id}?v=${variant}&t=${token(config.mediaSecret, 'media', id, variant)}`;
+    // fx = 切り取りの確認用（サイトの 4:5 の枠に、この位置で収めた見え方）
+    const fx = o.focus && Object.values(FOCUS).includes(o.focus) ? o.focus : '';
+    return `${config.publicBase}/media/${id}?v=${variant}${fx ? `&fx=${encodeURIComponent(fx)}` : ''}&t=${token(config.mediaSecret, 'media', id, variant, ...(fx ? [fx] : []))}`;
   };
   const previewUrl = (postId, rev) => `${config.publicBase}/preview/${postId}?r=${rev}&t=${token(config.mediaSecret, 'preview', postId, rev)}`;
 
-  const engine = new Engine({ db, client, posts, images, ai, publisher, topics, config, mediaUrl, previewUrl });
-  const receiver = new WebhookReceiver({ db, client, engine, config });
+  const staffFor = (userId) => receiver.staffFor(userId);
+  const engine = new Engine({ db, client, outbox, posts, images, ai, publisher, topics, config, mediaUrl, previewUrl, staffFor });
+  const receiver = new WebhookReceiver({ db, client, engine, config, outbox, life, hooks });
   const platform = new MockPlatform({ config, db, webhookUrl: () => `${config.publicBase}/webhook` });
 
   // ───────── HTTP: LINE サーバー
@@ -192,7 +203,8 @@ export function createApp(over = {}) {
     const v = url.searchParams.get('v');
     const variant = v === 'hidden' ? 'hidden' : v === 'pin' ? 'pin' : 'clean';
     const f = url.searchParams.get('f') ?? '';
-    const expected = variant === 'pin' ? token(config.mediaSecret, 'media', id, 'pin', f) : token(config.mediaSecret, 'media', id, variant);
+    const fx = url.searchParams.get('fx') ?? '';
+    const expected = variant === 'pin' ? token(config.mediaSecret, 'media', id, 'pin', f) : token(config.mediaSecret, 'media', id, variant, ...(fx ? [fx] : []));
     if (url.searchParams.get('t') !== expected) return send(res, 403, 'forbidden', 'text/plain');
     const img = db.prepare(`SELECT * FROM images WHERE id = ? AND status != 'purged'`).get(id);
     if (!img) return send(res, 404, 'not found', 'text/plain');
@@ -203,6 +215,12 @@ export function createApp(over = {}) {
       ? (/^[\w.-]+$/.test(f) && f.startsWith(`${id}.`) ? path.join(config.derivedDir, img.post_id, f) : null)
       : variant === 'hidden' ? img.hidden_path : img.clean_path;
     if (!file || !existsSync(file)) return send(res, 404, 'not found', 'text/plain');
+    if (fx && Object.values(FOCUS).includes(fx)) {
+      return images.cropPreview(file, fx).then((buf) => {
+        res.writeHead(200, { 'content-type': 'image/jpeg', 'cache-control': 'private, no-store', 'x-robots-tag': 'noindex' });
+        res.end(buf);
+      }, () => send(res, 500, 'error', 'text/plain'));
+    }
     res.writeHead(200, { 'content-type': 'image/jpeg', 'cache-control': 'private, no-store', 'x-robots-tag': 'noindex' });
     createReadStream(file).pipe(res);
   }
@@ -227,14 +245,25 @@ export function createApp(over = {}) {
   }
 
   // ───────── HTTP: デモ反映の配信
+  // 許可の撤回（core/revocation.mjs）:
+  //  - 撤回した事例のページ（/works/<slug>）と画像（/_astro/<投稿ID>-…）は常に 410
+  //  - 配信中の出力が撤回より古いあいだ（再ビルドの待ち・失敗）は、ほかのページも中身を検査して
+  //    撤回した事例のリンク・画像・タイトルを除いた写しを配る。除けなければ 503（更新中）
+  const STALE_BLOCK = '<!doctype html><meta charset="utf-8"><meta name="robots" content="noindex"><p style="font-family:sans-serif;padding:24px">このページは更新中です。しばらくしてからもう一度開いてください。</p>';
   const demoHandler = (req, res) => {
     const url = new URL(req.url, config.demoBase);
-    let p = decodeURIComponent(url.pathname);
+    let p;
+    try {
+      p = decodeURIComponent(url.pathname);
+    } catch {
+      return send(res, 400, 'bad path', 'text/plain');
+    }
     if (p.includes('..')) return send(res, 400, 'bad path', 'text/plain');
     const root = config.distDir;
     if (!existsSync(root)) return send(res, 404, '<!doctype html><meta charset="utf-8"><p style="font-family:sans-serif;padding:24px">まだデモ反映はありません。</p>', 'text/html; charset=utf-8');
+    const items = revokedItems(db);
     // 許可が撤回された事例は、取り下げの反映を待たずにページと画像の配信を止める
-    if (withdrawnPath(p)) return send(res, 410, '<!doctype html><meta charset="utf-8"><p style="font-family:sans-serif;padding:24px">この事例は掲載を取り下げました。</p>', 'text/html; charset=utf-8');
+    if (withdrawnPath(p, items)) return send(res, 410, '<!doctype html><meta charset="utf-8"><meta name="robots" content="noindex"><p style="font-family:sans-serif;padding:24px">この事例は掲載を取り下げました。</p>', 'text/html; charset=utf-8', { 'cache-control': 'no-store' });
     let file = path.join(root, p);
     if (existsSync(file) && statSync(file).isDirectory()) file = path.join(file, 'index.html');
     else if (!existsSync(file) && existsSync(`${file}.html`)) file = `${file}.html`;
@@ -242,18 +271,46 @@ export function createApp(over = {}) {
       const nf = path.join(root, '404.html');
       return send(res, 404, existsSync(nf) ? readFileSync(nf) : 'not found', 'text/html; charset=utf-8');
     }
-    res.writeHead(200, { 'content-type': MIME[path.extname(file)] ?? 'application/octet-stream', 'cache-control': 'no-cache' });
+    const type = MIME[path.extname(file)] ?? 'application/octet-stream';
+    // 配信中の出力が撤回より古い: 文字のファイルは中身を検査して、撤回した事例を除いた写しを配る
+    if (items.length && distEpoch(db) < currentEpoch(db) && /\.(html|xml|json|txt|js|css|webmanifest)$/i.test(file)) {
+      const raw = readFileSync(file, 'utf8');
+      const hasTitle = items.some((it) => it.titles.some((t) => raw.includes(t)));
+      if (findStructural(raw, items) || hasTitle) {
+        const r = file.endsWith('.html') ? sanitizeHtml(raw, items) : file.endsWith('.xml') ? sanitizeXml(raw, items) : { ok: false };
+        const h = { 'cache-control': 'no-store', 'x-trunk-guard': r.ok ? 'sanitized' : 'blocked' };
+        if (!r.ok) return send(res, 503, STALE_BLOCK, 'text/html; charset=utf-8', { ...h, 'retry-after': '60' });
+        return send(res, 200, r.html, type, h);
+      }
+    }
+    res.writeHead(200, { 'content-type': type, 'cache-control': 'no-cache' });
     createReadStream(file).pipe(res);
   };
 
-  /** デモ配信: 撤回済みの事例のページ（/works/<slug>）と画像（/_astro/<投稿ID>-r…）か */
-  function withdrawnPath(p) {
-    const rows = db.prepare(`SELECT p.id, p.slug FROM posts p JOIN consents c ON c.post_id = p.id WHERE p.kind = 'case' AND c.withdrawn_at IS NOT NULL`).all();
+  /** デモ配信: 撤回済みの事例のページ（/works/<slug>）と画像（/_astro/<投稿ID>-…）か */
+  function withdrawnPath(p, items) {
     const lower = p.toLowerCase().replace(/\/+$/, '');
-    return rows.some((r) => lower === `/works/${r.slug}` || lower.startsWith(`/works/${r.slug}/`) || lower.startsWith(`/_astro/${r.id.toLowerCase()}-`));
+    return items.some((r) => lower === `/works/${r.slug}` || lower.startsWith(`/works/${r.slug}/`) || lower.startsWith(r.structural[1]));
   }
 
   // 起動時: 保存済みで未処理の Webhook イベントと、途中だった反映ジョブを再開
+  // 撤回済みの事例: 配信中の出力・stage からページと画像を消し直す（前回の停止で途中だった場合に備える。何度やっても同じ）
+  for (const it of revokedItems(db)) {
+    try {
+      scrubServed(config, { id: it.postId, slug: it.slug });
+    } catch (e) {
+      console.error('[revocation] scrub failed', e);
+    }
+    const p = posts.get(it.postId);
+    if (p?.status === 'withdrawn') images.purge(p.id);
+  }
+  // 投稿が消えたのに残っている原本・派生画像（削除の直後に落ちた場合など）を消す
+  for (const dir of [config.uploadsDir, config.derivedDir]) {
+    for (const name of readdirSync(dir)) {
+      if (!/^P[0-9a-f]{10}$/.test(name)) continue;
+      if (!posts.get(name)) rmSync(path.join(dir, name), { recursive: true, force: true });
+    }
+  }
   receiver.resume();
   publisher.recover();
 
@@ -263,7 +320,7 @@ export function createApp(over = {}) {
     db.close();
   }
 
-  return { config, db, client, posts, images, ai, publisher, topics, engine, receiver, platform, handler, demoHandler, close, mediaUrl, previewUrl };
+  return { config, db, client, outbox, life, hooks, posts, images, ai, publisher, topics, engine, receiver, platform, handler, demoHandler, close, mediaUrl, previewUrl };
 }
 
 const MIME = {
@@ -271,8 +328,8 @@ const MIME = {
   '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.avif': 'image/avif', '.woff2': 'font/woff2', '.txt': 'text/plain', '.xml': 'application/xml', '.ico': 'image/x-icon',
 };
 
-function send(res, status, body, type) {
-  res.writeHead(status, { 'content-type': type });
+function send(res, status, body, type, headers = {}) {
+  res.writeHead(status, { 'content-type': type, ...headers });
   res.end(body);
 }
 const json = (res, status, obj) => send(res, status, JSON.stringify(obj), 'application/json; charset=utf-8');

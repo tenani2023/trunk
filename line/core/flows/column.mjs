@@ -7,7 +7,7 @@
 import { text as textMsg, flex, box, t as tx, btn, sep } from '../msg.mjs';
 import { journalTopicIds, journalTopicLabel, staffShort } from '../../site-data.mjs';
 import { cleanText } from '../markdown.mjs';
-import { paragraphs } from '../ai.mjs';
+import { paragraphs, headingFor } from '../ai.mjs';
 import { audit } from '../../db.mjs';
 import { sendPreview, canTouch } from './manage.mjs';
 
@@ -24,7 +24,7 @@ export const columnSteps = {
         t.choice('AIにおまかせ（おすすめ）', 'auto'), t.choice('カテゴリを選ぶ', 'cat'), t.choice('この事例から', 'case'), t.choice('自分でテーマ入力', 'theme'),
       ]);
     },
-    async pick(t, v) {
+    pick(t, v) {
       const ctx = t.session.ctx;
       Object.assign(ctx, { entry: v, topic: null, caseSlug: null, theme: null, offset: 0 });
       if (v === 'auto') return t.goto('j.cands');
@@ -39,7 +39,7 @@ export const columnSteps = {
     ask(t) {
       t.q('カテゴリを選んでください。', journalTopicIds.map((id) => t.choice(journalTopicLabel(id), id)), ['back', 'cancel']);
     },
-    async pick(t, v) {
+    pick(t, v) {
       if (!journalTopicIds.includes(v)) return t.ask();
       t.session.ctx.topic = v;
       t.session.ctx.offset = 0;
@@ -54,7 +54,7 @@ export const columnSteps = {
       if (!cases.length) return t.q('公開中の事例がまだありません。', [t.choice('AIにおまかせ', 'auto'), t.choice('自分でテーマ入力', 'theme')], ['back', 'cancel']);
       t.q(`どの事例から書きますか？\n${cases.map((c, i) => `${i + 1}. ${c.title}`).join('\n')}`, cases.map((_, i) => t.choice(`${i + 1}`, String(i))));
     },
-    async pick(t, v) {
+    pick(t, v) {
       if (v === 'auto' || v === 'theme') return columnSteps['j.entry'].pick(t, v);
       const slug = t.session.ctx.caseSlugs?.[Number(v)];
       if (!slug) return t.ask();
@@ -67,7 +67,7 @@ export const columnSteps = {
     ask(t) {
       t.q('書きたいテーマを、お客様の問いの形で送ってください。\n（例：結べるボブ、どこまで短くできる？）');
     },
-    async text(t, s) {
+    text(t, s) {
       const v = cleanText(s, 60);
       if (v.length < 4) return t.ask();
       t.session.ctx.theme = v;
@@ -81,22 +81,34 @@ export const columnSteps = {
       const ctx = t.session.ctx;
       const r = t.e.topics.candidates({ staffId: t.staff.staffId, topic: ctx.topic, caseSlug: ctx.caseSlug, theme: ctx.theme, offset: ctx.offset ?? 0, allow: (c) => mayUpdate(t, c) });
       ctx.cands = r.list;
+      ctx.sources = r.sources;
       if (!r.list.length) {
         return t.q(`いま根拠のある候補が見つかりませんでした（相談メモ・事例・検索データが足りません）。\nテーマを入力すると、そこから作れます。\n\n${r.sources.join('\n')}`, [t.choice('自分でテーマ入力', 'theme')], ['back', 'cancel']);
       }
+      // 横のカード（タイトル・今書く理由・関連記事・新規か更新か）。取得日や数値は「根拠を見る」に
       t.say(flex('コラムの候補', { type: 'carousel', contents: r.list.map((c, i) => candidateBubble(t, c, i)) }));
       const more = r.total > (ctx.offset ?? 0) + r.list.length;
-      t.q(`候補を${r.list.length}件出しました。${r.list.length < 3 && !ctx.theme ? '（根拠のある候補が少ないため、件数を減らしています）' : ''}\n\n取得元：\n${r.sources.join('\n')}`, [
-        ...r.list.map((c, i) => t.choice(`${c.no}を選ぶ`, `pick:${i}`)),
-        ...(more ? [t.choice('別案', 'more')] : []),
-      ]);
+      const test = r.list.some((c) => c.testData);
+      // カードが横に隠れても全部のタイトルを比べられる一覧
+      t.q([
+        `候補 ${r.list.length}件${r.list.length < 3 && !ctx.theme ? '（根拠のある候補が少ないため、件数を減らしています）' : ''}`,
+        ...r.list.map((c) => `${c.no}. 【${c.mode === 'update' ? '更新' : '新規'}】${c.title}`),
+        test ? '※根拠にテストデータを含みます（実測値ではありません）。取得日と数値は「根拠を見る」で。' : '取得日と数値は「根拠を見る」で。',
+      ].join('\n'), candidateChips(t, r.list, more));
     },
-    async pick(t, v) {
+    pick(t, v) {
       const ctx = t.session.ctx;
       if (v === 'theme') return t.goto('j.theme');
       if (v === 'more') {
         ctx.offset = (ctx.offset ?? 0) + 3;
         return t.refresh();
+      }
+      if (String(v).startsWith('why')) {
+        // 根拠（取得元・取得日・数値）。質問は進めない（カードのボタンもそのまま使える）
+        const i = String(v).split(':')[1];
+        const list = i == null ? ctx.cands ?? [] : [ctx.cands?.[Number(i)]].filter(Boolean);
+        t.say(textMsg(evidenceText(list, ctx.sources ?? []), candidateChips(t, ctx.cands ?? [], false)));
+        return;
       }
       const c = ctx.cands?.[Number(String(v).replace('pick:', ''))];
       if (!c) return t.ask();
@@ -109,14 +121,14 @@ export const columnSteps = {
       const f = t.data.followUp;
       t.q(`${f.q}\n（答えなくても進めます）`, [t.choice('答えずに進む', 'skip')]);
     },
-    async text(t, s) {
+    text(t, s) {
       const v = cleanText(s, 600);
       if (!v) return t.ask();
       t.data.followUp.a = v;
       t.saveData();
       return t.goto('j.generate');
     },
-    async pick(t, v) {
+    pick(t, v) {
       if (v === 'skip') return t.goto('j.generate');
       return t.ask();
     },
@@ -124,10 +136,18 @@ export const columnSteps = {
 
   'j.generate': {
     noHistory: true,
-    async ask(t) {
-      return generateColumn(t);
+    ask(t) {
+      const ctx = t.session.ctx;
+      if (ctx.genState === 'failed' && ctx.genSeq === t.session.seq) return genFailed(t);
+      if (ctx.genState === 'pending' && ctx.genSeq === t.session.seq) {
+        t.say(textMsg('下書きを作っています。少しお待ちください。'));
+        return;
+      }
+      ctx.genState = 'pending';
+      ctx.genSeq = t.session.seq;
+      t.task('generate-column', { postId: t.post.id, staffId: t.staff.staffId });
     },
-    async pick(t, v) {
+    pick(t, v) {
       if (v === 'retry') return t.refresh();
       return t.ask();
     },
@@ -142,16 +162,19 @@ export const columnSteps = {
 
   'j.supp': {
     ask(t) {
-      t.q('補いたい説明を送ってください。「判断が分かれるところ」に加えます。', [], ['back']);
+      t.q('補いたい説明を送ってください。内容に合う小見出し（問いの形）をつけて本文に加えます。', [], ['back']);
     },
-    async text(t, s) {
+    text(t, s) {
       const v = cleanText(s, 600);
       if (!v) return t.ask();
       const d = structuredClone(t.post.draft);
-      const sec = d.sections.find((x) => x.h === '判断が分かれるところ');
-      if (sec) sec.paras.push(v);
-      else d.sections.unshift({ h: '判断が分かれるところ', paras: [v] });
       if (!d.answer) d.answer = v;
+      else {
+        const h = headingFor('supplement', v);
+        const sec = d.sections.find((x) => x.h === h);
+        if (sec) sec.paras.push(v);
+        else d.sections.push({ h, paras: [v] });
+      }
       return revise(t, d, '説明を補いました');
     },
   },
@@ -162,7 +185,7 @@ export const columnSteps = {
       t.session.ctx.refs = ps.map((p) => p.ref);
       t.q(`直す段落の番号を選んでください。\n${ps.map((p, i) => `${i + 1}. ${p.ref === 'answer' ? '［冒頭の答え］' : ''}${p.text.slice(0, 40)}${p.text.length > 40 ? '…' : ''}`).join('\n')}`, ps.map((_, i) => t.choice(`${i + 1}`, String(i))), ['back']);
     },
-    async pick(t, v) {
+    pick(t, v) {
       const ref = t.session.ctx.refs?.[Number(v)];
       if (!ref) return t.ask();
       t.session.ctx.ref = ref;
@@ -175,7 +198,7 @@ export const columnSteps = {
       const p = paragraphs(t.post.draft).find((x) => x.ref === t.session.ctx.ref);
       t.q(`新しい文章を送ってください。\nいま：${p?.text ?? ''}`, [], ['back']);
     },
-    async text(t, s) {
+    text(t, s) {
       const v = cleanText(s, 600);
       if (!v) return t.ask();
       const d = structuredClone(t.post.draft);
@@ -194,7 +217,7 @@ export const columnSteps = {
     ask(t) {
       t.q(`新しいタイトル（読者の問い）を送ってください。\nいま：${t.post.draft.title}`, [], ['back']);
     },
-    async text(t, s) {
+    text(t, s) {
       const v = cleanText(s, 60);
       if (v.length < 4) return t.ask();
       return revise(t, { ...t.post.draft, title: v }, 'タイトルを変えました');
@@ -203,22 +226,43 @@ export const columnSteps = {
 };
 
 function candidateBubble(t, c, i) {
+  const badge = (text, color) => ({ type: 'text', text, size: 'xxs', color, flex: 0, margin: 'md' });
   return {
     type: 'bubble', size: 'kilo',
     body: box('vertical', [
       box('baseline', [
         tx(`${c.no}`, { size: 'xl', color: '#5e664f', flex: 0 }),
-        tx(c.mode === 'update' ? '既存記事を改善' : '新しい記事', { size: 'xxs', color: c.mode === 'update' ? '#9a5b2e' : '#5b5e57', margin: 'md' }),
+        badge(c.mode === 'update' ? '既存記事を更新' : '新しい記事', c.mode === 'update' ? '#9a5b2e' : '#5b5e57'),
+        ...(c.testData ? [badge('テストデータ', '#8a8d84')] : []),
       ]),
       tx(c.title, { weight: 'bold', size: 'sm', margin: 'sm' }),
-      tx(`読者の悩み：${c.worry}`, { size: 'xxs', color: '#5b5e57', margin: 'md' }),
-      sep({ margin: 'md' }),
-      tx('今すすめる理由', { size: 'xxs', color: '#8a8d84', margin: 'md' }),
-      ...c.why.slice(0, 4).map((w) => tx(`・${w}`, { size: 'xxs', color: '#232521' })),
-      tx(`関連事例：${c.materials.cases.length ? c.materials.cases.map((x) => x.title).join('、') : 'なし'}`, { size: 'xxs', color: '#5b5e57', margin: 'md' }),
+      tx(`今書く理由：${c.whyNow}`, { size: 'xxs', color: '#232521', margin: 'md' }),
+      tx(`関連記事：${c.related ? `「${c.related.title}」${c.mode === 'update' ? '（この記事を更新）' : ''}` : 'なし'}`, { size: 'xxs', color: '#5b5e57', margin: 'sm' }),
     ], { paddingAll: '12px', spacing: 'xs' }),
-    footer: box('vertical', [btn(c.mode === 'update' ? 'この記事を改善する' : 'この案で書く', `a=ans&q=${t.session.seq}&v=pick:${i}`, { style: 'secondary' })], { paddingAll: '8px' }),
+    footer: box('vertical', [
+      btn(c.mode === 'update' ? 'この記事を更新する' : 'この案で書く', `a=ans&q=${t.session.seq}&v=pick:${i}`, { style: 'secondary' }),
+      btn('根拠を見る', `a=ans&q=${t.session.seq}&v=why:${i}`, { style: 'link' }),
+    ], { paddingAll: '8px', spacing: 'xs' }),
   };
+}
+
+function candidateChips(t, list, more) {
+  return [
+    ...list.map((c, i) => t.choice(`${c.no}を選ぶ`, `pick:${i}`)),
+    t.choice('根拠を見る', 'why'),
+    ...(more ? [t.choice('別案', 'more')] : []),
+  ];
+}
+
+/** 根拠の詳細（取得元・取得日・数値）。テストデータはそう書く */
+export function evidenceText(list, sources) {
+  const out = [];
+  for (const c of list) {
+    out.push(`${c.no}. ${c.title}（${c.mode === 'update' ? `既存記事「${c.target.title}」を更新` : '新しい記事'}）`);
+    for (const w of c.why) out.push(`・${w}`);
+  }
+  out.push('', '取得元：', ...sources);
+  return out.join('\n');
 }
 
 /** 候補を選んだら投稿を作り、足りなければ一問だけ補ってから下書きへ */
@@ -233,7 +277,7 @@ export function mayUpdate(t, c) {
   return t.staff.canPublish || c.target.authorId === t.staff.staffId;
 }
 
-async function chooseCandidate(t, c) {
+function chooseCandidate(t, c) {
   const e = t.e;
   if (!mayUpdate(t, c)) {
     audit(e.db, { actor: t.userId, staffId: t.staff.staffId, action: 'column.update.denied', detail: { slug: c.target?.slug } });
@@ -260,42 +304,64 @@ async function chooseCandidate(t, c) {
   return t.goto('j.generate');
 }
 
-async function generateColumn(t) {
-  const e = t.e;
-  const d = t.data;
-  const c = d.candidate;
-  const materials = structuredClone(c.materials);
-  if (d.followUp?.a) {
-    if (d.followUp.kind === 'answer') materials.answer.unshift(d.followUp.a);
-    else materials.conditions.push(d.followUp.a);
-  }
-  const existing = c.mode === 'update' ? e.topics.articles().find((a) => a.slug === c.target.slug) : null;
-  const topics = (c.topics ?? []).filter((x) => journalTopicIds.includes(x));
-  try {
-    const draft = await e.ai.writeColumn({
-      title: cleanText(c.title, 60),
-      topics: topics.length ? topics : ['concern'],
-      authorId: existing?.authorId && existing.source === 'site' ? existing.authorId : t.staff.staffId,
-      mode: existing ? 'update' : 'new',
-      existing: existing ? { title: existing.title, answer: existing.answer, sections: existing.sections, date: existing.date } : undefined,
-      materials,
-    });
-    if (existing) {
-      draft.relatedWorks = [...new Set([...(existing.relatedWorks ?? []), ...draft.relatedWorks])];
-      draft.relatedMenu = [...new Set([...(existing.relatedMenu ?? []), ...draft.relatedMenu])];
-    }
-    e.posts.newRevision(t.post, draft, t.userId);
-    t.session.ctx.history = [];
-    t.session.step = 'j.confirm';
-    t.say(textMsg(`下書きができました（版${t.post.revision}${existing ? '・既存記事の改善' : ''}）。${existing ? `\n元の記事：${existing.title}（${existing.source === 'site' ? '執筆 ' + staffShort(existing.authorId) : 'LINE'}）` : ''}`));
-    return sendPreview(t, t.post);
-  } catch (err) {
-    audit(e.db, { actor: t.userId, staffId: t.staff.staffId, action: 'ai.failed', postId: t.post.id, detail: { message: String(err?.message ?? err).slice(0, 200) } });
-    t.q('下書きの作成に失敗しました。選んだテーマと回答は保存されています。', [t.choice('もう一度作る', 'retry')], ['later', 'cancel']);
-  }
+function genFailed(t) {
+  t.q('下書きの作成に失敗しました。選んだテーマと回答は保存されています。', [t.choice('もう一度作る', 'retry')], ['later', 'cancel']);
 }
 
-async function revise(t, draft, label) {
+/** 後続処理（コミット後）: コラムの下書き */
+export const columnTasks = {
+  'generate-column': {
+    async compute(e, p) {
+      const post = e.posts.get(p.postId);
+      if (!post) return null;
+      const d = post.data;
+      const c = d.candidate;
+      const materials = structuredClone(c.materials);
+      if (d.followUp?.a) {
+        if (d.followUp.kind === 'answer') materials.answer.unshift(d.followUp.a);
+        else materials.conditions.push(d.followUp.a);
+      }
+      const existing = c.mode === 'update' ? e.topics.articles().find((a) => a.slug === c.target.slug) : null;
+      const topics = (c.topics ?? []).filter((x) => journalTopicIds.includes(x));
+      const draft = await e.ai.writeColumn({
+        title: cleanText(c.title, 60),
+        topics: topics.length ? topics : ['concern'],
+        authorId: existing?.authorId && existing.source === 'site' ? existing.authorId : p.staffId ?? post.input_staff_id,
+        mode: existing ? 'update' : 'new',
+        existing: existing ? { title: existing.title, answer: existing.answer, sections: existing.sections, date: existing.date } : undefined,
+        materials,
+      });
+      if (existing) {
+        draft.relatedWorks = [...new Set([...(existing.relatedWorks ?? []), ...draft.relatedWorks])];
+        draft.relatedMenu = [...new Set([...(existing.relatedMenu ?? []), ...draft.relatedMenu])];
+      }
+      return { draft, version: post.version, existing: existing ? { title: existing.title, source: existing.source, authorId: existing.authorId } : null };
+    },
+    apply(t, p, r, error) {
+      const e = t.e;
+      if (!t.post || t.post.id !== p.postId) return;
+      // AI を待つ間に、別の端末がこの投稿を更新していたら、その結果は使わず作り直す
+      if (r && r.version !== t.post.version && (p.attempt ?? 0) < 3) {
+        t.task('generate-column', { postId: p.postId, staffId: p.staffId, attempt: (p.attempt ?? 0) + 1 });
+        return;
+      }
+      if (error || !r?.draft) {
+        audit(e.db, { actor: t.userId, staffId: t.staff.staffId, action: 'ai.failed', postId: t.post.id, detail: { message: String(error?.message ?? error).slice(0, 200) } });
+        t.session.ctx.genState = 'failed';
+        return genFailed(t);
+      }
+      const { draft, existing } = r;
+      e.posts.newRevision(t.post, draft, t.userId);
+      t.session.ctx.history = [];
+      t.session.ctx.genState = null;
+      t.session.step = 'j.confirm';
+      t.say(textMsg(`下書きができました（版${t.post.revision}${existing ? '・既存記事の改善' : ''}）。${existing ? `\n元の記事：${existing.title}（${existing.source === 'site' ? '執筆 ' + staffShort(existing.authorId) : 'LINE'}）` : ''}`));
+      return sendPreview(t, t.post);
+    },
+  },
+};
+
+function revise(t, draft, label) {
   t.e.posts.newRevision(t.post, draft, t.userId);
   t.say(textMsg(`${label}（版${t.post.revision}）。最新の版を確認してください。`));
   t.session.ctx.history = [];

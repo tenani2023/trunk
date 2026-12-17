@@ -5,9 +5,10 @@
 import { encodeData, text as textMsg, flex, box, t as tx, img, row, btn, uriBtn, sep } from '../msg.mjs';
 import { STATUS } from '../posts.mjs';
 import { audit, now } from '../../db.mjs';
+import { recordWithdrawal, scrubServed } from '../revocation.mjs';
 import { hairstyleLabel, treatmentLabel, staffById, staffShort, yen } from '../../site-data.mjs';
 import { paragraphs } from '../ai.mjs';
-import { pairValid, backCheckValid, hideApprovalValid, publishIds } from '../case-images.mjs';
+import { pairValid, backCheckValid, hideApprovalValid, publishIds, focusCheckValid } from '../case-images.mjs';
 
 const cmd = (post, v) => encodeData({ a: 'cmd', p: post.id, r: post.revision, v });
 const kindLabel = (p) => (p.kind === 'case' ? '事例' : 'コラム');
@@ -28,7 +29,7 @@ function statusLabel(p) {
 }
 
 /** 確認画面（スマホ用プレビューのURL＋LINEのカード＋掲載ボタン） */
-export async function sendPreview(t, post) {
+export function sendPreview(t, post) {
   const flow = post.kind === 'case' ? 'case' : 'column';
   if (t.session.postId !== post.id || t.session.flow !== flow) t.begin(flow, post.id);
   t.session.step = post.kind === 'case' ? 'c.confirm' : 'j.confirm';
@@ -66,8 +67,8 @@ export async function sendPreview(t, post) {
         uriBtn('スマホで全体を見る', url, { style: 'link' }),
       ], { spacing: 'sm', paddingAll: '12px' }),
     }));
-    t.say(textMsg(`全体のプレビュー：\n${url}`, [
-      { label: '掲載する', data: cmd(p, 'publish') }, { label: '一部修正', data: cmd(p, 'edit') }, { label: '保存', data: cmd(p, 'save') },
+    t.say(textMsg(`全体のプレビュー：\n${url}\n担当は${staffShort(p.data.staffId)}さんです。違う場合は「担当を変える」から。`, [
+      { label: '掲載する', data: cmd(p, 'publish') }, { label: '一部修正', data: cmd(p, 'edit') }, { label: '担当を変える', data: cmd(p, 'staff') }, { label: '保存', data: cmd(p, 'save') },
     ]));
     return;
   }
@@ -102,13 +103,13 @@ export async function sendPreview(t, post) {
  * 確認画面のボタン・文字コマンド
  * @param {import('../engine.mjs').Turn} t
  */
-export async function handleCommand(t, post, r, c) {
+export function handleCommand(t, post, r, c) {
   const e = t.e;
   if (!post) return t.say(textMsg('この投稿は見つかりませんでした。'));
   if (c === 'retry') return retry(t, post, r);
   if (c === 'colfrom') {
     if (post.kind !== 'case' || post.live_revision == null) return t.say(textMsg('公開中の事例からだけ作れます。'));
-    await e.startFlow(t, 'column');
+    e.startFlow(t, 'column');
     t.session.ctx.caseSlug = post.slug;
     t.session.ctx.entry = 'case';
     return t.goto('j.cands');
@@ -135,17 +136,19 @@ export async function handleCommand(t, post, r, c) {
       if (post.kind !== 'case') return sendPreview(t, post);
       t.begin('case', post.id);
       return t.goto('c.editField', { history: false });
+    case 'staff':
+      // 最終確認で担当を変える（新しい版になる）
+      if (post.kind !== 'case') return sendPreview(t, post);
+      t.begin('case', post.id);
+      t.session.ctx.afterPrice = true;
+      return t.goto('c.staffPick', { history: false });
     case 'short': {
       if (post.kind !== 'column') return t.ask();
-      try {
-        const d = await e.ai.shorten(post.draft);
-        e.posts.newRevision(post, d, t.userId);
-      } catch {
-        t.say(textMsg('短くできませんでした。いまの版はそのまま残っています。'));
-        return sendPreview(t, post);
-      }
-      t.say(textMsg(`短くしました（版${post.revision}）。最新の版を確認してください。`));
-      return sendPreview(t, post);
+      // AI はコミット後の後続処理で（結果は、会話がこの確認画面・この版のままのときだけ使う）
+      sendPreview(t, post);
+      t.out = [];
+      t.task('shorten', { postId: post.id, revision: post.revision });
+      return;
     }
     case 'supplement':
     case 'para':
@@ -163,7 +166,7 @@ export function canTouch(t, post) {
 }
 
 /** 掲載（ここで初めて公開処理に入る。質問の途中では呼ばれない） */
-async function publish(t, post) {
+function publish(t, post) {
   const e = t.e;
   if (post.status === 'queued' || e.publisher.isPending('publish', post.id, post.revision)) {
     return t.say(textMsg(`この版（版${post.revision}）は掲載の手続き中です。終わったらお知らせします。`));
@@ -179,7 +182,7 @@ async function publish(t, post) {
     t.say(textMsg('掲載は確認できるスタッフが行います。確認待ちにして、知らせました。'));
     const publishers = e.db.prepare(`SELECT line_user_id FROM staff_users WHERE can_publish = 1 AND status = 'active' AND line_user_id != ?`).all(t.userId);
     for (const u of publishers) {
-      await e.client.push(u.line_user_id, [
+      e.outbox.schedulePush(u.line_user_id, [
         textMsg(`${staffShort(t.staff.staffId)}さんから確認待ちの${kindLabel(post)}があります（版${post.revision}）。`, [
           { label: '確認画面を開く', data: cmd(post, 'preview') }, { label: '掲載する', data: cmd(post, 'publish') },
         ]),
@@ -205,6 +208,7 @@ export function publishProblem(e, post) {
   }
   const c = e.posts.consent(post.id);
   if (!data.afterOrder?.length) return '仕上がりの写真がありません。';
+  if (!focusCheckValid(data)) return '2枚目以降の写真の切り取りを確認してください（写真や並びが変わった場合は確認し直してください）。';
   if (c.scope === 'face-hidden' && !hideApprovalValid(data)) return '顔を隠した写真の確認が済んでいません（写真が変わった場合は確認し直してください）。';
   if (c.scope === 'back-only' && !backCheckValid(data)) return '後ろ姿だけの写真か、確認が済んでいません（写真が変わった場合は確認し直してください）。';
   if (data.pair?.beforeId && data.pair.confirmed === true && !pairValid(data)) return '施術前と仕上がりの組み合わせが変わりました。並べて確認し直してください。';
@@ -218,7 +222,7 @@ export function publishProblem(e, post) {
  * 再実行。通常の掲載と同じ確認（操作権限・掲載権限・許可・版）を通す。
  * @param {number} r  ボタンに入っていた版（失敗したジョブの版と一致しなければ断る）
  */
-async function retry(t, post, r) {
+function retry(t, post, r) {
   if (!canTouch(t, post)) return t.say(textMsg('この投稿を操作する権限がありません。'));
   const job = t.e.db.prepare(`SELECT * FROM jobs WHERE post_id = ? ORDER BY id DESC LIMIT 1`).get(post.id);
   if (!job || job.status !== 'failed' || post.status !== 'failed') {
@@ -241,8 +245,11 @@ async function retry(t, post, r) {
   t.say(textMsg('再実行しています。終わったらお知らせします。'));
 }
 
-/** 反映ジョブの結果を知らせる（確認できるまで成功とは言わない） */
-export async function notifyPublished(e, job, result) {
+/**
+ * 反映ジョブの結果を知らせる（確認できるまで成功とは言わない）。
+ * ジョブの状態の更新と同じトランザクションの中で呼ばれ、通知は送信予定として記録する（送るのはコミット後）。
+ */
+export function notifyPublished(e, job, result) {
   const post = e.posts.get(job.post_id);
   if (!post) return;
   const to = [...new Set([job.requested_by, post.input_user_id].filter(Boolean))];
@@ -256,18 +263,27 @@ export async function notifyPublished(e, job, result) {
   } else if (result.ok) {
     const withdrawn = post.kind === 'case' && e.posts.consent(post.id)?.withdrawn_at;
     if (withdrawn) {
-      e.images.purge(post.id);
+      // 原本・派生画像の削除はコミット後（afterPublished）。ここでは記録だけ
       e.db.prepare(`UPDATE images SET status = 'purged', original_path = NULL, clean_path = NULL, hidden_path = NULL WHERE post_id = ?`).run(post.id);
       audit(e.db, { action: 'consent.purged', postId: post.id });
     }
     msgs = [textMsg(`デモから取り下げました。「${title}」は一覧・関連記事・写真からも外れたことを確認しました。${withdrawn ? '\n許可の撤回により、写真の原本と加工画像も削除しました。' : ''}`, [{ label: '公開済みを管理', data: 'a=menu&v=manage' }])];
   } else {
     const reason = String(result.error ?? '').split('\n')[0].slice(0, 120);
-    msgs = [textMsg(`${job.type === 'publish' ? `反映できませんでした（版${job.revision}）` : '取り下げできませんでした'}。デモ環境は前の状態のまま残っています。\n理由：${reason}`, [
+    const revoked = job.type === 'takedown' && post.kind === 'case' && e.posts.consent(post.id)?.withdrawn_at;
+    msgs = [textMsg(`${job.type === 'publish' ? `反映できませんでした（版${job.revision}）` : '取り下げできませんでした'}。${revoked ? '撤回した事例のページと写真は配信を止めたままです（一覧などからも外して配信しています）。' : 'デモ環境は前の状態のまま残っています。'}\n理由：${reason}`, [
       { label: '再実行', data: encodeData({ a: 'retry', p: post.id, r: job.revision ?? 0 }) },
     ])];
   }
-  for (const u of to) await e.client.push(u, msgs);
+  for (const u of to) e.outbox.schedulePush(u, msgs);
+}
+
+/** 反映ジョブのコミット後: 撤回した事例の原本・派生画像の削除（何度やっても同じ）と通知の送信 */
+export async function afterPublished(e, job) {
+  const post = e.posts.get(job.post_id);
+  if (post?.kind === 'case' && e.posts.consent(post.id)?.withdrawn_at && post.status === 'withdrawn') e.images.purge(post.id);
+  const users = e.db.prepare(`SELECT DISTINCT user_id FROM outbound WHERE status IN ('pending','sending')`).all().map((r) => r.user_id);
+  await Promise.all(users.map((u) => e.outbox.run(u)));
 }
 
 // ───────────────────────── 下書き・修正 / 公開済みを管理
@@ -285,7 +301,7 @@ export const manageSteps = {
       const lines = list.map((p, i) => `${i + 1}. ${kindLabel(p)}｜${postTitle(p)}（${statusLabel(p)}）`);
       t.q(`下書き・確認待ち\n${lines.join('\n')}`, list.map((_, i) => t.choice(`${i + 1}`, String(i))), ['cancel']);
     },
-    async pick(t, v) {
+    pick(t, v) {
       const id = t.session.ctx.ids?.[Number(v)];
       if (!id) return t.ask();
       t.session.postId = id;
@@ -303,7 +319,7 @@ export const manageSteps = {
       if (p.live_revision == null) ch.push(t.choice('削除する', 'delete'));
       t.q(`${kindLabel(p)}｜${postTitle(p)}\n状態：${statusLabel(p)}${p.revision ? `（版${p.revision}）` : ''}${p.last_error ? `\n前回の失敗：${p.last_error.split('\n')[0]}` : ''}`, ch, ['back', 'cancel']);
     },
-    async pick(t, v) {
+    pick(t, v) {
       const p = t.post;
       if (v === 'resume') {
         if (!p.resume) p.resume = p.kind === 'case' ? { flow: 'case', step: 'c.treat', ctx: { history: [] } } : null;
@@ -323,14 +339,15 @@ export const manageSteps = {
     ask(t) {
       t.q(`「${postTitle(t.post)}」を削除しますか？写真と許可の記録も消えます。`, [t.choice('削除する', 'yes'), t.choice('やめる', 'no')], false);
     },
-    async pick(t, v) {
+    pick(t, v) {
       if (v !== 'yes') {
         t.session.step = t.session.ctx.history.pop() ?? 'd.list';
         return t.refresh();
       }
       const p = t.post;
       if (p.live_revision != null || p.status === 'queued') return t.say(textMsg('公開中・掲載中の投稿は削除できません。「公開済みを管理」から取り下げてください。'));
-      t.e.images.purge(p.id);
+      const pid = p.id;
+      t.afterCommit(() => t.e.images.purge(pid));
       t.e.db.prepare('DELETE FROM posts WHERE id = ?').run(p.id);
       audit(t.e.db, { actor: t.userId, staffId: t.staff.staffId, action: 'post.delete', postId: p.id });
       t.end();
@@ -350,7 +367,7 @@ export const manageSteps = {
       const lines = list.map((p, i) => `${i + 1}. ${kindLabel(p)}｜${e2title(t, p)}（版${p.live_revision}${p.revision !== p.live_revision ? `・版${p.revision}が${STATUS[p.status]}` : ''}）`);
       t.q(`公開中（デモ環境）\n${lines.join('\n')}`, list.map((_, i) => t.choice(`${i + 1}`, String(i))), ['cancel']);
     },
-    async pick(t, v) {
+    pick(t, v) {
       const id = t.session.ctx.ids?.[Number(v)];
       if (!id) return t.ask();
       t.session.postId = id;
@@ -368,7 +385,7 @@ export const manageSteps = {
         ...(p.kind === 'case' ? [t.choice('許可の撤回', 'withdraw')] : []),
       ], ['back', 'cancel']);
     },
-    async pick(t, v) {
+    pick(t, v) {
       const p = t.post;
       if (!canTouch(t, p)) return t.say(textMsg('この投稿を操作する権限がありません。'));
       if (v === 'edit') {
@@ -387,7 +404,7 @@ export const manageSteps = {
     ask(t) {
       t.q(`「${e2title(t, t.post)}」をデモ環境から取り下げますか？（下書きは残ります）`, [t.choice('取り下げる', 'yes'), t.choice('やめる', 'no')], false);
     },
-    async pick(t, v) {
+    pick(t, v) {
       if (v !== 'yes') {
         t.session.step = t.session.ctx.history.pop() ?? 'm.list';
         return t.refresh();
@@ -399,7 +416,7 @@ export const manageSteps = {
     ask(t) {
       t.q('お客様から掲載の許可を撤回されましたか？\n事例を取り下げ、一覧・関連記事・写真から外し、写真の原本と加工画像を削除します。', [t.choice('撤回を記録して取り下げる', 'yes'), t.choice('やめる', 'no')], false);
     },
-    async pick(t, v) {
+    pick(t, v) {
       if (v !== 'yes') {
         t.session.step = t.session.ctx.history.pop() ?? 'm.list';
         return t.refresh();
@@ -411,12 +428,15 @@ export const manageSteps = {
 
 const e2title = (t, p) => t.e.posts.snapshot(p.id, p.live_revision ?? p.revision)?.draft.title ?? postTitle(p);
 
-async function requestTakedown(t, post, withdraw) {
+function requestTakedown(t, post, withdraw) {
   const e = t.e;
   if (withdraw) {
-    // 撤回は即時に記録し、確認用の画像配信も止める（反映の完了を待たない）
-    e.db.prepare('UPDATE consents SET withdrawn_at = ? WHERE post_id = ? AND withdrawn_at IS NULL').run(now(), post.id);
+    // 撤回は即時に記録し（世代を進める）、確認用の画像配信も止める（反映の完了を待たない）。
+    // コミット後すぐに、配信中のデモ出力と stage からこの事例のページ・画像ファイルを消す
+    recordWithdrawal(e.db, post.id, now());
     audit(e.db, { actor: t.userId, staffId: t.staff.staffId, action: 'consent.withdrawn', postId: post.id });
+    const snap = { id: post.id, slug: post.slug };
+    t.afterCommit(() => scrubServed(e.config, snap));
   }
   const { duplicate } = e.publisher.enqueue('takedown', post.id, null, t.userId);
   audit(e.db, { actor: t.userId, staffId: t.staff.staffId, action: 'takedown.request', postId: post.id, detail: { withdraw, duplicate } });
@@ -425,3 +445,24 @@ async function requestTakedown(t, post, withdraw) {
 }
 
 export { paragraphs };
+
+/** 後続処理（コミット後）: コラムの「短く」 */
+export const manageTasks = {
+  shorten: {
+    async compute(e, p) {
+      const post = e.posts.get(p.postId);
+      return post ? e.ai.shorten(post.draft) : null;
+    },
+    apply(t, p, d, error) {
+      const post = t.e.posts.get(p.postId);
+      if (!post) return;
+      if (error || !d || post.revision !== p.revision) {
+        t.say(textMsg(post.revision !== p.revision ? 'その間に別の版ができたため、短くしませんでした。最新の版を確認してください。' : '短くできませんでした。いまの版はそのまま残っています。'));
+        return sendPreview(t, post);
+      }
+      t.e.posts.newRevision(post, d, t.userId);
+      t.say(textMsg(`短くしました（版${post.revision}）。最新の版を確認してください。`));
+      return sendPreview(t, post);
+    },
+  },
+};

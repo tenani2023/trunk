@@ -405,7 +405,7 @@ function renderQuick(last) {
     const b = document.createElement('button');
     b.type = 'button';
     const nav = ['戻る', 'あとで', '中止'].includes(a.label);
-    const go = /で進む$|^この内容で載せる$|^掲載する$|^この並びでOK$|^写真はこれで完了$|^これで進む$|^この加工でOK$/.test(a.label);
+    const go = /で進む$|^この内容で載せる$|^掲載する$|^この並びでOK$|^写真はこれで完了$|^これで進む$|^この加工でOK$|^表紙・切り取りOK$|^完了（仕上がりだけ）$/.test(a.label);
     b.className = `chip${nav ? ' nav' : ''}${go ? ' go' : ''}`;
     b.innerHTML = `${ICON[a.type] ?? ''}${esc(a.label)}`;
     b.onclick = () => (a.type === 'postback' ? sendPostback(a.data, a.displayText ?? a.label) : $('file').click());

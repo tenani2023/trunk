@@ -14,6 +14,8 @@ import path from 'node:path';
 import { harness, USERS } from './helpers.mjs';
 import { caseToPreview, publishAndWait } from './flows.mjs';
 import { PROJECT_ROOT } from '../config.mjs';
+import { recordWithdrawal, currentEpoch, distEpoch } from '../core/revocation.mjs';
+import { tx } from '../db.mjs';
 
 let h;
 const state = {};
@@ -53,7 +55,7 @@ test('端から端まで: 事例（カット＋カラー・仕上がり2枚・�
   assert.ok(html.includes(esc(snap.draft.request)), 'ご希望');
   assert.ok(html.includes(esc(snap.draft.care)), 'お手入れ');
   assert.ok(html.includes('¥14,850〜'), '担当が承認した料金');
-  assert.ok(html.includes('約<span class="num"') && html.includes(' 150 '), '承認した時間');
+  assert.match(html.replace(/<[^>]+>/g, ''), /約\s*150\s*分/, '承認した時間（テンプレートの組み方に依らず、文字として）');
   assert.ok(html.includes('水野 あおい'), '担当');
   assert.ok(html.includes(`/_astro/${p.id.toLowerCase()}-r1-a1.`) && html.includes(`/_astro/${p.id.toLowerCase()}-r1-a2.`), '版1の写真2枚');
   assert.ok(html.includes('data-ba') && html.includes('data-slider="yes"'), '確認済み・同角度のペアだけ比較（スライダー可）');
@@ -74,7 +76,7 @@ test('端から端まで: 事例（カット＋カラー・仕上がり2枚・�
 
 test('事例からコラム: 「この施術の判断をコラムにする」→ 掲載。関連事例へのリンクと版のしるし', { timeout: 600_000 }, async () => {
   await h.tap('aoi', 'この施術の判断をコラムにする');
-  assert.match(h.lastText('aoi'), /候補を1件出しました/);
+  assert.match(h.lastText('aoi'), /^候補 1件/);
   await h.tap('aoi', '1を選ぶ');
   assert.match(h.lastText('aoi'), /ひとことで答えるなら/, '答えの材料が無いので一問だけ聞く');
   await h.text('aoi', 'アッシュ寄りの色にするのは、赤みが出やすい髪の方です。');
@@ -208,6 +210,102 @@ test('許可の撤回（事例）: 一覧・関連・サムネイル・配信画
   assert.match(h.lastText('aoi'), /写真の原本と加工画像も削除しました/);
   // ほかの公開中の投稿は残る
   assert.ok(existsSync(distFile('works', state.perm.slug)));
+});
+
+const walkFiles = (d) => readdirSync(d).flatMap((n) => (statSync(path.join(d, n)).isDirectory() ? walkFiles(path.join(d, n)) : [path.join(d, n)]));
+
+test('撤回後の再ビルドが失敗: 古い出力を配り続けず、事例のページ・画像は 410、一覧・関連・スタッフ・sitemap からも外して配る。成功したら通常配信に戻る', { timeout: 600_000 }, async () => {
+  const post = await caseToPreview(h, 'aoi', { treat: ['カット'], style: 'ショート', request: '襟足をすっきりさせたい。' });
+  await publishAndWait(h, 'aoi');
+  const p0 = h.app.posts.get(post.id);
+  assert.equal(p0.status, 'live');
+  const dist = h.app.config.distDir;
+  const base = h.app.config.demoBase;
+  const title = esc(h.app.posts.snapshot(p0.id, 1).draft.title);
+  const img = walkFiles(path.join(dist, '_astro')).map((f) => path.basename(f)).find((f) => f.startsWith(`${p0.id.toLowerCase()}-`));
+  assert.ok(img, '反映済みの出力に事例の画像がある');
+  // 点検: 古い出力のどこに事例が出ているか（一覧・関連枠・スタッフ・カテゴリ・sitemap・JSON）
+  const holders = walkFiles(dist).filter((f) => /\.(html|xml|json|txt)$/.test(f) && readFileSync(f, 'utf8').includes(`/works/${p0.slug}`)).map((f) => path.relative(dist, f).split(path.sep).join('/'));
+  assert.ok(holders.includes('works/index.html'), '一覧に載っている');
+  state.revokedHolders = holders;
+
+  h.app.publisher.forceBuildFailure = true;
+  try {
+    await h.postback('aoi', 'a=menu&v=manage');
+    const list = h.lastText('aoi').split('\n');
+    await h.tap('aoi', String(list.findIndex((l) => l.includes(h.app.posts.snapshot(p0.id, 1).draft.title))));
+    await h.tap('aoi', '許可の撤回');
+    await h.tap('aoi', '撤回を記録して取り下げる');
+    await h.app.publisher.idle();
+    await h.idle();
+  } finally {
+    h.app.publisher.forceBuildFailure = false;
+  }
+  let p = h.app.posts.get(post.id);
+  assert.equal(p.status, 'failed', '取り下げの再ビルドは失敗');
+  assert.ok(distEpoch(h.app.db) < currentEpoch(h.app.db), '配信中の出力は撤回より古い');
+  assert.match(h.lastText('aoi'), /取り下げできませんでした。撤回した事例のページと写真は配信を止めたままです/);
+  // 事例のページと画像: 410（ファイルも配信中の出力から消した）
+  assert.equal((await fetch(`${base}/works/${p.slug}`)).status, 410);
+  assert.equal((await fetch(`${base}/_astro/${img}`)).status, 410);
+  assert.ok(!existsSync(path.join(dist, 'works', p.slug)) && !existsSync(path.join(dist, '_astro', img)), '配信中の出力からページと画像のファイルを削除');
+  // ほかのページ: 撤回した事例を外した写しを配る（取り除けなければ 503）
+  for (const rel of [...holders, 'sitemap.xml', 'index.html']) {
+    const url = `${base}/${rel.replace(/index\.html$/, '')}`;
+    const res = await fetch(url);
+    const body = await res.text();
+    if (res.status === 503) continue;
+    assert.equal(res.status, 200, rel);
+    assert.ok(!body.includes(`/works/${p.slug}`) && !body.includes(`${p.id.toLowerCase()}-`), `${rel}: リンク・画像が残っていない`);
+    assert.ok(!body.includes(title), `${rel}: タイトルが残っていない`);
+  }
+  const listRes = await fetch(`${base}/works`);
+  assert.equal(listRes.headers.get('x-trunk-guard'), 'sanitized', '一覧は撤回した事例を外した写し');
+  assert.equal(listRes.headers.get('cache-control'), 'no-store');
+  // 再実行: きれいなビルドが成功したら通常の配信に戻る
+  await h.tap('aoi', '再実行');
+  await h.app.publisher.idle();
+  await h.idle();
+  p = h.app.posts.get(post.id);
+  assert.equal(p.status, 'withdrawn');
+  assert.equal(distEpoch(h.app.db), currentEpoch(h.app.db));
+  const after = await fetch(`${base}/works`);
+  assert.equal(after.headers.get('x-trunk-guard'), null, '写しではなく出力そのもの');
+  assert.ok(!(await after.text()).includes(`/works/${p.slug}`));
+  for (const f of walkFiles(dist).filter((x) => /\.(html|xml|json)$/.test(x))) assert.ok(!readFileSync(f, 'utf8').includes(`/works/${p.slug}`), path.relative(dist, f));
+  assert.ok(!existsSync(path.join(h.app.config.uploadsDir, p.id)), '原本を削除');
+});
+
+test('撤回前に始まったビルドが撤回後に終わっても、撤回した事例を復活させない（世代を比べて作り直す）', { timeout: 600_000 }, async () => {
+  const a = await caseToPreview(h, 'aoi', { treat: ['カット'], style: 'ボブ', request: '首元を軽く見せたい。' });
+  await publishAndWait(h, 'aoi');
+  assert.equal(h.app.posts.get(a.id).status, 'live');
+  const b = await caseToPreview(h, 'yuto', { treat: ['カット'], style: 'メンズ' });
+  let fired = false;
+  h.app.publisher.hooks.beforeSwap = (job) => {
+    if (fired || job.post_id !== b.id) return;
+    fired = true;
+    // B のビルドが終わって入れ替える直前に、A の許可が撤回された（A は B のビルドに含まれている）
+    tx(h.app.db, () => {
+      recordWithdrawal(h.app.db, a.id, new Date().toISOString());
+      h.app.publisher.enqueue('takedown', a.id, null, USERS.aoi);
+    });
+  };
+  try {
+    await publishAndWait(h, 'yuto');
+  } finally {
+    h.app.publisher.hooks.beforeSwap = undefined;
+  }
+  assert.ok(fired);
+  const pb = h.app.posts.get(b.id);
+  assert.equal(pb.status, 'live', h.app.db.prepare('SELECT log FROM jobs WHERE post_id = ? ORDER BY id DESC').get(b.id)?.log ?? '');
+  assert.ok(h.app.db.prepare(`SELECT COUNT(*) n FROM audit WHERE action = 'publish.requeued' AND post_id = ? AND detail LIKE '%世代%'`).get(b.id).n >= 1, '世代が変わったので作り直した');
+  const dist = h.app.config.distDir;
+  assert.ok(existsSync(distFile('works', pb.slug)));
+  for (const f of walkFiles(dist).filter((x) => /\.(html|xml|json)$/.test(x))) assert.ok(!readFileSync(f, 'utf8').includes(`/works/${a.slug}`), `${path.relative(dist, f)} に撤回した事例が残っていない`);
+  assert.ok(!walkFiles(dist).some((f) => path.basename(f).startsWith(`${a.id.toLowerCase()}-`)));
+  assert.equal(h.app.posts.get(a.id).status, 'withdrawn');
+  assert.equal(distEpoch(h.app.db), currentEpoch(h.app.db));
 });
 
 test('レビュー#3: ビルド中に依頼者が失効したら、反映（入れ替え）しない', { timeout: 600_000 }, async () => {

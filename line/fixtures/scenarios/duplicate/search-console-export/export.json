@@ -1,0 +1,6 @@
+{
+  "_label": "TEST FIXTURE — Search Console の UI エクスポート（Queries.csv）の形式を模したテストデータ。実測値ではありません。",
+  "real": false,
+  "exportedAt": "2026-12-16T09:00:00+09:00",
+  "periods": { "current": { "start": "2026-11-19", "end": "2026-12-16" }, "previous": { "start": "2026-10-22", "end": "2026-11-18" } }
+}

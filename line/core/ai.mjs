@@ -29,6 +29,37 @@ export function sentences(s) {
     .map((x) => (/[。！？!?」）)]$/.test(x) ? x : x + '。'));
 }
 const join = (arr) => arr.filter(Boolean).join('');
+const normSentence = (x) => String(x).replace(/[\s。、！？!?「」]/g, '');
+
+const PRODUCTS = ['洗い流さないトリートメント', 'トリートメント', 'オイル', 'ワックス', 'バーム', 'スタイリング剤', 'ミルク'];
+const FALLBACK = {
+  answer: 'もう少しくわしく',
+  conditions: '向き・不向きは？',
+  care: '家では、どうする？',
+  beforeConsult: '相談のときに伝えることは？',
+  supplement: 'ほかに気をつけることは？',
+};
+
+/**
+ * 段落に合う小見出し（読者の問いの形）。段落の中にある言葉が条件を満たすときだけ、その問いを使う
+ * （段落が答えになっている問いだけ。言葉が無ければ種類ごとの一般的な問い）。新しい事実は足さない。
+ * @param {'answer'|'conditions'|'care'|'beforeConsult'|'supplement'} kind
+ * @param {string} text
+ */
+export function headingFor(kind, text) {
+  const s = String(text ?? '');
+  const product = PRODUCTS.find((p) => s.includes(p));
+  const dry = /乾かす|乾かし|乾かして|ドライヤー/.test(s);
+  if (dry && /先に|最後に|から先|順番|順に/.test(s)) return '乾かす順番は？';
+  if (product && /つけすぎ|つける量|量を|少しだけ|たっぷり/.test(s)) return `${product}は、どのくらいつける？`;
+  if (product && /(毛先|根元|中間|表面)(に|へ|だけ)/.test(s) && /つけ|なじませ|のば/.test(s)) return `${product}は、どこにつける？`;
+  if (/根元/.test(s) && /ぺたん|つぶれ/.test(s)) return '根元がぺたんとするときは？';
+  if (dry) return 'どう乾かす？';
+  if (/メガネ|眼鏡/.test(s)) return 'メガネをよく使う人は？';
+  if (/境目/.test(s)) return '境目が出やすいのは、どんなとき？';
+  if (/勧め(ません|ない)|向いていない|おすすめしない|避け/.test(s)) return '勧めないのは、どんなとき？';
+  return FALLBACK[kind] ?? FALLBACK.supplement;
+}
 const firstClause = (s) => String(s ?? '').split(/[、。,.！？!?\n]/)[0].trim();
 const noPeriod = (s) => String(s ?? '').trim().replace(/[。.]+$/, '');
 
@@ -55,28 +86,44 @@ export class MockAiWriter {
     return { title, lead, request, judgment, care };
   }
 
-  /** @param {ColumnInput} i @returns {Promise<ColumnDraft>} */
+  /**
+   * コラムの下書き（模擬）。生成仕様は README「コラム本文の生成仕様（模擬）」。
+   * - 冒頭の答え = 相談メモ／補足の答えの最初の2文。3文目以降は本文へ
+   * - 本文 = スタッフの答え（条件・お手入れ・相談の前に・事例の判断）を、それぞれ内容に合う「問いの小見出し」の下に置く。
+   *   小見出しは段落の中にある言葉だけから選ぶ（headingFor）。新しい事実は足さない
+   * - 冒頭の答えと同じ文は本文に繰り返さない
+   * - 追加の材料が無ければ本文は空（問いと短い答えだけの Q&A）
+   * @param {ColumnInput} i @returns {Promise<ColumnDraft>}
+   */
   async writeColumn(i) {
     this.#maybeFail();
     const m = i.materials;
     /** @type {Section[]} */
     let sections = [];
     if (i.mode === 'update' && i.existing) sections = structuredClone(i.existing.sections);
-    const add = (h, paras, list) => {
-      paras = paras.filter(Boolean);
-      if (!paras.length && !list?.length) return;
-      const s = sections.find((x) => x.h === h);
-      if (s) {
-        for (const p of paras) if (!s.paras.includes(p)) s.paras.push(p);
-      } else sections.push({ h, paras, ...(list?.length ? { list } : {}) });
+    const first = m.answer.length ? sentences(m.answer[0]) : [];
+    const answer = first.length ? join(first.slice(0, 2)) : i.existing?.answer ?? '';
+    const inAnswer = new Set(sentences(answer).map(normSentence));
+    const seen = new Set(sections.flatMap((x) => x.paras.flatMap(sentences)).map(normSentence));
+    const add = (h, para) => {
+      // 冒頭の答え・既にある文と同じ文は入れない（結論の繰り返しをしない）
+      const ss = sentences(para).filter((x) => !inAnswer.has(normSentence(x)) && !seen.has(normSentence(x)));
+      if (!ss.length) return;
+      ss.forEach((x) => seen.add(normSentence(x)));
+      const p = join(ss);
+      const sec = sections.find((x) => x.h === h);
+      if (sec) sec.paras.push(p);
+      else sections.push({ h, paras: [p] });
     };
-    add('判断が分かれるところ', m.conditions.map((c) => join(sentences(c))));
-    add('実例から', m.cases.map((c) => `「${c.title}」では、${join(sentences(c.judgment).slice(0, 2))}`));
-    add('お手入れ', [...m.care, ...m.cases.map((c) => c.care ?? '')].map((c) => join(sentences(c))));
-    add('ご相談の前に', m.beforeConsult.map((c) => join(sentences(c))));
-    const answer = m.answer.length
-      ? join(sentences(m.answer[0]).slice(0, 2))
-      : i.existing?.answer ?? '';
+    if (first.length > 2) add(headingFor('answer', join(first.slice(2))), join(first.slice(2)));
+    for (const c of m.conditions) add(headingFor('conditions', c), c);
+    for (const c of m.care) add(headingFor('care', c), c);
+    for (const c of m.cases) {
+      const j = join(sentences(c.judgment).slice(0, 2));
+      if (j) add(`事例「${c.title}」では、どうした？`, `「${c.title}」では、${j}`);
+      if (c.care) add(headingFor('care', c.care), c.care);
+    }
+    for (const c of m.beforeConsult) add(headingFor('beforeConsult', c), c);
     return {
       title: i.mode === 'update' && i.existing ? i.existing.title : i.title,
       answer,

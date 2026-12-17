@@ -7,15 +7,19 @@
  * 3. 出力 HTML を読んで、タイトルと版のしるし（画像名 or HTML コメント）を確認できたら「反映確認済み」
  * 4. 失敗したら前回の stage/dist を残し「失敗」。再実行できる
  * ビルドは同時に走らせない（ジョブを1本の列で順に処理）。
+ * ジョブの結果（状態・反映済みの版・通知の送信予定）は1つのトランザクションで記録し、通知はコミット後に送る。
+ * 許可の撤回: ビルド開始時の撤回の世代を覚え、入れ替えの直前に世代が変わっていたら作り直す。
+ * 入れ替える出力に撤回済みの事例の URL・画像名が1つでも残っていたら入れ替えない（revocation.mjs）。
  */
 import { spawn } from 'node:child_process';
 import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync, statSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
-import { audit, now } from '../db.mjs';
+import { audit, now, tx, kvSet } from '../db.mjs';
+import { currentEpoch, DIST_EPOCH, revokedItems, findStructural, walkText } from './revocation.mjs';
 import { journalMarkdown, workMarkdown } from './markdown.mjs';
 import { hairstyleLabel, treatmentLabel } from '../site-data.mjs';
-import { pairValid, sha256File } from './case-images.mjs';
+import { pairValid, sha256File, FOCUS } from './case-images.mjs';
 
 /** 反映の直前に状況が変わった（許可の撤回など）。同じジョブを作り直してやり直す */
 class Requeue extends Error {}
@@ -37,11 +41,18 @@ export class Publisher {
    * @param {import('./posts.mjs').Posts} o.posts
    * @param {import('../config.mjs').LineConfig} o.config
    */
-  constructor({ db, posts, config }) {
+  constructor({ db, posts, config, life = { dead: false } }) {
     this.db = db;
     this.posts = posts;
     this.config = config;
+    this.life = life;
     this.chain = Promise.resolve();
+    /** 列に載せたジョブID（同じジョブを二重に走らせない） */
+    this.scheduled = new Set();
+    /** テスト用: ビルドが終わって入れ替える前に呼ぶ（撤回がビルドの途中に起きた状況を作る） */
+    this.hooks = {};
+    /** @type {(job: any, result: any) => void} コミット後の処理（通知の送信・原本の削除） */
+    this.onSettled = () => {};
     /** 模擬画面・テストの「反映失敗」スイッチ。true の間、stage に不正な Markdown を混ぜて本当にビルドを失敗させる */
     this.forceBuildFailure = false;
     /** @type {(job: any, result: {ok: boolean, url?: string, error?: string}) => Promise<void>} */
@@ -58,14 +69,28 @@ export class Publisher {
     return !!this.#pending(type, postId, revision);
   }
 
-  /** @param {'publish'|'takedown'} type */
+  /**
+   * ジョブを記録して列に載せる。会話のトランザクションの中で呼んでもよい: 列の処理は非同期で始まり、
+   * その時点でジョブの行が無い（取り消された）・待機中でなければ何もしない。
+   * @param {'publish'|'takedown'} type
+   */
   enqueue(type, postId, revision, by) {
     const dup = this.#pending(type, postId, revision);
     if (dup) return { job: dup, duplicate: true };
     const r = this.db.prepare('INSERT INTO jobs (type, post_id, revision, requested_by, status, created_at) VALUES (?,?,?,?,?,?)').run(type, postId, revision ?? null, by, 'queued', now());
     const job = this.db.prepare('SELECT * FROM jobs WHERE id = ?').get(r.lastInsertRowid);
-    this.chain = this.chain.then(() => this.#run(job)).catch((e) => console.error('[publish] job crashed', e));
+    this.kick();
     return { job, duplicate: false };
+  }
+
+  /** 待機中で、まだ列に載せていないジョブを列に載せる */
+  kick() {
+    const rows = this.db.prepare(`SELECT id FROM jobs WHERE status = 'queued' ORDER BY id`).all();
+    for (const { id } of rows) {
+      if (this.scheduled.has(id)) continue;
+      this.scheduled.add(id);
+      this.chain = this.chain.then(() => this.#run(id)).catch((e) => console.error('[publish] job crashed', e));
+    }
   }
 
   /**
@@ -79,8 +104,8 @@ export class Publisher {
     for (const job of rows) {
       this.db.prepare(`UPDATE jobs SET status = 'queued', log = ? WHERE id = ?`).run(job.status === 'running' ? '再起動のため最初からやり直し' : job.log, job.id);
       audit(this.db, { action: 'job.recovered', postId: job.post_id, detail: { id: job.id, type: job.type, was: job.status } });
-      this.chain = this.chain.then(() => this.#run(job)).catch((e) => console.error('[publish] job crashed', e));
     }
+    this.kick();
     return rows.length;
   }
 
@@ -101,45 +126,62 @@ export class Publisher {
     } while (c !== this.chain);
   }
 
-  async #run(job) {
+  async #run(jobId) {
+    const job = this.db.prepare('SELECT * FROM jobs WHERE id = ?').get(jobId);
+    this.scheduled.delete(jobId);
+    if (!job || job.status !== 'queued' || this.life.dead) return; // 取り消された・処理済み
     const setJob = (status, log) =>
       this.db.prepare(`UPDATE jobs SET status = ?, log = ?, ${status === 'running' ? 'started_at' : 'finished_at'} = ? WHERE id = ?`).run(status, log ?? null, now(), job.id);
     setJob('running');
     this.running = job;
     const post = this.posts.get(job.post_id);
+    let result;
     try {
+      if (!post) throw new Error('投稿が見つかりません（削除済み）');
       const denied = this.#authProblem(job);
       if (denied) throw new Error(denied);
-      const result = await this.#buildAndVerify(job, post);
-      setJob('done', result.log);
-      const fresh = this.posts.get(post.id);
-      if (job.type === 'publish') {
-        this.posts.update(fresh, {
-          live_revision: job.revision, verified_at: now(), last_error: null,
-          status: fresh.revision > job.revision ? fresh.status : 'live',
-        });
-      } else {
-        this.posts.update(fresh, { live_revision: null, status: 'withdrawn', last_error: null });
-      }
-      audit(this.db, { action: `${job.type}.verified`, postId: post.id, detail: { revision: job.revision } });
-      await this.onDone(job, { ok: true, url: result.url });
+      const built = await this.#buildAndVerify(job, post);
+      result = { ok: true, url: built.url };
+      // 結果・状態・通知の予定を1つのトランザクションで
+      tx(this.db, () => {
+        setJob('done', built.log);
+        const fresh = this.posts.get(post.id);
+        if (job.type === 'publish') {
+          this.posts.update(fresh, {
+            live_revision: job.revision, verified_at: now(), last_error: null,
+            status: fresh.revision > job.revision ? fresh.status : 'live',
+          });
+        } else {
+          this.posts.update(fresh, { live_revision: null, status: 'withdrawn', last_error: null });
+        }
+        audit(this.db, { action: `${job.type}.verified`, postId: post.id, detail: { revision: job.revision } });
+        this.onDone(job, result);
+      });
     } catch (e) {
-      if (e instanceof Requeue && !job._requeued) {
+      if (e instanceof Requeue && (job.requeues ?? 0) < 3) {
         // 例: ビルド中に許可が撤回された → 反映せず、最新の状態で作り直す
-        job._requeued = true;
-        setJob('queued', e.message);
-        audit(this.db, { action: `${job.type}.requeued`, postId: post.id, detail: { reason: e.message } });
-        this.chain = this.chain.then(() => this.#run(job)).catch((err) => console.error('[publish] job crashed', err));
+        this.db.prepare(`UPDATE jobs SET status = 'queued', log = ?, requeues = requeues + 1 WHERE id = ?`).run(e.message, job.id);
+        audit(this.db, { action: `${job.type}.requeued`, postId: job.post_id, detail: { reason: e.message } });
+        this.running = null;
+        this.kick();
         return;
       }
       const msg = String(e?.message ?? e).slice(0, 2000);
-      setJob('failed', msg);
-      const fresh = this.posts.get(post.id);
-      this.posts.update(fresh, { status: 'failed', last_error: msg.slice(0, 300) });
-      audit(this.db, { action: `${job.type}.failed`, postId: post.id, detail: { revision: job.revision, error: msg.slice(0, 300) } });
-      await this.onDone(job, { ok: false, error: msg });
+      result = { ok: false, error: msg };
+      tx(this.db, () => {
+        setJob('failed', msg);
+        const fresh = this.posts.get(job.post_id);
+        if (fresh) this.posts.update(fresh, { status: 'failed', last_error: msg.slice(0, 300) });
+        audit(this.db, { action: `${job.type}.failed`, postId: job.post_id, detail: { revision: job.revision, error: msg.slice(0, 300) } });
+        if (fresh) this.onDone(job, result);
+      });
     } finally {
       this.running = null;
+    }
+    try {
+      await this.onSettled(job, result);
+    } catch (e) {
+      console.error('[publish] after-commit failed', e);
     }
   }
 
@@ -160,6 +202,8 @@ export class Publisher {
 
   async #buildAndVerify(job, post) {
     const { config } = this;
+    // ビルドを始める前の撤回の世代（入れ替えの直前に比べる）
+    const epoch0 = currentEpoch(this.db);
     const next = `${config.stageDir}.next`;
     const distNext = `${config.distDir}.next`;
     rm(next);
@@ -195,14 +239,31 @@ export class Publisher {
       // 4) 出力の確認（成功通知はこの確認のあと）
       const url = this.#verify(job, post, distNext);
 
-      // 5) 入れ替えの直前に、権限と許可の撤回をもう一度確かめる
+      await this.hooks.beforeSwap?.(job);
+      // 5) 入れ替えの直前に、権限と許可の撤回をもう一度確かめる（ここから入れ替えまで await を挟まない）
       const denied = this.#authProblem(job);
       if (denied) throw new Error(denied);
+      const epoch = currentEpoch(this.db);
+      if (epoch !== epoch0) throw new Requeue(`ビルド中に許可の撤回がありました（世代 ${epoch0}→${epoch}）`);
       const withdrawn = entries.filter((x) => x.post.kind === 'case' && this.#withdrawn(this.posts.get(x.post.id)));
       if (withdrawn.length) throw new Requeue(`ビルド中に許可が撤回されました（${withdrawn.map((x) => x.post.id).join(', ')}）`);
+      // 出力のどこにも撤回済みの事例（URL・画像名）が無いこと（一覧・関連・sitemap・JSON など）
+      const items = revokedItems(this.db);
+      if (items.length) {
+        for (const f of walkText(distNext)) {
+          const hit = findStructural(readFileSync(f, 'utf8'), items);
+          if (hit) throw new Error(`撤回済みの事例が出力に残っています（${path.relative(distNext, f)}: ${hit}）`);
+        }
+        for (const it of items) {
+          if (existsSync(path.join(distNext, '_astro')) && readdirSync(path.join(distNext, '_astro')).some((f) => f.toLowerCase().startsWith(it.structural[1].slice(8)))) {
+            throw new Error(`撤回済みの事例の画像が出力に残っています（${it.postId}）`);
+          }
+        }
+      }
       // 入れ替え（前回の成功版は確認できるまで残しておく）
       swap(next, config.stageDir);
       swap(distNext, config.distDir);
+      kvSet(this.db, DIST_EPOCH, epoch); // この出力は世代 epoch までの撤回を反映している
       return { url, log: log.slice(-1500) };
     } catch (e) {
       rm(next);
@@ -240,7 +301,8 @@ export class Publisher {
       const name = `${prefix}-a${n + 1}.jpg`;
       copyFileSync(f.path, path.join(dir, name));
       this.copied.set(name.replace(/\.jpg$/, ''), data.pins[f.id].sha256);
-      return { rel: `../../assets/works/line/${post.slug}/${name}`, alt: `${hairstyleLabel(data.hairstyle)}、${data.treatments.map(treatmentLabel).join('＋')}の仕上がり${n ? `（${n + 1}枚目）` : ''}${hiddenNote}` };
+      const focus = data.focus?.[f.id] ? FOCUS[data.focus[f.id]] : undefined;
+      return { rel: `../../assets/works/line/${post.slug}/${name}`, alt: `${hairstyleLabel(data.hairstyle)}、${data.treatments.map(treatmentLabel).join('＋')}の仕上がり${n ? `（${n + 1}枚目）` : ''}${hiddenNote}`, focus, source: data.pins[f.id].source };
     });
     let before;
     if (files.before) {

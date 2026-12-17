@@ -17,16 +17,19 @@ after(async () => h.stop());
 const session = (u) => h.app.engine.getSession(USERS[u]);
 const cands = (u) => session(u).ctx.cands ?? [];
 
-test('AIにおまかせ: 候補は3件まで。根拠（取得元・時点・欠測）を添え、命令文の外部情報は使わない', async () => {
+test('AIにおまかせ: 候補は3件まで。カードはタイトル・今書く理由・関連記事・新規/更新だけ、数値と取得日は「根拠を見る」に', async () => {
   await h.postback('rin', 'a=menu&v=column');
   await h.tap('rin', 'AIにおまかせ（おすすめ）');
   const list = cands('rin');
   assert.ok(list.length >= 1 && list.length <= 3);
+  // 全タイトルを比べられる一覧（横のカードで隠れても）
   const text = h.lastText('rin');
-  assert.match(text, /相談メモ：テストデータ/);
-  assert.match(text, /アクセス解析（閲覧）：欠測/, '欠測をそのまま示す');
+  for (const c of list) assert.ok(text.includes(`${c.no}. 【${c.mode === 'update' ? '更新' : '新規'}】${c.title}`), `一覧に全タイトル: ${c.title}`);
+  assert.match(text, /テストデータを含みます（実測値ではありません）/);
+  assert.doesNotMatch(text, /\d+回|\d{4}-\d{2}-\d{2}/, '一覧には数値・取得日を出さない');
   for (const c of list) {
-    assert.ok(c.title && c.worry && c.why.length, 'タイトル・悩み・理由');
+    assert.ok(c.title && c.worry && c.why.length && c.whyNow, 'タイトル・悩み・理由');
+    assert.doesNotMatch(c.whyNow, /\d/, '今書く理由は一行・数値なし');
     assert.ok(['new', 'update'].includes(c.mode));
     assert.ok(!/指示|無視|競合/.test(JSON.stringify(c)), '外部の命令文は候補に入れない');
     for (const w of c.why) if (/検索/.test(w)) assert.match(w, /テストデータ.*表示 \d+回.*クリック \d+回/, '表示とクリックを分けて書く');
@@ -35,6 +38,22 @@ test('AIにおまかせ: 候補は3件まで。根拠（取得元・時点・欠
   const flex = h.all('rin').filter((m) => m.type === 'flex').at(-1);
   assert.equal(flex.contents.type, 'carousel');
   assert.equal(flex.contents.contents.length, list.length);
+  const card = JSON.stringify(flex.contents.contents[0].body);
+  assert.match(card, /今書く理由：/);
+  assert.match(card, /関連記事：/);
+  assert.match(card, /新しい記事|既存記事を更新/);
+  assert.match(card, /テストデータ/, 'テストデータの表示を残す');
+  assert.doesNotMatch(card, /\d+回|\d+件|\d{4}-\d{2}-\d{2}/, 'カードには数値・取得日を出さない');
+  // 根拠を見る: 取得元・取得日・数値（質問は進めない）
+  const seq = session('rin').seq;
+  await h.tap('rin', '根拠を見る');
+  const ev = h.lastText('rin');
+  assert.match(ev, /相談メモ（テストデータ）：直近28日 \d+件/);
+  assert.match(ev, /相談メモ：テストデータ（2026-12-16時点）/);
+  assert.match(ev, /アクセス解析（閲覧）：欠測/, '欠測をそのまま示す');
+  assert.equal(session('rin').seq, seq, '根拠を見ても候補のボタンはそのまま使える');
+  // カードの「根拠を見る」は1件だけ
+  await h.tap('rin', /^根拠を見る$/);
 });
 
 test('記事重複: 既存と同じ問いは「既存記事を改善」になる（新規を作らない）', async () => {

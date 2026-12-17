@@ -52,9 +52,7 @@ test('順不同: timestamp 順に並べ替えてから処理する（後の操�
   await h.tap('rin', 'カット');
   await h.tap('rin', 'カットで進む');
   await h.tap('rin', 'ショート');
-  await h.tap('rin', '顔出し可');
-  await h.tap('rin', 'いいえ');
-  await h.tap('rin', '仕上がりだけ');
+  await h.tap('rin', '顔出し可（18歳以上）');
   const seq = h.app.engine.getSession(USERS.rin).seq;
   const t0 = Date.now() + 1000;
   const img = await h.app.platform.imageEvent(USERS.rin, await testImage(), t0 + 1);
@@ -66,7 +64,7 @@ test('順不同: timestamp 順に並べ替えてから処理する（後の操�
   const s = h.app.engine.getSession(USERS.rin);
   const post = h.app.posts.get(s.postId);
   assert.equal(post.data.afterOrder.length, 1, '写真は受け付けられている');
-  assert.equal(s.step, 'c.staff', '写真の受付のあとに「完了」が処理され、担当の質問へ進んでいる');
+  assert.equal(s.step, 'c.request', '写真の受付のあとに「完了」が処理され、ご希望の質問へ進んでいる');
   assert.equal(readdirSync(h.app.config.incomingDir).length, 0, '早期取得した一時ファイルは処理後に消す');
 });
 

@@ -41,7 +41,8 @@ const fm = (obj) =>
  * @param {object} o.post      posts 行（slug, staff_id, created_at）
  * @param {object} o.snap      確認画面の版（draft と data）
  * @param {number} o.revision
- * @param {{after: {rel: string, alt: string}[], before?: {rel: string, alt: string}}} o.images
+ * @param {{after: {rel: string, alt: string, focus?: string, source?: string}[], before?: {rel: string, alt: string}}} o.images
+ *   focus = 切り取りの位置（"50% 20%"。スタッフが選んだときだけ）、source = 原本の識別子（photo-source.mjs）
  * @param {boolean} o.isDemo
  */
 export function workMarkdown({ post, snap, revision, images, isDemo }) {
@@ -59,7 +60,7 @@ export function workMarkdown({ post, snap, revision, images, isDemo }) {
     date: post.created_at.slice(0, 10),
     staffId: data.staffId,
     lead: draft.lead,
-    photos: images.after.map((p) => ({ src: p.rel, alt: p.alt })),
+    photos: images.after.map((p) => ({ src: p.rel, alt: p.alt, ...(p.focus ? { focus: p.focus } : {}), ...(p.source ? { source: p.source } : {}) })),
     before,
     request: draft.request || undefined,
     judgment: draft.judgment,

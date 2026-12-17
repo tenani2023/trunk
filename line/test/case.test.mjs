@@ -33,12 +33,9 @@ test('複合施術（カット＋カラー）: 1つの事例・主施術の変�
   // 残りは共通の手順で
   await h.tap('aoi', 'カット＋カラーで進む');
   await h.tap('aoi', 'ボブ');
-  await h.tap('aoi', '顔出し可');
-  await h.tap('aoi', 'いいえ');
-  await h.tap('aoi', '仕上がりだけ');
+  await h.tap('aoi', '顔出し可（18歳以上）');
   await h.image('aoi', await testImage());
-  await h.tap('aoi', '写真はこれで完了');
-  await h.tap('aoi', 'あおい（自分）');
+  await h.tap('aoi', '完了（仕上がりだけ）');
   await h.text('aoi', '結べる長さを残したい。赤みが気になる。');
   const asked = [];
   for (const a of ['後ろは肩につく長さを残し、顔まわりだけあごの線で切りました。', '赤みを抑えるアッシュ寄りのベージュ。ブリーチはなし。', '根元から乾かすだけで内に入ります。']) {
@@ -48,11 +45,17 @@ test('複合施術（カット＋カラー）: 1つの事例・主施術の変�
   assert.match(asked[0], /どこまで切り/);
   assert.match(asked[1], /選んだ色と、ブリーチの有無/);
   assert.match(asked[2], /家での仕上げ/);
-  assert.match(h.lastText('aoi'), /どんな悩みの方に/, '十分な答えがあるので「工夫」の質問は省く');
-  await h.tap('aoi', '赤み・色落ち');
-  await h.tap('aoi', 'これで進む');
-  assert.match(h.lastText('aoi'), /カット、カラー（全体）[\s\S]*¥14,850〜[\s\S]*約150分/);
-  await h.tap('aoi', 'この内容で載せる');
+  const review = h.lastText('aoi');
+  assert.match(review, /掲載前の確認/, '十分な答えがあるので「工夫」の質問は省く');
+  // 料金・担当・悩みを1つの確認で。担当は本人、悩みは入力した文から（長さ・赤み）
+  assert.match(review, /¥14,850〜[\s\S]*約150分[\s\S]*カット、カラー（全体）/);
+  assert.match(review, /担当：水野 あおい（あなた）/);
+  assert.match(review, /悩み：朝の手間・似合う長さ・赤み・色落ち（入力した文から）/, '「乾かすだけで」「長さ」「赤み」が入力した文にある');
+  assert.ok(h.findButton('aoi', '✓ 赤み・色落ち') && h.findButton('aoi', 'うねり・広がり'), '悩みはボタンで切り替えられる');
+  // 悩みを切り替えると、結果だけを短く出す（同じ長文を流さない）
+  await h.tap('aoi', '✓ 似合う長さ');
+  assert.equal(h.lastText('aoi'), '悩み：朝の手間・赤み・色落ち');
+  await h.tap('aoi', 'この内容で進む');
   const post = h.app.posts.get(id);
   assert.equal(post.kind, 'case');
   assert.deepEqual(post.data.treatments, ['cut', 'color']);
@@ -118,8 +121,10 @@ test('未許諾: 「未確認」は写真の前で止め、下書きに保存。
   await h.tap('rin', '1');
   await h.tap('rin', '続きから');
   assert.match(h.lastText('rin'), /許可はどこまで確認/);
-  await h.tap('rin', '顔出し可');
-  assert.match(h.lastText('rin'), /18歳未満/);
+  await h.tap('rin', '顔出し可（18歳以上）');
+  assert.match(h.texts('rin').at(-2), /許可の内容を記録しました（顔出し可・18歳以上/, '18歳以上であることもボタンで明示して記録');
+  assert.match(h.lastText('rin'), /仕上がりの写真を送ってください/);
+  assert.equal(h.app.posts.consent(id).minor, 0);
 });
 
 test('未成年: 保護者の確認が「まだ」なら止める。確認できたら同意を記録（目的・確認者・日時）', async () => {
@@ -127,8 +132,8 @@ test('未成年: 保護者の確認が「まだ」なら止める。確認でき
   await h.tap('rin', 'カット');
   await h.tap('rin', 'カットで進む');
   await h.tap('rin', 'キッズ');
+  await h.tap('rin', '18歳未満のお客様');
   await h.tap('rin', '顔を隠す');
-  await h.tap('rin', 'はい（未成年）');
   await h.tap('rin', 'まだ');
   assert.match(h.lastText('rin'), /保護者の方の許可が確認できるまで/);
   const id = h.app.db.prepare(`SELECT id FROM posts WHERE input_user_id = ? ORDER BY rowid DESC LIMIT 1`).get(USERS.rin).id;
@@ -204,9 +209,7 @@ test('画像の検証: 偽装ファイル・小さすぎる画像は断る。PNG
   await h.tap('rin', 'トリートメント');
   await h.tap('rin', 'トリートメントで進む');
   await h.tap('rin', 'ロング');
-  await h.tap('rin', '顔出し可');
-  await h.tap('rin', 'いいえ');
-  await h.tap('rin', '仕上がりだけ');
+  await h.tap('rin', '顔出し可（18歳以上）');
   const id = session('rin').postId;
   await h.image('rin', Buffer.concat([Buffer.from([0xff, 0xd8, 0xff]), Buffer.from('<script>alert(1)</script>')]));
   assert.match(h.texts('rin').at(-2), /受け付けられませんでした.*壊れている/);
@@ -307,4 +310,95 @@ test('確認画面では文字でも操作できる（「プレビュー」「�
   assert.equal(h.all('yuto').filter((m) => m.type === 'flex').length, flexBefore + 1, '確認カードを出し直す');
   await h.text('yuto', '保存');
   assert.match(h.lastText('yuto'), /^保存しました（版1・確認待ち）/);
+});
+
+test('手数（R3-F1 §2）: カット＋カラー・仕上がり2枚・追加質問3問 = 12タップ＋5入力（R3 は 17＋5）。許可・写真の確認・料金・最新版の承認は残す', async () => {
+  let taps = 0;
+  let inputs = 0;
+  const tap = async (l) => { taps++; await h.tap('yuto', l); };
+  const say = async (s) => { inputs++; await h.text('yuto', s); };
+  taps++; await h.postback('yuto', 'a=menu&v=case'); // リッチメニュー
+  await tap('カット');
+  await tap('カラー');
+  assert.equal(h.lastText('yuto'), '選択中：カット＋カラー（主：カット）', '選ぶたびには結果だけを短く');
+  await tap('カット＋カラーで進む');
+  await tap('ボブ');
+  await tap('顔出し可（18歳以上）'); // 許可（年齢の確認を含む）
+  taps++; inputs++; // 「写真を選ぶ」→ 2枚を選んで送る（模擬画面では1回の選択）
+  await h.image('yuto', await testImage({ hue: 10 }));
+  await h.image('yuto', await testImage({ hue: 70 }));
+  await tap('完了（仕上がりだけ）');
+  assert.match(h.lastText('yuto'), /1枚目を表紙にしています（変えるのは任意）[\s\S]*切り取り/, '表紙は仮採用、2枚目以降の切り取りを確認');
+  await tap('表紙・切り取りOK'); // 必要な写真の確認
+  await say('結べる長さを残したい。顔まわりは軽く見せたい。');
+  await say('後ろは肩につく長さを残し、顔まわりだけあごの線で切りました。');
+  await say('肌になじむ落ち着いたベージュ。ブリーチはなしです。');
+  await say('根元から乾かすと、毛先が内に入ります。');
+  const review = h.lastText('yuto');
+  assert.match(review, /料金：¥14,850〜/, '料金の確認は残す');
+  assert.match(review, /担当：小林 ゆうと（あなた）/, '担当は本人が初期値');
+  assert.match(review, /悩み：似合う長さ（入力した文から）/, '入力した文の悩みが初期値');
+  await tap('朝の手間'); // R3 の撮影と同じ悩み（似合う長さ・朝の手間）にそろえる
+  await tap('この内容で進む'); // 料金・担当・悩みの確認をまとめて
+  const id = session('yuto').postId;
+  const p = h.app.posts.get(id);
+  assert.deepEqual(p.data.concerns, ['length', 'time']);
+  assert.equal(p.data.price.decision, 'approved');
+  assert.equal(p.revision, 1);
+  assert.ok(h.findButton('yuto', '掲載する') && h.findButton('yuto', '担当を変える'), '最終確認で担当を変えられる');
+  taps++; // 「掲載する」（版つきの明示の承認）
+  assert.equal(taps, 12);
+  assert.equal(inputs, 5);
+  // 最終確認で担当を変える → 新しい版（版つきの承認をやり直す）
+  await h.tap('yuto', '担当を変える');
+  await h.tap('yuto', 'りん');
+  const p2 = h.app.posts.get(id);
+  assert.equal(p2.staff_id, 'rin');
+  assert.equal(p2.revision, 2);
+  assert.match(h.texts('yuto').join('\n'), /担当をりんさんにしました（版2）/);
+  await h.tap('yuto', '保存');
+});
+
+test('切り取りの確認: 2枚目の位置を選ぶと、プレビューと公開用の photos[].focus に入る（並びの変更は review #6）', async () => {
+  await caseToPreview(h, 'aoi', { treat: ['カット'], style: 'ボブ', photos: 1 });
+  await h.tap('aoi', '保存');
+  await h.postback('aoi', 'a=menu&v=case');
+  await h.tap('aoi', 'カット');
+  await h.tap('aoi', 'カットで進む');
+  await h.tap('aoi', 'ショート');
+  await h.tap('aoi', '顔出し可（18歳以上）');
+  await h.image('aoi', await testImage({ hue: 15 }));
+  await h.image('aoi', await testImage({ hue: 95, w: 900, h: 700 }));
+  await h.tap('aoi', '完了（仕上がりだけ）');
+  const id = session('aoi').postId;
+  // カードの2枚目は、サイトの枠で切った見え方（fx=）
+  const card = h.all('aoi').filter((m) => m.type === 'flex').at(-1);
+  assert.match(JSON.stringify(card), /fx=50%25%2050%25/);
+  const url = card.contents.contents[1].hero.url;
+  const res = await fetch(url);
+  assert.equal(res.status, 200);
+  const { sharp } = await import('../core/images.mjs');
+  const meta = await sharp(Buffer.from(await res.arrayBuffer())).metadata();
+  assert.equal(Math.round((meta.width / meta.height) * 100), 80, '4:5 に切った確認用の画像');
+  assert.equal((await fetch(url.replace(/fx=[^&]+/, 'fx=50%25%2020%25'))).status, 403, '位置を変えた URL は署名が合わない');
+  await h.tap('aoi', '切り取りを直す');
+  await h.tap('aoi', '上寄せ');
+  assert.match(h.lastText('aoi'), /1枚目を表紙にしています/, '確認の画面に戻る');
+  let d = h.app.posts.get(id).data;
+  assert.equal(d.focus[d.afterOrder[1]], 'top');
+  assert.equal(publishProblem(h.app, { ...h.app.posts.get(id), draft: { judgment: 'x' } }) !== null, true);
+  await h.tap('aoi', '表紙・切り取りOK');
+  d = h.app.posts.get(id).data;
+  assert.equal(d.focusChecked.key, d.afterOrder.join(','));
+  await h.text('aoi', '耳まわりをすっきりさせたい。');
+  for (let i = 0; i < 3 && !/掲載前の確認/.test(h.lastText('aoi')); i++) await h.text('aoi', '耳にかかる部分を短くし、後ろは丸みを残しました。');
+  await h.tap('aoi', 'この内容で進む');
+  const p = h.app.posts.get(id);
+  const snap = h.app.posts.snapshot(id, 1);
+  const md = workMarkdown({ post: p, snap, revision: 1, images: { after: snap.data.afterOrder.map((x, i) => ({ rel: `${i}.jpg`, alt: 'a', focus: i && snap.data.focus?.[x] ? '50% 20%' : undefined, source: snap.data.pins[x].source })) }, isDemo: true });
+  assert.match(md, /"focus":"50% 20%"/);
+  assert.match(md, /"source":"sha256:[0-9a-f]{16}"/, '原本の識別子（素材写真でなければ SHA-256 の先頭）');
+  const html = await (await fetch(h.texts('aoi').find((t) => t.includes(`/preview/${id}`)).match(/http\S+/)[0])).text();
+  assert.ok(html.includes('object-position:50% 20%'), 'プレビューも同じ位置');
+  await h.tap('aoi', '保存');
 });

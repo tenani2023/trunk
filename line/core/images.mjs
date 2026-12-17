@@ -12,6 +12,7 @@ import { writeFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { PROJECT_ROOT } from '../config.mjs';
+import { photoSource } from './photo-source.mjs';
 
 const require = createRequire(path.join(PROJECT_ROOT, 'package.json'));
 /** @type {import('sharp')} */
@@ -54,8 +55,9 @@ export class ImageStore {
    * 受け付けて原本と公開用（メタデータ除去）を保存する。
    * @param {Buffer} buf
    * @param {string} postId
+   * @param {{ id?: string }} [o]  id を渡すと、その画像IDで保存する（イベントIDから決めた ID。やり直しても同じファイルになる）
    */
-  async accept(buf, postId) {
+  async accept(buf, postId, o = {}) {
     if (!buf?.length) throw new ImageError('画像を読み込めませんでした。');
     if (buf.length > this.config.maxImageBytes) throw new ImageError(`画像が大きすぎます（${Math.round(this.config.maxImageBytes / 1024 / 1024)}MBまで）。`);
     const format = sniff(buf);
@@ -78,7 +80,7 @@ export class ImageStore {
       throw decodeError(e);
     }
 
-    const id = 'I' + randomBytes(6).toString('hex');
+    const id = o.id && /^I[0-9a-f]{12}$/.test(o.id) ? o.id : 'I' + randomBytes(6).toString('hex');
     const upDir = path.join(this.config.uploadsDir, postId);
     const dvDir = path.join(this.config.derivedDir, postId);
     mkdirSync(upDir, { recursive: true });
@@ -92,6 +94,7 @@ export class ImageStore {
     return {
       id, format, original, clean, width: out.width, height: out.height,
       sha256: createHash('sha256').update(buf).digest('hex'),
+      source: photoSource(buf),
     };
   }
 
@@ -123,6 +126,26 @@ export class ImageStore {
     }
     const data = readFileSync(out);
     return { path: out, sha256: createHash('sha256').update(data).digest('hex') };
+  }
+
+  /**
+   * 切り取りの確認用（サイトの 4:5 の枠に object-position で収めたときと同じ範囲）。
+   * @param {string} file @param {string} focus  "50% 20%" の形
+   * @returns {Promise<Buffer>}
+   */
+  async cropPreview(file, focus) {
+    const [fx, fy] = String(focus).split(/\s+/).map((v) => Math.min(100, Math.max(0, parseFloat(v))) / 100);
+    const { width = 0, height = 0 } = await sharp(file, LIMIT).metadata();
+    const ratio = 4 / 5;
+    let r;
+    if (width / height > ratio) {
+      const w = Math.round(height * ratio);
+      r = { left: Math.round((width - w) * fx), top: 0, width: w, height };
+    } else {
+      const h = Math.round(width / ratio);
+      r = { left: 0, top: Math.round((height - h) * fy), width, height: h };
+    }
+    return sharp(file, LIMIT).extract(r).resize({ width: 640 }).jpeg({ quality: 82 }).toBuffer();
   }
 
   /** 許諾撤回: 原本・派生画像を消す（同意記録は撤回日時つきで残す） @param {string} postId */

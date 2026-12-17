@@ -55,15 +55,23 @@ export const sha256File = (file) => createHash('sha256').update(readFileSync(fil
 export function computePins(data, imageRow) {
   const pins = {};
   for (const id of publishIds(data)) {
+    const row = imageRow(id);
+    const source = row?.source ?? undefined;
     if (data.consent?.scope === 'face-hidden') {
       const f = data.hide?.approved?.files?.[id];
       if (!f) continue;
-      pins[id] = { path: f.path, sha256: f.sha256 };
+      pins[id] = { path: f.path, sha256: f.sha256, source };
     } else {
-      const row = imageRow(id);
       if (!row?.clean_path) continue;
-      pins[id] = { path: row.clean_path, sha256: sha256File(row.clean_path) };
+      pins[id] = { path: row.clean_path, sha256: sha256File(row.clean_path), source };
     }
   }
   return pins;
 }
+
+/** 切り取りの位置（サイトの photos[].focus に書く object-position） */
+export const FOCUS = { top: '50% 20%', center: '50% 50%', bottom: '50% 80%' };
+export const FOCUS_LABEL = { top: '上寄せ', center: '中央', bottom: '下寄せ' };
+
+/** 2枚目以降の切り取りの確認が、いまの写真の並びに対して済んでいるか（1枚だけなら確認不要） */
+export const focusCheckValid = (data) => (data.afterOrder?.length ?? 0) < 2 || data.focusChecked?.key === (data.afterOrder ?? []).join(',');
