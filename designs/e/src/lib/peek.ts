@@ -18,6 +18,7 @@ export async function peekOf(e: Entry, extra: Record<string, string> = {}) {
     'data-peek-date': ymd(e.date),
     'data-peek-meta': [kindLabel(e.kind), e.cats.join('＋'), e.staffName].filter(Boolean).join('　'),
     'data-peek-title': e.title,
+    'data-peek-href': e.href,
     ...extra,
   };
   if (e.img) {
@@ -32,7 +33,7 @@ export async function peekOf(e: Entry, extra: Record<string, string> = {}) {
 }
 
 /** 写真だけの節（人・店など）用 */
-export async function peekPlain(src: ImageMetadata, alt: string, label: string, note: string, focus?: string) {
+export async function peekPlain(src: ImageMetadata, alt: string, label: string, note: string, focus?: string, href = '') {
   const p = await peekImage(src);
   return {
     'data-peek-src': p.src,
@@ -43,6 +44,7 @@ export async function peekPlain(src: ImageMetadata, alt: string, label: string, 
     'data-peek-meta': '',
     'data-peek-title': '',
     'data-peek-sample': note,
+    'data-peek-href': href,
     ...(focus ? { 'data-peek-focus': focus } : {}),
   } as Record<string, string>;
 }

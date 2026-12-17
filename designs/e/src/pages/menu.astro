@@ -1,17 +1,13 @@
 ---
 import Base from '~/layouts/Base.astro';
-import Window from '~/components/Window.astro';
 import { menu, menuNotes, menuStatus } from '@/data/menu';
-import { mediaR5ByKey } from '@/data/media-r5';
 import { reserveHref } from '@/data/site';
 import { formatYen } from '@/lib/works';
-const ph = mediaR5ByKey['detail-tools']!;
 const count = menu.reduce((n, c) => n + c.items.length, 0);
 ---
-<Base split page="menu" title="料金" description="美容室 TRUNK のメニューと料金（税込・仮の料金）。">
-  <Window slot="window" img={{ src: ph.src, alt: ph.alt, focus: ph.focus }} vt="win" no="料金" date={`${count}品目`} note="イメージ写真" />
+<Base page="menu" title="料金" description="美容室 TRUNK のメニューと料金（税込・仮の料金）。">
   <header class="ph" style="view-transition-name:entry" data-vt-static>
-    <p class="ph__k"><b>料金</b><span>税込</span><span>{menuStatus === 'demo' ? '仮の料金（デモ）' : ''}</span></p>
+    <p class="ph__k"><b>料金</b><span>{count}品目</span><span>税込</span><span>{menuStatus === 'demo' ? '仮の料金（デモ）' : ''}</span></p>
     <h1 class="ph__h">料金は、<br class="sp" />先にすべて書いておきます。</h1>
     <p class="ph__p">「〜」の付いた料金は、長さや量で変わります。変わる場合は、施術の前にお伝えします。</p>
   </header>
@@ -27,7 +23,7 @@ const count = menu.reduce((n, c) => n + c.items.length, 0);
           {c.items.map((it) => (
             <tr>
               <th scope="row">{it.name}{it.note && <small>{it.note}</small>}</th>
-              <td class="min">{it.minutes ? `${it.minutes}分` : ''}</td>
+              <td class="min">{it.minutes ? <>{it.minutes}<span class="u">分</span></> : ''}</td>
               <td class="yen">{formatYen({ price: it.price })}<i>{it.from ? '〜' : ''}</i></td>
             </tr>
           ))}
@@ -57,11 +53,11 @@ const count = menu.reduce((n, c) => n + c.items.length, 0);
   .mn li { display: grid; grid-template-columns: 30px 1fr; padding: 8px 0; font-size: 13px; line-height: 1.8; color: var(--ink-2); border-bottom: 1px solid var(--rule); }
   .mn .mono { font-size: 10.5px; color: var(--ink-3); padding-top: 3px; }
   @media (min-width: 1024px) {
-    .mc { display: grid; grid-template-columns: 220px 1fr; gap: 24px; padding-top: 64px; }
+    .mc { display: grid; grid-template-columns: 280px minmax(0, 880px); gap: 40px; padding-top: 72px; }
     .mc__h { display: block; }
     .mc__h .mono { display: block; margin-bottom: 6px; }
     .mc__h p { margin-top: 10px; }
-    .mn { margin-left: calc(var(--m) + 244px); }
+    .mn { margin-left: calc(var(--m) + 320px); max-width: 880px; }
     .mn__btn { width: 300px; }
   }
 </style>

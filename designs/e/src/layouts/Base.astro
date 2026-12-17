@@ -29,10 +29,10 @@ const todayText = `${pad(today.getMonth() + 1)}.${pad(today.getDate())}`;
 const path = Astro.url.pathname.replace(/\/$/, '') || '/';
 const on = (href: string) => (href === '/' ? path === '/' : path === href || path.startsWith(href + '/'));
 const sections = [
-  { href: '/', label: '目次', note: 'トップ', n: entries.length },
-  { href: '/works', label: '施術事例', note: '写真と判断の記録', n: nWorks },
+  { href: '/', label: 'トップ', note: '記録の目次', n: entries.length },
+  { href: '/works', label: '施術事例', note: '写真と、工夫したこと', n: nWorks },
   { href: '/journal', label: 'コラム', note: '相談の多い質問から', n: nJournal },
-  { href: '/staff', label: 'スタッフ', note: '4人', n: staff.length },
+  { href: '/staff', label: 'スタッフ', note: '相談したいことで選べます', n: staff.length },
   { href: '/menu', label: '料金', note: '税込・仮の料金' },
   { href: '/salon', label: 'サロン・アクセス', note: '仮の店舗情報' },
   { href: '/reserve', label: '予約について', note: 'デモのため送信されません' },
@@ -45,19 +45,19 @@ const sections = [
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>{fullTitle}</title>
     <meta name="description" content={description} />
-    {isDemo && <meta name="robots" content="noindex, nofollow" />}
+    {/* 比較用のデザイン案は、データの状態にかかわらず常に noindex（R5 規約） */}
+    <meta name="robots" content="noindex, nofollow" />
     <meta name="theme-color" content="#efeeea" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <script is:inline>document.documentElement.classList.add('js');</script>
+    <script is:inline src="/vt.js"></script>
   </head>
   <body>
     <a class="skip" href="#main">本文へ</a>
-    {isDemo && (
-      <p class="demo" data-demo-note>
-        <span class="demo__tag">DEMO</span>
-        <span>店舗情報・料金・写真は仮のものです。予約は送信されません。</span>
-      </p>
-    )}
+    <p class="demo" data-demo-note>
+      <span class="demo__tag">DEMO</span>
+      <span>写真・店舗情報・料金は仮のもの。予約は送信されません。</span>
+    </p>
 
     <div class:list={['frame', split && 'split', cover && 'has-cover']}>
       {split && <slot name="window" />}
@@ -70,7 +70,7 @@ const sections = [
             ))}
           </nav>
           <p class="hd__today" aria-label="本日の日付">
-            <span class="hd__todayk">本日</span><time data-today>{todayText}</time><span class="hd__wd" data-today-wd>{wd[today.getDay()]}</span>
+            <span class="hd__todayk" data-today-k>更新</span><time data-today>{todayText}</time><span class="hd__wd" data-today-wd>{wd[today.getDay()]}</span>
           </p>
           <a class="hd__reserve" href={reserveHref} data-r5="reserve"><span class="sq" aria-hidden="true"></span>予約</a>
           <a class="hd__menu" href="#site-index" data-r5="menu-open" aria-controls="menu" aria-expanded="false">目次<span class="hd__menuicon" aria-hidden="true"></span></a>
@@ -109,10 +109,10 @@ const sections = [
 
     <nav class="tab" aria-label="ページの切り替え（スマートフォン）">
       <a href="/works" aria-current={on('/works') ? 'page' : undefined}>事例</a>
-      <a href="/staff" aria-current={on('/staff') ? 'page' : undefined}>人</a>
+      <a href="/staff" aria-current={on('/staff') ? 'page' : undefined}>スタッフ</a>
       <a href="/menu" aria-current={on('/menu') ? 'page' : undefined}>料金</a>
-      <a href="/salon" aria-current={on('/salon') ? 'page' : undefined}>店</a>
-      <a href={reserveHref} class="tab__reserve">予約</a>
+      <a href="/salon" aria-current={on('/salon') ? 'page' : undefined}>アクセス</a>
+      <a href={reserveHref} class="tab__reserve" data-r5="reserve" aria-current={on('/reserve') ? 'page' : undefined}>予約</a>
     </nav>
 
     <div class="menu" id="menu" role="dialog" aria-modal="true" aria-label="目次" hidden>
@@ -133,8 +133,8 @@ const sections = [
         ))}
       </ol>
       <div class="menu__foot">
-        <p class="mono">本日 <time data-today>{todayText}</time>　平日 {hours.weekdays.value}（仮）</p>
-        <a class="btn-reserve" href={reserveHref}><span class="sq" aria-hidden="true"></span>予約について</a>
+        <p class="mono"><span data-today-k>更新</span> <time data-today>{todayText}</time>　平日 {hours.weekdays.value}（仮）</p>
+        <a class="btn-reserve" href={reserveHref} data-r5="reserve"><span class="sq" aria-hidden="true"></span>予約の方法を見る</a>
       </div>
     </div>
 

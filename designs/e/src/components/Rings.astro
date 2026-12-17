@@ -38,7 +38,7 @@ const monthMarks = items.filter((x) => x.monthEnd);
 <svg class={`rings rings--${tone} ${cls}`} viewBox="0 0 400 400" width={size} height={size} role="img" aria-label={`年輪：${n}件の記録を、1件につき1本の輪で描いた図（デモのデータ）`}>
   <circle cx={C} cy={C} r="2.2" class="rings__core" />
   {items.map((x) => (
-    <path d={x.d} class:list={['rings__line', x.monthEnd && 'is-month', x.last && 'is-last']} style={`--i:${x.i}`} />
+    <path d={x.d} class:list={["rings__line", x.monthEnd && "is-month", x.last && "is-last"]} style={`--i:${x.i}`} data-no={entries[x.i]!.no} />
   ))}
   {labels && monthMarks.map((x) => (
     <text x={C + x.i * 0.42 + x.r * Math.cos(-0.62) + 6} y={C - x.i * 0.26 + x.r * Math.sin(-0.62)} class="rings__label">{x.month.slice(5)}</text>

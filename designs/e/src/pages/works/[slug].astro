@@ -28,9 +28,9 @@ const related = await getRelatedWorks(work, 4);
 const relEntries = related.map((r) => all.find((x) => x.kind === 'work' && x.id === r.id)!);
 const notes = [
   d.request && { k: 'ご希望', v: d.request },
-  { k: '判断', v: d.judgment },
+  { k: '工夫したこと', v: d.judgment },
   d.finish && { k: '仕上がり', v: d.finish },
-  d.care && { k: '手入れ', v: d.care },
+  d.care && { k: 'お手入れ', v: d.care },
 ].filter(Boolean) as { k: string; v: string }[];
 const extra = d.photos.slice(1);
 ---
@@ -58,6 +58,11 @@ const extra = d.photos.slice(1);
       )}
     </dl>
 
+    <figure class="crop">
+      <div class="crop__ph"><Image src={c.src} alt="" widths={[640, 960]} sizes="(min-width:1024px) 24vw, 50vw" format="webp" quality={78} style={`object-position:${c.focus ?? '50% 40%'}`} /></div>
+      <figcaption><span class="mono">部分</span>同じ写真を拡大しています。毛先と輪郭の見え方の参考に。</figcaption>
+    </figure>
+
     <ol class="notes">
       {notes.map((n, i) => (
         <li><p class="notes__k"><span class="mono">{String(i + 1).padStart(2, '0')}</span>{n.k}</p><p class="notes__v">{n.v}</p></li>
@@ -66,25 +71,25 @@ const extra = d.photos.slice(1);
 
     {extra.length > 0 && (
       <div class="wk__more">
-        {extra.map((p) => <figure><Image src={p.src} alt={p.alt} widths={[480, 720, 960]} sizes="(min-width:1024px) 28vw, 100vw" format="webp" quality={76} /></figure>)}
+         {extra.map((p) => <figure><Image src={p.src} alt={p.alt} widths={[480, 720, 960]} sizes="(min-width:1024px) 50vw, 100vw" format="webp" quality={76} /></figure>)}
       </div>
     )}
 
     <div class="wk__cta">
       <p>この髪型をもとに、長さや色を相談できます。写真を見せるだけでも大丈夫です。</p>
-      <a class="btn-reserve" href={reserveHref} data-r5="reserve"><span class="sq" aria-hidden="true"></span>この記録を見て予約する</a>
+      <a class="btn-reserve" href={reserveHref} data-r5="reserve"><span class="sq" aria-hidden="true"></span>この髪型で相談する（予約の方法）</a>
       <p class="wk__ctas">デモのため、予約は送信されません。</p>
     </div>
 
     <nav class="pn" aria-label="前後の記録">
-      {older ? <a href={older.href} class="pn__a"><span class="mono pn__k">← No.{no(older.no)}　前の記録</span><span class="pn__t">{older.title}</span></a> : <span />}
-      {newer ? <a href={newer.href} class="pn__a pn__a--r"><span class="mono pn__k">次の記録　No.{no(newer.no)} →</span><span class="pn__t">{newer.title}</span></a> : <span />}
+      {older ? <a href={older.href} class="pn__a" data-r5={older.kind === 'work' ? 'work-link' : undefined}><span class="mono pn__k">← No.{no(older.no)}　前の記録</span><span class="pn__t">{older.title}</span></a> : <span />}
+      {newer ? <a href={newer.href} class="pn__a pn__a--r" data-r5={newer.kind === 'work' ? 'work-link' : undefined}><span class="mono pn__k">次の記録　No.{no(newer.no)} →</span><span class="pn__t">{newer.title}</span></a> : <span />}
     </nav>
 
     {relEntries.length > 0 && (
       <section class="rel" aria-labelledby="rel-h">
         <h2 class="rel__h" id="rel-h"><span class="mono">—</span>近い記録</h2>
-        <IndexList entries={relEntries} filters="none" variant="works" thumbs label="近い記録" />
+        <IndexList entries={relEntries} filters="none" variant="works" gridOnly label="近い記録" />
       </section>
     )}
   </article>
@@ -105,6 +110,12 @@ const extra = d.photos.slice(1);
   .notes__k .mono { font-size: 11px; color: var(--ink-3); font-weight: 400; }
   .notes__v { margin-top: 10px; font-size: 15.5px; line-height: 2; }
   .wk__more { margin: 32px var(--m) 0; display: grid; gap: 12px; }
+  .crop { margin: 40px var(--m) 0; display: grid; grid-template-columns: 46% 1fr; gap: 16px; align-items: end; }
+  .crop__ph { aspect-ratio: 1; overflow: hidden; background: var(--paper-2); }
+  .crop__ph img { width: 100%; height: 100%; object-fit: cover; transform: scale(2.1); transform-origin: var(--o, 50% 72%); }
+  .crop figcaption { font-size: 12.5px; line-height: 1.8; color: var(--ink-2); }
+  .crop figcaption .mono { display: block; font-size: 11px; color: var(--ink); margin-bottom: 4px; }
+  @media (min-width: 1024px) { .crop { grid-template-columns: 240px 1fr; gap: 28px; } }
   .wk__cta { margin: 48px var(--m) 0; padding: 24px 0 0; border-top: 1px solid var(--ink); display: grid; gap: 16px; }
   .wk__cta p { font-size: 14px; color: var(--ink-2); line-height: 1.9; }
   .wk__cta .wk__ctas { font-size: 11.5px; margin-top: -6px; }
@@ -115,7 +126,7 @@ const extra = d.photos.slice(1);
   .pn__t { font-size: 13.5px; line-height: 1.6; font-weight: 500; }
   .pn__a:hover .pn__t { text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; }
   .rel { margin-top: 72px; }
-  .rel__h { display: flex; gap: 14px; padding: 0 var(--m) 12px; font-size: 15px; font-weight: 500; }
+  .rel__h { display: flex; gap: 14px; padding: 0 var(--m) 12px; font-size: 16px; font-weight: 500; }
   .rel__h .mono { color: var(--ink-3); }
   @media (min-width: 1024px) {
     .notes__v { font-size: 16px; }

@@ -13,14 +13,14 @@ const list = staff.map((s, i) => {
 <Base title="スタッフ" page="staff" description="美容室 TRUNK のスタッフ4人（デモのプロフィール）。">
   <header class="ph">
     <p class="ph__k"><b>スタッフ</b><span>{staff.length}人</span></p>
-    <h1 class="ph__h">4人で、<br class="sp" />ひとりずつ担当します。</h1>
+    <h1 class="ph__h">相談したいことで、<br class="sp" />担当を選べます。</h1>
     <p class="ph__p">得意なことと、こんな相談をしてほしい、という一言を添えています。指名はなくても大丈夫です。</p>
   </header>
   <ol class="ppl">
     {list.map(({ s, i, ph, works, cols, last }) => (
       <li class="ppl__i">
         <a href={`/staff/${s.id}`} data-r5="staff-link" data-vt-key={`staff-${s.id}`}>
-          <span class="ppl__ph"><Image src={ph.src} alt={ph.alt} widths={[320, 480, 720]} sizes="(min-width:1024px) 22vw, (min-width:768px) 30vw, 38vw" format="webp" quality={74} loading={i < 2 ? 'eager' : 'lazy'} style={ph.focus ? `object-position:${ph.focus}` : undefined} data-vt-photo /></span>
+          <span class="ppl__ph"><Image src={ph.src} alt={ph.alt} widths={[320, 480, 720]} sizes="(min-width:1024px) 22vw, (min-width:768px) 30vw, 38vw" format="webp" quality={74} loading="eager" style={ph.focus ? `object-position:${ph.focus}` : undefined} data-vt-photo /></span>
           <span class="ppl__tx">
             <span class="ppl__k mono"><span>{String(i + 1).padStart(2, '0')}</span><span>{s.nameEn}</span></span>
             <span class="ppl__n">{s.name}</span>
@@ -55,8 +55,7 @@ const list = staff.map((s, i) => {
     .ppl__i { border-bottom: 0; border-right: 1px solid var(--rule); }
     .ppl__i:last-child { border-right: 0; }
     .ppl__i a { grid-template-columns: 1fr; padding: 24px 20px 28px; height: 100%; }
-    .ppl__i:first-child a { padding-left: var(--m); }
-    .ppl__i:last-child a { padding-right: var(--m); }
+    .ppl { padding: 0 calc(var(--m) - 20px); }
     .ppl__n { font-size: 22px; }
     .ppl__tx { min-height: 220px; }
   }

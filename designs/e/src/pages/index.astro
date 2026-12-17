@@ -4,7 +4,7 @@ import Window from '~/components/Window.astro';
 import IndexList from '~/components/IndexList.astro';
 import Rings from '~/components/Rings.astro';
 import { Image } from 'astro:assets';
-import { getEntries, getCover, getRings, ymd, no, kindLabel } from '~/lib/entries';
+import { getEntries, getCover, getRings, ymd, no } from '~/lib/entries';
 import { peekPlain } from '~/lib/peek';
 import { staff } from '@/data/staff';
 import { staffPhoto } from '@/data/r5';
@@ -19,19 +19,17 @@ const cover = await getCover();
 const rings = await getRings();
 const nWorks = entries.filter((e) => e.kind === 'work').length;
 const nJournal = entries.length - nWorks;
-const first = entries[entries.length - 1]!;
-const latest = entries[0]!;
 const show = entries.slice(0, 24);
 
 const people = await Promise.all(staff.map(async (s) => {
   const ph = staffPhoto(s)!;
   return { s, ph, works: entries.filter((e) => e.kind === 'work' && e.staffId === s.id).length, cols: entries.filter((e) => e.kind === 'journal' && e.staffId === s.id).length,
-    peek: await peekPlain(ph.src, ph.alt, s.name, 'デモ用プロフィール写真・実際のスタッフではありません', ph.focus) };
+    peek: await peekPlain(ph.src, ph.alt, s.name, 'デモ用プロフィール写真・実際のスタッフではありません', ph.focus, `/staff/${s.id}`) };
 }));
 const space = mediaR5ByKey['space-concrete']!;
 const tools = mediaR5ByKey['detail-tools']!;
-const spacePeek = await peekPlain(space.src, space.alt, '店', '空間イメージ・店舗ではありません', space.focus);
-const pricePeek = await peekPlain(tools.src, tools.alt, '料金', 'イメージ写真', tools.focus);
+const spacePeek = await peekPlain(space.src, space.alt, 'アクセス', '空間イメージ・店舗ではありません', space.focus, '/salon');
+const pricePeek = await peekPlain(tools.src, tools.alt, '料金', 'イメージ写真', tools.focus, '/menu');
 const sum = (names: readonly string[]) => {
   const items = names.map((n) => findMenuItem(n)!);
   return { price: items.reduce((a, i) => a + i.price, 0), from: items.some((i) => i.from), min: items.reduce((a, i) => a + (i.minutes ?? 0), 0) };
@@ -41,61 +39,66 @@ const priceRows = [
   ...priceGuide.combos.map((c) => ({ label: c.label, note: c.items.join(' ＋ '), ...sum(c.items) })),
 ];
 ---
-<Base split cover page="top" description="草津の美容室 TRUNK。施術事例とコラムを、新しい順に並べた目次のサイトです。（デモ）">
+<Base split cover page="top" description="草津の美容室 TRUNK。骨格と髪質、毎朝の手間に合う形を。施術事例とコラムを、新しい順に並べています。（デモ）">
   <Window
     slot="window"
     cover
     img={cover.img!}
-    kicker="本日の表紙"
+    kicker="表紙"
     no={`No.${no(cover.no)}`}
     date={ymd(cover.date)}
     title={cover.title}
-    meta={[kindLabel(cover.kind), cover.cats.join('＋'), cover.staffName].filter(Boolean).join('　')}
+    meta={[cover.cats.join('＋'), cover.staffName].filter(Boolean).join('　')}
     note={cover.sample ? SAMPLE_LABEL : undefined}
-  >
-    <a class="win__go" href={cover.href} data-r5="work-link" aria-label={`表紙の記録を見る：${cover.title}`}></a>
-  </Window>
+    href={cover.href}
+  />
 
   <section class="intro" data-peek-section="cover" aria-labelledby="top-h">
-    <p class="intro__k"><span>TRUNK</span><span>草津の美容室</span><span>滋賀県草津市</span></p>
-    <h1 class="intro__h" id="top-h">切った髪と、書いたことを、<br />新しい順に並べています。</h1>
-    <p class="intro__p">施術の記録と、ご相談の多い質問への答え。いちばん新しい一枚が、その日の表紙になります。</p>
-    <dl class="stats">
-      <div><dt>記録</dt><dd><span data-tick={entries.length}>{String(entries.length).padStart(3, '0')}</span></dd></div>
-      <div><dt>事例</dt><dd><span data-tick={nWorks}>{String(nWorks).padStart(3, '0')}</span></dd></div>
-      <div><dt>コラム</dt><dd><span data-tick={nJournal}>{String(nJournal).padStart(3, '0')}</span></dd></div>
-      <div class="span"><dt>期間</dt><dd>{ymd(first.date)}<br />— {ymd(latest.date)}</dd></div>
-    </dl>
-    <p class="intro__demo">記録はすべてデモのサンプルです。事例の写真はスタイルイメージで、実際の施術例ではありません。</p>
+    <p class="intro__k"><span>TRUNK</span><span>滋賀県草津市の美容室</span><span>スタッフ4人</span></p>
+    <h1 class="intro__h" id="top-h">骨格と髪質と、毎朝の手間。<br />その三つに合う形を、<br class="sp" />いっしょに決めます。</h1>
+    <p class="intro__p">切った髪の記録と、よく聞かれる質問への答えを、新しい順に並べています。いちばん新しい一枚が、その日の表紙です。</p>
   </section>
 
-  <section aria-label="記録の目次" data-peek-section="cover">
-    <IndexList entries={show} coverNo={cover.no} filters="kind" eagerThumbs={3} id="index" spLimit={10} />
-    <div class="sec__body ix-more"><a class="more" href="/works">施術事例をすべて見る</a></div>
+  <section class="ixs" aria-labelledby="ix-h" data-peek-section="cover">
+    <div class="ixs__h">
+      <div class="ixs__t">
+        <h2 class="ixs__title" id="ix-h">記録の目次</h2>
+        <dl class="stats">
+          <div><dt>事例</dt><dd><span class="mono" data-tick={nWorks}>{nWorks}</span>件</dd></div>
+          <div><dt>コラム</dt><dd><span class="mono" data-tick={nJournal}>{nJournal}</span>件</dd></div>
+          <div><dt>期間</dt><dd class="mono sm">{ymd(entries[entries.length - 1]!.date)} — {ymd(entries[0]!.date).slice(5)}</dd></div>
+        </dl>
+        <p class="ixs__note">一件ごとに一本、年輪の線が増えます。いちばん外の青が最新です。<a href="/works" class="ixs__photo">写真で探す<span class="mono">→</span></a></p>
+      </div>
+      <figure class="ixs__rings" data-rings-draw data-rings-live>
+        <Rings size={200} labels={false} />
+        <figcaption class="mono" data-rings-label>{rings[0]!.month} — {rings[rings.length - 1]!.month.slice(5)}　{entries.length}本</figcaption>
+      </figure>
+    </div>
+    <IndexList entries={show} coverNo={cover.no} filters="kind" eagerThumbs={3} id="index" spLimit={8} />
   </section>
 
   <section class="sec" id="people" aria-labelledby="people-h" data-peek-section {...people[0]!.peek}>
-    <header class="sec__h"><span class="sec__no">02</span><h2 class="sec__t" id="people-h">人</h2><p class="sec__p">4人の小さなサロンです。担当は、相談の内容で選べます。</p></header>
+    <header class="sec__h"><span class="sec__no">02</span><h2 class="sec__t" id="people-h">スタッフ</h2><p class="sec__p">相談したいことから、担当を選べます。指名がなくても大丈夫です。</p></header>
     <div class="sec__body">
       <ul class="people" data-peek-group>
         {people.map(({ s, ph, works, cols, peek }, i) => (
           <li class="person" data-peek-item {...peek}>
             <a href={`/staff/${s.id}`} data-r5="staff-link">
               <div class="person__ph"><Image src={ph.src} alt={ph.alt} widths={[240, 360, 480]} sizes="(min-width:1024px) 14vw, (min-width:768px) 22vw, 45vw" format="webp" quality={72} style={ph.focus ? `object-position:${ph.focus}` : undefined} /></div>
-              <p class="person__k"><span>{String(i + 1).padStart(2, '0')}</span><span>事例 {works}{cols ? `・コラム ${cols}` : ''}</span></p>
-              <p class="person__n">{s.name}</p>
-              <p class="person__r">{s.role}</p>
               <p class="person__a">{s.askMe}</p>
+              <p class="person__n">{s.name}<span class="person__r">{s.role}</span></p>
+              <p class="person__k mono"><span>{String(i + 1).padStart(2, '0')}</span><span>事例 {works}{cols ? `・コラム ${cols}` : ''}</span></p>
             </a>
           </li>
         ))}
       </ul>
-      <p class="demo-note">氏名・紹介・写真はデモです（写真は素材写真で、実際のスタッフではありません）。</p>
+      <p class="demo-note">氏名・紹介はデモの設定、写真は素材写真です（実際のスタッフではありません）。</p>
     </div>
   </section>
 
   <section class="sec" id="price" aria-labelledby="price-h" data-peek-section {...pricePeek}>
-    <header class="sec__h"><span class="sec__no">03</span><h2 class="sec__t" id="price-h">料金</h2><p class="sec__p">よく選ばれる組み合わせの目安。税込です。</p></header>
+    <header class="sec__h"><span class="sec__no">03</span><h2 class="sec__t" id="price-h">料金</h2><p class="sec__p">よく選ばれる組み合わせの目安です（税込）。</p></header>
     <div class="sec__body">
       <table class="ptable">
         <caption>{menuStatus === 'demo' ? '仮の料金（デモ）' : '料金'}　「〜」は長さ・量で変わります</caption>
@@ -103,7 +106,7 @@ const priceRows = [
           {priceRows.map((r) => (
             <tr>
               <th scope="row">{r.label}{r.note && <small>{r.note}</small>}</th>
-              <td class="min">{r.min ? `${r.min}分` : ''}</td>
+              <td class="min">{r.min ? <>{r.min}<span class="u">分</span></> : ''}</td>
               <td class="yen">{formatYen({ price: r.price, from: false })}<i>{r.from ? '〜' : ''}</i></td>
             </tr>
           ))}
@@ -114,7 +117,7 @@ const priceRows = [
   </section>
 
   <section class="sec" id="salon" aria-labelledby="salon-h" data-peek-section {...spacePeek}>
-    <header class="sec__h"><span class="sec__no">04</span><h2 class="sec__t" id="salon-h">店</h2><p class="sec__p">住所・営業時間は仮のものです。</p></header>
+    <header class="sec__h"><span class="sec__no">04</span><h2 class="sec__t" id="salon-h">アクセス</h2><p class="sec__p">住所・営業時間は仮のものです。</p></header>
     <div class="sec__body">
       <dl class="spec">
         <div><dt>所在地</dt><dd>{location.postal.value}<br />{location.address.value}<small>仮</small></dd></div>
@@ -128,18 +131,9 @@ const priceRows = [
         <Image src={space.src} alt={space.alt} widths={[480, 720, 960]} sizes="100vw" format="webp" quality={72} />
         <figcaption>空間イメージ・店舗ではありません</figcaption>
       </figure>
-      <a class="more" href="/salon">サロン・アクセス</a>
-    </div>
-  </section>
-
-  <section class="sec" id="rings" aria-labelledby="rings-h" data-peek-section data-peek-rings data-peek-no="年輪" data-peek-sample="デモの記録から描いた図">
-    <header class="sec__h"><span class="sec__no">05</span><h2 class="sec__t" id="rings-h">年輪</h2><p class="sec__p">記録が増えるたびに、線が一本ずつ増えます。</p></header>
-    <div class="sec__body ringsec">
-      <div data-rings-src data-rings-draw><Rings /></div>
-      <div>
-        <p class="ringsec__p">一本の線が、ひとつの記録です。内側が古く、外側が新しい。いちばん外の青い線が、最新の記録です。</p>
-        <p class="ringsec__p">スタッフが LINE から事例やコラムを送り、公開されると、目次に一行、年輪に一本が書き足されます。</p>
-        <p class="ringsec__s mono">{rings[0]!.month} — {rings[rings.length - 1]!.month}　{entries.length}本（デモの記録）</p>
+      <div class="pair">
+        <a class="more" href="/salon">サロン・アクセス</a>
+        <a class="more more--sig" href={reserveHref} data-r5="reserve">予約の方法を見る</a>
       </div>
     </div>
   </section>
@@ -147,20 +141,19 @@ const priceRows = [
   <section class="sec closing" aria-label="予約">
     <div class="sec__body closing__in">
       <p class="closing__t">似合う長さも、色も、<br />相談しながら決めます。</p>
-      <a class="btn-reserve closing__btn" href={reserveHref} data-r5="reserve"><span class="sq" aria-hidden="true"></span>予約について</a>
+      <a class="btn-reserve closing__btn" href={reserveHref} data-r5="reserve"><span class="sq" aria-hidden="true"></span>予約の方法を見る</a>
       <p class="closing__s">デモのため、予約は送信されません。</p>
     </div>
   </section>
 </Base>
 
 <style>
-  .win__go { position: absolute; inset: 0; z-index: 1; }
-  .win__go:focus-visible { outline-offset: -6px; }
-  :global(.win__cap), :global(.win__mark) { z-index: 2; }
-  .ix-more { padding-top: 4px; }
   .closing__in { display: grid; gap: 18px; padding-bottom: 8px; }
   .closing__t { font-size: 20px; line-height: 1.6; font-weight: 500; letter-spacing: 0.03em; }
-  .closing__s { font-size: 11.5px; color: var(--ink-2); }
+  .closing__s { font-size: 12px; color: var(--ink-2); }
+  .pair { display: flex; flex-wrap: wrap; gap: 8px 28px; }
+  .sp { display: inline; }
+  @media (min-width: 768px) { .sp { display: none; } }
   @media (min-width: 1024px) {
     .closing__btn { width: 320px; }
     .closing__t { font-size: 26px; }

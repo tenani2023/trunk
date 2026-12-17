@@ -32,17 +32,17 @@ const otherQs = all.filter((x) => x.kind === 'journal' && x.id !== article.id);
         <p class="dhead__k mono"><span class="dhead__no">No.{no(e.no)}</span><span>{ymd(d.date)}</span><span class="jp">コラム</span><span class="jp">{d.topics.map(journalTopicLabel).join('・')}</span></p>
         <h1 class="dhead__h jr__h">{d.title}</h1>
       </div>
+    </header>
+
+    <section class="ans" aria-label="結論から">
+      <p class="ans__k lbl">結論から</p>
+      <p class="ans__t">{d.answer}</p>
       {lead?.img && (
         <figure class="jr__fig">
-          <a href={lead.href} data-r5="work-link"><Image src={lead.img.src} alt={lead.img.alt} widths={[360, 540, 720]} sizes="(min-width:1024px) 22vw, 44vw" format="webp" quality={74} loading="eager" style={lead.img.focus ? `object-position:${lead.img.focus}` : undefined} /></a>
+          <a href={lead.href} data-r5="work-link"><Image src={lead.img.src} alt={lead.img.alt} widths={[360, 540, 720]} sizes="(min-width:1024px) 180px, 36vw" format="webp" quality={74} loading="lazy" style={lead.img.focus ? `object-position:${lead.img.focus}` : undefined} /></a>
           <figcaption class="mono">参考　No.{no(lead.no)}<br /><span class="jp">スタイルイメージ／実際の施術例ではありません</span></figcaption>
         </figure>
       )}
-    </header>
-
-    <section class="ans" aria-label="短い答え">
-      <p class="ans__k lbl">短い答え</p>
-      <p class="ans__t">{d.answer}</p>
     </section>
 
     <div class="jr__grid">
@@ -74,7 +74,7 @@ const otherQs = all.filter((x) => x.kind === 'journal' && x.id !== article.id);
     {rel.length > 0 && (
       <section class="jr__sec" aria-labelledby="r-h">
         <h2 class="rel__h" id="r-h"><span class="mono">—</span>この話に近い記録</h2>
-        <IndexList entries={rel} filters="none" variant="works" thumbs label="近い記録" />
+        <IndexList entries={rel} filters="none" variant="works" gridOnly label="近い記録" />
       </section>
     )}
 
@@ -92,10 +92,14 @@ const otherQs = all.filter((x) => x.kind === 'journal' && x.id !== article.id);
   </article>
 </Base>
 <style>
-  .jr__head { display: grid; grid-template-columns: 1fr; padding: 0 0 0; border-bottom: 1px solid var(--rule); }
+  .jr__head { border-bottom: 1px solid var(--rule); }
   .jr__h { font-size: 27px; }
-  .jr__fig { display: none; }
-  .ans { margin: 0 var(--m); padding: 22px 0 24px; border-bottom: 1px solid var(--ink); }
+  .ans { margin: 0 var(--m); padding: 22px 0 24px; border-bottom: 1px solid var(--ink); display: grid; grid-template-columns: 1fr 34%; column-gap: 16px; align-items: start; }
+  .ans__k, .ans__t { grid-column: 1; }
+  .jr__fig { grid-column: 2; grid-row: 1 / span 2; }
+  .jr__fig img { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; }
+  .jr__fig figcaption { margin-top: 6px; font-size: 10.5px; color: var(--ink-2); line-height: 1.5; }
+  .jr__fig .jp { font-family: var(--jp); }
   .ans__t { margin-top: 10px; font-size: 18px; line-height: 1.85; font-weight: 500; letter-spacing: 0.02em; }
   .jr__grid { display: grid; gap: 36px; padding: 32px var(--m) 0; }
   .toc ol { margin-top: 10px; border-top: 1px solid var(--rule-2); }
@@ -108,11 +112,11 @@ const otherQs = all.filter((x) => x.kind === 'journal' && x.id !== article.id);
   .by img { width: 36px; height: 45px; object-fit: cover; filter: grayscale(1); }
   .by small { display: block; font-size: 11px; color: var(--ink-2); line-height: 1.4; }
   .body { counter-reset: h; max-width: 36em; }
-  .body :global(h2) { counter-increment: h; margin: 2.6em 0 0.9em; padding-top: 14px; border-top: 1px solid var(--rule-2); font-size: 19px; line-height: 1.6; font-weight: 500; letter-spacing: 0.02em; scroll-margin-top: 80px; }
+  .body :global(h2) { counter-increment: h; margin: 2.4em 0 0.6em; padding-top: 14px; border-top: 1px solid var(--rule-2); font-size: 19px; line-height: 1.6; font-weight: 500; letter-spacing: 0.02em; scroll-margin-top: 80px; }
   .body :global(h2:first-child) { margin-top: 0; }
   .body :global(h2)::before { content: counter(h, decimal-leading-zero); display: block; font-family: var(--mono); font-size: 11px; font-weight: 400; color: var(--ink-3); margin-bottom: 6px; }
-  .body :global(ul) { margin: 1.2em 0; border-top: 1px solid var(--rule); }
-  .body :global(li) { padding: 10px 0 10px 1.6em; border-bottom: 1px solid var(--rule); position: relative; line-height: 1.8; }
+  .body :global(ul) { margin: 1.2em 0; }
+  .body :global(li) { padding: 4px 0 4px 1.6em; position: relative; line-height: 1.8; }
   .body :global(li)::before { content: '—'; position: absolute; left: 0; color: var(--ink-3); }
   .body__demo { margin-top: 2.4em !important; font-size: 11.5px; color: var(--ink-2); }
   .jr__sec { margin-top: 72px; }
@@ -123,13 +127,11 @@ const otherQs = all.filter((x) => x.kind === 'journal' && x.id !== article.id);
   .jr__cta { margin: 72px var(--m) 0; padding-top: 20px; border-top: 1px solid var(--ink); display: grid; gap: 18px; }
   .jr__ctat { font-size: 18px; line-height: 1.7; font-weight: 500; }
   @media (min-width: 1024px) {
-    .jr__head { grid-template-columns: 1fr 22vw; align-items: end; gap: 40px; padding-right: var(--m); }
-    .jr__h { font-size: clamp(34px, 3vw, 46px); line-height: 1.4; max-width: 18em; }
-    .jr__fig { display: block; padding: 40px 0 28px; }
-    .jr__fig img { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; }
-    .jr__fig figcaption { margin-top: 8px; font-size: 10.5px; color: var(--ink-2); line-height: 1.6; }
-    .ans { display: grid; grid-template-columns: 220px 1fr; padding: 32px 0 36px; }
-    .ans__t { margin: 0; font-size: 22px; max-width: 30em; }
+    .jr__h { font-size: clamp(34px, 3vw, 46px); line-height: 1.4; max-width: 20em; }
+    .ans { grid-template-columns: 220px 1fr 180px; column-gap: 0; padding: 32px 0 36px; }
+    .ans__k { grid-column: 1; }
+    .ans__t { grid-column: 2; grid-row: 1; margin: 0; font-size: 22px; max-width: 26em; padding-right: 40px; }
+    .jr__fig { grid-column: 3; grid-row: 1; }
     .jr__grid { grid-template-columns: 220px minmax(0, 1fr); padding-top: 56px; gap: 0; }
     .toc { position: sticky; top: 88px; align-self: start; padding-right: 40px; }
     .body { font-size: 16px; }

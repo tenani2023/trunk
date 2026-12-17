@@ -2,7 +2,6 @@
 import Base from '~/layouts/Base.astro';
 import IndexList from '~/components/IndexList.astro';
 import { getEntries, ymd } from '~/lib/entries';
-import { SAMPLE_LABEL } from '@/data/works';
 import { area } from '@/data/site';
 const works = (await getEntries()).filter((e) => e.kind === 'work');
 const oldest = works[works.length - 1]!;
@@ -11,15 +10,14 @@ const oldest = works[works.length - 1]!;
   <header class="ph wph">
     <p class="ph__k"><b>施術事例</b><span>{works.length}件</span><span>{ymd(oldest.date)} — {ymd(works[0]!.date)}</span></p>
     <h1 class="ph__h">写真と、そのとき<br class="sp" />何を考えたか。</h1>
-    <p class="ph__p">一件ごとに、担当・施術・時間・料金の目安と、つくり方の判断を残しています。</p>
-    <p class="wph__note">※ 掲載している写真はすべて{SAMPLE_LABEL}。</p>
+    <p class="ph__p">一件ごとに、担当・施術・時間・料金の目安と、そのとき工夫したことを残しています。</p>
     <div class="vsw" data-view-switch hidden role="group" aria-label="表示の切り替え">
       <span class="lbl">表示</span>
       <button type="button" data-v="photo" aria-pressed="true">写真</button>
       <button type="button" data-v="rows" aria-pressed="false">行</button>
     </div>
   </header>
-  <IndexList entries={works} filters="treatment" variant="works" thumbs grid label="施術事例" />
+  <IndexList entries={works} filters="treatment" variant="works" thumbs grid lead label="施術事例" />
 </Base>
 
 <style>
