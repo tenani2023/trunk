@@ -1,12 +1,13 @@
 ---
 import { reserveHref } from '@/data/site';
 import { navA } from '~/lib/nav';
+import TrunkMark from './TrunkMark.astro';
 interface Props { cover?: boolean }
 const { cover = false } = Astro.props;
 const path = Astro.url.pathname.replace(/\/$/, '') || '/';
 ---
 <header class:list={['bar', cover && 'bar--cover']} data-header>
-  <a class="bar__logo dsp" href="/" aria-label="TRUNK トップページ">TRUNK</a>
+  <a class="bar__logo" href="/" aria-label="TRUNK トップページ"><TrunkMark /></a>
   <nav class="bar__nav" data-r5="nav" aria-label="主要なページ">
     {navA.slice(0, 5).map((n) => (
       <a href={n.href} aria-current={path.startsWith(n.href) ? 'page' : undefined}>{n.label}</a>
@@ -31,7 +32,8 @@ const path = Astro.url.pathname.replace(/\/$/, '') || '/';
   }
   :global(.js) .bar--cover { background: transparent; }
   :global(.js) .bar--cover.is-solid { background: var(--ink); }
-  .bar__logo { font-size: 30px; line-height: 1; padding-top: 3px; transition: opacity var(--t1) linear; }
+  .bar__logo { display: block; width: 84px; line-height: 0; transition: opacity var(--t1) linear; }
+  .bar__logo :global(svg) { display: block; width: 100%; height: auto; }
   :global(.js) .bar--cover:not(.is-solid) .bar__logo:not(:focus-visible) { opacity: 0; pointer-events: none; }
   .bar__nav { display: none; }
   .bar__act { margin-left: auto; display: flex; align-items: stretch; height: 40px; }
@@ -55,6 +57,6 @@ const path = Astro.url.pathname.replace(/\/$/, '') || '/';
     .bar__nav { display: flex; gap: 28px; margin-left: 72px; font-size: 13px; letter-spacing: 0.1em; }
     .bar__nav a { color: var(--p60); transition: color var(--t1) linear; }
     .bar__nav a:hover, .bar__nav a[aria-current='page'] { color: var(--paper); }
-    .bar__logo { font-size: 34px; }
+    .bar__logo { width: 96px; }
   }
 </style>

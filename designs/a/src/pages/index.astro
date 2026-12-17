@@ -2,6 +2,7 @@
 import Base from '~/layouts/Base.astro';
 import Photo from '~/components/Photo.astro';
 import ArtPhoto from '~/components/ArtPhoto.astro';
+import TrunkMark from '~/components/TrunkMark.astro';
 import { getImage } from 'astro:assets';
 import LookStrip from '~/components/LookStrip.astro';
 import { mediaR5ByKey as M } from '@/data/media-r5';
@@ -54,7 +55,7 @@ const introFrames = await Promise.all([looks[5]!, looks[10]!, looks[13]!].map(as
       <li><a href="#pr-h"><span class="lbl faint">P.05 — Price</span><span>カットは {cut.price.toLocaleString('ja-JP')}円から</span></a></li>
       <li><a href={`/journal/${journal[0]!.id}`}><span class="lbl faint">P.06 — Notes</span><span>{journal[0]!.data.title}</span></a></li>
     </ul>
-    <p class="mast dsp" aria-hidden="true"><span>T</span><span>R</span><span>U</span><span>N</span><span>K</span></p>
+    <div class="mast" aria-hidden="true"><TrunkMark /></div>
     <div class="cover__line">
       <h1 class="cover__title"><span class="vh">TRUNK　</span>{COLLECTION.title}。</h1>
       <p class="cover__meta">{area.pref}・{area.cityShort}の美容室</p>
@@ -187,29 +188,22 @@ const introFrames = await Promise.all([looks[5]!, looks[10]!, looks[13]!].map(as
 <style>
   /* ---------- cover ---------- */
   .cover {
-    --F: calc((100vw - 16px) / 2.43); /* ワードマークの字の大きさ：「TRUNK」が幅いっぱい（2.43em は計測値） */
+    /* ワードマーク（SVG）の幅と高さ。幅/字の高さ = 3.565（tools/make-mark.py の計測値） */
+    --MW: calc(100vw - 20px); --H: calc(var(--MW) / 3.565);
     position: relative; height: calc(100svh - 26px); min-height: 560px; overflow: hidden; background: var(--ink);
   }
   /* SP: 写真の下端にワードマークを「掛ける」。字の下 6 割は墨の帯に乗り、セーターの上でも読める */
-  .cover :global(.cover__ph) { position: absolute; inset: 0 0 calc(var(--F) * 0.42) 0; }
+  .cover :global(.cover__ph) { position: absolute; inset: 0 0 calc(var(--H) * 0.58) 0; }
   .cover__top { display: none; }
   .cover__note { font-size: 11px; color: var(--p60); padding-top: 10px; }
   .cover__where { font-size: 11px; letter-spacing: 0.1em; color: var(--p60); }
-  .cover__line { position: absolute; z-index: 5; left: 0; right: 0; bottom: calc(var(--F) * 0.71 + 4px); display: grid; gap: 2px; padding: 0 var(--m) 12px; }
+  .cover__line { position: absolute; z-index: 5; left: 0; right: 0; bottom: calc(var(--H) + 10px); display: grid; gap: 2px; padding: 0 var(--m) 12px; }
   .cover__title { font-weight: 700; font-size: 17px; letter-spacing: 0.12em; line-height: 1.4; }
   .cover__meta { font-size: 12px; letter-spacing: 0.12em; color: var(--p60); }
   .cover__go { justify-self: end; margin-top: -1.6em; font-size: 12px; font-weight: 700; letter-spacing: 0.1em; padding: 6px 0; }
   .cover__go span { margin-left: 6px; font-family: var(--display); }
-  .mast {
-    --k: 0.4708; /* 1em あたりの「TRUNK」の幅（計測値で調整） */
-    
-    position: absolute; z-index: 3; left: 0; right: 0; bottom: 0;
-    font-size: var(--F);
-    line-height: 0.74; height: 0.71em; overflow: hidden;
-    display: flex; justify-content: space-between; padding: 0 8px;
-    color: var(--paper);
-  }
-  .mast span { display: block; }
+  .mast { position: absolute; z-index: 3; left: 10px; bottom: 6px; width: var(--MW); color: var(--paper); line-height: 0; }
+  .mast :global(svg) { display: block; width: 100%; height: auto; }
   .cover__lines { display: none; }
   .cover__alt { position: absolute; z-index: 3; right: var(--m); top: calc(var(--hh) + 6px); font-size: 10px; color: var(--p60); writing-mode: vertical-rl; letter-spacing: 0.2em; }
   .cover__end { position: absolute; bottom: 30%; left: 0; width: 1px; height: 1px; }
@@ -223,10 +217,7 @@ const introFrames = await Promise.all([looks[5]!, looks[10]!, looks[13]!].map(as
   .intro__no { position: absolute; left: var(--m); top: calc(var(--hh) + 40px); }
   .intro:global(.out) { clip-path: inset(0 0 100% 0); transition: clip-path 0.7s var(--cut); }
   @keyframes intro-safety { to { visibility: hidden; } }
-  :global(.intro-on) .mast span { transform: translateY(0); }
 
-  .mast span:nth-child(2) { animation-delay: 0.04s; } .mast span:nth-child(3) { animation-delay: 0.08s; }
-  .mast span:nth-child(4) { animation-delay: 0.12s; } .mast span:nth-child(5) { animation-delay: 0.16s; }
   @keyframes rise { from { transform: translateY(70%); } to { transform: none; } }
 
   /* ---------- statement ---------- */
@@ -312,11 +303,11 @@ const introFrames = await Promise.all([looks[5]!, looks[10]!, looks[13]!].map(as
   @media (min-width: 768px) {
     .cover { height: calc(100vh - 26px); min-height: 640px; }
     /* PC: ワードマークは写真の手前の黒い欄に収め、K の端だけ写真の縁に掛ける */
-    .cover { --F: calc((44vw - var(--m) + 3vw) / 2.43); }
+    .cover { --MW: calc(44vw - var(--m) + 3vw); }
     .cover__go { display: none; }
     .cover :global(.cover__ph) { left: auto; width: 56vw; bottom: 0; }
     .cover__where { font-size: 11px; }
-    .mast { justify-content: flex-start; gap: 0; padding: 0 var(--m); }
+    .mast { left: var(--m); bottom: 10px; }
     .cover__line { padding: 0 var(--m) 18px; right: auto; }
     .cover__top { display: block; position: absolute; z-index: 3; left: var(--m); top: calc(var(--hh) + 64px); }
     .cover__title { font-size: 22px; }
