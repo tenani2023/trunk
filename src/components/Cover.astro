@@ -175,6 +175,8 @@ const MQ = '(min-width: 900px)';
   :global(.js) .cover__title :global(.logo) { animation: cover-mask 1.1s var(--ease) 0.2s both; }
   :global(.js) .cover__copy { animation: cover-up 0.9s var(--ease) 0.55s both; }
   :global(.js) .cover__actions { animation: cover-up 0.9s var(--ease) 0.7s both; }
+  /* revisit in the same session (back to the top from a page): no entrance, the cover is simply there */
+  :global(.revisit) .cover__media img, :global(.revisit) .cover__kind, :global(.revisit) .cover__foot, :global(.revisit) .cover__title :global(.logo), :global(.revisit) .cover__copy, :global(.revisit) .cover__actions { animation: none !important; }
   @media (prefers-reduced-motion: reduce) {
     :global(.js) .cover__media img, :global(.js) .cover__kind, :global(.js) .cover__foot, :global(.js) .cover__title :global(.logo), :global(.js) .cover__copy, :global(.js) .cover__actions { animation: none; }
   }
