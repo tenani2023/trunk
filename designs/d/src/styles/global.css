@@ -25,8 +25,8 @@
 /* JS なし・動き抑制: 場面ごとの色をそのまま使う（段階的に切り替わる） */
 [data-tone] { background: var(--s-bg); color: var(--s-fg); --mute: var(--s-mute); --line: var(--s-line); --tint: var(--s-tint); }
 /* JS あり: 場面の背景を透明にして、時刻で連続して移る全体の色を見せる */
-html.ambient [data-tone] { background: transparent; color: var(--fg); --mute: var(--g-mute); --line: var(--g-line); --tint: var(--g-tint); transition: color 0.6s ease; }
-html.ambient body { background: var(--bg); color: var(--fg); transition: background-color 0.6s ease; }
+html.ambient [data-tone] { background: transparent; color: var(--fg); --mute: var(--g-mute); --line: var(--g-line); --tint: var(--g-tint); transition: color 0.3s ease; }
+html.ambient body { background: var(--bg); color: var(--fg); transition: background-color 0.3s ease; }
 
 *, *::before, *::after { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; scroll-padding-top: 72px; }

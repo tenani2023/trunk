@@ -40,7 +40,7 @@ const single = priceGuide.single.map((n) => menu.flatMap((c) => c.items).find((i
   <section class="s0" data-tone="dawn" data-time="06:40" data-word="夜明け" aria-labelledby="t0">
     <div class="s0-stage" data-frame="full">
       <figure class="s0-win grade">
-        <Film src={vFlip.src} poster={posterFlip} startPoster={posterFlipStart} label={vFlip.alt} eager loop={false} stop={2.05} focus="50% 34%" posterWidths={[640, 960, 1280]} sizes="(min-width: 1024px) 100vw, 200vw" />
+        <Film src={vFlip.src} poster={posterFlip} startPoster={posterFlipStart} label={vFlip.alt} eager loop={false} stop={2.05} focus="50% 34%" posterWidths={[640, 960, 1280]} sizes="(min-width: 1024px) 100vw, 134vw" />
         <p class="tate s0-narr cr cr3">朝の光は、<span class="ws">髪をいちばん</span><span class="ws">正直に見せる。</span></p>
         <p class="s0-cap">イメージ映像</p>
       </figure>
@@ -326,6 +326,7 @@ const single = priceGuide.single.map((n) => menu.flatMap((c) => c.items).find((i
 
   /* ---------- Sc.05 西日 ---------- */
   .s5 { position: relative; }
+  @media (prefers-reduced-motion: reduce) { .s5-pin { position: relative !important; } }
   .s5-pin { position: sticky; top: 0; height: 100svh; min-height: 520px; color: #f6efe4; }
   :global(.s5-ph) { position: absolute !important; inset: 0; }
   .s5-pin :global(.s5-ph img) { filter: brightness(0.74) saturate(1.05); }
@@ -354,7 +355,7 @@ const single = priceGuide.single.map((n) => menu.flatMap((c) => c.items).find((i
   .cm-role { font-size: 16px; color: var(--mute); }
   .cm-name { font-size: 20px; letter-spacing: 0.2em; }
   .cm-ask { display: grid; font-size: 14.5px; line-height: 1.85; letter-spacing: 0.04em; margin-top: 6px; }
-  .cm-ask span { font-size: 11.5px; letter-spacing: 0.16em; color: var(--mute); }
+  .cm-ask span { font-size: 12px; letter-spacing: 0.16em; color: var(--mute); }
   .cm-tag { font-size: 14px; line-height: 1.9; color: var(--mute); letter-spacing: 0.06em; }
   .cm a:hover .cm-name { opacity: 0.75; }
   .s6-note { margin-top: 40px; }
