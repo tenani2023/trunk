@@ -16,8 +16,10 @@ import { staffPhoto } from '@/data/r5';
 import { getPicks, getJournal, coverOf, formatDate, getWorks, workPrice, formatYen, findMenuItem } from '@/lib/works';
 import { priceGuide, menu, formatPrice, menuNotes } from '@/data/menu';
 
-const hero = M['style-medium-02']!;
+const hero = M['style-color-01']!;
 const vCurtain = videoR5.find((v) => v.key === 'curtain-light')!;
+import posterCurtain from '../assets/posters/curtain-light.jpg';
+import Film from '../components/Film.astro';
 const voice = staff[0]!;
 const all = await getWorks();
 // この案のトップは、明るい光の中で髪の形が読める 3 件（実例が入ったら getPicks に戻す）
@@ -36,23 +38,22 @@ const single = priceGuide.single.map((n) => menu.flatMap((c) => c.items).find((i
 ---
 <Base tone="morning" description={brand.description}>
 
-  <!-- Sc.00 開店前：窓辺の光と髪（一枚の画面。映像が止まっていても完成している） -->
+  <!-- Sc.00 タイトル：輪郭のはっきりした一枚のフレーム（断ち切り・ぼかしなし）と、映画のタイトルカード -->
   <section class="s0" data-tone="morning" data-time="09:30" data-word="開店前" aria-labelledby="t0">
-    <figure class="s0-stage" data-frame="full" data-light>
-      <Image class="s0-img" data-media src={hero.src} alt={hero.alt} widths={[640, 960, 1280]} sizes="(min-width: 1024px) 100vw, 100vw" loading="eager" fetchpriority="high" quality={80} style="object-position: 50% 30%" />
-      <!-- カーテン越しの光の揺れだけを重ねる（読み込み後・動きを減らす設定では無し） -->
-      <video class="s0-light" data-film data-src={vCurtain.src} data-eager="load" muted loop playsinline preload="none" aria-hidden="true" tabindex="-1"></video>
-      <div class="s0-copy">
-        <h1 id="t0" class="s0-mark">TRUNK</h1>
-        <p class="s0-kicker">{area.pref}{area.city}の{brand.kind}</p>
-        <p class="s0-lead">{brand.lead}</p>
-        <p class="s0-links">
-          <a class="s0-rsv" href={reserveHref} data-r5="reserve">予約する<span aria-hidden="true">→</span></a>
-          <a href="#sc1" class="s0-wk">ヘアスタイル（{total}件）</a>
-        </p>
-      </div>
-      <figcaption class="s0-cap">スタイルイメージ・イメージ映像｜DEMO：写真・店舗情報・料金は仮。予約は送信されません。</figcaption>
+    <figure class="s0-frame">
+      <Image class="s0-img" src={hero.src} alt={hero.alt} widths={[640, 960, 1280, 1920]} sizes="100vw" loading="eager" fetchpriority="high" quality={82} />
+      <figcaption class="s0-cap">スタイルイメージ</figcaption>
     </figure>
+    <div class="s0-card">
+      <p class="s0-pre la">a hair salon in Kusatsu, Shiga</p>
+      <h1 id="t0" class="s0-mark">TRUNK</h1>
+      <p class="s0-kicker">{area.pref}{area.city}の{brand.kind}　スタッフ {staff.length} 人</p>
+      <p class="s0-links">
+        <a class="s0-rsv" href={reserveHref} data-r5="reserve">予約する<span aria-hidden="true">→</span></a>
+        <a href="#sc1" class="s0-wk">ヘアスタイル（{total}件）</a>
+      </p>
+      <p class="s0-demo">DEMO：写真・店舗情報・料金は仮のもので、予約は送信されません。</p>
+    </div>
   </section>
 
   <!-- Sc.01 髪の事例 -->
@@ -105,6 +106,10 @@ const single = priceGuide.single.map((n) => menu.flatMap((c) => c.items).find((i
 
   <!-- Sc.03 店のこと -->
   <section class="s3 scene" data-tone="noon" data-time="13:00" data-word="昼" aria-labelledby="t3">
+    <figure class="s3-fr grade">
+      <Film src={vCurtain.src} poster={posterCurtain} label={vCurtain.alt} posterWidths={[640, 720]} sizes="100vw" />
+      <figcaption class="frcap">イメージ映像（店内ではありません）</figcaption>
+    </figure>
     <div class="s3-tx">
       <p class="slate">13:00</p>
       <h2 id="t3" class="h2">光の入る、四人の店。</h2>
@@ -178,47 +183,29 @@ const single = priceGuide.single.map((n) => menu.flatMap((c) => c.items).find((i
 </Base>
 
 <style>
-  /* ---------- Sc.00 一枚の画面 ---------- */
-  .s0 { background: #e9e6e1 !important; }
-  .s0-stage { position: relative; margin: 0; height: 100svh; min-height: 600px; max-height: 1100px; overflow: hidden; background: #e2ded8; color: #1d2023; }
-  .s0-stage :global(.s0-img) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: contrast(1.14) brightness(1.02); }
-  .s0-light { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; mix-blend-mode: soft-light; opacity: 0; transition: opacity 2.4s ease-out; pointer-events: none; }
-  .s0-light:global(.is-playing) { opacity: 0.32; }
-  /* 髪と顔（中央）には重ねず、まわりの壁にだけ光の揺れ */
-  .s0-light { -webkit-mask-image: radial-gradient(52% 40% at 50% 52%, transparent 30%, #000 100%); mask-image: radial-gradient(52% 40% at 50% 52%, transparent 30%, #000 100%); }
-  :global(html:not(.js)) .s0-light { display: none; }
-  /* 下だけ、壁と同じ色へ薄く溶かす（文字のための地。髪にはかけない） */
-  /* SP: 写真は上 7 割（髪に文字を重ねない）。下端を壁と同じ色へ溶かし、その面に文字 */
-  @media (max-width: 1023px) {
-    .s0-stage { background: #e8e5e0; }
-    .s0-stage :global(.s0-img) { height: 70%; }
-    .s0-light { height: 70%; }
-    .s0-stage::after { inset: calc(70% - 72px) 0 auto 0 !important; height: 73px !important; background: linear-gradient(180deg, rgba(232,229,224,0), #e8e5e0) !important; }
+  /* ---------- Sc.00 フレームとタイトルカード ---------- */
+  .s0 { padding-top: 64px; }
+  .s0-frame { position: relative; margin: 0; height: calc(100svh - 64px - 262px); min-height: 400px; max-height: 760px; overflow: hidden; background: #cfd2d4; }
+  .s0-frame :global(.s0-img) { width: 100%; height: 100%; object-fit: cover; object-position: 50% 36%; }
+  .s0-cap { position: absolute; right: 10px; bottom: 8px; font-size: 10.5px; letter-spacing: 0.08em; color: rgba(255,255,255,.86); text-shadow: 0 0 6px rgba(0,0,0,.35); }
+  .s0-card { height: 262px; display: grid; justify-items: center; align-content: center; gap: 6px; text-align: center; padding: 0 var(--pad); }
+  .s0-pre { font-size: 15px; letter-spacing: 0.04em; color: var(--mute); }
+  .s0-mark { font-family: var(--la); font-weight: 400; font-size: clamp(46px, 13vw, 104px); line-height: 1; letter-spacing: 0.32em; margin: 2px -0.32em 4px 0; }
+  .s0-kicker { font-size: 13.5px; letter-spacing: 0.16em; }
+  .s0-links { margin-top: 12px; display: flex; gap: 20px; align-items: center; justify-content: center; font-size: 14px; letter-spacing: 0.12em; }
+  .s0-rsv { display: inline-flex; gap: 10px; padding: 12px 20px; background: var(--fg); color: var(--bg); }
+  .s0-wk { padding: 10px 0 6px; border-bottom: 1px solid currentColor; }
+  .s0-demo { margin-top: 6px; font-size: 10.5px; letter-spacing: 0.04em; color: var(--mute); }
+  /* 最初の 1.8 秒だけ、カメラが髪に寄ってピントが合う（初回のみ・操作は妨げない） */
+  @media (prefers-reduced-motion: no-preference) {
+    :global(html:not(.seen)) .s0-frame :global(.s0-img) { animation: push 1.8s cubic-bezier(0.2, 0.6, 0.2, 1) both; }
   }
-  .s0-stage::after { content: ''; position: absolute; inset: auto 0 0 0; height: 34%; background: linear-gradient(180deg, rgba(236,232,226,0), rgba(236,232,226,.72) 55%, rgba(236,232,226,.9)); pointer-events: none; }
-  .s0-copy { position: absolute; z-index: 2; left: var(--pad); right: var(--pad); bottom: 52px; }
-  .s0-kicker { font-size: 14px; letter-spacing: 0.2em; margin-bottom: 10px; }
-  .s0-mark { font-family: var(--la); font-weight: 400; font-size: clamp(52px, 16vw, 132px); line-height: 1; letter-spacing: 0.24em; margin: 0 -0.24em 10px -0.04em; }
-  .s0-lead { font-size: 14.5px; line-height: 1.95; letter-spacing: 0.04em; max-width: 24em; }
-  .s0-links { margin-top: 18px; display: flex; gap: 22px; align-items: baseline; font-size: 14px; letter-spacing: 0.14em; }
-  .s0-rsv { display: inline-flex; gap: 10px; padding: 12px 18px; background: #1d2023; color: #f1efea; }
-  .s0-wk { display: inline-flex; gap: 8px; align-items: baseline; padding: 10px 0 6px; border-bottom: 1px solid currentColor; }
-  .s0-wk .la { font-size: 16px; }
-  .s0-cap { position: absolute; z-index: 2; left: var(--pad); right: var(--pad); bottom: 14px; font-size: 10.5px; letter-spacing: 0.04em; line-height: 1.6; color: #4d5257; }
-  .s0 :global(.film-toggle) { top: 74px; right: 10px; min-height: 36px; padding: 6px 10px; font-size: 11px; color: #1d2023; background: rgba(240, 237, 232, 0.66); }
-  /* 背の低い画面（375×667 など）: 顔を上へ、文字を小さく（文字が顔に重ならないように） */
-  @media (max-width: 1023px) and (max-height: 720px) {
-    .s0-stage :global(.s0-img) { height: 64%; object-position: 50% 30% !important; }
-    .s0-stage::after { inset: calc(64% - 100px) 0 auto 0 !important; height: 101px !important; }
-    .s0-mark { font-size: 44px; margin-bottom: 8px; }
-    .s0-lead { font-size: 13px; line-height: 1.8; }
-    .s0-links { margin-top: 12px; }
+  @keyframes push { 0% { transform: scale(1.08); filter: blur(6px); } 50% { filter: blur(0); } 100% { transform: scale(1); filter: blur(0); } }
+  @media (max-width: 1023px) and (max-height: 700px) {
+    .s0-frame { height: calc(100svh - 64px - 214px); min-height: 360px; }
+    .s0-card { height: 214px; gap: 2px; }
+    .s0-mark { font-size: 40px; }
   }
-  :global(html:not(.seen)) .s0-copy > * { animation: rise 0.9s var(--ease) both; }
-  :global(html:not(.seen)) .s0-mark { animation-delay: 0.08s; }
-  :global(html:not(.seen)) .s0-lead { animation-delay: 0.16s; }
-  :global(html:not(.seen)) .s0-links { animation-delay: 0.24s; }
-  @keyframes rise { from { opacity: 0; transform: translateY(10px); } }
 
   /* ---------- 共通 ---------- */
   .scene { position: relative; padding: 72px var(--pad) 64px; }
@@ -244,7 +231,10 @@ const single = priceGuide.single.map((n) => menu.flatMap((c) => c.items).find((i
   .pk a:hover :global(.grade img) { transform: scale(1.025); }
 
   /* ---------- Sc.02 相談 ---------- */
-  :global(.s2-ph) { aspect-ratio: 16 / 10; margin: 0 calc(var(--pad) * -1); }
+  /* 場面の一枚は、断ち切りのフレーム（SP 16:9／PC 2.39:1）。縁はぼかさない */
+  :global(.s2-ph), :global(.s4-ph), .s3-fr { aspect-ratio: 16 / 9; margin: 0 calc(var(--pad) * -1) 28px; }
+  .s3-fr { position: relative; }
+  .frcap { position: absolute; right: 10px; bottom: 8px; z-index: 3; font-size: 10.5px; color: rgba(255,255,255,.9); text-shadow: 0 0 6px rgba(0,0,0,.4); }
   .s2-tx { margin-top: 28px; display: grid; gap: 24px; }
   .voice { margin: 0; padding-left: 16px; border-left: 1px solid var(--line); }
   .voice blockquote { margin: 0; font-size: 16px; line-height: 1.95; }
@@ -263,7 +253,7 @@ const single = priceGuide.single.map((n) => menu.flatMap((c) => c.items).find((i
   .facts dt { color: var(--mute); font-size: 13px; letter-spacing: 0.14em; }
 
   /* ---------- Sc.04 料金 ---------- */
-  :global(.s4-ph) { aspect-ratio: 2 / 1; margin: 0 calc(var(--pad) * -1) 32px; }
+  
   .pr { border-top: 1px solid var(--line); }
   .pr div { display: flex; justify-content: space-between; align-items: baseline; padding: 11px 0 9px; border-bottom: 1px solid var(--line); }
   .pr dt { font-size: 14.5px; letter-spacing: 0.06em; }
@@ -292,17 +282,11 @@ const single = priceGuide.single.map((n) => menu.flatMap((c) => c.items).find((i
 
   /* ================= PC ================= */
   @media (min-width: 1024px) {
-    .s0-stage { min-height: 640px; }
-    /* PC: 写真は右に原寸近くで（引き伸ばさない）、左は同じ壁の色の面に文字。カーテンの光は左の壁にも揺れる */
-    .s0-stage { background: #e6e3de; }
-    .s0-stage :global(.s0-img) { left: 42%; width: 58%; }
-    .s0-stage::after { inset: 0 auto 0 calc(42% - 1px); width: 14%; height: auto; background: linear-gradient(90deg, #e6e3de, rgba(230,227,222,0)); }
-    .s0-light { -webkit-mask-image: radial-gradient(30% 42% at 70% 48%, transparent 35%, #000 100%); mask-image: radial-gradient(30% 42% at 70% 48%, transparent 35%, #000 100%); }
-    .s0-copy { left: 8vw; right: auto; bottom: auto; top: 50%; transform: translateY(-44%); max-width: 520px; }
-    .s0-mark { font-size: clamp(88px, 8.4vw, 140px); }
-    .s0-lead { font-size: 15.5px; }
-    .s0-cap { left: 8vw; }
-    :global(html:not(.seen)) .s0-copy > * { animation-name: rise; }
+    .s0 { padding-top: 76px; }
+    .s0-frame { height: calc(100svh - 76px - 268px); max-height: none; min-height: 440px; }
+    .s0-frame :global(.s0-img) { object-position: 50% 34%; }
+    .s0-card { height: 268px; gap: 4px; }
+    .s0-mark { font-size: clamp(60px, 5.4vw, 96px); }
 
     .scene { padding: 104px 8vw 88px; }
     .picks { grid-template-columns: 5fr 3fr 3fr; column-gap: 2.4vw; align-items: start; }
@@ -312,16 +296,18 @@ const single = priceGuide.single.map((n) => menu.flatMap((c) => c.items).find((i
     .pk3 { margin-top: 6vh; }
     .more { text-align: right; margin-top: -40px; }
 
-    .s2 { display: grid; grid-template-columns: 6fr 5fr; column-gap: 5vw; align-items: start; }
-    .s2 .head { grid-column: 1 / -1; }
-    :global(.s2-ph) { margin: 0 0 0 -8vw; aspect-ratio: 4 / 3; }
-    .s2-tx { margin-top: 0; }
+    :global(.s2-ph), :global(.s4-ph), .s3-fr { aspect-ratio: 2.39; margin: 0 -8vw 48px; }
+    .s2-tx { display: grid; grid-template-columns: 6fr 5fr; column-gap: 6vw; align-items: start; }
+    .s2-tx > .lede, .s2-tx > .voice { grid-column: 1; }
+    .s2-tx > .craft, .s2-tx > .small { grid-column: 2; }
+    .s2-tx > .craft { grid-row: 1 / 3; }
 
     .s3-tx { display: grid; grid-template-columns: 5fr 6fr; column-gap: 6vw; row-gap: 14px; align-items: start; }
     .s3-tx > :not(.facts) { grid-column: 1; }
     .s3-tx .facts { grid-column: 2; grid-row: 1 / 6; align-self: center; }
-    .s4 { display: grid; grid-template-columns: 5fr 6fr; column-gap: 5vw; align-items: center; }
-    :global(.s4-ph) { order: 2; margin: 0 -8vw 0 0; aspect-ratio: 5 / 4; }
+    .s4-tx { display: grid; grid-template-columns: 5fr 6fr; column-gap: 6vw; align-items: start; }
+    .s4-tx > :not(.pr) { grid-column: 1; }
+    .s4-tx > .pr { grid-column: 2; grid-row: 1 / 6; }
 
     .cast { grid-template-columns: repeat(4, 1fr); column-gap: 2.4vw; }
     .cm:nth-child(even) { margin-top: 64px; }

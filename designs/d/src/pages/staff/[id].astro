@@ -21,12 +21,14 @@ const role = member.role === 'アシスタント' ? 'Assistant' : 'Stylist';
 ---
 <Base title={`${member.name}（${member.role}）`} description={`${member.name} — ${member.tagline}（デモプロフィール）`} tone="dawn">
   <section class="stage" data-tone="dawn" data-time="08:50" data-word="キャスト">
-    <div class="st" data-frame="full">
+    <div class="st">
       <Photo class="st-ph" src={p.src} alt={p.alt} focus={p.focus} sizes="(min-width: 1024px) 50vw, 100vw" eager widths={[480, 768, 1080, 1440]} />
       <div class="st-tx">
-        <p class="slate"><b>Cast {String(idx + 1).padStart(2, '0')}</b>{role}</p>
-        <h1 class="tate st-name">{member.name}</h1>
+        <p class="la st-role">{role}</p>
+        <h1 class="st-name">{member.name}</h1>
         <p class="la st-en">{member.nameEn}</p>
+        <p class="st-spec">{member.specialties.join('・')}</p>
+        <a class="st-rsv" href={reserveHref} data-r5="reserve">{member.nominatable ? `${member.name.split(' ')[0]}さんに予約する` : '予約について'}<span aria-hidden="true">→</span></a>
         <p class="st-demo">デモプロフィール（写真・名前は仮。実在のスタッフではありません）</p>
       </div>
     </div>
@@ -77,17 +79,17 @@ const role = member.role === 'アシスタント' ? 'Assistant' : 'Stylist';
 </Base>
 
 <style>
-  .stage { background: var(--ink) !important; color: #ece8e1; }
-  .st { position: relative; height: 100svh; min-height: 560px; }
-  :global(.st-ph) { position: absolute !important; inset: 0; }
-  .st::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,.35), rgba(0,0,0,0) 22%, rgba(0,0,0,0) 55%, rgba(0,0,0,.6)); pointer-events: none; }
-  .st-tx { position: absolute; z-index: 2; inset: auto var(--pad) calc(32px + env(safe-area-inset-bottom)) var(--pad); display: grid; grid-template-columns: 1fr auto; gap: 8px 16px; align-items: end; }
-  .st-tx .slate { color: #c9c3ba; grid-column: 1; }
-  .st-tx .slate b { color: #f3eee6; }
-  .st-name { grid-column: 2; grid-row: 1 / 4; font-size: clamp(28px, 8.4vw, 46px); letter-spacing: 0.34em; color: #f6f2ec; }
-  .st-en { font-size: 20px; color: #ddd6cb; grid-column: 1; }
-  .st-demo { grid-column: 1; font-size: 10.5px; letter-spacing: 0.1em; color: #b8b1a7; line-height: 1.7; }
-  .about { padding: 18vh var(--pad); }
+  /* 肖像は断ち切りのフレーム、名前はタイトルカードのように中央に */
+  .st { padding-top: 64px; }
+  :global(.st-ph) { aspect-ratio: 4 / 5; max-height: 60svh; width: 100%; }
+  .st-tx { padding: 26px var(--pad) 8px; display: grid; justify-items: center; text-align: center; gap: 4px; }
+  .st-role { font-size: 16px; color: var(--mute); }
+  .st-name { font-weight: 500; font-size: clamp(26px, 7.4vw, 40px); letter-spacing: 0.28em; margin-right: -0.28em; line-height: 1.5; }
+  .st-en { font-size: 17px; letter-spacing: 0.16em; color: var(--mute); }
+  .st-spec { margin-top: 6px; font-size: 14px; letter-spacing: 0.08em; }
+  .st-rsv { margin-top: 14px; display: inline-flex; gap: 12px; padding: 12px 20px; background: var(--fg); color: var(--bg); font-size: 14px; letter-spacing: 0.12em; }
+  .st-demo { margin-top: 10px; font-size: 11px; color: var(--mute); line-height: 1.7; }
+  .about { padding: 72px var(--pad); }
   .tag { font-weight: 500; font-size: clamp(20px, 5.6vw, 32px); letter-spacing: 0.14em; line-height: 1.8; }
   .bio { margin-top: 40px; display: grid; gap: 18px; max-width: 30em; font-size: 15px; line-height: 2.1; }
   .credits { margin-top: 72px; display: grid; gap: 14px; border-top: 1px solid var(--line); padding-top: 36px; }
@@ -95,7 +97,7 @@ const role = member.role === 'アシスタント' ? 'Assistant' : 'Stylist';
   .credits dt { text-align: right; font-size: 11px; letter-spacing: 0.24em; color: var(--mute); }
   .credits dd { font-size: 14px; line-height: 1.85; }
   .rsv { margin-top: 56px; }
-  .scenes { padding: 16vh var(--pad); }
+  .scenes { padding: 80px var(--pad); }
   .scenes .small { margin-top: 8px; }
   .sg { margin-top: 40px; display: grid; grid-template-columns: 1fr 1fr; gap: 40px 14px; }
   .sg li:nth-child(even) { margin-top: 8vh; }
@@ -103,25 +105,24 @@ const role = member.role === 'アシスタント' ? 'Assistant' : 'Stylist';
   :global(.sg-ph) { aspect-ratio: 4 / 5; }
   .sg-no { font-size: 14px; color: var(--mute); }
   .sg-t { font-size: 13.5px; line-height: 1.8; }
-  .more { padding: 16vh var(--pad) 10vh; display: grid; gap: 64px; }
+  .more { padding: 80px var(--pad) 56px; display: grid; gap: 64px; }
   .mnotes ul { margin-top: 18px; border-top: 1px solid var(--line); }
   .mnotes a { display: block; padding: 16px 0; border-bottom: 1px solid var(--line); font-size: 15px; letter-spacing: 0.08em; }
   .nextcast { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 4px 12px; padding: 22px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
   .nextcast .la { grid-column: 1 / -1; font-size: 16px; color: var(--mute); }
   .nc-n { font-size: 24px; letter-spacing: 0.24em; }
   @media (min-width: 1024px) {
-    .st { display: grid; grid-template-columns: 1fr 1fr; }
-    :global(.st-ph) { position: relative !important; inset: auto; grid-column: 1; height: 100svh; }
-    .st::after { display: none; }
-    .st-tx { position: relative; inset: auto; grid-column: 2; align-self: center; padding: 0 8vw 0 6vw; color: #ece8e1; }
-    .st-name { font-size: 52px; }
-    .about { padding: 22vh 8vw; display: grid; grid-template-columns: repeat(12, 1fr); column-gap: 2vw; }
+    .st { display: grid; grid-template-columns: 1fr 1fr; padding-top: 0; min-height: 100svh; }
+    :global(.st-ph) { grid-column: 1; height: 100svh; max-height: none; aspect-ratio: auto; }
+    .st-tx { grid-column: 2; align-self: center; padding: 76px 6vw 0; }
+    .st-name { font-size: 48px; }
+    .about { padding: 104px 8vw; display: grid; grid-template-columns: repeat(12, 1fr); column-gap: 2vw; }
     .tag, .bio { grid-column: 1 / 7; }
     .credits { grid-column: 8 / 13; grid-row: 1 / 3; margin-top: 0; }
     .rsv { grid-column: 8 / 13; }
-    .scenes { padding: 18vh 8vw; }
+    .scenes { padding: 88px 8vw; }
     .sg { grid-template-columns: repeat(3, 1fr); gap: 2vw; }
-    .sg li:nth-child(even) { margin-top: 0; } .sg li:nth-child(3n+2) { margin-top: 10vh; }
-    .more { padding: 16vh 8vw 10vh; grid-template-columns: 1fr 1fr; gap: 8vw; align-items: end; }
+    .sg li:nth-child(even) { margin-top: 0; } .sg li:nth-child(3n+2) { margin-top: 56px; }
+    .more { padding: 80px 8vw 56px; grid-template-columns: 1fr 1fr; gap: 8vw; align-items: end; }
   }
 </style>

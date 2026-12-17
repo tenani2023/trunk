@@ -1,5 +1,6 @@
 ---
 /** 料金 = エンドクレジットの組み方。品名は右揃え、価格は左揃えで、中央の溝をはさんで読む。 */
+import PageHead from '../components/PageHead.astro';
 import Base from '../layouts/Base.astro';
 import Photo from '../components/Photo.astro';
 import { menu, menuNotes, formatPrice } from '@/data/menu';
@@ -9,12 +10,9 @@ const ph = M['detail-bottles']!;
 ---
 <Base title="メニュー・料金" description="草津の美容室 TRUNK のメニューと料金（税込・仮の料金）。カット・カラー・パーマ・縮毛矯正・トリートメント。" tone="dusk">
   <section class="head" data-tone="dusk" data-time="16:00" data-word="料金">
-    <Photo class="h-ph" src={ph.src} alt={ph.alt} focus={ph.focus} sizes="(min-width: 1024px) 30vw, 56vw" eager widths={[480, 768, 1080]} />
-    <div class="h-tx">
-      <p class="slate"><b>Price</b>税込</p>
-      <h1 class="h1">メニューと料金</h1>
-      <p class="small">いまの金額はすべて仮のものです。</p>
-    </div>
+    <PageHead media={ph} pre="Price" title="メニューと料金" focus="50% 62%">
+      <p class="small">税込。いまの金額はすべて仮のものです。</p>
+    </PageHead>
   </section>
   <section class="roll" data-tone="dusk" data-time="17:00" data-word="料金">
     {menu.map((c) => (
@@ -36,11 +34,11 @@ const ph = M['detail-bottles']!;
   </section>
 </Base>
 <style>
-  .head { padding: calc(64px + 10vh) var(--pad) 12vh; display: grid; grid-template-columns: 1fr 1fr; gap: 20px; align-items: end; }
+  .head { padding: 0 0 8px; }
   :global(.h-ph) { aspect-ratio: 3 / 4; margin-left: calc(var(--pad) * -1); }
   .h-tx { display: grid; gap: 14px; padding-bottom: 8px; }
   .h1 { font-weight: 500; font-size: clamp(22px, 6.4vw, 42px); letter-spacing: 0.18em; line-height: 1.6; }
-  .roll { padding: 14vh var(--pad) 16vh; text-align: center; }
+  .roll { padding: 72px var(--pad) 80px; text-align: center; }
   .cat { margin: 0 auto 13vh; max-width: 760px; }
   .c-h { display: grid; gap: 2px; font-weight: 400; margin-bottom: 14px; }
   .c-h .la { font-size: 30px; line-height: 1.2; }
@@ -58,7 +56,7 @@ const ph = M['detail-bottles']!;
   .notes li::before { content: '—'; position: absolute; left: 0; }
   .go { margin-top: 56px; }
   @media (min-width: 1024px) {
-    .head { padding: calc(76px + 12vh) 8vw 14vh; grid-template-columns: 4fr 6fr; gap: 6vw; }
+    
     :global(.h-ph) { margin-left: -8vw; }
     .items dt { font-size: 15.5px; }
   }

@@ -25,8 +25,8 @@
 /* JS なし・動き抑制: 場面ごとの色をそのまま使う（段階的に切り替わる） */
 [data-tone] { background: var(--s-bg); color: var(--s-fg); --mute: var(--s-mute); --line: var(--s-line); --tint: var(--s-tint); }
 /* JS あり: 場面の背景を透明にして、時刻で連続して移る全体の色を見せる */
-html.ambient [data-tone] { background: transparent; color: var(--fg); --mute: var(--g-mute); --line: var(--g-line); --tint: var(--g-tint); transition: color 0.3s ease; }
-html.ambient body { background: var(--bg); color: var(--fg); transition: background-color 0.3s ease; }
+html.ambient [data-tone] { background: transparent; color: var(--fg); --mute: var(--g-mute); --line: var(--g-line); --tint: var(--g-tint); }
+html.ambient body { background: var(--bg); color: var(--fg); }
 
 *, *::before, *::after { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; scroll-padding-top: 72px; }
@@ -71,7 +71,7 @@ h1, h2, h3, .lede, .pk-t, .sh-t, .n-t, .cm-tag, .m-tag { word-break: auto-phrase
 /* ---- 写真の「色の調子」（時刻のグレード） ---- */
 .grade { position: relative; overflow: hidden; background: #111; }
 .grade > img, .grade > video, .grade > picture > img { width: 100%; height: 100%; object-fit: cover; }
-.grade::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: var(--tint); mix-blend-mode: soft-light; transition: background var(--t-light) linear; }
+.grade::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: var(--tint); mix-blend-mode: soft-light; }
 
 /* ---- 出現（溶明）。JS がある時だけ隠してから出す ---- */
 html.reveal [data-reveal] { opacity: 0; transform: translateY(12px); transition: opacity var(--t-in) var(--ease), transform var(--t-in) var(--ease); transition-delay: calc(var(--d, 0) * 80ms); }
@@ -87,13 +87,14 @@ html.reveal [data-reveal].is-in { opacity: 1; transform: none; }
 /* ---- ページ遷移: 黒へ短く沈んでから次の場面（cross-document View Transitions） ---- */
 @view-transition { navigation: auto; }
 ::view-transition { background: var(--ink); }
-::view-transition-old(root) { animation: dip-out 0.18s cubic-bezier(0.4, 0, 1, 1) both; }
-::view-transition-new(root) { animation: dip-in 0.4s var(--ease) 0.2s both; }
+/* ページ遷移は「黒みを一瞬はさむカット」: 旧画面 0.12 秒 → 黒 0.1 秒 → 新画面（フェードしない） */
+::view-transition-old(root) { animation: cut-out 0.12s steps(1, end) both; }
+::view-transition-new(root) { animation: cut-in 0.22s steps(1, end) both; }
 ::view-transition-group(hdr) { animation: none; }
 ::view-transition-old(hdr) { animation: none; opacity: 0; }
 ::view-transition-new(hdr) { animation: none; }
-@keyframes dip-out { to { opacity: 0; } }
-@keyframes dip-in { from { opacity: 0; } }
+@keyframes cut-out { to { opacity: 0; } }
+@keyframes cut-in { from { opacity: 0; } }
 
 @media (prefers-reduced-motion: reduce) {
   @view-transition { navigation: none; }

@@ -4,6 +4,7 @@
  */
 import Base from '../../layouts/Base.astro';
 import Photo from '../../components/Photo.astro';
+import { mediaR5ByKey as M } from '@/data/media-r5';
 import { staff } from '@/data/staff';
 import { reserveHref } from '@/data/site';
 import { journalTopicLabel, workPath, journalPath, SAMPLE_LABEL } from '@/data/works';
@@ -24,6 +25,10 @@ const no = (id: string) => String(all.findIndex((w) => w.id === id) + 1).padStar
 ---
 <Base title={d.title} description={d.answer} tone="night">
   <article>
+    <figure class="jfr" data-tone="night" data-time="21:10" data-word="閉店後">
+      <Photo class="jfr-ph" src={(rel[0] ? coverOf(rel[0]).src : M['detail-comb-part']!.src)} alt={rel[0] ? coverOf(rel[0]).alt : M['detail-comb-part']!.alt} focus="50% 30%" sizes="100vw" eager widths={[640, 960, 1440, 1920]} />
+      <figcaption class="jfr-cap">{rel[0]?.data.kind === 'sample' ? 'スタイルイメージ' : 'イメージ写真'}</figcaption>
+    </figure>
     <header class="head" data-tone="night" data-time="21:10" data-word="閉店後">
       <p class="slate h-slate"><b>Note</b><span class="la">{formatDate(d.date)}</span><span class="jp">{d.topics.map(journalTopicLabel).join('・')}</span></p>
       <h1 class="h-t">{d.title}</h1>
@@ -72,7 +77,10 @@ const no = (id: string) => String(all.findIndex((w) => w.id === id) + 1).padStar
 </Base>
 
 <style>
-  .head { padding: calc(64px + 10vh) var(--pad) 8vh; display: grid; gap: 36px; }
+  .jfr { position: relative; margin: 0; padding-top: 64px; }
+  :global(.jfr-ph) { aspect-ratio: 16 / 9; }
+  .jfr-cap { position: absolute; right: 10px; bottom: 8px; z-index: 3; font-size: 10.5px; color: rgba(255,255,255,.9); text-shadow: 0 0 6px rgba(0,0,0,.4); }
+  .head { padding: 40px var(--pad) 48px; display: grid; gap: 28px; }
   .h-slate { grid-column: 1 / -1; }
   .h-slate .la { font-size: 15px; color: var(--fg); margin-right: 0.6em; }
   .h-t { font-weight: 500; font-size: clamp(24px, 6.8vw, 44px); letter-spacing: 0.12em; line-height: 1.7; max-width: 16em; text-wrap: balance; }
@@ -80,14 +88,14 @@ const no = (id: string) => String(all.findIndex((w) => w.id === id) + 1).padStar
   .ans { font-size: 16px; line-height: 2.1; letter-spacing: 0.08em; }
   .by { font-size: 13px; letter-spacing: 0.1em; color: var(--mute); }
   .by .la { font-size: 15px; }
-  .prose { padding: 6vh var(--pad) 14vh; }
+  .prose { padding: 32px var(--pad) 72px; }
   .prose :global(h2) { font-weight: 500; font-size: 19px; letter-spacing: 0.14em; line-height: 1.8; margin: 72px 0 20px; padding-top: 22px; border-top: 1px solid var(--line); }
   .prose :global(h2:first-child) { margin-top: 0; }
   .prose :global(p) { font-size: 15.5px; line-height: 2.2; letter-spacing: 0.07em; margin: 0 0 1.4em; max-width: 30em; }
   .prose :global(ul) { margin: 8px 0 1.6em; display: grid; gap: 8px; max-width: 30em; }
   .prose :global(li) { font-size: 14.5px; line-height: 1.95; padding-left: 1.4em; position: relative; }
   .prose :global(li)::before { content: '—'; position: absolute; left: 0; color: var(--mute); }
-  .after { padding: 10vh var(--pad) 14vh; display: grid; gap: 64px; }
+  .after { padding: 56px var(--pad) 72px; display: grid; gap: 64px; }
   .rw { margin-top: 24px; display: grid; gap: 22px; }
   .rw a { display: grid; grid-template-columns: 34% 1fr; gap: 18px; align-items: end; }
   :global(.rw-ph) { aspect-ratio: 4 / 5; }
@@ -102,11 +110,13 @@ const no = (id: string) => String(all.findIndex((w) => w.id === id) + 1).padStar
   .others a { display: grid; gap: 2px; padding: 16px 0; border-bottom: 1px solid var(--line); font-size: 15px; letter-spacing: 0.08em; line-height: 1.8; }
   .others .la { font-size: 14px; color: var(--mute); }
   @media (min-width: 1024px) {
-    .head { padding: calc(76px + 16vh) 8vw 10vh; grid-template-columns: repeat(12, 1fr); column-gap: 2vw; }
+    .jfr { padding-top: 76px; }
+    :global(.jfr-ph) { aspect-ratio: 2.39; max-height: calc(100svh - 76px - 160px); width: 100%; }
+    .head { padding: 56px 8vw 56px; grid-template-columns: repeat(12, 1fr); column-gap: 2vw; }
     .h-slate, .h-t { grid-column: 2 / 11; }
     .h-ans { grid-column: 4 / 10; }
-    .prose { padding: 4vh 8vw 16vh; display: grid; grid-template-columns: repeat(12, 1fr); column-gap: 2vw; }
+    .prose { padding: 24px 8vw 80px; display: grid; grid-template-columns: repeat(12, 1fr); column-gap: 2vw; }
     .prose > :global(*) { grid-column: 4 / 10; max-width: none; }
-    .after { padding: 10vh 8vw 16vh; grid-template-columns: 1fr 1fr; column-gap: 8vw; }
+    .after { padding: 56px 8vw 80px; grid-template-columns: 1fr 1fr; column-gap: 8vw; }
   }
 </style>

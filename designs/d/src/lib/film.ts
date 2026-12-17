@@ -1,20 +1,24 @@
 /**
  * D案の「時刻」と「章」。色・時計・ナビの元になる表（CSS の [data-tone] と同じ値）。
  */
-export type Tone = 'dawn' | 'morning' | 'noon' | 'afternoon' | 'dusk' | 'night';
+export type Tone = 'dawn' | 'morning' | 'noon' | 'afternoon' | 'dusk' | 'night' | 'credits';
 
-/** bg / fg / mute / line / tint。JS が場面の境目でこの値を補間する */
+/**
+ * bg / fg / mute / line / tint。3 周目で全場面を明るい紙の色に統一し、時刻は色温度のわずかな差だけで示す。
+ * 暗い地はエンドクレジット（フッター）と目次だけ（credits）。写真のグレード（tint）はほぼ無し＝髪を暗くしない。
+ */
 export const palette: Record<Tone, [string, string, string, string, string]> = {
-  dawn: ['#0e1317', '#dfe4e6', '#9aa4aa', 'rgba(223,228,230,.22)', 'rgba(60,100,150,.12)'],
-  morning: ['#e4e5e2', '#182026', '#4b565e', 'rgba(24,32,38,.18)', 'rgba(140,175,200,.08)'],
-  noon: ['#ebe8e2', '#1c1d1d', '#55514b', 'rgba(28,29,29,.16)', 'rgba(255,250,240,0)'],
-  afternoon: ['#e8dccb', '#2a1f17', '#5e4f3f', 'rgba(42,31,23,.18)', 'rgba(225,160,90,.08)'],
-  dusk: ['#2a1b13', '#f1e3d1', '#c6ac92', 'rgba(241,227,209,.2)', 'rgba(235,135,55,.08)'],
-  night: ['#0b0d14', '#dcdee6', '#9ba0b3', 'rgba(220,222,230,.18)', 'rgba(35,45,110,.08)'],
+  dawn: ['#eaecee', '#15181b', '#5a6168', 'rgba(21,24,27,.16)', 'rgba(120,150,190,.06)'],
+  morning: ['#ebecea', '#16191b', '#585f64', 'rgba(22,25,27,.16)', 'rgba(140,175,200,.05)'],
+  noon: ['#eeece7', '#1a1b1b', '#5a5650', 'rgba(26,27,27,.15)', 'rgba(255,250,240,0)'],
+  afternoon: ['#ede6db', '#251d16', '#5f5143', 'rgba(37,29,22,.16)', 'rgba(225,160,90,.05)'],
+  dusk: ['#eae0d3', '#261c14', '#604f3f', 'rgba(38,28,20,.16)', 'rgba(235,135,55,.05)'],
+  night: ['#e5e5e8', '#16171c', '#575a66', 'rgba(22,23,28,.16)', 'rgba(60,70,130,.05)'],
+  credits: ['#0b0c0e', '#e9e7e2', '#a3a19c', 'rgba(233,231,226,.18)', 'rgba(0,0,0,0)'],
 };
 
 export const toneWord: Record<Tone, string> = {
-  dawn: '夜明け', morning: '朝', noon: '昼', afternoon: '午後', dusk: '夕方', night: '夜',
+  dawn: '夜明け', morning: '朝', noon: '昼', afternoon: '午後', dusk: '夕方', night: '夜', credits: '閉店後',
 };
 
 export const rootStyle = (t: Tone) => {

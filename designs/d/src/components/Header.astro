@@ -20,11 +20,11 @@ const path = Astro.url.pathname.replace(/\/$/, '') || '/';
     position: fixed; inset: 0 0 auto 0; z-index: 40; height: 64px;
     display: grid; grid-template-columns: auto 1fr auto auto; align-items: center; gap: 18px;
     padding: env(safe-area-inset-top) var(--pad) 0; color: var(--fg);
-    transition: color var(--t-light) linear;
+
     view-transition-name: hdr;
   }
   /* 上端の帯：内容が下を通るとき、背景の色へ溶ける（映画の上の黒帯のように） */
-  .hdr::before { content: ''; position: absolute; inset: 0 0 -22px 0; z-index: -1; pointer-events: none; background: linear-gradient(180deg, var(--bg) 0, var(--bg) calc(100% - 22px), transparent); transition: opacity 0.5s var(--ease); }
+  .hdr::before { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; background: var(--bg); transition: opacity 0.5s var(--ease); }
   .hdr[data-under='media']::before { opacity: 0; }
   .hdr[data-under='ink']::before { background: linear-gradient(180deg, var(--ink) 0, var(--ink) calc(100% - 22px), transparent); }
   :global(html:not(.ambient)) .hdr::before { display: none; }
