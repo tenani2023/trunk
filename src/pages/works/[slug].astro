@@ -219,6 +219,7 @@ const jsonLd = [{
   .wd__facts dt { font-size: 0.8125rem; color: var(--ink-2); letter-spacing: 0.06em; }
   .wd__facts a { text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--line-strong); }
   .wd__cta { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; }
+  @media (max-width: 599px) { .wd__cta :global(.btn) { width: 100%; min-height: 52px; } }
   .wd__hint { max-width: 30em; margin-top: -8px; }
   .wd__staff { margin-top: clamp(48px, 7vw, 96px); }
   .wd__staff-link { display: grid; grid-template-columns: 96px 1fr; gap: 18px; align-items: center; padding: 20px 0; border-block: 1px solid var(--line); }
