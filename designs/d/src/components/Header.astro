@@ -41,7 +41,7 @@ const path = Astro.url.pathname.replace(/\/$/, '') || '/';
   .mbtn { display: inline-flex; align-items: center; gap: 10px; padding: 12px 0 12px 6px; }
   .mbtn .mlabel { font-size: 13px; letter-spacing: 0.2em; }
   .bars { width: 22px; height: 7px; border-top: 1px solid currentColor; border-bottom: 1px solid currentColor; }
-  @media (max-width: 1023px) { .clock-w { display: none; } }
+  @media (max-width: 1023px) { .clock { display: none; } .hdr { grid-template-columns: 1fr auto auto; } }
   @media (min-width: 1024px) {
     .hdr { height: 76px; grid-template-columns: auto auto 1fr auto auto; gap: 34px; }
     .hnav { display: flex; justify-content: flex-end; gap: 28px; font-size: 13px; letter-spacing: 0.2em; }

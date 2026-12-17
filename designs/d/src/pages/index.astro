@@ -48,7 +48,7 @@ const single = priceGuide.single.map((n) => menu.flatMap((c) => c.items).find((i
         <p class="s0-lead">{brand.lead}</p>
         <p class="s0-links">
           <a class="s0-rsv" href={reserveHref} data-r5="reserve">予約する<span aria-hidden="true">→</span></a>
-          <a href="#sc1" class="s0-wk">髪の事例を見る<span class="la">{total}</span></a>
+          <a href="#sc1" class="s0-wk">ヘアスタイル（{total}件）</a>
         </p>
       </div>
       <figcaption class="s0-cap">スタイルイメージ・イメージ映像｜DEMO：写真・店舗情報・料金は仮。予約は送信されません。</figcaption>
@@ -114,7 +114,7 @@ const single = priceGuide.single.map((n) => menu.flatMap((c) => c.items).find((i
         <div><dt>営業</dt><dd>平日 {hours.weekdays.value}／土日祝 {hours.weekends.value}</dd></div>
         <div><dt>定休</dt><dd>{hours.closed.value}</dd></div>
       </dl>
-      <p class="small">営業情報は仮のものです。</p>
+      <p class="small">営業情報は仮のものです。店内の写真は、撮影後にここへ掲載します。</p>
       <p><a class="cue" href="/salon">サロン・アクセス<span class="arr" aria-hidden="true">→</span></a></p>
     </div>
   </section>
@@ -163,7 +163,7 @@ const single = priceGuide.single.map((n) => menu.flatMap((c) => c.items).find((i
     <div class="head">
       <p class="slate">19:10</p>
       <h2 id="t6" class="h2">閉店後のノート</h2>
-      <p class="small">来店の前によく聞かれることに、スタッフが短く答えます。</p>
+      <p class="small">髪の悩みとお手入れ。来店の前によく聞かれることに、スタッフが短く答えます。</p>
     </div>
     <ol class="notes">
       {notes.map((a) => (
@@ -193,7 +193,7 @@ const single = priceGuide.single.map((n) => menu.flatMap((c) => c.items).find((i
     .s0-stage { background: #e8e5e0; }
     .s0-stage :global(.s0-img) { height: 70%; }
     .s0-light { height: 70%; }
-    .s0-stage::after { inset: calc(70% - 120px) 0 auto 0 !important; height: 121px !important; background: linear-gradient(180deg, rgba(232,229,224,0), #e8e5e0) !important; }
+    .s0-stage::after { inset: calc(70% - 72px) 0 auto 0 !important; height: 73px !important; background: linear-gradient(180deg, rgba(232,229,224,0), #e8e5e0) !important; }
   }
   .s0-stage::after { content: ''; position: absolute; inset: auto 0 0 0; height: 34%; background: linear-gradient(180deg, rgba(236,232,226,0), rgba(236,232,226,.72) 55%, rgba(236,232,226,.9)); pointer-events: none; }
   .s0-copy { position: absolute; z-index: 2; left: var(--pad); right: var(--pad); bottom: 52px; }
@@ -304,20 +304,22 @@ const single = priceGuide.single.map((n) => menu.flatMap((c) => c.items).find((i
     .s0-cap { left: 8vw; }
     :global(html:not(.seen)) .s0-copy > * { animation-name: rise; }
 
-    .scene { padding: 128px 8vw 112px; }
+    .scene { padding: 104px 8vw 88px; }
     .picks { grid-template-columns: 5fr 3fr 3fr; column-gap: 2.4vw; align-items: start; }
     .pk1 { grid-column: auto; margin: 0 0 0 -8vw; }
     .pk1 .pk-cap { padding: 0 0 0 8vw; }
     .pk2 { margin-top: 10vh; }
     .pk3 { margin-top: 6vh; }
-    .more { text-align: right; }
+    .more { text-align: right; margin-top: -40px; }
 
     .s2 { display: grid; grid-template-columns: 6fr 5fr; column-gap: 5vw; align-items: start; }
     .s2 .head { grid-column: 1 / -1; }
     :global(.s2-ph) { margin: 0 0 0 -8vw; aspect-ratio: 4 / 3; }
     .s2-tx { margin-top: 0; }
 
-    .s3-tx { max-width: 640px; }
+    .s3-tx { display: grid; grid-template-columns: 5fr 6fr; column-gap: 6vw; row-gap: 14px; align-items: start; }
+    .s3-tx > :not(.facts) { grid-column: 1; }
+    .s3-tx .facts { grid-column: 2; grid-row: 1 / 6; align-self: center; }
     .s4 { display: grid; grid-template-columns: 5fr 6fr; column-gap: 5vw; align-items: center; }
     :global(.s4-ph) { order: 2; margin: 0 -8vw 0 0; aspect-ratio: 5 / 4; }
 
