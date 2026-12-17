@@ -46,10 +46,12 @@ function frame() {
   // 境目が画面の中央から 35% 以内に来たら、次の時刻へ溶かす
   // 明暗が入れ替わる境目（朝⇔夜明け、午後⇔夕方）は短い「カット」、近い色どうしは長い「ディゾルブ」
   const lum = (t: Tone) => { const [r, g, bb] = pal[t][0]!; return (0.2126 * r + 0.7152 * g + 0.0722 * bb) / 255; };
+  // 明暗が入れ替わる所はスクロール位置では混ぜない（途中の灰色で文字が読めなくなるため）。
+  // 境目が中央を越えた瞬間に切り替え、CSS の 0.6 秒の溶暗で「カット」にする
   const flip = Math.abs(lum(a) - lum(b)) > 0.35;
-  const zone = vh * (flip ? 0.08 : 0.35);
+  const zone = vh * 0.35;
   const d = r.bottom - c;
-  let t = next && d < zone ? 1 - d / zone : 0;
+  let t = next && !flip && d < zone ? 1 - d / zone : 0;
   t = t * t * (3 - 2 * t);
   if (reduce) t = 0;
   const key = `${a}${b}${t.toFixed(3)}`;
@@ -91,36 +93,54 @@ frame();
 
 // ---------- 2. 映像 ----------
 const videos = [...document.querySelectorAll<HTMLVideoElement>('video[data-film]')];
-if (!reduce && !saveData) {
+const canPlay = () => !matchMedia('(prefers-reduced-motion: reduce)').matches && !saveData;
+const load = (v: HTMLVideoElement) => { if (v.dataset.src && !v.getAttribute('src')) { v.src = v.dataset.src; v.load(); } };
+function addToggle(v: HTMLVideoElement) {
+  // 繰り返す映像には「止める／再生」を（字幕の帯の右下、小さな文字で）
+  const fig = v.closest('figure');
+  if (!fig || !v.loop || fig.querySelector('.film-toggle')) return;
+  const b = document.createElement('button');
+  b.type = 'button'; b.className = 'film-toggle la'; b.textContent = 'Pause';
+  b.setAttribute('aria-label', '映像を止める');
+  b.addEventListener('click', () => {
+    const paused = v.dataset.user === 'paused';
+    v.dataset.user = paused ? '' : 'paused';
+    if (paused) v.play().catch(() => {}); else v.pause();
+    b.textContent = paused ? 'Pause' : 'Play';
+    b.setAttribute('aria-label', paused ? '映像を止める' : '映像を再生する');
+  });
+  fig.appendChild(b);
+}
+if (canPlay()) {
   const io = new IntersectionObserver((entries) => {
     for (const e of entries) {
       const v = e.target as HTMLVideoElement;
       if (e.isIntersecting) {
-        if (v.dataset.src && !v.src) { v.src = v.dataset.src; v.load(); }
+        load(v);
+        if (v.dataset.user === 'paused') continue;
         if (v.dataset.once && v.dataset.played === '1') continue;
-        if (v.dataset.once) v.currentTime = 0;
         v.play().catch(() => {});
-      } else {
-        v.pause();
-        if (v.dataset.once && e.boundingClientRect.top > 0) v.dataset.played = '0'; // 上へ戻って見直したら、もう一度
-      }
+      } else if (!v.paused) v.pause();
     }
-  }, { rootMargin: '200px 0px', threshold: 0.35 });
+  }, { rootMargin: '240px 0px', threshold: 0.3 });
   for (const v of videos) {
+    if (v.dataset.eager) load(v);
     io.observe(v);
     const stop = v.dataset.stop ? Number(v.dataset.stop) : null;
     if (stop) {
-      // 顔が映る直前で止め、髪が最も広がった瞬間で静止させる
-      const check = () => { if (v.currentTime >= stop) { v.pause(); v.dataset.played = '1'; v.closest('figure')?.classList.add('is-held'); } else if (!v.paused) requestAnimationFrame(check); };
-      v.addEventListener('play', () => { v.closest('figure')?.classList.remove('is-held'); requestAnimationFrame(check); });
+      // 顔が映る前の、髪が最も広がった瞬間で止めて静止させる（ストップモーション）
+      const check = () => { if (v.currentTime >= stop) { v.pause(); v.dataset.played = '1'; } else if (!v.paused) requestAnimationFrame(check); };
+      v.addEventListener('play', () => requestAnimationFrame(check));
     }
-    v.addEventListener('playing', () => v.classList.add('is-playing'));
+    v.addEventListener('playing', () => { v.classList.add('is-playing'); addToggle(v); }, { once: true });
   }
-} else {
-  for (const v of videos) { v.removeAttribute('autoplay'); v.pause(); }
+  // 途中で「動きを減らす」に切り替えたら止める
+  matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', (e) => { if (e.matches) videos.forEach((v) => v.pause()); });
 }
 
 // ---------- 3. 溶明 ----------
+// 隠すのはこのスクリプトが動いた時だけ（読み込みに失敗しても本文は消えない）
+root.classList.add('reveal');
 const reveals = document.querySelectorAll<HTMLElement>('[data-reveal]');
 if (reduce || !('IntersectionObserver' in window)) reveals.forEach((el) => el.classList.add('is-in'));
 else {
@@ -138,6 +158,7 @@ function setMenu(open: boolean) {
   menu.classList.toggle('is-open', open);
   openers.forEach((o) => o.setAttribute('aria-expanded', String(open)));
   root.style.overflow = open ? 'hidden' : '';
+  document.querySelectorAll<HTMLElement>('main, footer, [data-hdr]').forEach((el) => { el.inert = open; });
   if (open) { lastFocus = document.activeElement as HTMLElement; menu.querySelector<HTMLElement>('.m-list a')?.focus({ preventScroll: true }); }
   else lastFocus?.focus({ preventScroll: true });
 }

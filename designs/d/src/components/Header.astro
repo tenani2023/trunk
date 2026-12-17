@@ -12,7 +12,7 @@ const path = Astro.url.pathname.replace(/\/$/, '') || '/';
     ))}
   </nav>
   <a class="rsv" href={reserveHref} data-r5="reserve">予約<span class="la">Reserve</span></a>
-  <a class="mbtn" href="#menu" data-r5="menu-open" aria-controls="menu" aria-expanded="false"><span class="la">Index</span><span class="bars" aria-hidden="true"></span></a>
+  <a class="mbtn" href="#menu" data-r5="menu-open" aria-controls="menu" aria-expanded="false"><span class="mlabel">目次</span><span class="bars" aria-hidden="true"></span></a>
 </header>
 
 <style>
@@ -34,10 +34,10 @@ const path = Astro.url.pathname.replace(/\/$/, '') || '/';
   .clock .la { font-size: 15px; letter-spacing: 0.06em; min-width: 3.1em; }
   .clock-w { font-size: 10.5px; letter-spacing: 0.24em; }
   .hnav { display: none; }
-  .rsv { display: inline-flex; align-items: baseline; gap: 8px; font-size: 13px; letter-spacing: 0.22em; padding: 10px 0 7px; border-bottom: 1px solid currentColor; }
+  .rsv { display: inline-flex; align-items: baseline; gap: 8px; font-size: 14px; letter-spacing: 0.22em; padding: 12px 2px 8px; min-width: 44px; justify-content: center; border-bottom: 1px solid currentColor; }
   .rsv .la { display: none; font-size: 14px; letter-spacing: 0.02em; opacity: 0.7; }
   .mbtn { display: inline-flex; align-items: center; gap: 10px; padding: 12px 0 12px 6px; }
-  .mbtn .la { font-size: 15px; }
+  .mbtn .mlabel { font-size: 13px; letter-spacing: 0.2em; }
   .bars { width: 22px; height: 7px; border-top: 1px solid currentColor; border-bottom: 1px solid currentColor; }
   @media (max-width: 380px) { .clock-w { display: none; } }
   @media (min-width: 1024px) {

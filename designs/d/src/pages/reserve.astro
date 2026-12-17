@@ -8,7 +8,8 @@ import { staff } from '@/data/staff';
 <Base title="予約について" description="美容室 TRUNK の予約方法（デモ。予約は送信されません）。" tone="night">
   <section class="wrap" data-tone="night" data-time="19:30" data-word="予約">
     <p class="slate"><b>Reserve</b>予約</p>
-    <h1 class="tate h">明日の光の<span class="ws">時間に。</span></h1>
+    <h1 class="h1">予約について</h1>
+    <p class="tate h" aria-hidden="true">明日の光の<span class="ws">時間に。</span></p>
     <div class="tx">
       {reserveChannels.length > 0 ? (
         <ul class="ch">{reserveChannels.map((c) => <li><a class="cue" href={c.href} rel="noopener">{c.label}<span class="arr" aria-hidden="true">→</span></a></li>)}</ul>
@@ -28,9 +29,10 @@ import { staff } from '@/data/staff';
 </Base>
 <style>
   .wrap { padding: calc(64px + 14vh) var(--pad) 16vh; display: grid; grid-template-columns: 1fr auto; gap: 40px 20px; min-height: 100svh; }
-  .wrap > .slate { grid-column: 1 / -1; }
-  .h { grid-column: 2; grid-row: 2; font-size: clamp(22px, 6.4vw, 36px); }
-  .tx { grid-column: 1; grid-row: 2; display: grid; gap: 40px; align-content: start; }
+  .wrap > .slate, .h1 { grid-column: 1 / -1; }
+  .h1 { font-weight: 500; font-size: clamp(24px, 6.8vw, 40px); letter-spacing: 0.18em; line-height: 1.5; }
+  .h { grid-column: 1 / -1; justify-self: end; font-size: clamp(20px, 5.6vw, 32px); color: var(--mute); }
+  .tx { grid-column: 1 / -1; display: grid; gap: 40px; align-content: start; }
   .credits { display: grid; gap: 14px; border-top: 1px solid var(--line); padding-top: 28px; }
   .credits div { display: grid; grid-template-columns: 5.5em 1fr; gap: 18px; align-items: baseline; }
   .credits dt { font-size: 11px; letter-spacing: 0.24em; color: var(--mute); }
@@ -40,7 +42,8 @@ import { staff } from '@/data/staff';
   .notes li::before { content: '—'; position: absolute; left: 0; }
   @media (min-width: 1024px) {
     .wrap { padding: calc(76px + 20vh) 8vw 18vh; grid-template-columns: 1fr 34em 1fr; }
-    .tx { grid-column: 2; }
-    .h { grid-column: 3; justify-self: center; font-size: 40px; }
+    .h1 { grid-column: 2; }
+    .tx { grid-column: 2; grid-row: 3; }
+    .h { grid-column: 3; grid-row: 3; justify-self: center; font-size: 36px; }
   }
 </style>

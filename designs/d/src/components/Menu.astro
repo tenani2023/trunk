@@ -51,9 +51,9 @@ const card = mediaR5ByKey['detail-comb-light']!;
   .m-tx { display: grid; gap: 2px; }
   .m-en { font-size: 15px; color: var(--mute); }
   .m-jp { font-size: 18px; letter-spacing: 0.2em; }
-  :global(html.js) .menu.is-open li, :global(html.js) .menu.is-open .m-card { animation: m-in 0.7s var(--ease) both; animation-delay: calc(60ms + var(--i) * 45ms); }
-  :global(html.js) .menu.is-open { animation: m-fade 0.32s ease-out both; }
-  @keyframes m-in { from { opacity: 0; transform: translateY(10px); } }
+  :global(html.js) .menu.is-open .m-in { animation: m-in 0.45s var(--ease) both; }
+  :global(html.js) .menu.is-open { animation: m-fade 0.2s ease-out both; }
+  @keyframes m-in { from { opacity: 0; transform: translateY(8px); } }
   @keyframes m-fade { from { opacity: 0; } }
   @media (min-width: 1024px) {
     .m-in { grid-template-columns: 1fr 420px; grid-template-rows: auto 1fr; column-gap: 8vw; padding-top: 24px; }

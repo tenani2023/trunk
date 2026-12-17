@@ -26,7 +26,7 @@ const no = (id: string) => String(all.findIndex((w) => w.id === id) + 1).padStar
   <article>
     <header class="head" data-tone="night" data-time="21:10" data-word="閉店後">
       <p class="slate h-slate"><b>Note</b><span class="la">{formatDate(d.date)}</span><span class="jp">{d.topics.map(journalTopicLabel).join('・')}</span></p>
-      <h1 class="tate h-t">{d.title}</h1>
+      <h1 class="h-t">{d.title}</h1>
       <div class="h-ans">
         <p class="label">短い答え</p>
         <p class="ans">{d.answer}</p>
@@ -72,11 +72,11 @@ const no = (id: string) => String(all.findIndex((w) => w.id === id) + 1).padStar
 </Base>
 
 <style>
-  .head { padding: calc(64px + 10vh) var(--pad) 10vh; display: grid; grid-template-columns: 1fr auto; gap: 40px 20px; }
+  .head { padding: calc(64px + 10vh) var(--pad) 8vh; display: grid; gap: 36px; }
   .h-slate { grid-column: 1 / -1; }
   .h-slate .la { font-size: 15px; color: var(--fg); margin-right: 0.6em; }
-  .h-t { grid-column: 2; grid-row: 2; font-size: clamp(22px, 6.4vw, 36px); letter-spacing: 0.2em; line-height: 1.9; max-height: 72svh; }
-  .h-ans { grid-column: 1; grid-row: 2; align-self: end; display: grid; gap: 14px; }
+  .h-t { font-weight: 500; font-size: clamp(24px, 6.8vw, 44px); letter-spacing: 0.12em; line-height: 1.7; max-width: 16em; text-wrap: balance; }
+  .h-ans { display: grid; gap: 14px; padding-left: 18px; border-left: 1px solid var(--line); }
   .ans { font-size: 16px; line-height: 2.1; letter-spacing: 0.08em; }
   .by { font-size: 13px; letter-spacing: 0.1em; color: var(--mute); }
   .by .la { font-size: 15px; }
@@ -102,9 +102,9 @@ const no = (id: string) => String(all.findIndex((w) => w.id === id) + 1).padStar
   .others a { display: grid; gap: 2px; padding: 16px 0; border-bottom: 1px solid var(--line); font-size: 15px; letter-spacing: 0.08em; line-height: 1.8; }
   .others .la { font-size: 14px; color: var(--mute); }
   @media (min-width: 1024px) {
-    .head { padding: calc(76px + 14vh) 8vw 12vh; grid-template-columns: 1fr 1fr; column-gap: 8vw; }
-    .h-t { justify-self: start; font-size: 40px; }
-    .h-ans { max-width: 28em; justify-self: end; }
+    .head { padding: calc(76px + 16vh) 8vw 10vh; grid-template-columns: repeat(12, 1fr); column-gap: 2vw; }
+    .h-slate, .h-t { grid-column: 2 / 11; }
+    .h-ans { grid-column: 4 / 10; }
     .prose { padding: 4vh 8vw 16vh; display: grid; grid-template-columns: repeat(12, 1fr); column-gap: 2vw; }
     .prose > :global(*) { grid-column: 4 / 10; max-width: none; }
     .after { padding: 10vh 8vw 16vh; grid-template-columns: 1fr 1fr; column-gap: 8vw; }

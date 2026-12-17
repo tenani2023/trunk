@@ -15,10 +15,12 @@ import { staffPhoto } from '@/data/r5';
 import { getPicks, getJournal, coverOf, formatDate, getWorks } from '@/lib/works';
 import { priceGuide, menu, formatPrice } from '@/data/menu';
 import { findMenuItem } from '@/lib/works';
-import posterWindow from '../assets/posters/light-window.jpg';
+import posterCurtain from '../assets/posters/curtain-light.jpg';
 import posterFlip from '../assets/posters/hair-flip.jpg';
+import posterFlipStart from '../assets/posters/hair-flip-start.jpg';
 
-const vWindow = videoR5.find((v) => v.key === 'light-window')!;
+const vCurtain = videoR5.find((v) => v.key === 'curtain-light')!;
+const voice = staff[0]!; // 午前の場面で、相談の入口を本人の言葉で
 const vFlip = videoR5.find((v) => v.key === 'hair-flip')!;
 const { works: picks } = await getPicks(3);
 const total = (await getWorks()).length;
@@ -37,8 +39,9 @@ const single = priceGuide.single.map((n) => menu.flatMap((c) => c.items).find((i
   <section class="s0" data-tone="dawn" data-time="06:40" data-word="夜明け" aria-labelledby="t0">
     <div class="s0-stage" data-frame="full">
       <figure class="s0-win grade">
-        <Film src={vWindow.src} poster={posterWindow} label={vWindow.alt} lazy={false} posterWidth={720} />
+        <Film src={vFlip.src} poster={posterFlip} startPoster={posterFlipStart} label={vFlip.alt} eager loop={false} stop={2.05} focus="50% 34%" posterWidths={[640, 960, 1280]} sizes="(min-width: 1024px) 100vw, 200vw" />
       </figure>
+      <p class="s0-cap">イメージ映像</p>
       <div class="s0-title">
         <p class="cr cr1 la">a hair salon by the lake</p>
         <h1 id="t0" class="s0-mark"><span aria-hidden="true">TRUNK</span><span class="vh">TRUNK — 滋賀県草津市の美容室</span></h1>
@@ -60,7 +63,12 @@ const single = priceGuide.single.map((n) => menu.flatMap((c) => c.items).find((i
     <h2 id="t1" class="tate s1-narr" data-reveal>窓を開けて、<span class="ws">席に光を入れる。</span></h2>
     <div class="s1-text">
       <p class="lede" data-reveal>{brand.lead}</p>
-      <p class="small s1-note" data-reveal style="--d:1">写真は空間のイメージです。TRUNK の店内ではありません。</p>
+      <ul class="quick" data-reveal style="--d:1">
+        <li><a href="/works" data-r5="work-link"><span class="q-l">髪の場面</span><span class="q-v">{total} 件</span></a></li>
+        <li><a href="/menu"><span class="q-l">カット</span><span class="q-v la">{formatPrice(single[0]!)}</span></a></li>
+        <li><a href="/salon"><span class="q-l">場所</span><span class="q-v">{area.pref}{area.city}</span></a></li>
+      </ul>
+      <p class="small s1-note" data-reveal style="--d:2">写真は空間のイメージです。TRUNK の店内ではありません。</p>
     </div>
     <Photo class="s1-b" src={M['space-chairs']!.src} alt={M['space-chairs']!.alt} focus={M['space-chairs']!.focus} sizes="(min-width: 1024px) 22vw, 44vw" widths={[480, 768, 1080]} />
   </section>
@@ -72,6 +80,10 @@ const single = priceGuide.single.map((n) => menu.flatMap((c) => c.items).find((i
     <Photo class="s2-a" src={M['detail-comb-part']!.src} alt={M['detail-comb-part']!.alt} focus={M['detail-comb-part']!.focus} sizes="(min-width: 1024px) 34vw, 64vw" />
     <div class="s2-text">
       <p class="lede" data-reveal>{brand.concept[0]}</p>
+      <figure class="voice" data-reveal>
+        <blockquote>{voice.bio[1]!.split('。')[0]}。</blockquote>
+        <figcaption><a href={`/staff/${voice.id}`} data-r5="staff-link"><span class="la">— </span>{voice.name}<span class="small">（{voice.role}・デモ）</span></a></figcaption>
+      </figure>
       <ul class="craft">
         {craft.map((t, i) => (
           <li data-reveal style={`--d:${i}`}><span class="la">{t.en}</span><span class="jp">{t.label}</span><span class="ln">{t.lead}</span></li>
@@ -86,11 +98,11 @@ const single = priceGuide.single.map((n) => menu.flatMap((c) => c.items).find((i
     <div class="s3-stage" data-frame="full">
       <p class="slate s3-slate"><b>Sc. 03</b>12:10<span class="jp">正午</span></p>
       <figure class="s3-frame grade">
-        <Film src={vFlip.src} poster={posterFlip} label={vFlip.alt} loop={false} stop={2.05} posterWidth={1280} />
+        <Film src={vCurtain.src} poster={posterCurtain} label={vCurtain.alt} focus="50% 50%" posterWidths={[640, 720]} sizes="100vw" />
       </figure>
       <h2 id="t3" class="s3-subs">
-        <span data-sub class="is-on">風が吹いても、崩れて見えない。</span>
-        <span data-sub>乾かすだけで、また形に戻る。</span>
+        <span data-sub class="is-on">昼。カーテン越しの光で、仕上がりを見る。</span>
+        <span data-sub>家で乾かしても、同じ形になるように。</span>
       </h2>
       <p class="s3-cap">イメージ映像</p>
     </div>
@@ -127,7 +139,7 @@ const single = priceGuide.single.map((n) => menu.flatMap((c) => c.items).find((i
   <!-- Sc.05 西日：色と料金 -->
   <section class="s5" data-tone="afternoon" data-time="15:40" data-word="西日" aria-labelledby="t5">
     <div class="s5-pin">
-      <Photo class="s5-ph" full src={M['space-light-wall']!.src} alt={M['space-light-wall']!.alt} focus={M['space-light-wall']!.focus} sizes="100vw" />
+      <Photo class="s5-ph" src={M['space-light-wall']!.src} alt={M['space-light-wall']!.alt} focus={M['space-light-wall']!.focus} sizes="100vw" />
       <p class="slate s5-slate"><b>Sc. 05</b>15:40<span class="jp">西日</span></p>
       <h2 id="t5" class="tate s5-narr">色は、<span class="ws">肌と服と光の</span><span class="ws">三つで決める。</span></h2>
     </div>
@@ -201,8 +213,10 @@ const single = priceGuide.single.map((n) => menu.flatMap((c) => c.items).find((i
   /* ---------- Sc.00 ---------- */
   .s0 { background: var(--ink) !important; color: #e8ebec; }
   .s0-stage { position: relative; height: 100svh; min-height: 560px; overflow: hidden; background: var(--ink); }
-  .s0-win { position: absolute; inset: var(--bar) 0; }
-  .s0-win :global(video) { width: 100%; height: 100%; object-fit: cover; }
+  .s0-stage { --band-top: calc(var(--bar) + 6svh); }
+  /* SP: 黒い画面の中に、横長（16:9）の一枚。髪が広がる幅をそのまま見せる */
+  .s0-win { position: absolute; left: 0; right: 0; top: var(--band-top); aspect-ratio: 16 / 9; }
+  .s0-cap { position: absolute; z-index: 3; right: var(--pad); top: calc(var(--band-top) + 56.25vw + 10px); font-size: 10.5px; letter-spacing: 0.2em; color: rgba(232,235,236,.55); }
   .bar { position: absolute; left: 0; right: 0; background: var(--ink); z-index: 2; }
   .bar-t { top: 0; height: var(--bar); }
   .bar-b { bottom: 0; height: var(--bar); display: flex; flex-direction: column; justify-content: center; gap: 4px; padding: 0 var(--pad) env(safe-area-inset-bottom); }
@@ -213,51 +227,62 @@ const single = priceGuide.single.map((n) => menu.flatMap((c) => c.items).find((i
   .s0-mark { font-family: var(--la); font-weight: 400; font-size: clamp(44px, 14vw, 120px); line-height: 1; letter-spacing: 0.34em; margin: 10px -0.34em 14px 0; }
   .cr1 { font-size: 17px; color: #b9c2c7; }
   .cr2 { font-size: 13px; letter-spacing: 0.26em; color: #c9d0d3; }
-  .s0-narr { position: absolute; z-index: 3; right: calc(var(--pad) - 4px); top: calc(var(--bar) + 4svh); font-size: clamp(17px, 4.8vw, 24px); color: #eef1f2; }
+  .s0-narr { position: absolute; z-index: 3; right: calc(var(--pad) - 4px); top: calc(var(--band-top) + 56.25vw + 52px); font-size: clamp(17px, 4.8vw, 24px); color: #eef1f2; }
+  @media (max-height: 700px) and (max-width: 1023px) { .s0-narr { font-size: 16px; top: calc(var(--band-top) + 56.25vw + 40px); } .s0-mark { font-size: 40px; } }
   /* 入場：枠が細い隙間から開き（夜明け）、クレジットが順に出る。2.6 秒で終わり、操作は妨げない */
-  :global(html:not(.seen)) .bar-t, :global(html:not(.seen)) .bar-b { animation: lid 1.5s var(--ease) both; }
-  :global(html:not(.seen)) .bar-b > * { animation: cr 0.9s var(--ease) 1.3s both; }
-  :global(html:not(.seen)) .cr1 { animation: cr 1s var(--ease) 0.5s both; }
-  :global(html:not(.seen)) .s0-mark { animation: mark 1.8s var(--ease) 0.7s both; }
-  :global(html:not(.seen)) .cr2 { animation: cr 1s var(--ease) 1.2s both; }
-  :global(html:not(.seen)) .s0-narr { animation: cr 1.2s var(--ease) 1.6s both; }
+  :global(html:not(.seen)) .s0-win { animation: cr 0.6s ease-out both; }
+  :global(html:not(.seen)) .s0-mark { animation: mark 1.4s var(--ease) 0.15s both; }
+  :global(html:not(.seen)) .s0-narr { animation: cr 1s var(--ease) 1.1s both; }
   @keyframes lid { from { height: 50svh; } }
   @keyframes cr { from { opacity: 0; } }
   @keyframes mark { from { opacity: 0; letter-spacing: 0.5em; } }
 
   /* ---------- 共通の場面 ---------- */
-  .scene { position: relative; padding: 22vh var(--pad) 18vh; }
-  .s-slate { margin-bottom: 40px; }
+  .scene { position: relative; padding: 112px var(--pad) 96px; }
+  .s-slate { margin-bottom: 32px; }
 
   /* ---------- Sc.01 ---------- */
   .s1 { display: grid; grid-template-columns: 1fr auto; column-gap: 20px; }
   .s1 .s-slate { grid-column: 1 / -1; }
   :global(.s1-a) { aspect-ratio: 4 / 5; margin-left: calc(var(--pad) * -1); }
   .s1-narr { align-self: start; padding-top: 6px; }
-  .s1-text { grid-column: 1 / -1; margin-top: 56px; }
+  .s1-text { grid-column: 1 / -1; margin-top: 44px; }
+  .quick { margin-top: 30px; border-top: 1px solid var(--line); }
+  .quick a { display: flex; justify-content: space-between; align-items: baseline; padding: 13px 0 11px; border-bottom: 1px solid var(--line); font-size: 14px; letter-spacing: 0.08em; }
+  .quick .q-l { color: var(--mute); font-size: 13px; letter-spacing: 0.16em; }
+  .quick .q-v.la { font-size: 19px; font-style: normal; }
+  .quick a::after { content: '→'; margin-left: 14px; font-size: 13px; color: var(--mute); transition: transform var(--t-op) var(--ease); }
+  .quick a:hover::after { transform: translateX(4px); }
+  .quick .q-v { margin-left: auto; }
   .s1-note { margin-top: 18px; }
-  :global(.s1-b) { grid-column: 1 / -1; justify-self: end; width: 56%; aspect-ratio: 3 / 4; margin-top: 64px; }
+  :global(.s1-b) { grid-column: 1 / -1; justify-self: end; width: 52%; aspect-ratio: 3 / 4; margin-top: 48px; }
 
   /* ---------- Sc.02 ---------- */
   .s2 { display: grid; grid-template-columns: auto 1fr; column-gap: 22px; }
   .s2 .s-slate { grid-column: 1 / -1; }
   .s2-narr { padding-top: 6px; }
   :global(.s2-a) { aspect-ratio: 3 / 4; margin-right: calc(var(--pad) * -1); }
-  .s2-text { grid-column: 1 / -1; margin-top: 56px; }
-  .craft { margin-top: 44px; border-top: 1px solid var(--line); }
+  .s2-text { grid-column: 1 / -1; margin-top: 44px; }
+  .voice { margin-top: 40px; padding-left: 18px; border-left: 1px solid var(--line); }
+  .voice blockquote { margin: 0; font-size: 16px; line-height: 2; letter-spacing: 0.06em; }
+  .voice blockquote::before { content: '「'; margin-left: -0.6em; } .voice blockquote::after { content: '」'; }
+  .voice figcaption { margin-top: 8px; font-size: 13px; letter-spacing: 0.12em; color: var(--mute); }
+  .voice figcaption .small { font-size: 11px; }
+  .craft { margin-top: 40px; border-top: 1px solid var(--line); }
   .craft li { display: grid; grid-template-columns: 5.2em 1fr; grid-template-rows: auto auto; column-gap: 12px; padding: 16px 0 14px; border-bottom: 1px solid var(--line); }
   .craft .la { font-size: 19px; grid-row: 1 / 3; line-height: 1.5; }
   .craft .jp { font-size: 11px; letter-spacing: 0.24em; color: var(--mute); line-height: 1.6; }
   .craft .ln { font-size: 14.5px; line-height: 1.8; }
-  :global(.s2-b) { grid-column: 1 / -1; width: 46%; aspect-ratio: 4 / 5; margin-top: 56px; }
+  :global(.s2-b) { grid-column: 1 / -1; width: 46%; aspect-ratio: 4 / 5; margin-top: 44px; }
 
   /* ---------- Sc.03 シネスコ ---------- */
-  .s3 { height: 190svh; position: relative; }
+  .s3 { height: 135svh; position: relative; }
+  @media (prefers-reduced-motion: reduce) { .s3 { height: auto; } .s3-stage { position: relative; } .s3-subs { height: auto; } .s3-subs span { position: static; display: block; opacity: 1; } }
   .s3-stage { position: sticky; top: 0; height: 100svh; min-height: 520px; background: var(--ink); color: #e8e4dc; display: grid; align-content: center; justify-items: center; padding: 0 0 4svh; }
   .s3-slate { position: absolute; left: var(--pad); top: calc(64px + 3svh); color: #8d8a84; }
   .s3-slate b { color: #d6d2ca; }
   .s3-frame { width: 100%; aspect-ratio: 1.5; background: #141210; }
-  .s3-frame :global(video) { width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%; }
+  .s3-frame { position: relative; }
   .s3-subs { position: relative; height: 4.6em; width: 100%; margin-top: 26px; font-weight: 400; font-size: clamp(15px, 4.1vw, 21px); letter-spacing: 0.14em; line-height: 1.8; text-align: center; padding: 0 var(--pad); }
   .s3-subs span { position: absolute; left: 0; right: 0; opacity: 0; transition: opacity 0.7s var(--ease); }
   .s3-subs span.is-on { opacity: 1; }
@@ -266,7 +291,7 @@ const single = priceGuide.single.map((n) => menu.flatMap((c) => c.items).find((i
 
   /* ---------- Sc.04 事例 ---------- */
   .s4-h { font-weight: 500; font-size: clamp(22px, 6.2vw, 38px); letter-spacing: 0.16em; line-height: 1.6; margin-bottom: 14px; }
-  .picks { margin-top: 64px; display: grid; gap: 88px; }
+  .picks { margin-top: 48px; display: grid; gap: 64px; }
   .pk a { display: grid; gap: 18px; }
   .pk1 :global(.pk-ph) { aspect-ratio: 4 / 5; margin-left: calc(var(--pad) * -1); width: calc(100% - 8vw + var(--pad)); }
   .pk2 { justify-self: end; width: 68%; }
@@ -280,12 +305,13 @@ const single = priceGuide.single.map((n) => menu.flatMap((c) => c.items).find((i
   .pk-cr .la { font-size: 14px; }
   .pk :global(.grade img) { transition: transform 1.4s var(--ease); }
   .pk a:hover :global(.grade img) { transform: scale(1.025); }
-  .s4-more { margin-top: 88px; }
+  .s4-more { margin-top: 64px; }
 
   /* ---------- Sc.05 西日 ---------- */
   .s5 { position: relative; }
   .s5-pin { position: sticky; top: 0; height: 100svh; min-height: 520px; color: #f6efe4; }
   :global(.s5-ph) { position: absolute !important; inset: 0; }
+  .s5-pin :global(.s5-ph img) { filter: brightness(0.74) saturate(1.05); }
   .s5-pin::after { content: ''; position: absolute; inset: 0; pointer-events: none;
     background: radial-gradient(60% 46% at 84% 36%, rgba(28,14,4,.5), rgba(28,14,4,0) 70%), linear-gradient(180deg, rgba(20,12,6,.42), rgba(20,12,6,.08) 30%, rgba(20,12,6,.08) 62%, rgba(20,12,6,.42)); }
   .s5-slate { position: absolute; z-index: 2; left: var(--pad); top: calc(64px + 3svh); color: #e9dccb; }
@@ -297,11 +323,11 @@ const single = priceGuide.single.map((n) => menu.flatMap((c) => c.items).find((i
   .pr div { display: flex; justify-content: space-between; align-items: baseline; padding: 12px 0 10px; border-bottom: 1px solid var(--line); }
   .pr dt { font-size: 14px; letter-spacing: 0.1em; }
   .pr dd { font-size: 20px; font-style: normal; letter-spacing: 0.04em; }
-  .s5 { padding-bottom: 16vh; }
+  .s5 { padding-bottom: 96px; }
 
   /* ---------- Sc.06 キャスト ---------- */
   .s6-h { font-weight: 500; font-size: clamp(22px, 6.2vw, 38px); letter-spacing: 0.16em; line-height: 1.75; }
-  .cast { margin-top: 72px; display: grid; gap: 64px; }
+  .cast { margin-top: 48px; display: grid; gap: 48px; }
   .cm a { display: grid; grid-template-columns: 42% 1fr; gap: 22px; align-items: end; }
   .cm:nth-child(even) a { grid-template-columns: 1fr 42%; }
   .cm:nth-child(even) :global(.cm-ph) { order: 2; }
@@ -312,12 +338,12 @@ const single = priceGuide.single.map((n) => menu.flatMap((c) => c.items).find((i
   .cm-name { font-size: 20px; letter-spacing: 0.2em; }
   .cm-tag { font-size: 13px; line-height: 1.9; color: var(--mute); letter-spacing: 0.06em; }
   .cm a:hover .cm-name { opacity: 0.75; }
-  .s6-note { margin-top: 56px; }
+  .s6-note { margin-top: 40px; }
 
   /* ---------- Sc.07 閉店後 ---------- */
   .s7 { padding-top: 0; }
   :global(.s7-ph) { aspect-ratio: 1.5; margin: 0 calc(var(--pad) * -1); }
-  .s7-body { margin-top: 64px; }
+  .s7-body { margin-top: 56px; }
   .s7-h { font-weight: 500; font-size: clamp(22px, 6.2vw, 38px); letter-spacing: 0.18em; line-height: 1.6; }
   .notes { margin: 40px 0 44px; border-top: 1px solid var(--line); }
   .notes a { display: grid; gap: 6px; padding: 22px 0 20px; border-bottom: 1px solid var(--line); }
@@ -325,7 +351,7 @@ const single = priceGuide.single.map((n) => menu.flatMap((c) => c.items).find((i
   .n-t { font-size: 17px; letter-spacing: 0.1em; line-height: 1.75; }
   .n-a { font-size: 13px; line-height: 1.95; color: var(--mute); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
   .notes a:hover .n-t { opacity: 0.75; }
-  .s7-rsv { margin-top: 18vh; display: grid; grid-template-columns: auto 1fr; gap: 26px; align-items: end; }
+  .s7-rsv { margin-top: 96px; display: grid; grid-template-columns: auto 1fr; gap: 26px; align-items: end; }
   .s7-narr { font-size: clamp(18px, 5vw, 26px); }
   .rsv-big { display: inline-flex; align-items: baseline; gap: 16px; font-size: clamp(26px, 7.4vw, 44px); letter-spacing: 0.24em; padding-bottom: 10px; border-bottom: 1px solid currentColor; margin-bottom: 18px; }
   .rsv-big .la { font-size: 0.5em; letter-spacing: 0.02em; color: var(--mute); }
@@ -335,19 +361,23 @@ const single = priceGuide.single.map((n) => menu.flatMap((c) => c.items).find((i
   /* ================= PC ================= */
   @media (min-width: 1024px) {
     .s0-stage { --bar: max(64px, calc((100svh - 100vw / 2.39) / 2)); }
-    .s0-win { inset: var(--bar) auto var(--bar) 56%; width: calc((100svh - var(--bar) * 2) * 0.5625); }
-    .s0-title { left: 8vw; right: auto; bottom: auto; top: 50%; transform: translateY(-50%); }
+    /* PC: シネスコの帯の中に、窓の光だけを細く。帯の地には同じ光をにじませて、帯の存在を見せる */
+    /* PC: シネスコ（2.39:1）の帯いっぱいに映像。文字は帯の左の暗部に */
+    .s0-win { inset: var(--bar) 0; top: var(--bar); aspect-ratio: auto; }
+    .s0-cap { top: auto; bottom: calc(var(--bar) + 14px); }
+    :global(html:not(.seen)) .bar-t, :global(html:not(.seen)) .bar-b { animation: lid 0.9s var(--ease) both; }
+    .s0-title { left: 8vw; right: auto; bottom: calc(var(--bar) + 7vh); }
     .s0-mark { font-size: clamp(72px, 7.6vw, 132px); }
-    .s0-narr { right: 9vw; top: calc(var(--bar) + 40px); font-size: 24px; }
+    .s0-narr { right: 9vw; top: calc(var(--bar) + 44px); font-size: 24px; }
     .bar-b { flex-direction: row; justify-content: space-between; align-items: center; }
 
-    .scene { padding: 20vh 8vw 18vh; }
+    .scene { padding: 160px 8vw 140px; }
     .s1 { grid-template-columns: repeat(12, 1fr); column-gap: 2vw; align-items: start; }
     .s1 .s-slate { grid-column: 1 / 5; }
     :global(.s1-a) { grid-column: 1 / 6; grid-row: 2 / 4; margin-left: -8vw; }
     .s1-narr { grid-column: 7 / 8; grid-row: 2; justify-self: start; }
     .s1-text { grid-column: 8 / 12; grid-row: 2; margin-top: 18vh; }
-    :global(.s1-b) { grid-column: 9 / 12; grid-row: 3; width: auto; justify-self: stretch; margin-top: 12vh; }
+    :global(.s1-b) { grid-column: 9 / 12; grid-row: 3; width: auto; justify-self: stretch; margin-top: 6vh; }
 
     .s2 { grid-template-columns: repeat(12, 1fr); column-gap: 2vw; align-items: start; }
     .s2 .s-slate { grid-column: 1 / 5; }
@@ -356,7 +386,7 @@ const single = priceGuide.single.map((n) => menu.flatMap((c) => c.items).find((i
     .s2-text { grid-column: 1 / 5; grid-row: 2; margin-top: 4vh; }
     :global(.s2-b) { grid-column: 2 / 4; grid-row: 3; width: auto; margin-top: 10vh; }
 
-    .s3-frame { aspect-ratio: 2.39; width: 100%; }
+    .s3-frame { aspect-ratio: 2.39; width: min(74vw, 1180px); }
     .s3-subs { font-size: 22px; }
 
     .s4-head { display: grid; grid-template-columns: repeat(12, 1fr); column-gap: 2vw; }
@@ -370,6 +400,8 @@ const single = priceGuide.single.map((n) => menu.flatMap((c) => c.items).find((i
 
     .s5-narr { right: 12vw; top: 22svh; font-size: 30px; }
     .s5-price { margin: -36svh 8vw 0 auto; width: 460px; padding: 52px 44px 56px; }
+    .s5 { padding-bottom: 40px; }
+    .s6 { padding-bottom: 96px; }
 
     .s6-head { max-width: 40em; }
     .cast { grid-template-columns: repeat(4, 1fr); column-gap: 2.4vw; margin-top: 12vh; }

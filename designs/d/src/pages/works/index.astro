@@ -15,6 +15,14 @@ const hasSample = works.some((w) => w.data.kind === 'sample');
 ---
 <Base title="施術事例" description="草津の美容室 TRUNK の施術事例（現在はスタイルイメージ）。ショート・ボブ・ミディアム・ロング・メンズを、一日の時刻に沿って並べています。" tone="dawn">
   <section class="head" data-tone="dawn" data-time="08:00" data-word="場面集">
+    <ol class="contact" aria-label="全場面のコンタクトシート">
+      {works.map((w) => { const c = coverOf(w); return (
+        <li><a href={workPath(w.id)} data-r5="work-link" aria-label={`Sc. ${no.get(w.id)} ${w.data.title}`}>
+          <Photo class="ct-ph" src={c.src} alt="" focus={c.focus ?? '50% 32%'} sizes="7vw" widths={[160, 240]} />
+          <span class="la">{no.get(w.id)}</span>
+        </a></li>
+      ); })}
+    </ol>
     <p class="slate"><b>Scenes</b>{works.length} 場面</p>
     <h1 class="h1">髪の場面集</h1>
     <p class="lede">朝のショートから、夕方のメンズまで。髪型ごとに、一日の光の順に並べています。</p>
@@ -55,7 +63,8 @@ const hasSample = works.some((w) => w.data.kind === 'sample');
 </Base>
 
 <style>
-  .head { padding: calc(64px + 16vh) var(--pad) 12vh; }
+  .head { padding: calc(64px + 16vh) var(--pad) 12vh; position: relative; }
+  .contact { display: none; }
   .h1 { margin-top: 28px; font-weight: 500; font-size: clamp(28px, 8vw, 52px); letter-spacing: 0.2em; line-height: 1.5; }
   .head .lede { margin-top: 20px; }
   .warn { margin-top: 16px; max-width: 34em; }
@@ -83,7 +92,13 @@ const hasSample = works.some((w) => w.data.kind === 'sample');
   .shot a:hover :global(.grade img) { transform: scale(1.025); }
   @media (min-width: 1024px) {
     .head { padding: calc(76px + 20vh) 8vw 14vh; }
-    .head > * { max-width: 46em; }
+    .head > :not(.contact) { max-width: 40vw; }
+    /* PC: 右に全場面のコンタクトシート（フィルムの密着焼き） */
+    .contact { display: grid; position: absolute; right: 8vw; top: calc(76px + 12vh); width: 38vw; grid-template-columns: repeat(6, 1fr); gap: 14px 6px; padding: 14px 10px; background: #07080a; }
+    .contact a { display: grid; gap: 4px; opacity: 0.72; transition: opacity var(--t-op) var(--ease); }
+    .contact a:hover { opacity: 1; }
+    .contact :global(.ct-ph) { aspect-ratio: 4 / 5; }
+    .contact .la { font-size: 11px; color: #8a8f94; }
     .jump a { flex: 1 1 0; }
     .reel { padding: 20vh 8vw 16vh; display: grid; grid-template-columns: 3fr 9fr; column-gap: 4vw; align-items: start; }
     .r-head { position: sticky; top: 120px; }
