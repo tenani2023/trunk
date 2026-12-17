@@ -356,8 +356,20 @@ export async function startServers(over = {}) {
   const app = createApp(over);
   const srv = http.createServer(app.handler);
   const demo = http.createServer(app.demoHandler);
-  await new Promise((r) => srv.listen(app.config.port, '127.0.0.1', r));
-  await new Promise((r) => demo.listen(app.config.demoPort, '127.0.0.1', r));
+  // 使用中のポートは奪わない（他のプロジェクトのプロセスを止めない）。次の空きポートへ移る。
+  const listen = (server, port, label) => new Promise((resolve, reject) => {
+    let p = port;
+    const tryListen = () => {
+      server.once('error', (e) => {
+        if (e.code === 'EADDRINUSE' && p !== 0 && p < port + 50) { console.warn(`[line] ${label} ポート ${p} は使用中のため ${p + 1} を試します`); p += 1; tryListen(); }
+        else reject(e);
+      });
+      server.listen(p, '127.0.0.1', () => resolve());
+    };
+    tryListen();
+  });
+  await listen(srv, app.config.port, '投稿');
+  await listen(demo, app.config.demoPort, 'デモ反映');
   // 空きポートを使った場合は URL を実際のポートに合わせる
   app.config.port = srv.address().port;
   app.config.demoPort = demo.address().port;
