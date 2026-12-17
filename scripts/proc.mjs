@@ -38,25 +38,30 @@ export function freePort(preferred = 0) {
 const recPath = (name) => path.join(RUN, `${name.replace(/[^\w.-]/g, '_')}.json`);
 const readRec = (name) => (existsSync(recPath(name)) ? JSON.parse(readFileSync(recPath(name), 'utf8')) : null);
 
-/** The live command line of a PID (Windows: CIM; elsewhere: /proc or ps). null if the PID is gone. */
-function liveCommandLine(pid) {
+/**
+ * Identity of a live PID: command line, executable and creation time (Windows FILETIME / Linux start ticks).
+ * null if the PID is gone. The creation time makes a reused PID distinguishable from the process we started.
+ */
+function liveInfo(pid) {
   try {
     if (process.platform === 'win32') {
-      const out = execFileSync('powershell.exe', ['-NoProfile', '-Command', `(Get-CimInstance Win32_Process -Filter "ProcessId=${Number(pid)}").CommandLine`], { encoding: 'utf8' }).trim();
-      return out || null;
+      const ps = `$p = Get-Process -Id ${Number(pid)} -ErrorAction Stop; $c = Get-CimInstance Win32_Process -Filter "ProcessId=${Number(pid)}"; ` +
+        `[pscustomobject]@{ commandLine = $c.CommandLine; exe = $c.ExecutablePath; created = [string]$p.StartTime.ToFileTimeUtc() } | ConvertTo-Json -Compress`;
+      const out = execFileSync('powershell.exe', ['-NoProfile', '-Command', ps], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+      return out ? JSON.parse(out) : null;
     }
-    if (existsSync(`/proc/${pid}/cmdline`)) return readFileSync(`/proc/${pid}/cmdline`, 'utf8').replace(/\0/g, ' ').trim();
-    return execFileSync('ps', ['-o', 'command=', '-p', String(pid)], { encoding: 'utf8' }).trim() || null;
+    const stat = readFileSync(`/proc/${pid}/stat`, 'utf8');
+    return { commandLine: readFileSync(`/proc/${pid}/cmdline`, 'utf8').replace(/\0/g, ' ').trim(), exe: null, created: stat.split(') ')[1]?.split(' ')[19] ?? null };
   } catch { return null; }
 }
 
-/** Is the recorded PID alive and still the process we started? */
+/** Is the recorded PID alive and still exactly the process we started (same creation time, executable, command line)? */
 export function ownership(rec) {
-  if (!rec?.pid) return { alive: false, ours: false };
-  const cl = liveCommandLine(rec.pid);
-  if (!cl) return { alive: false, ours: false };
-  // the recorded marker (script path / first args) must appear in the live command line
-  return { alive: true, ours: rec.match.every((m) => cl.includes(m)), commandLine: cl };
+  if (!rec?.pid || !rec.created || !rec.commandLine) return { alive: false, ours: false };
+  const live = liveInfo(rec.pid);
+  if (!live) return { alive: false, ours: false };
+  const ours = live.created === rec.created && live.commandLine === rec.commandLine && (!rec.exe || live.exe === rec.exe);
+  return { alive: true, ours, commandLine: live.commandLine };
 }
 
 export async function start(name, argv, { port: preferred = 0, cwd = ROOT, env = {} } = {}) {
@@ -69,9 +74,11 @@ export async function start(name, argv, { port: preferred = 0, cwd = ROOT, env =
   const fd = openSync(log, 'a');
   const child = spawn(args[0], args.slice(1), { cwd, env: { ...process.env, ...env, [MARK]: name, ...(port ? { PORT: String(port) } : {}) }, detached: true, stdio: ['ignore', fd, fd], windowsHide: true });
   child.unref();
-  // markers that identify OUR process in its command line: the script/entry arguments
-  const match = args.slice(1).filter((a) => /[\\/]|\.m?js$|^[\w-]+$/.test(a)).slice(0, 3).map((a) => path.basename(a));
-  const rec = { name, pid: child.pid, port, args, cwd, match, log, startedAt: new Date().toISOString() };
+  // identity of OUR process: creation time + executable + exact command line (read back from the OS)
+  let live = null;
+  for (let k = 0; k < 20 && !live; k++) { live = liveInfo(child.pid); if (!live) await new Promise((r) => setTimeout(r, 100)); }
+  if (!live?.created || !live.commandLine) throw new Error(`started ${name} (PID ${child.pid}) but could not read its identity; stop it by PID yourself`);
+  const rec = { name, pid: child.pid, port, args, cwd, log, startedAt: new Date().toISOString(), created: live.created, exe: live.exe, commandLine: live.commandLine };
   writeFileSync(recPath(name), JSON.stringify(rec, null, 2));
   return rec;
 }
@@ -82,8 +89,16 @@ export function stop(name) {
   const own = ownership(rec);
   if (!own.alive) { rmSync(recPath(name), { force: true }); return { name, stopped: false, reason: 'not running (record removed)' }; }
   if (!own.ours) return { name, stopped: false, reason: `PID ${rec.pid} is now a different process — left untouched: ${own.commandLine}` };
-  if (process.platform === 'win32') execFileSync('taskkill', ['/PID', String(rec.pid), '/T', '/F'], { stdio: 'ignore' });
-  else process.kill(-rec.pid, 'SIGTERM');
+  if (process.platform === 'win32') {
+    // Hold a handle to the process, re-check its creation time on that handle, then stop it and only those
+    // children that were created after it (a reused PID or an older unrelated process is never touched).
+    const ps = `$ErrorActionPreference='Stop'; $p = Get-Process -Id ${Number(rec.pid)}; if ([string]$p.StartTime.ToFileTimeUtc() -ne '${rec.created}') { exit 3 }; ` +
+      `function Stop-Tree($id, $after) { foreach ($c in @(Get-CimInstance Win32_Process -Filter "ParentProcessId=$id")) { ` +
+      `try { $cp = Get-Process -Id $c.ProcessId; if ($cp.StartTime.ToFileTimeUtc() -ge $after) { Stop-Tree $c.ProcessId $after; $cp.Kill() } } catch {} } }; ` +
+      `Stop-Tree ${Number(rec.pid)} ${rec.created}; $p.Kill(); exit 0`;
+    try { execFileSync('powershell.exe', ['-NoProfile', '-Command', ps], { stdio: 'ignore' }); }
+    catch (e) { if (e.status === 3) return { name, stopped: false, reason: `PID ${rec.pid} was reused by another process — left untouched` }; throw e; }
+  } else process.kill(-rec.pid, 'SIGTERM');
   rmSync(recPath(name), { force: true });
   return { name, stopped: true, pid: rec.pid };
 }

@@ -63,7 +63,8 @@ import ReserveLink from './ReserveLink.astro';
       new IntersectionObserver(([e]) => { if (!e!.isIntersecting && e!.boundingClientRect.top < 0 && !pastStart) { pastStart = true; update(); } }, { rootMargin: '32px 0px 0px 0px' }).observe(cover);
       new IntersectionObserver(([e]) => { if (e!.isIntersecting && pastStart) { pastStart = false; update(); } }, { rootMargin: '-24px 0px 0px 0px' }).observe(cover);
     } else {
-      const onScroll = () => { const p = window.scrollY > 240; if (p !== pastStart) { pastStart = p; update(); } };
+      // hysteresis: show past 260px, hide again only above 220px
+      const onScroll = () => { const y = window.scrollY; const p = pastStart ? y > 220 : y > 260; if (p !== pastStart) { pastStart = p; update(); } };
       onScroll(); window.addEventListener('scroll', onScroll, { passive: true });
     }
     // keep focused elements clear of the bar

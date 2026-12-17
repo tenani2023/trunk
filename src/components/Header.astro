@@ -226,7 +226,11 @@ const isActive = (href: string) => path === href || path.startsWith(href + '/');
       Array.from(document.body.children).forEach((el) => { (el as HTMLElement).inert = false; });
       document.removeEventListener('keydown', onKey);
       const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      closeTimer = window.setTimeout(() => { menu.hidden = true; }, reduce ? 0 : 200);
+      // hide after the closing transition (whatever its length in motion.css), with a safety timer
+      const done = () => { window.clearTimeout(closeTimer); menu.removeEventListener('transitionend', onEnd); if (!menu.classList.contains('is-open')) menu.hidden = true; };
+      const onEnd = (ev: TransitionEvent) => { if (ev.target === menu) done(); };
+      if (reduce) done();
+      else { menu.addEventListener('transitionend', onEnd); closeTimer = window.setTimeout(done, 450); }
       // Safari はクリックしたリンクにフォーカスを置かないため、その場合は開くボタンへ戻す
       if (restore) {
         const target = lastFocus && lastFocus !== document.body && document.contains(lastFocus) ? lastFocus : openBtn;

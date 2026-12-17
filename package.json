@@ -19,7 +19,8 @@
     "line:dev": "node --disable-warning=ExperimentalWarning line/server.mjs",
     "line:test": "node --disable-warning=ExperimentalWarning --test --test-concurrency=1 line/test/*.test.mjs",
     "line:capture": "node --disable-warning=ExperimentalWarning scripts/line-capture.mjs",
-    "postbuild": "node scripts/build-info.mjs"
+    "postbuild": "node scripts/build-info.mjs",
+    "test:guard": "node --test tests/guard-kill.check.mjs"
   },
   "dependencies": {
     "@fontsource-variable/noto-sans-jp": "5.3.0",

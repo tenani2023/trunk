@@ -333,3 +333,19 @@ test.describe('R4 motion contract', () => {
     expect(states.every(Boolean)).toBe(true);
   });
 });
+
+test.describe('R4 robustness', () => {
+  test('if the reveal script never runs, content is not left invisible (3 s failsafe)', async ({ page }) => {
+    // simulate the reveal module failing: it throws before doing anything (scripts are inlined by Astro)
+    await page.route((u) => u.pathname === '/', async (route) => {
+      const res = await route.fetch();
+      const body = (await res.text()).replace(/document\.documentElement\.classList\.add\(`reveal-ready`\)/, '(()=>{throw new Error("simulated")})()');
+      await route.fulfill({ response: res, body });
+    });
+    await page.goto('/');
+    await page.waitForTimeout(3300);
+    await expect(page.locator('html')).toHaveClass(/reveal-off/);
+    const op = await page.locator('[data-reveal]').nth(3).evaluate((el) => Number(getComputedStyle(el).opacity));
+    expect(op).toBe(1);
+  });
+});

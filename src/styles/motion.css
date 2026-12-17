@@ -69,6 +69,11 @@ html[data-motion='editorial'].js .section-head[data-reveal]:not(.is-in) .display
   html[data-motion='editorial'] :is(.feat__lead, .salon__fig) .photo img { animation: m-drift linear both; animation-timeline: view(); animation-range: cover; }
 }
 
+/* 保険: 表示用のスクリプトが3秒たっても動かない（読み込み失敗など）ときは、隠したままにしない */
+html.reveal-off [data-reveal] { opacity: 1 !important; transform: none !important; }
+html.reveal-off .photo { clip-path: none !important; }
+html.reveal-off .kicker__rule { transform: none !important; }
+
 /* ---------- 3. ページ間の遷移（一覧→詳細で写真がつながる） ---------- */
 @view-transition { navigation: auto; }
 /* 二重写しにしない: 古いページは素早く退き、新しいページはその後に入る */

@@ -8,7 +8,8 @@ import path from 'node:path';
 const dist = process.argv[2] ?? 'dist';
 const git = (...a) => { try { return execFileSync('git', a, { encoding: 'utf8' }).trim(); } catch { return null; } };
 const commit = git('rev-parse', 'HEAD');
-const dirty = (git('status', '--porcelain', '--untracked-files=no', '--', 'src', 'public', 'astro.config.mjs', 'package.json') ?? '').length > 0;
+// ビルドの入力（未追跡を含む）に未コミットの変更があれば dirty
+const dirty = (git('status', '--porcelain', '--', 'src', 'public', 'scripts', 'astro.config.mjs', 'package.json', 'pnpm-lock.yaml', 'tsconfig.json') ?? '').length > 0;
 // content hash of the built files (excluding this file) — identifies the exact build output
 const h = createHash('sha256');
 const walk = (d) => readdirSync(d).sort().flatMap((f) => { const p = path.join(d, f); return statSync(p).isDirectory() ? walk(p) : [p]; });
