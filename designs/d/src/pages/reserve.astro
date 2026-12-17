@@ -9,7 +9,7 @@ import { staff } from '@/data/staff';
 ---
 <Base title="予約について" description="美容室 TRUNK の予約方法（デモ。予約は送信されません）。" tone="night">
   <section class="wrap" data-tone="night" data-time="19:30" data-word="予約">
-    <div class="phw"><PageHead media={M['space-floor-light']!} pre="Reserve" title="予約について" caption="空間イメージ（店内ではありません）" focus="50% 60%" /></div>
+    <div class="phw"><PageHead media={M['space-concrete']!} pre="Reserve" title="予約について" caption="空間イメージ（店内ではありません）" focus="50% 60%" /></div>
     <div class="tx">
       {reserveChannels.length > 0 ? (
         <ul class="ch">{reserveChannels.map((c) => <li><a class="cue" href={c.href} rel="noopener">{c.label}<span class="arr" aria-hidden="true">→</span></a></li>)}</ul>

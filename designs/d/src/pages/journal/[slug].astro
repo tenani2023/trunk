@@ -26,8 +26,8 @@ const no = (id: string) => String(all.findIndex((w) => w.id === id) + 1).padStar
 <Base title={d.title} description={d.answer} tone="night">
   <article>
     <figure class="jfr" data-tone="night" data-time="21:10" data-word="閉店後">
-      <Photo class="jfr-ph" src={(rel[0] ? coverOf(rel[0]).src : M['detail-comb-part']!.src)} alt={rel[0] ? coverOf(rel[0]).alt : M['detail-comb-part']!.alt} focus="50% 30%" sizes="100vw" eager widths={[640, 960, 1440, 1920]} />
-      <figcaption class="jfr-cap">{rel[0]?.data.kind === 'sample' ? 'スタイルイメージ' : 'イメージ写真'}</figcaption>
+       <Photo class="jfr-ph" src={M['detail-comb-part']!.src} alt={M['detail-comb-part']!.alt} focus="50% 48%" sizes="100vw" eager widths={[640, 960, 1440, 1920]} />
+      <figcaption class="jfr-cap">イメージ写真</figcaption>
     </figure>
     <header class="head" data-tone="night" data-time="21:10" data-word="閉店後">
       <p class="slate h-slate"><b>Note</b><span class="la">{formatDate(d.date)}</span><span class="jp">{d.topics.map(journalTopicLabel).join('・')}</span></p>
