@@ -60,6 +60,13 @@ const works = defineCollection({
           pairConfirmed: z.boolean().default(false),
           /** 原本の識別子（photos[].source と同じ形式）。デモの表示確認で、仕上がりと同じ素材かどうかの判定に使う */
           source: z.string().optional(),
+          /**
+           * 比較の種類（R4-B。任意・後方互換）。line/core/pair-kind.mjs と同じ定義。
+           *   demo-same-source      … 表示確認用のデモ。仕上がりと同じ原本（source が一致）。デモ・隔離ビルドだけで表示
+           *   confirmed-same-person … 実運用。同じ方・同じ施術の異なる前後写真を担当が確認（source が異なる）。isDemo でないときだけ表示
+           * 種類の無い比較は表示しない（テンプレート側の条件）。
+           */
+          pairKind: z.enum(['demo-same-source', 'confirmed-same-person']).optional(),
         })
         .optional(),
       /** 一番のご希望（case のみ。担当が聞き取った内容） */
@@ -106,6 +113,17 @@ const journal = defineCollection({
       reviewerId: z.string().optional(),
       relatedWorks: z.array(z.string()).default([]),
       relatedMenu: z.array(z.string()).default([]),
+      /**
+       * 関連の理由（R4-C。任意・後方互換。LINE で生成した記事だけが持つ。表示には使わない）。
+       * line/core/content/linking.mjs が書く: works = 事例 slug → 理由、menu = 品名 → 理由（料金表の値）、author = 執筆者の理由
+       */
+      relationReasons: z
+        .object({
+          works: z.record(z.string(), z.string()).default({}),
+          menu: z.record(z.string(), z.string()).default({}),
+          author: z.string().optional(),
+        })
+        .optional(),
       photo: z.object({ src: image(), alt: z.string() }).optional(),
       /** トップで大きく扱う */
       pick: z.number().optional(),

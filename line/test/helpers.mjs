@@ -20,14 +20,17 @@ export const USERS = {
 };
 
 let n = 0;
-/** @param {{ fixturesDir?: string, keep?: boolean }} [o] */
+/** @param {{ fixturesDir?: string, keep?: boolean, config?: object }} [o] */
 export async function harness(o = {}) {
   const dataDir = path.join(PROJECT_ROOT, '.private', 'test', `${process.pid}-${Date.now()}-${n++}`);
   mkdirSync(dataDir, { recursive: true });
   const { app, stop } = await startServers({
     dataDir, port: 0, demoPort: 0, settleMs: 40,
+    // 試験は1つの環境で何本もコラムを作るので、生成数の上限は大きくする（上限そのものは content.test.mjs で確かめる）
+    maxDraftsPerWeek: 1000,
     astroCacheDir: path.join(PROJECT_ROOT, '.private', 'astro-cache-test'),
     ...(o.fixturesDir ? { fixturesDir: o.fixturesDir } : {}),
+    ...(o.config ?? {}),
   });
   const seen = new Map();
   const h = {

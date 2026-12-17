@@ -1,3 +1,5 @@
+import { classifyPair, PAIR_KIND, DEMO_BEFORE_ALT } from './pair-kind.mjs';
+
 /**
  * 入力の無害化と、公開用 Markdown（src/content.config.ts のスキーマに合う frontmatter）の書き出し。
  * 自由入力は許可した項目にだけ入れ、HTML・制御文字・Markdown 記法を無害化する。
@@ -48,8 +50,17 @@ const fm = (obj) =>
 export function workMarkdown({ post, snap, revision, images, isDemo }) {
   const { draft, data } = snap;
   const pair = data.pair ?? {};
-  const before = images.before && pair.confirmed === true
-    ? { src: images.before.rel, alt: images.before.alt, sameAngle: pair.sameAngle === true, pairConfirmed: true, ...(images.before.source ? { source: images.before.source } : {}) }
+  // 比較の種類（R4-B）: デモ＝同じ原本の表示確認／実運用＝同じ方の異なる前後写真（担当の確認あり）。どちらでもなければ書かない
+  const { kind: pairKind } = classifyPair({ isDemo, pair, before: images.before, cover: images.after[0] });
+  const before = images.before && pairKind
+    ? {
+      src: images.before.rel,
+      alt: pairKind === PAIR_KIND.DEMO ? DEMO_BEFORE_ALT : images.before.alt,
+      sameAngle: pair.sameAngle === true,
+      pairConfirmed: true,
+      pairKind,
+      source: images.before.source,
+    }
     : undefined;
   const front = {
     title: draft.title,
@@ -95,6 +106,12 @@ export function journalMarkdown({ post, snap, revision, isDemo, liveSlugs }) {
     reviewerId: draft.reviewerId || undefined,
     relatedWorks: (draft.relatedWorks ?? []).filter((s) => liveSlugs.has(s)),
     relatedMenu: draft.relatedMenu ?? [],
+    // 関連の理由（R4-C linking.mjs。表示には使わない。確認・監査用）。書き出す関連だけに絞る
+    relationReasons: draft.relationReasons ? {
+      works: Object.fromEntries(Object.entries(draft.relationReasons.works ?? {}).filter(([s]) => liveSlugs.has(s))),
+      menu: draft.relationReasons.menu ?? {},
+      author: draft.relationReasons.author,
+    } : undefined,
     origin: 'line',
     revision,
     isDemo,

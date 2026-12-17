@@ -71,7 +71,27 @@ test('端から端まで: 事例（カット＋カラー・仕上がり2枚・�
   assert.match(md, /origin: "line"/);
   assert.match(md, /revision: 1/);
   assert.match(md, /pairConfirmed":true/);
+  assert.match(md, /"pairKind":"confirmed-same-person"/, '実運用の比較（異なる前後写真・担当の確認あり）と明記');
   state.case = p;
+});
+
+test('比較のデモ経路: 同じ原本を前後に使った表示確認は demo-same-source として隔離ビルドにだけ出る', { timeout: 600_000 }, async () => {
+  const { testImage } = await import('./helpers.mjs');
+  const same = await testImage({ hue: 120 });
+  const post = await caseToPreview(h, 'rin', { treat: ['カット'], style: 'ボブ', mode: '施術前と仕上がり', before: 1, pair: 'yes', angle: 'same', image: same, beforeImage: same });
+  await publishAndWait(h, 'rin');
+  const p = h.app.posts.get(post.id);
+  assert.equal(p.status, 'live', h.app.db.prepare('SELECT log FROM jobs WHERE post_id = ? ORDER BY id DESC').get(post.id)?.log ?? '');
+  const md = readFileSync(path.join(h.app.config.stageDir, 'content/works', `${p.slug}.md`), 'utf8');
+  assert.match(md, /isDemo: true/);
+  assert.match(md, /"pairKind":"demo-same-source"/);
+  assert.match(md, /実際の施術前ではありません/, 'デモの比較と分かる代替テキスト');
+  const html = readFileSync(distFile('works', p.slug), 'utf8');
+  assert.ok(html.includes('data-ba'), '隔離ビルドでは表示確認として比較を出す');
+  // 後片付け（ほかの試験の数を変えない）
+  h.app.publisher.enqueue('takedown', p.id, null, USERS.rin);
+  await h.app.publisher.idle();
+  await h.idle();
 });
 
 test('事例からコラム: 「この施術の判断をコラムにする」→ 掲載。関連事例へのリンクと版のしるし', { timeout: 600_000 }, async () => {
@@ -80,6 +100,8 @@ test('事例からコラム: 「この施術の判断をコラムにする」→
   await h.tap('aoi', '1を選ぶ');
   assert.match(h.lastText('aoi'), /ひとことで答えるなら/, '答えの材料が無いので一問だけ聞く');
   await h.text('aoi', 'アッシュ寄りの色にするのは、赤みが出やすい髪の方です。');
+  // R4-C: 足りない材料の質問（最大3問）が続けば、残りは「答えずに進む」
+  if (/（答えなくても進めます）/.test(h.lastText('aoi'))) await h.tap('aoi', '答えずに進む');
   const id = h.app.engine.getSession(USERS.aoi).postId;
   await h.tap('aoi', '説明を補う');
   await h.text('aoi', '明るさを大きく上げたい方には、ブリーチの相談からはじめます。');

@@ -1,0 +1,9 @@
+{
+  "_note": "外部の美容情報の取得（line/adapters/external-fetcher.mjs）の許可リスト。既定は無効（enabled: false・sources は空）。有効にするのは、発行元の利用条件を確認し、店の承認を得てから。例: { \"origin\": \"https://example.org\", \"pathPrefix\": \"/hair/\", \"publisher\": \"発行元の名前\", \"licenseNote\": \"引用は出典明記・要約のみ\" }",
+  "enabled": false,
+  "userAgent": "TRUNK-ContentCheck/0.1",
+  "timeoutMs": 8000,
+  "maxBytes": 1048576,
+  "minIntervalMs": 10000,
+  "sources": []
+}

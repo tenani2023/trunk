@@ -9,6 +9,7 @@ import { writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { sign } from './webhook.mjs';
 import { now } from './db.mjs';
+import { redactPersonal } from './core/content/memos.mjs';
 
 const ulid = () => '01' + randomBytes(12).toString('hex').toUpperCase();
 const messageId = () => String(BigInt('0x' + randomBytes(7).toString('hex')));
@@ -55,9 +56,13 @@ export class MockPlatform {
     return { ...this.base(userId, ts), type: 'message', message: { type: 'image', id, contentProvider: { type: 'line' } } };
   }
 
-  /** 模擬画面の会話記録（利用者側の発言） */
+  /**
+   * 模擬画面の会話記録（利用者側の発言）。実 LINE には無い、模擬画面のための記録なので、
+   * 文は保存の前に個人情報らしき部分（名前・電話・メール・住所など）を伏せる（R4-C: 相談メモの元の文を残さない）
+   */
   record(userId, kind, payload) {
-    this.db.prepare('INSERT INTO mock_transcript (user_id, kind, payload, created_at) VALUES (?,?,?,?)').run(userId, kind, JSON.stringify(payload), now());
+    const p = kind === 'text' && typeof payload?.text === 'string' ? { ...payload, text: redactPersonal(payload.text).text } : payload;
+    this.db.prepare('INSERT INTO mock_transcript (user_id, kind, payload, created_at) VALUES (?,?,?,?)').run(userId, kind, JSON.stringify(p), now());
   }
 
   /**
