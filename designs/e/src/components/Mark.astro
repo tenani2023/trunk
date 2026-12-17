@@ -1,0 +1,14 @@
+---
+/** TRUNK の印：三本の年輪（偏心）＋等幅の字。デモのロゴ（差し替え前提） */
+interface Props { class?: string; sub?: boolean }
+const { class: cls = '', sub = false } = Astro.props;
+---
+<span class={`mark ${cls}`}>
+  <svg class="mark__rings" viewBox="0 0 24 24" aria-hidden="true">
+    <circle cx="12" cy="12" r="10.5" />
+    <circle cx="11.2" cy="12.6" r="6.6" />
+    <circle cx="10.6" cy="13.1" r="2.9" />
+  </svg>
+  <span class="mark__word">TRUNK</span>
+  {sub && <span class="mark__sub">草津の美容室</span>}
+</span>

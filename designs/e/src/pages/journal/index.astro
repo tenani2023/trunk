@@ -1,0 +1,43 @@
+---
+import Base from '~/layouts/Base.astro';
+import IndexList from '~/components/IndexList.astro';
+import { getEntries } from '~/lib/entries';
+const js = (await getEntries()).filter((e) => e.kind === 'journal');
+---
+<Base title="コラム" page="journal-list" description="美容室 TRUNK のコラム。来店前によく聞かれる質問に、短く答えています（デモ）。">
+  <header class="ph">
+    <p class="ph__k"><b>コラム</b><span>{js.length}件</span></p>
+    <h1 class="ph__h">よく聞かれることに、<br />先に答えておきます。</h1>
+    <p class="ph__p">題は、ご相談のときに実際に出る質問の形にしています。冒頭に短い答え、続けて理由と例。記事はすべて紙面のサンプル（デモ）です。</p>
+  </header>
+  <ol class="qa">
+    {js.map((e) => (
+      <li>
+        <a href={e.href} data-vt-key={`journal-${e.id}`}>
+          <span class="qa__k mono"><span>No.{String(e.no).padStart(3, '0')}</span><span>{e.date.toISOString().slice(0, 10).replaceAll('-', '.')}</span><span class="jp">{e.cats.join('・')}</span></span>
+          <span class="qa__t">{e.title}</span>
+          <span class="qa__a">{e.lead}</span>
+          <span class="qa__w">{e.staffName}</span>
+        </a>
+      </li>
+    ))}
+  </ol>
+</Base>
+<style>
+  .qa { border-top: 1px solid var(--ink); margin-top: -1px; }
+  .qa li { border-bottom: 1px solid var(--rule); }
+  .qa a { display: grid; gap: 8px; padding: 22px var(--m) 24px; }
+  .qa__k { display: flex; gap: 14px; font-size: 11px; color: var(--ink-2); }
+  .qa__k .jp { font-family: var(--jp); }
+  .qa__t { font-size: 20px; line-height: 1.55; font-weight: 500; letter-spacing: 0.02em; }
+  .qa__a { font-size: 14px; line-height: 1.9; color: var(--ink-2); max-width: 38em; }
+  .qa__w { font-size: 12px; color: var(--ink-2); }
+  @media (hover: hover) { .qa a:hover .qa__t { color: var(--signal); } }
+  @media (min-width: 1024px) {
+    .qa a { grid-template-columns: 300px 1fr 140px; grid-template-areas: 'k t w' 'k a w'; column-gap: 40px; padding: 30px var(--m) 32px; }
+    .qa__k { grid-area: k; flex-direction: column; gap: 2px; }
+    .qa__t { grid-area: t; font-size: 26px; }
+    .qa__a { grid-area: a; }
+    .qa__w { grid-area: w; text-align: right; }
+  }
+</style>
