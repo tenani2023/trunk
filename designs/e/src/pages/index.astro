@@ -59,20 +59,20 @@ const priceRows = [
     <h1 class="intro__h" id="top-h">骨格と髪質と、毎朝の手間。<br />その三つに合う形を、<br class="sp" />いっしょに決めます。</h1>
   </section>
 
-  <section class="feat" aria-labelledby="feat-h">
-    <h2 class="feat__h" id="feat-h">表紙と同じ調子の記録</h2>
-    <ol class="feat__list">
+  <section class="rec" aria-labelledby="feat-h">
+    <h2 class="rec__h" id="feat-h">表紙と同じ調子の記録</h2>
+    <ol class="rec__list">
       {featured.map((e, i) => (
-        <li class="feat__i">
+        <li class="rec__i">
           <a href={e.href} data-vt-key={`${e.kind}-${e.id}`}>
-            <span class="feat__ph"><Image src={e.img!.src} alt={e.img!.alt} widths={[320, 480, 720]} sizes={i === 0 ? '100vw' : '46vw'} format="webp" quality={74} loading="lazy" style={e.img!.focus ? `object-position:${e.img!.focus}` : undefined} data-vt-photo /></span>
-            <span class="feat__t">{e.title}</span>
-            <span class="feat__m">{e.staffName}　{e.cats.join('・')}</span>
+            <span class="rec__ph"><Image src={e.img!.src} alt={e.img!.alt} widths={[320, 480, 720]} sizes={i === 0 ? '100vw' : '46vw'} format="webp" quality={74} loading="lazy" style={e.img!.focus ? `object-position:${e.img!.focus}` : undefined} data-vt-photo /></span>
+            <span class="rec__t">{e.title}</span>
+            <span class="rec__m">{e.staffName}　{e.cats.join('・')}</span>
           </a>
         </li>
       ))}
     </ol>
-    <p class="feat__s">※ {SAMPLE_LABEL}</p>
+    <p class="rec__s">※ {SAMPLE_LABEL}</p>
   </section>
 
   <section class="ixs" aria-labelledby="ix-h" data-peek-section="cover">
@@ -162,20 +162,20 @@ const priceRows = [
 </Base>
 
 <style>
-  .feat { padding: 8px var(--m) 0; margin-top: 28px; }
-  .feat__h { font-size: 15px; font-weight: 500; letter-spacing: 0.04em; padding-bottom: 14px; }
-  .feat__list { display: grid; grid-template-columns: 1fr 1fr; gap: 28px 12px; }
-  .feat__i:first-child { grid-column: 1 / -1; }
-  .feat__i a { display: block; }
-  .feat__ph { display: block; aspect-ratio: 4 / 5; overflow: hidden; background: var(--paper-2); }
-  .feat__i:first-child .feat__ph { aspect-ratio: 5 / 4; }
-  .feat__ph img { width: 100%; height: 100%; object-fit: cover; }
-  .feat__t { display: block; margin-top: 10px; font-size: 15px; line-height: 1.55; font-weight: 500; word-break: auto-phrase; }
-  .feat__i:first-child .feat__t { font-size: 18px; }
-  .feat__m { display: block; margin-top: 3px; font-size: 12px; color: var(--ink-2); }
-  .feat__s { margin-top: 16px; font-size: 11.5px; color: var(--ink-3); }
-  @media (min-width: 768px) { .feat__list { grid-template-columns: repeat(3, 1fr); } .feat__i:first-child { grid-column: auto; } .feat__i:first-child .feat__ph { aspect-ratio: 4 / 5; } .feat__i:first-child .feat__t { font-size: 15px; } }
-  @media (min-width: 1024px) { .feat { display: none; } }
+  .rec { padding: 8px var(--m) 0; margin-top: 28px; }
+  .rec__h { font-size: 15px; font-weight: 500; letter-spacing: 0.04em; padding-bottom: 14px; }
+  .rec__list { display: grid; grid-template-columns: 1fr 1fr; gap: 28px 12px; }
+  .rec__i:first-child { grid-column: 1 / -1; }
+  .rec__i a { display: block; }
+  .rec__ph { display: block; aspect-ratio: 4 / 5; overflow: hidden; background: var(--paper-2); }
+  .rec__i:first-child .rec__ph { aspect-ratio: 5 / 4; }
+  .rec__ph img { width: 100%; height: 100%; object-fit: cover; }
+  .rec__t { display: block; margin-top: 10px; font-size: 15px; line-height: 1.55; font-weight: 500; word-break: auto-phrase; }
+  .rec__i:first-child .rec__t { font-size: 18px; }
+  .rec__m { display: block; margin-top: 3px; font-size: 12px; color: var(--ink-2); }
+  .rec__s { margin-top: 16px; font-size: 11.5px; color: var(--ink-3); }
+  @media (min-width: 768px) { .rec__list { grid-template-columns: repeat(3, 1fr); } .rec__i:first-child { grid-column: auto; } .rec__i:first-child .rec__ph { aspect-ratio: 4 / 5; } .rec__i:first-child .rec__t { font-size: 15px; } }
+  @media (min-width: 1024px) { .rec { display: none; } }
   .closing__in { display: grid; gap: 18px; padding-bottom: 8px; }
   .closing__t { font-size: 20px; line-height: 1.6; font-weight: 500; letter-spacing: 0.03em; }
   .closing__s { font-size: 12px; color: var(--ink-2); }
