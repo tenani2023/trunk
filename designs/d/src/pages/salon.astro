@@ -1,16 +1,17 @@
 ---
+import PageHead from '../components/PageHead.astro';
 import Base from '../layouts/Base.astro';
 import Photo from '../components/Photo.astro';
 import { brand, area, location, hours, contact, reserveHref } from '@/data/site';
 import { mediaR5ByKey as M } from '@/data/media-r5';
-const a = M['space-shoji']!, b = M['space-floor-light']!;
+const a = M['space-chairs']!, b = M['space-floor-light']!;
 ---
 <Base title="サロン・アクセス" description={`${area.pref}${area.city}の美容室 TRUNK の場所・営業時間（仮の情報）。`} tone="morning">
   <section class="head" data-tone="morning" data-time="09:00" data-word="サロン">
-    <p class="slate"><b>Location</b>{area.city}</p>
-    <h1 class="h1">湖のそばの、<br />小さな美容室。</h1>
+    <PageHead media={M['space-shoji']!} pre="Location" title="サロン・アクセス" caption="空間イメージ（店内ではありません）" focus="45% 55%">
     <p class="lede">{brand.concept[1]}</p>
     <p class="small">琵琶湖の東、{area.region}の{area.city}。{area.nearby.join('・')}からも通いやすい場所を予定しています（住所は仮）。</p>
+    </PageHead>
   </section>
   <section class="pics" data-tone="afternoon" data-time="14:30" data-word="午後">
     <Photo class="p1" src={a.src} alt={a.alt} focus={a.focus} sizes="(min-width: 1024px) 44vw, 84vw" />
@@ -32,20 +33,20 @@ const a = M['space-shoji']!, b = M['space-floor-light']!;
   </section>
 </Base>
 <style>
-  .head { padding: calc(64px + 16vh) var(--pad) 12vh; display: grid; gap: 22px; }
+  .head { padding: 0 0 24px; }
   .h1 { font-weight: 500; font-size: clamp(26px, 7.4vw, 48px); letter-spacing: 0.18em; line-height: 1.7; }
-  .pics { padding: 12vh var(--pad); display: grid; gap: 24px; }
+  .pics { padding: 64px var(--pad); display: grid; gap: 24px; }
   :global(.p1) { aspect-ratio: 4 / 5; width: 86%; margin-left: calc(var(--pad) * -1); }
-  :global(.p2) { aspect-ratio: 3 / 4; width: 56%; justify-self: end; margin-top: -10vh; }
-  .info { padding: 16vh var(--pad); }
+  :global(.p2) { aspect-ratio: 3 / 4; width: 56%; justify-self: end; margin-top: -56px; }
+  .info { padding: 80px var(--pad); }
   .credits { display: grid; gap: 16px; max-width: 640px; margin: 0 auto; }
   .credits div { display: grid; grid-template-columns: 1fr 1.4fr; gap: 24px; align-items: baseline; }
   .credits dt { text-align: right; font-size: 11px; letter-spacing: 0.26em; color: var(--mute); }
   .credits dd { font-size: 14px; line-height: 1.9; }
   .c { text-align: center; margin-top: 40px; }
   @media (min-width: 1024px) {
-    .head { padding: calc(76px + 20vh) 8vw 14vh; max-width: 60em; }
-    .pics { padding: 14vh 8vw; grid-template-columns: repeat(12, 1fr); column-gap: 2vw; }
+    
+    .pics { padding: 72px 8vw; grid-template-columns: repeat(12, 1fr); column-gap: 2vw; }
     :global(.p1) { grid-column: 1 / 7; width: auto; margin-left: -8vw; }
     :global(.p2) { grid-column: 8 / 11; width: auto; margin-top: 30vh; }
     .cap { grid-column: 8 / 12; }

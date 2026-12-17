@@ -5,7 +5,7 @@ import { mediaR5ByKey } from '@/data/media-r5';
 import { chapters } from '~/lib/film';
 const card = mediaR5ByKey['detail-comb-light']!;
 ---
-<div class="menu" id="menu" data-tone="night" role="dialog" aria-modal="true" aria-label="目次" tabindex="-1">
+<div class="menu" id="menu" data-tone="credits" role="dialog" aria-modal="true" aria-label="目次" tabindex="-1">
   <div class="m-in">
     <div class="m-top">
       <p class="slate"><b>Index</b>目次<span class="jp">— 本日の場面</span></p>
@@ -51,8 +51,7 @@ const card = mediaR5ByKey['detail-comb-light']!;
   .m-tx { display: grid; gap: 2px; }
   .m-en { font-size: 15px; color: var(--mute); }
   .m-jp { font-size: 18px; letter-spacing: 0.2em; }
-  :global(html.js) .menu.is-open .m-in { animation: m-in 0.45s var(--ease) both; }
-  :global(html.js) .menu.is-open { animation: m-fade 0.2s ease-out both; }
+  /* 目次はカットで出す（フェードしない） */
   @keyframes m-in { from { opacity: 0; transform: translateY(8px); } }
   @keyframes m-fade { from { opacity: 0; } }
   @media (min-width: 1024px) {

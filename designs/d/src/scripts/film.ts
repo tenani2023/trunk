@@ -53,7 +53,9 @@ function frame() {
   const flip = Math.abs(lum(a) - lum(b)) > 0.35;
   const zone = vh * 0.35;
   const d = r.bottom - c;
-  let t = next && !flip && d < zone ? 1 - d / zone : 0;
+  // 3 周目: 場面の色は溶かさず「カット」で切り替える（境目が画面の中央を越えた瞬間）
+  let t = 0;
+  void flip; void zone; void d;
   t = t * t * (3 - 2 * t);
   if (reduce) t = 0;
   const key = `${a}${b}${t.toFixed(3)}`;
@@ -152,8 +154,7 @@ if (canPlay()) {
 }
 
 // ---------- 3. 溶明 ----------
-// 隠すのはこのスクリプトが動いた時だけ（読み込みに失敗しても本文は消えない）
-root.classList.add('reveal');
+// 3 周目: 文字や写真を溶明させない（場面はカットでつなぐ）。[data-reveal] は最初から表示
 const reveals = document.querySelectorAll<HTMLElement>('[data-reveal]');
 if (reduce || !('IntersectionObserver' in window)) reveals.forEach((el) => el.classList.add('is-in'));
 else {

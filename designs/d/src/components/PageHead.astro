@@ -1,0 +1,36 @@
+---
+/**
+ * 下層ページの冒頭 = 断ち切りのフレーム（SP 16:9／PC 2.39:1、縁はぼかさない）＋ 中央揃えのタイトルカード。
+ * トップの FV と同じ一つの仕掛けを、すべてのページの始まりに使う。
+ */
+import { Image } from 'astro:assets';
+import type { MediaR5 } from '@/data/media-r5';
+interface Props { media: MediaR5; pre: string; title: string; caption?: string; focus?: string }
+const { media, pre, title, caption = 'イメージ写真', focus } = Astro.props;
+---
+<header class="ph">
+  <figure class="ph-fr">
+    <Image src={media.src} alt={media.alt} widths={[640, 960, 1440, 1920]} sizes="100vw" loading="eager" fetchpriority="high" quality={80} style={`object-position:${focus ?? media.focus}`} />
+    <figcaption class="ph-cap">{caption}</figcaption>
+  </figure>
+  <div class="ph-card">
+    <p class="la ph-pre">{pre}</p>
+    <h1 class="ph-h">{title}</h1>
+    <slot />
+  </div>
+</header>
+<style>
+  .ph { padding-top: 64px; }
+  .ph-fr { position: relative; margin: 0; aspect-ratio: 16 / 9; overflow: hidden; background: #cfd2d4; }
+  .ph-fr :global(img) { width: 100%; height: 100%; object-fit: cover; }
+  .ph-cap { position: absolute; right: 10px; bottom: 8px; font-size: 10.5px; color: rgba(255,255,255,.9); text-shadow: 0 0 6px rgba(0,0,0,.4); }
+  .ph-card { padding: 36px var(--pad) 8px; display: grid; justify-items: center; text-align: center; gap: 8px; }
+  .ph-pre { font-size: 16px; color: var(--mute); letter-spacing: 0.04em; }
+  .ph-h { font-weight: 500; font-size: clamp(24px, 6.6vw, 40px); letter-spacing: 0.2em; margin-right: -0.2em; line-height: 1.5; }
+  .ph-card :global(p:not(.ph-pre)) { max-width: 32em; }
+  @media (min-width: 1024px) {
+    .ph { padding-top: 76px; }
+    .ph-fr { aspect-ratio: 2.39; max-height: calc(100svh - 76px - 180px); width: 100%; }
+    .ph-card { padding: 44px 8vw 8px; }
+  }
+</style>
