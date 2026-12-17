@@ -39,12 +39,11 @@ const notes = [
       <Photo src={look.cover.src} alt={look.cover.alt} sizes="(min-width: 1024px) 50vw, 100vw" widths={[640, 960, 1280, 1600]}
         focus={look.cover.focus ?? '50% 30%'} vt={`look-${look.slug}`} priority class="lk__ph" />
       {look.sample && <p class="sample lk__sample">{sampleLabel}</p>}
-      <p class="lk__count" aria-hidden="true"><span class="dsp lk__no">{look.nn}</span><span class="dsp lk__of">/{String(looks.length).padStart(2, '0')}</span></p>
     </div>
 
     <div class="lk__body">
       <header class="lk__head">
-        <p class="lbl mute">Look {look.nn} — {look.length}</p>
+        <p class="lk__count"><span class="num">LOOK {look.nn}</span><span class="faint num"> / {String(looks.length).padStart(2, '0')}</span><span class="mute lk__len">{look.length}</span></p>
         <h1 class="lk__t hd">{look.title}</h1>
       </header>
       {member && (
@@ -120,15 +119,13 @@ const notes = [
   .lk__media { position: relative; height: 68svh; min-height: 460px; }
   .lk__media :global(.lk__ph) { position: absolute; inset: 0; }
   .lk__sample { top: calc(var(--hh) + 6px); left: var(--m); }
-  .lk__count { position: absolute; z-index: 2; left: var(--m); bottom: 14px; display: flex; align-items: flex-start; line-height: 0.8; color: var(--paper); }
-  .lk__no { font-size: 112px; }
-  .lk__of { font-size: 36px; color: var(--p60); margin-left: 2px; }
-  .lk__count { animation: lk-in 0.6s var(--cut) 0.15s both; }
-  @keyframes lk-in { from { clip-path: inset(100% 0 0 0); transform: translateY(20px); } to { clip-path: inset(0); transform: none; } }
+  .lk__count { font-size: 17px; letter-spacing: 0.06em; display: flex; align-items: baseline; gap: 2px; }
+  .lk__len { font-size: 13px; margin-left: 12px; }
+        @keyframes lk-in { from { clip-path: inset(100% 0 0 0); transform: translateY(20px); } to { clip-path: inset(0); transform: none; } }
 
   .lk__body { padding: 20px var(--m) 0; }
-  .lk__t { font-size: 23px; line-height: 1.5; letter-spacing: 0.08em; margin: 8px 0 0; }
-  .lk__lead { font-size: 14.5px; color: var(--p60); margin-top: 18px; }
+  .lk__t { font-size: 24px; line-height: 1.5; letter-spacing: 0.08em; margin: 8px 0 0; }
+  .lk__lead { font-size: 15.5px; color: var(--p60); margin-top: 18px; }
   .lk__credit {
     display: grid; grid-template-columns: 44px 1fr auto; gap: 14px; align-items: center;
     margin-top: 14px; padding: 10px 0; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule);
@@ -147,7 +144,7 @@ const notes = [
   .lk__notes li { display: grid; grid-template-columns: 44px 1fr; column-gap: 10px; }
   .lk__nn { grid-row: 1 / span 2; font-size: 34px; line-height: 0.8; color: var(--p40); }
   .lk__nk { font-size: 15px; margin-bottom: 6px; }
-  .lk__notes p { font-size: 14.5px; line-height: 2; }
+  .lk__notes p { font-size: 15.5px; line-height: 2; }
   .lk__cta { margin-top: 44px; }
   .lk__cta .btn { width: 100%; }
   .lk__ctan { font-size: 12.5px; margin-top: 12px; line-height: 1.8; }
@@ -155,7 +152,7 @@ const notes = [
   .pn { margin-top: 96px; display: grid; grid-template-columns: 1fr 1fr; gap: 0 var(--g); border-top: 1px solid var(--rule); padding-top: 18px; }
   .pn__a { display: grid; gap: 4px; align-content: start; }
   .pn__next { text-align: right; justify-items: end; }
-  .pn__n { font-size: 64px; line-height: 0.8; margin-top: 4px; }
+  .pn__n { font-size: 30px; line-height: 0.9; margin-top: 4px; }
   .pn__t { font-size: 12px; line-height: 1.6; color: var(--p60); }
   .pn__ticks { grid-column: 1 / -1; display: flex; justify-content: space-between; height: 32px; align-items: end; margin-top: 28px; }
   .pn__ticks a { display: flex; align-items: flex-end; justify-content: center; width: 16px; height: 32px; }
@@ -175,15 +172,14 @@ const notes = [
     .lk { display: grid; grid-template-columns: 1fr 1fr; }
     .lk__media { position: sticky; top: 0; height: 100vh; }
     .lk__body { padding: calc(var(--hh) + 64px) 7vw 0 5vw; max-width: 760px; }
-    .lk__no { font-size: 220px; }
-    .lk__t { font-size: 34px; }
-    .lk__notes p { font-size: 15px; }
+    .lk__t { font-size: 26px; }
+    .lk__notes p { font-size: 16px; }
     .lk__cta .btn { width: auto; min-width: 360px; }
     .pn { grid-template-columns: 1fr 2fr 1fr; align-items: end; }
     .pn__prev { grid-column: 1; grid-row: 1; }
     .pn__ticks { grid-column: 2; grid-row: 1; margin: 0 40px; }
     .pn__next { grid-column: 3; grid-row: 1; }
-    .pn__n { font-size: 96px; }
+    .pn__n { font-size: 36px; }
     .rel__list { grid-template-columns: repeat(6, 1fr); }
     .rel { display: grid; grid-template-columns: 1fr 3fr; gap: var(--g); }
     .rel__list { grid-template-columns: repeat(3, minmax(0, 260px)); }
