@@ -176,12 +176,12 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .plate__cap .t-no { padding-top: 0.32em; position: relative; }
 .plate__title { font-size: var(--fs-cap); line-height: 1.75; letter-spacing: 0.06em; }
 .plate__meta { grid-column: 2; font-size: 11.5px; line-height: 1.7; letter-spacing: 0.06em; color: var(--ink-2); margin-top: 2px; }
-.plate__src { grid-column: 2; font-size: 10.5px; line-height: 1.6; letter-spacing: 0.04em; color: var(--ink-3); margin-top: 1px; }
+.plate__src { grid-column: 2; font-size: 10px; line-height: 1.6; letter-spacing: 0.02em; color: var(--ink-3); margin-top: 1px; }
 /* 細い写真（約 220px 以下）では、番号を上の段に置き、題に写真の幅をすべて使う */
 @container (max-width: 220px) {
   .plate__cap { grid-template-columns: 1fr; row-gap: 2px; }
   .plate__cap .t-no { padding-top: 0; }
-  .plate__meta, .plate__src { grid-column: 1; }
+  .plate__cap > * { grid-column: 1 !important; }
 }
 .plate__meta .sep { margin-inline: 0.5em; color: var(--ink-3); }
 .plate__meta > span:not(.sep), .nw { white-space: nowrap; }

@@ -17,7 +17,8 @@ import { mediaR5ByKey, videoR5 } from '@/data/media-r5';
 const plates = await getPlates();
 const pick = (s: string) => plates.find((p) => p.slug === s)!;
 const fv = pick('long-light');
-const hung = ['bob-window', 'mens-part', 'medium-profile', 'perm-back', 'short-layer', 'color-gradation'].map(pick);
+// 正面2・横顔2・後ろ姿2。髪の形・毛先・質感が読める写真を選ぶ
+const hung = ['bob-window', 'short-fringe', 'perm-back', 'medium-profile', 'mens-short', 'color-gradation'].map(pick);
 const topGroup = [fv, ...hung];
 
 const journal = (await getJournal()).slice(0, 3);
@@ -56,7 +57,7 @@ const staffSlots = [
         <p class="fv__sub t-sub">{brand.concept[0]}</p>
         <p class="fv__rsv2 t-cap"><a class="go ln" href={reserveHref} data-r5="reserve">予約について</a></p>
         <nav class="fv__idx t-cap" aria-label="このページの中">
-          <a class="ln" href="#r-works">施術事例 {plates.length}点</a>
+          <a class="ln" href="#r-works">ヘアスタイル {plates.length}点</a>
           <a class="ln" href="#r-price">料金</a>
           <a class="ln" href="#r-visit">場所と営業時間</a>
         </nav>
@@ -72,7 +73,7 @@ const staffSlots = [
   <section class="room room--works wall" aria-labelledby="r-works">
     <header class="rh grid">
       <p class="rh__no t-no">01</p>
-      <h2 class="rh__t" id="r-works">施術事例</h2>
+      <h2 class="rh__t" id="r-works">ヘアスタイル</h2>
       <p class="rh__c t-label">{plates.length} 点</p>
       <p class="rh__note t-label">写真をタップすると、担当と料金の目安が出ます。いまはスタイルイメージです（実際の施術例ではありません）。</p>
     </header>
@@ -222,14 +223,14 @@ const staffSlots = [
 
 <style>
   /* ---- FV */
-  .fv { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); column-gap: var(--g); padding-top: var(--v3); }
+  .fv { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); column-gap: var(--g); padding-top: var(--v2); }
   .fv > * { min-width: 0; }
   .fv__words { display: contents; }
   .fv__v {
     grid-column: 1; grid-row: 1; align-self: start; justify-self: start;
     writing-mode: vertical-rl; font-size: var(--fs-cap); letter-spacing: 0.42em; line-height: 1; color: var(--ink-2);
   }
-  .fv__plate { grid-column: 2 / span 5; grid-row: 1; justify-self: end; width: min(100%, calc((100svh - 400px) * 0.8)); }
+  .fv__plate { grid-column: 2 / span 5; grid-row: 1; justify-self: end; width: clamp(200px, 32svh, 100%); }
   .fv__h { grid-column: 1 / -1; grid-row: 2; margin-top: var(--v3); }
   .fv__foot { grid-column: 1 / -1; grid-row: 3; display: flex; justify-content: space-between; align-items: baseline; margin-top: var(--v3); }
   .fv__kind { display: flex; gap: 0.4em; letter-spacing: 0.12em; }
@@ -342,8 +343,8 @@ const staffSlots = [
 
   /* ---- visit */
   .vi { row-gap: var(--v5); align-items: end; }
-  .vi__fig { grid-column: 1 / span 3; }
-  .vi__info { grid-column: 4 / span 3; display: grid; gap: var(--v3); }
+  .vi__fig { grid-column: 1 / span 4; }
+  .vi__info { grid-column: 1 / -1; display: grid; gap: var(--v3); }
   .vi__h { display: grid; gap: 2px; font-size: var(--fs-h); letter-spacing: 0.14em; line-height: 1.5; }
   .vi__dl { display: grid; gap: var(--v2); }
   .vi__dl dt { margin-bottom: 2px; }

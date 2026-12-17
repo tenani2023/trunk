@@ -9,19 +9,19 @@ import { menu } from '@/data/menu';
 
 const works = await getWorks();
 const fee = menu.flatMap((c) => c.items).find((i) => i.name === '指名料')?.price ?? 0;
-// 4 枚の肖像を、同じ大きさのまま高さをずらして掛ける（SP は 2 列）
+// 4 人の肖像は同じ大きさ・同じ高さで（人の間に序列をつけない。SP は 2 列）
 const slots = [
   { sp: '1 / span 3', pc: '1 / span 3', mt: '0', pmt: '0' },
-  { sp: '4 / span 3', pc: '4 / span 3', mt: 'var(--v8)', pmt: 'var(--v8)' },
-  { sp: '1 / span 3', pc: '7 / span 3', mt: '0', pmt: 'var(--v3)' },
-  { sp: '4 / span 3', pc: '10 / span 3', mt: 'var(--v8)', pmt: 'calc(var(--v8) + var(--v3))' },
+  { sp: '4 / span 3', pc: '4 / span 3', mt: '0', pmt: '0' },
+  { sp: '1 / span 3', pc: '7 / span 3', mt: 'var(--v5)', pmt: '0' },
+  { sp: '4 / span 3', pc: '10 / span 3', mt: 'var(--v5)', pmt: '0' },
 ];
 ---
 <Base page="staff" title="スタッフ" description={`${area.pref}${area.city}の美容室 TRUNK のスタッフ4人。得意なこと、相談してほしいこと。`}>
   <header class="lh wall grid">
     <h1 class="lh__t">スタッフ</h1>
     <p class="lh__c t-label">{staff.length} 人</p>
-    <p class="lh__lead t-cap t-sub">4人とも、カウンセリングから仕上げまで同じ人が担当します。</p>
+    <p class="lh__lead t-cap t-sub">スタイリスト3人とアシスタント1人。カウンセリングから仕上げまで、同じスタイリストが担当します。</p>
     <p class="lh__note t-label">プロフィールと写真はデモです（実際のスタッフではありません）</p>
   </header>
 
@@ -37,8 +37,8 @@ const slots = [
           </div>
           <span class="plate__cap">
             <span class="t-no">{String(i + 1).padStart(2, '0')}</span>
-            <span class="plate__title">{s.name}<span class="t-label person__en">　{s.nameEn}</span></span>
-            <span class="plate__meta">{s.role}<span class="sep">/</span>{s.specialties.slice(0, 2).join('・')}{n > 0 && <><span class="sep">/</span>写真 {n}点</>}</span>
+            <span class="plate__title">{s.name}<span class="t-label person__en">{s.nameEn}</span></span>
+            <span class="plate__meta"><span>{s.role}</span><span class="sep">/</span><span>{s.specialties.slice(0, 2).join('・')}</span>{n > 0 && <><span class="sep">/</span><span>写真 {n}点</span></>}</span>
             <span class="person__ask t-cap">「{s.tagline}」</span>
           </span>
         </a>
@@ -70,9 +70,9 @@ const slots = [
   }
   .people { align-items: start; row-gap: var(--v5); }
   .person { grid-column: var(--sp); margin-top: var(--mt); }
-  .person__en { color: var(--ink-3); }
+  .person__en { color: var(--ink-3); margin-left: 1em; }
   .person__ask { grid-column: 2; margin-top: var(--v1); color: var(--ink-2); }
-  @media (max-width: 767px) { .person__en { display: block; padding-left: 0; } }
+  @media (max-width: 767px) { .person__en { display: block; margin-left: 0; } }
   @media (min-width: 768px) { .person { grid-column: var(--pcg); margin-top: var(--pmt); } }
   .nom { margin-top: var(--v21); row-gap: var(--v2); }
   .nom__k { grid-column: 1 / -1; }

@@ -3,12 +3,14 @@ import { reserveHref, hours, location, area } from '@/data/site';
 const isDemo = true; // 比較用の案は常にデモ表示
 import { staff } from '@/data/staff';
 import { getWorks, getJournal } from '@/lib/works';
+import { getPlates } from '~/lib/plates';
+import { Image } from 'astro:assets';
 interface Props { page?: string }
 const { page = '' } = Astro.props;
 const works = await getWorks();
 const journal = await getJournal();
 const rooms = [
-  { id: 'works', href: '/works', label: '施術事例', en: 'Works', count: works.length },
+  { id: 'works', href: '/works', label: 'ヘアスタイル', en: 'Styles', count: works.length },
   { id: 'staff', href: '/staff', label: 'スタッフ', en: 'People', count: staff.length },
   { id: 'menu', href: '/menu', label: 'メニューと料金', en: 'Price list' },
   { id: 'journal', href: '/journal', label: 'コラム', en: 'Texts', count: journal.length },
@@ -16,6 +18,7 @@ const rooms = [
   { id: 'reserve', href: reserveHref, label: '予約について', en: 'Reserve' },
 ];
 const navPc = rooms.slice(0, 5);
+const latest = (await getPlates())[0]!;
 ---
 {isDemo && (
   <p class="demo t-label" role="note">
@@ -51,6 +54,10 @@ const navPc = rooms.slice(0, 5);
         </li>
       ))}
     </ol>
+    <a class="mn__latest plate" href={latest.href} style={`--i:${rooms.length}`}>
+      <span class="plate__img"><Image src={latest.work.data.photos[0]!.src} alt={latest.alt} widths={[240, 360]} sizes="16vw" loading="lazy" style={`object-position:${latest.focus}`} /></span>
+      <span class="plate__cap"><span class="t-no">{latest.no}</span><span class="plate__title">{latest.title}</span><span class="plate__src">いちばん新しい写真・{latest.sampleLabel}</span></span>
+    </a>
     <dl class="mn__info t-cap" style={`--i:${rooms.length}`}>
       <div><dt class="t-label">営業</dt><dd>平日 {hours.weekdays.value}　土日祝 {hours.weekends.value}</dd></div>
       <div><dt class="t-label">定休日</dt><dd>{hours.closed.value}</dd></div>
@@ -67,6 +74,7 @@ const navPc = rooms.slice(0, 5);
     position: sticky; top: 0; z-index: 40;
     display: flex; align-items: center; gap: var(--v3);
     height: 52px; padding-inline: var(--m);
+    background: var(--wall);
     transition: background-color var(--t-reveal) var(--ease), box-shadow var(--t-reveal) var(--ease);
   }
   .hd:global(.is-scrolled) { background: rgba(244, 242, 237, 0.94); box-shadow: 0 1px 0 var(--line); }
@@ -102,6 +110,7 @@ const navPc = rooms.slice(0, 5);
   .mn__c { margin-left: 0.8em; color: var(--ink-2); }
   .mn__info { display: grid; gap: 6px; color: var(--ink-2); margin-top: auto; }
   .mn__info div { display: grid; grid-template-columns: 4.6em 1fr; }
+  .mn__latest { display: none; }
   .mn__info dt { padding-top: 0.15em; }
   @media (min-width: 768px) {
     .mn__bar { height: 64px; }
@@ -111,12 +120,13 @@ const navPc = rooms.slice(0, 5);
     .mn__l { font-size: 22px; }
     .mn__list a { padding: 20px 0 18px; }
     .mn__info { grid-column: 4 / span 6; margin-top: var(--v3); }
+    .mn__latest { display: block; grid-column: 11 / span 2; grid-row: 1 / span 2; align-self: start; padding-top: 40px; }
   }
   @media (hover: hover) {
     .mn__list a .mn__l { transition: transform var(--t-hover) var(--ease); display: inline-block; }
     .mn__list a:hover .mn__l { transform: translateX(6px); }
   }
   /* 項目は 60ms ずつ遅れて現れる */
-  .mn:global(.is-js) .mn__list li, .mn:global(.is-js) .mn__info { opacity: 0; transform: translateY(10px); transition: opacity var(--t-hover) var(--ease), transform var(--t-hover) var(--ease); }
-  .mn:global(.is-js.is-open) .mn__list li, .mn:global(.is-js.is-open) .mn__info { opacity: 1; transform: none; transition: opacity var(--t-reveal) var(--ease), transform var(--t-reveal) var(--ease); transition-delay: calc(0.12s + var(--i) * 0.06s); }
+  .mn:global(.is-js) .mn__list li, .mn:global(.is-js) .mn__info, .mn:global(.is-js) .mn__latest { opacity: 0; transform: translateY(10px); transition: opacity var(--t-hover) var(--ease), transform var(--t-hover) var(--ease); }
+  .mn:global(.is-js.is-open) .mn__list li, .mn:global(.is-js.is-open) .mn__info, .mn:global(.is-js.is-open) .mn__latest { opacity: 1; transform: none; transition: opacity var(--t-reveal) var(--ease), transform var(--t-reveal) var(--ease); transition-delay: calc(0.12s + var(--i) * 0.06s); }
 </style>

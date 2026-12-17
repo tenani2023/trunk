@@ -26,7 +26,10 @@ const author = getStaff(a.data.authorId);
 const reviewer = a.data.reviewerId ? getStaff(a.data.reviewerId) : undefined;
 const aPhoto = author ? staffPhoto(author) : undefined;
 const all = await getPlates();
-const rel = a.data.relatedWorks.map((s) => all.find((p) => p.slug === s)).filter((p): p is NonNullable<typeof p> => !!p);
+const relBase = a.data.relatedWorks.map((s) => all.find((p) => p.slug === s)).filter((p): p is NonNullable<typeof p> => !!p);
+// 扉の写真は、問いに答える角度を優先（同じ髪型の後ろ姿があればそれ。なければ関連の先頭）
+const back = relBase[0] ? all.find((p) => p.hairstyleId === relBase[0]!.hairstyleId && p.work.data.photos[0]?.angle === 'back') : undefined;
+const rel = back && !relBase.includes(back) ? [back, ...relBase] : relBase;
 const items = menu.flatMap((c) => c.items);
 const relMenu = a.data.relatedMenu.map((n) => items.find((x) => x.name === n)).filter((x): x is NonNullable<typeof x> => !!x);
 const no = String(total - i).padStart(2, '0');
@@ -103,6 +106,13 @@ const no = String(total - i).padStart(2, '0');
   .crumb { padding-top: var(--v3); }
   .ja { margin-top: var(--v8); row-gap: var(--v8); align-items: start; }
   .ja__front { grid-column: 3 / -1; }
+  /* SP：題 → 短い答え → 扉の写真 → 本文 の順に読む */
+  @media (max-width: 767px) {
+    .ja > * { order: 4; }
+    .ja__head { order: 1; }
+    .ja__answer { order: 2; }
+    .ja__front { order: 3; }
+  }
   @media (min-width: 768px) {
     .ja__front { grid-column: 10 / span 3; grid-row: 1 / span 2; align-self: start; }
   }

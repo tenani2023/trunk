@@ -8,19 +8,19 @@ import { area } from '@/data/site';
 const plates = await getPlates();
 const counts = hairstyles.map((h) => ({ ...h, n: plates.filter((p) => p.hairstyleId === h.id).length })).filter((h) => h.n > 0);
 ---
-<Base page="works" title="施術事例" description={`${area.pref}${area.city}の美容室 TRUNK の施術事例（スタイルイメージ）。ショート・ボブ・ミディアム・ロング・メンズの${plates.length}点を、担当と料金の目安とともに。`}>
+<Base page="works" title="ヘアスタイル" description={`${area.pref}${area.city}の美容室 TRUNK の施術事例（スタイルイメージ）。ショート・ボブ・ミディアム・ロング・メンズの${plates.length}点を、担当と料金の目安とともに。`}>
   <header class="lh wall grid">
-    <h1 class="lh__t">施術事例</h1>
+    <h1 class="lh__t">ヘアスタイル</h1>
     <p class="lh__c t-label">{plates.length} 点</p>
     <p class="lh__lead t-cap t-sub">写真をタップすると、担当と料金の目安が見られます。</p>
-    <p class="lh__note t-label">{SAMPLE_LABEL}</p>
+    <p class="lh__note t-label">いまはすべてスタイルイメージです（{SAMPLE_LABEL.split('／')[1]}）。施術事例は、掲載の許可をいただいたものから掛けていきます。</p>
     <nav class="lh__f t-cap" aria-label="髪型で絞り込む" data-filter hidden>
       <button type="button" aria-pressed="true" data-f="all">すべて<span class="t-label">{plates.length}</span></button>
       {counts.map((h) => <button type="button" aria-pressed="false" data-f={h.id}>{h.label}<span class="t-label">{h.n}</span></button>)}
     </nav>
   </header>
 
-  <section class="wall" aria-label="施術事例の一覧">
+  <section class="wall" aria-label="ヘアスタイルの一覧">
     <Hang plates={plates} group="works" pattern="list" eagerFirst={2} />
   </section>
 </Base>
