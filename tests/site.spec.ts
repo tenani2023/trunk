@@ -274,3 +274,62 @@ test.describe('R3-F1 finish', () => {
     for (const n of lines) expect(n).toBeLessThanOrEqual(1);
   });
 });
+
+test.describe('R4 motion contract', () => {
+  test('entrance never makes you wait: the reserve entrance is visible and clickable within 300 ms', async ({ page }) => {
+    await page.goto('/', { waitUntil: 'commit' });
+    const cta = page.locator('[data-cover-cta] [data-reserve-link]');
+    await cta.waitFor({ state: 'attached' });
+    await page.waitForTimeout(300);
+    const op = await cta.evaluate((el) => { let o = 1; for (let e: HTMLElement | null = el as HTMLElement; e; e = e.parentElement) o *= Number(getComputedStyle(e).opacity); return o; });
+    expect(op).toBeGreaterThan(0.9);
+    await expect(cta).toBeEnabled();
+  });
+
+  test('no long or looping animations on the top page (≤ 0.6 s, no infinite)', async ({ page }) => {
+    await page.goto('/');
+    const bad = await page.evaluate(() => document.getAnimations().map((a) => {
+      const t = a.effect?.getComputedTiming();
+      return { name: (a as CSSAnimation).animationName ?? 'transition', dur: Number(t?.duration ?? 0), it: t?.iterations, delay: Number(t?.delay ?? 0) };
+    }).filter((a) => a.it === Infinity || a.dur + a.delay > 600));
+    expect(bad).toEqual([]);
+  });
+
+  test('reduced motion: nothing animates, view transitions are off', async ({ browser }) => {
+    const ctx = await browser.newContext({ reducedMotion: 'reduce' });
+    const page = await ctx.newPage();
+    await page.goto('/');
+    const running = await page.evaluate(() => document.getAnimations().filter((a) => Number(a.effect?.getComputedTiming().duration ?? 0) > 0).length);
+    expect(running).toBe(0);
+    await ctx.close();
+  });
+
+  test('menu is usable immediately after opening (≤ 250 ms) and closes quickly', async ({ page, isMobile }) => {
+    test.skip(!isMobile, 'SP menu');
+    await page.goto('/');
+    await page.locator('[data-menu-open]').click();
+    await page.waitForTimeout(250);
+    const op = await page.locator('[data-menu]').evaluate((el) => Number(getComputedStyle(el).opacity));
+    expect(op).toBeGreaterThan(0.95);
+    await expect(page.locator('[data-menu-close]')).toBeFocused();
+    await page.locator('[data-menu-close]').click();
+    await page.waitForTimeout(260);
+    await expect(page.locator('[data-menu]')).toBeHidden();
+  });
+
+  test('reserve bar does not flicker on small scrolls at its threshold (hysteresis)', async ({ page, isMobile }) => {
+    test.skip(!isMobile, 'SP bar');
+    await page.goto('/');
+    const ctaBottom = await page.locator('[data-cover-cta]').evaluate((el) => el.getBoundingClientRect().bottom + scrollY);
+    await page.evaluate((y) => scrollTo(0, y + 40), ctaBottom);
+    await page.waitForTimeout(300);
+    await expect(page.locator('.rbar')).toHaveClass(/is-shown/);
+    const states: boolean[] = [];
+    for (const dy of [-12, 12, -16, 16, -10]) {
+      await page.evaluate((d) => scrollBy(0, d), dy);
+      await page.waitForTimeout(120);
+      states.push(await page.locator('.rbar').evaluate((el) => el.classList.contains('is-shown')));
+    }
+    expect(states.every(Boolean)).toBe(true);
+  });
+});

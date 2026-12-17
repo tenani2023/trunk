@@ -1,6 +1,7 @@
 ---
 import '@/styles/fonts.css';
 import '@/styles/global.css';
+import '@/styles/motion.css';
 import serifWoff2 from '@fontsource/instrument-serif/files/instrument-serif-latin-400-normal.woff2?url';
 import serifItalicWoff2 from '@fontsource/instrument-serif/files/instrument-serif-latin-400-italic.woff2?url';
 import { notoSubsetUrl, notoFontFace } from '@/data/fonts.generated';
@@ -29,10 +30,12 @@ const { title, description = brand.description, noindex = false, ogImage, ogType
 const fullTitle = title ? `${title} | ${brand.name}` : `${brand.name} — ${brand.kind}｜${brand.tagline}`;
 const canonical = Astro.site ? new URL(Astro.url.pathname, Astro.site).href : null;
 const og = ogImage && Astro.site ? await getImage({ src: ogImage, width: 1200, height: 630, fit: 'cover', format: 'jpg', quality: 80 }) : null;
+// 動きの案（R4 で3案を動画で比較。docs/review/r4/motion/）。既定は比較で選んだもの
+const MOTION = (import.meta.env.PUBLIC_MOTION ?? 'quiet') as 'quiet' | 'editorial' | 'minimal';
 ---
 
 <!doctype html>
-<html lang="ja" class="no-js">
+<html lang="ja" class="no-js" data-motion={MOTION}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
@@ -143,7 +146,7 @@ const og = ogImage && Astro.site ? await getImage({ src: ogImage, width: 1200, h
               if (e.isIntersecting) { (e.target as HTMLElement).classList.add('is-in'); io.unobserve(e.target); }
             }
           },
-          { rootMargin: '0px 0px -8% 0px', threshold: 0.05 },
+          { rootMargin: '0px 0px 6% 0px', threshold: 0 },
         );
         els.forEach((el) => {
           const r = el.getBoundingClientRect();

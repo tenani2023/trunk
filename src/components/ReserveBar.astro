@@ -24,16 +24,15 @@ import ReserveLink from './ReserveLink.astro';
       display: block; position: fixed; left: 0; right: 0; bottom: 0; z-index: 40;
       background: var(--paper); border-top: 1px solid var(--line);
       padding: 8px var(--gutter) max(8px, env(safe-area-inset-bottom));
-      transform: translateY(110%); transition: transform 0.45s var(--ease), visibility 0s linear 0.45s;
-      visibility: hidden;
+      transform: translateY(110%); visibility: hidden;
     }
-    :global(.js) .rbar.is-shown { transform: none; visibility: visible; transition: transform 0.45s var(--ease), visibility 0s; }
+    :global(.js) .rbar.is-shown { transform: none; visibility: visible; }
+    /* in / out motion: src/styles/motion.css (R4) */
   }
   .rbar__inner { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
   .rbar__price { display: inline-flex; align-items: center; gap: 0.5em; min-height: 44px; padding-right: 8px; font-size: 0.9375rem; font-weight: 500; letter-spacing: 0.06em; }
   .rbar__price .arrow { font-family: var(--font-display); font-size: 1.2em; }
   :global(.rbar__reserve) { flex: 0 1 60%; min-height: 46px; }
-  @media (prefers-reduced-motion: reduce) { :global(.js) .rbar { transition: none !important; } }
 </style>
 
 <script>
@@ -59,8 +58,10 @@ import ReserveLink from './ReserveLink.astro';
     }, { threshold: 0.01 });
     blockers.forEach((el) => io.observe(el));
     if (cover) {
-      // shown once the cover's entrance has left the top of the screen
-      new IntersectionObserver(([e]) => { pastStart = !e!.isIntersecting && e!.boundingClientRect.top < 0; update(); }).observe(cover);
+      // shown once the cover's entrance is 32px above the screen; hidden again only when it is 24px back in view
+      // (two thresholds = hysteresis: small up/down scrolls at the boundary don't make the bar flicker)
+      new IntersectionObserver(([e]) => { if (!e!.isIntersecting && e!.boundingClientRect.top < 0 && !pastStart) { pastStart = true; update(); } }, { rootMargin: '32px 0px 0px 0px' }).observe(cover);
+      new IntersectionObserver(([e]) => { if (e!.isIntersecting && pastStart) { pastStart = false; update(); } }, { rootMargin: '-24px 0px 0px 0px' }).observe(cover);
     } else {
       const onScroll = () => { const p = window.scrollY > 240; if (p !== pastStart) { pastStart = p; update(); } };
       onScroll(); window.addEventListener('scroll', onScroll, { passive: true });

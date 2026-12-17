@@ -166,20 +166,7 @@ const MQ = '(min-width: 900px)';
     .cover__copy { font-size: 1.0625rem; }
   }
 
-  /* entrance: photo settles (no strong zoom), type rises. Content is never hidden without JS. */
-  @keyframes cover-settle { from { transform: scale(1.04); opacity: 0.6; } to { transform: none; opacity: 1; } }
-  @keyframes cover-up { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
-  @keyframes cover-mask { from { clip-path: inset(0 0 100% 0); transform: translateY(0.18em); } to { clip-path: inset(-0.1em -0.05em -0.2em -0.05em); transform: none; } }
-  :global(.js) .cover__media img { animation: cover-settle 1.6s var(--ease) both; }
-  :global(.js) .cover__kind, :global(.js) .cover__foot { animation: cover-up 0.9s var(--ease) 0.25s both; }
-  :global(.js) .cover__title :global(.logo) { animation: cover-mask 1.1s var(--ease) 0.2s both; }
-  :global(.js) .cover__copy { animation: cover-up 0.9s var(--ease) 0.55s both; }
-  :global(.js) .cover__actions { animation: cover-up 0.9s var(--ease) 0.7s both; }
-  /* revisit in the same session (back to the top from a page): no entrance, the cover is simply there */
-  :global(.revisit) .cover__media img, :global(.revisit) .cover__kind, :global(.revisit) .cover__foot, :global(.revisit) .cover__title :global(.logo), :global(.revisit) .cover__copy, :global(.revisit) .cover__actions { animation: none !important; }
-  @media (prefers-reduced-motion: reduce) {
-    :global(.js) .cover__media img, :global(.js) .cover__kind, :global(.js) .cover__foot, :global(.js) .cover__title :global(.logo), :global(.js) .cover__copy, :global(.js) .cover__actions { animation: none; }
-  }
+  /* entrance animation: src/styles/motion.css (R4) */
 
   /* ---------- PC ---------- */
   @media (min-width: 900px) {

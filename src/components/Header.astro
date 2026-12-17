@@ -171,14 +171,7 @@ const isActive = (href: string) => path === href || path.startsWith(href + '/');
   .menu__demo { color: var(--on-ink-2); max-width: 40em; }
   .menu :global(:focus-visible) { outline-color: var(--paper); }
 
-  .js .menu { opacity: 0; transition: opacity 0.35s var(--ease); }
-  .js .menu.is-open { opacity: 1; }
-  .js .menu.is-open .menu__link { animation: menu-in 0.6s var(--ease) both; }
-  .js .menu.is-open .menu__link:nth-child(2) { animation-delay: 0.04s; }
-  @keyframes menu-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
-  @media (prefers-reduced-motion: reduce) {
-    .js .menu, .js .menu.is-open .menu__link { transition: none; animation: none; }
-  }
+  /* open / close motion: src/styles/motion.css (R4) */
 </style>
 
 <script>
@@ -233,7 +226,7 @@ const isActive = (href: string) => path === href || path.startsWith(href + '/');
       Array.from(document.body.children).forEach((el) => { (el as HTMLElement).inert = false; });
       document.removeEventListener('keydown', onKey);
       const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      closeTimer = window.setTimeout(() => { menu.hidden = true; }, reduce ? 0 : 350);
+      closeTimer = window.setTimeout(() => { menu.hidden = true; }, reduce ? 0 : 200);
       // Safari はクリックしたリンクにフォーカスを置かないため、その場合は開くボタンへ戻す
       if (restore) {
         const target = lastFocus && lastFocus !== document.body && document.contains(lastFocus) ? lastFocus : openBtn;

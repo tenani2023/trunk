@@ -304,12 +304,10 @@ html.has-rbar { scroll-padding-bottom: calc(80px + env(safe-area-inset-bottom));
   width: 100%; height: 100%;
   object-fit: cover;
   object-position: var(--focus-m, 50% 50%);
-  transition: transform 1.2s var(--ease);
 }
 @media (min-width: 900px) {
   .photo img { object-position: var(--focus-d, var(--focus-m, 50% 50%)); }
 }
-a:hover .photo img, a:focus-visible .photo img { transform: scale(1.02); }
 
 .caption {
   margin-top: 8px;
@@ -336,42 +334,7 @@ a:hover .photo img, a:focus-visible .photo img { transform: scale(1.02); }
 .rule { border: 0; border-top: 1px solid var(--line); margin: 0; }
 .on-ink .rule { border-color: var(--line-on-ink); }
 
-/* ---------- motion ---------- */
-.js [data-reveal] {
-  opacity: 0;
-  transform: translateY(18px);
-  transition: opacity 0.9s var(--ease), transform 0.9s var(--ease);
-  transition-delay: var(--reveal-delay, 0s);
-}
-.js [data-reveal].is-in { opacity: 1; transform: none; }
-/* photos inside a reveal block: un-wipe from the bottom and settle from a slight zoom */
-.photo { transition: clip-path 1.1s var(--ease); }
-.js [data-reveal]:not(.is-in) .photo { clip-path: inset(0 0 10% 0); }
-.js [data-reveal]:not(.is-in) .photo img { transform: scale(1.03); }
-/* section headings: the big serif word rises out of a mask */
-.section-head .display { transition: clip-path 0.9s var(--ease), transform 0.9s var(--ease); }
-.js .section-head[data-reveal]:not(.is-in) .display { clip-path: inset(0 0 100% 0); transform: translateY(0.35em); }
-
-@media (prefers-reduced-motion: reduce) {
-  html { scroll-behavior: auto; }
-  .js [data-reveal] { opacity: 1; transform: none; transition: none; }
-  .js [data-reveal]:not(.is-in) .photo, .photo { clip-path: none; transition: none; }
-  .js [data-reveal]:not(.is-in) .photo img { transform: none; }
-  .js .section-head[data-reveal]:not(.is-in) .display { clip-path: none; transform: none; transition: none; }
-  .photo img, .link::after, .link .arrow, .btn { transition: none; }
-  a:hover .photo img { transform: none; }
-}
-
-/* ---------- cross-document view transitions (Works card → detail hero morph) ----------
-   Pure CSS: browsers that support it (Chrome 126+, Safari 18.2+) morph elements sharing a
-   view-transition-name between pages; others navigate normally. */
-@view-transition { navigation: auto; }
-::view-transition-group(*) { animation-duration: 0.55s; animation-timing-function: var(--ease); }
-::view-transition-old(root), ::view-transition-new(root) { animation-duration: 0.3s; }
-@media (prefers-reduced-motion: reduce) {
-  @view-transition { navigation: none; }
-}
-
+/* ---------- motion: src/styles/motion.css (R4) ---------- */
 
 /* R3-F1: the "Q." mark never splits ("Q" / ".") and never shrinks in a flex row */
 .display[aria-hidden='true'] { white-space: nowrap; flex-shrink: 0; }
