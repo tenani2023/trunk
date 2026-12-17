@@ -4,7 +4,7 @@ import Plate from '~/components/Plate.astro';
 import Hang from '~/components/Hang.astro';
 import { Image, getImage } from 'astro:assets';
 import windowStill from '~/assets/light-window-poster.jpg';
-import { getPlates, viewerData } from '~/lib/plates';
+import { getPlates, viewerData, imagePlate } from '~/lib/plates';
 import { brand, area, hours, location, reserveHref } from '@/data/site';
 import { staff } from '@/data/staff';
 import { staffPhoto } from '@/data/r5';
@@ -16,9 +16,11 @@ import { mediaR5ByKey, videoR5 } from '@/data/media-r5';
 
 const plates = await getPlates();
 const pick = (s: string) => plates.find((p) => p.slug === s)!;
-const fv = pick('long-light');
-// 正面2・横顔2・後ろ姿2。髪の形・毛先・質感が読める写真を選ぶ
-const hung = ['bob-window', 'short-fringe', 'perm-back', 'medium-profile', 'mens-short', 'color-gradation'].map(pick);
+// 表紙：自然光・明るい壁・髪が空気をはらむ一枚（暗いスタジオ写真は使わない。A/E 案の表紙とも重ねない）
+const FV = (import.meta.env.B_FV as string | undefined) ?? 'style-medium-02';
+const fv = plates.find((p) => p.work.data.photos[0]!.src.src.includes(FV)) ?? (await imagePlate(mediaR5ByKey[FV]!, '首を振ったときに広がる、肩上の髪'));
+// 明るい写真を中心に、後ろ姿を2枚。髪の形・毛先・質感が読める写真を選ぶ
+const hung = ['bob-window', 'color-face', 'medium-layer', 'bob-soft', 'perm-back', 'mens-short'].map(pick);
 const topGroup = [fv, ...hung];
 
 const journal = (await getJournal()).slice(0, 3);
@@ -44,28 +46,23 @@ const staffSlots = [
     最初の一枚。SP：写真（右寄せ・幅 5/6）→ 一度だけの大きな文字 → 美容室／草津・予約 が最初の画面に収まる。
     PC：左に大きな文字と短い説明、右に写真。文字の下端と写真の下端をそろえる。
   -->
-  <section class="fv wall" aria-labelledby="fv-h">
-    <p class="fv__v" aria-hidden="true">滋賀県草津市の美容室</p>
+  <section class="fv" aria-labelledby="fv-h">
+    <h1 class="t-moment fv__h" id="fv-h"><span class="sr">TRUNK　</span>草津で、髪を切る。</h1>
     <div class="fv__plate">
-      <Plate plate={fv} group="top" index={0} sizes="(min-width: 1024px) 30vw, (min-width: 768px) 46vw, 74vw" eager />
+      <Plate plate={fv} group="top" index={0} sizes="(min-width: 1024px) 42vw, 86vw" eager />
     </div>
     <div class="fv__words">
-      <p class="fv__kind2 t-cap">美容室<span class="t-mute">　/　</span>{area.pref}{area.city}</p>
-      <h1 class="t-moment fv__h" id="fv-h"><span class="sr">TRUNK　</span>草津で、<br />髪を切る。</h1>
-      <div class="fv__body">
-        <p class="t-lead">{brand.lead}</p>
-        <p class="fv__sub t-sub">{brand.concept[0]}</p>
-        <p class="fv__rsv2 t-cap"><a class="go ln" href={reserveHref} data-r5="reserve">予約について</a></p>
-        <nav class="fv__idx t-cap" aria-label="このページの中">
-          <a class="ln" href="#r-works">ヘアスタイル {plates.length}点</a>
-          <a class="ln" href="#r-price">料金</a>
-          <a class="ln" href="#r-visit">場所と営業時間</a>
-        </nav>
-      </div>
-    </div>
-    <div class="fv__foot">
-      <p class="fv__kind t-cap"><span>スタッフ4人の美容室</span></p>
+      <p class="fv__kind t-cap">{area.city}の美容室<span class="t-mute">・</span>スタッフ4人</p>
       <p class="fv__rsv t-cap"><a class="go ln" href={reserveHref} data-r5="reserve">予約について</a></p>
+    </div>
+    <div class="fv__body">
+      <p class="t-lead">{brand.lead}</p>
+      <p class="fv__sub t-sub">{brand.concept[0]}</p>
+      <nav class="fv__idx t-cap" aria-label="このページの中">
+        <a class="ln" href="#r-works">ヘアスタイル {plates.length}点</a>
+        <a class="ln" href="#r-price">料金</a>
+        <a class="ln" href="#r-visit">場所と営業時間</a>
+      </nav>
     </div>
   </section>
 
@@ -223,46 +220,42 @@ const staffSlots = [
 </script>
 
 <style>
-  /* ---- FV */
-  .fv { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); column-gap: var(--g); padding-top: var(--v2); }
-  .fv > * { min-width: 0; }
-  .fv__words { display: contents; }
-  .fv__v {
-    grid-column: 1; grid-row: 1; align-self: start; justify-self: start;
-    writing-mode: vertical-rl; font-size: var(--fs-cap); letter-spacing: 0.42em; line-height: 1; color: var(--ink-2);
+  /* ---- FV
+     写真は右端まで伸ばして大きく掛け、左の余白に縦書きの一行を「写真の下端にそろえて」置く。
+     一行と写真がひとつの構図になる（離れた見出しにしない）。 */
+  .fv {
+    display: grid;
+    grid-template-columns: calc(var(--m) + 44px) minmax(0, 1fr);
+    grid-template-rows: auto auto auto;
+    padding-top: var(--v2);
   }
-  .fv__plate { grid-column: 2 / span 5; grid-row: 1; justify-self: end; width: clamp(200px, 32svh, 100%); }
-  .fv__h { grid-column: 1 / -1; grid-row: 2; margin-top: var(--v3); }
-  .fv__foot { grid-column: 1 / -1; grid-row: 3; display: flex; justify-content: space-between; align-items: baseline; margin-top: var(--v3); }
-  .fv__kind { display: flex; gap: 0.4em; letter-spacing: 0.12em; }
-  .fv__body { grid-column: 2 / -1; grid-row: 4; display: grid; gap: var(--v3); margin-top: var(--v8); }
+  .fv > * { min-width: 0; }
+  .fv__plate { grid-column: 2; grid-row: 1; width: min(100%, calc((100svh - 250px) * 0.8)); justify-self: end; }
+  .fv__plate :global(.plate__cap) { padding-right: var(--m); }
+  .fv__h {
+    grid-column: 1; grid-row: 1; align-self: start; justify-self: center;
+    /* 写真の高さ（幅 × 1.25）の下端に、文字の終わりをそろえる */
+    margin-top: calc(min(100vw - var(--m) - 44px, (100svh - 250px) * 0.8) * 1.25 - 9 * 1em * 1.16 + 0.86em);
+  }
+  .fv__words { grid-column: 1 / -1; grid-row: 2; display: flex; justify-content: space-between; align-items: baseline; padding: var(--v3) var(--m) 0; }
+  .fv__kind { letter-spacing: 0.08em; }
+  .fv__rsv { white-space: nowrap; }
+  .fv__body { grid-column: 1 / -1; grid-row: 3; display: grid; gap: var(--v3); margin-top: var(--v8); padding: 0 var(--m) 0 calc(var(--m) + 44px); }
   .fv__idx { display: flex; flex-wrap: wrap; gap: 4px var(--v3); color: var(--ink-2); }
   .fv__idx a { padding: 8px 0; }
-  .fv__kind2, .fv__rsv2 { display: none; }
   .fv__sub { font-size: var(--fs-body); }
   @media (min-width: 768px) {
-    .fv { grid-template-columns: repeat(12, minmax(0, 1fr)); padding-top: var(--v8); }
-    .fv__plate { grid-column: 6 / span 6; justify-self: start; width: min(100%, calc((100svh - 300px) * 0.8)); }
-    .fv__v { grid-column: 5; justify-self: end; }
-    .fv__h { grid-column: 2 / span 10; margin-top: var(--v8); }
-    .fv__body { grid-column: 6 / span 6; margin-top: var(--v8); max-width: 30em; }
+    .fv { grid-template-columns: minmax(0, 1fr) auto auto; column-gap: var(--v5); padding-left: var(--m); }
+    .fv__plate { grid-column: 3; width: min(46vw, calc((100svh - 170px) * 0.8)); }
+    .fv__h { grid-column: 2; margin-top: calc(min(46vw, (100svh - 170px) * 0.8) * 1.25 - 9 * 1em * 1.16 + 0.86em); }
+    .fv__words { grid-column: 1; grid-row: 1; flex-direction: column; justify-content: flex-start; gap: var(--v1); padding: 0; }
+    .fv__body { grid-column: 1; grid-row: 1; align-self: end; padding: 0 0 calc(var(--v8)) 0; max-width: 26em; margin: 0; }
+    .fv__idx { display: none; }
   }
   @media (min-width: 1024px) {
-    .fv {
-      min-height: calc(100svh - 64px - 27px);
-      grid-template-rows: minmax(var(--v3), 0.382fr) auto minmax(var(--v5), 0.618fr);
-      padding-top: 0;
-    }
-    .fv__plate { grid-column: 8 / span 4; grid-row: 2; width: min(100%, calc((100svh - 250px) * 0.8)); }
-    .fv__v { grid-column: 7; grid-row: 2; }
-    .fv__foot { display: none; }
-    .fv__words { display: grid; grid-column: 1 / span 6; grid-row: 2; align-self: end; padding-bottom: calc(56px + 12px); gap: var(--v3); grid-template-columns: minmax(0, 1fr); }
-    .fv__words > * { grid-column: 1; grid-row: auto; }
-    .fv__kind2, .fv__rsv2 { display: block; }
-    .fv__idx { display: none; }
-    .fv__h { margin: 0 0 var(--v2) -0.06em; }
-    .fv__body { margin: 0 0 0 calc(var(--col) + var(--g)); max-width: 26em; }
-    .fv__rsv2 { margin-top: var(--v1); }
+    .fv { column-gap: var(--v8); }
+    .fv__plate { width: min(40vw, calc((100svh - 150px) * 0.8)); }
+    .fv__h { margin-top: calc(min(40vw, (100svh - 150px) * 0.8) * 1.25 - 9 * 1em * 1.16 + 0.86em); }
   }
 
   /* ---- rooms：前の部屋から遠く、自分の中身に近く */

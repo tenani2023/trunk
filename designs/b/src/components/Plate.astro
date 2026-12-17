@@ -30,7 +30,7 @@ const { plate: p, group, index, sizes, eager = false, style, delay = 0 } = Astro
 >
   <div class="plate__img">
     <Image
-      src={p.work.data.photos[0]!.src}
+      src={p.src ?? p.work.data.photos[0]!.src}
       alt={p.alt}
       widths={[320, 480, 640, 800, 1000, 1280]}
       sizes={sizes}
@@ -43,7 +43,7 @@ const { plate: p, group, index, sizes, eager = false, style, delay = 0 } = Astro
   <span class="plate__cap">
     <span class="t-no">{p.no}</span>
     <span class="plate__title">{p.title}</span>
-    <span class="plate__meta"><span>{p.treatment}</span>{p.staffName && <><span class="sep">/</span><span>{p.staffName}</span></>}</span>
+    {p.treatment && <span class="plate__meta"><span>{p.treatment}</span>{p.staffName && <><span class="sep">/</span><span>{p.staffName}</span></>}</span>}
     {p.sample && <span class="plate__src">{p.sampleLabel}</span>}
   </span>
 </a>

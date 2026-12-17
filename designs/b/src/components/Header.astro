@@ -22,7 +22,7 @@ const latest = (await getPlates())[0]!;
 ---
 {isDemo && (
   <p class="demo t-label" role="note">
-    <span class="demo__k">DEMO</span>店舗情報・料金・写真は仮で、予約は送信されません。
+    <span class="demo__k">DEMO</span>情報・写真は仮。予約は送信されません。
   </p>
 )}
 <header class="hd">
@@ -77,8 +77,8 @@ const latest = (await getPlates())[0]!;
     background: var(--wall);
     transition: background-color var(--t-reveal) var(--ease), box-shadow var(--t-reveal) var(--ease);
   }
-  .hd:global(.is-scrolled) { background: rgba(244, 242, 237, 0.94); box-shadow: 0 1px 0 var(--line); }
-  @supports (backdrop-filter: blur(1px)) { .hd:global(.is-scrolled) { background: rgba(244, 242, 237, 0.82); backdrop-filter: blur(12px) saturate(1.1); -webkit-backdrop-filter: blur(12px) saturate(1.1); } }
+  .hd:global(.is-scrolled) { background: rgba(247, 247, 246, 0.94); box-shadow: 0 1px 0 var(--line); }
+  @supports (backdrop-filter: blur(1px)) { .hd:global(.is-scrolled) { background: rgba(247, 247, 246, 0.82); backdrop-filter: blur(12px) saturate(1.1); -webkit-backdrop-filter: blur(12px) saturate(1.1); } }
   .hd__mark { font-family: var(--latin); font-weight: 500; font-size: 12.5px; letter-spacing: 0.42em; margin-right: -0.42em; line-height: 1; padding: 12px 0; }
   .hd__nav { display: none; }
   .hd__end { margin-left: auto; display: flex; gap: var(--v3); font-size: var(--fs-cap); letter-spacing: 0.12em; }

@@ -179,15 +179,10 @@ function init(root: HTMLElement) {
     state = 'closing';
     removeEventListener('resize', onResize);
     const a = anchors[pos]!;
-    let r0 = thumbOf(a).getBoundingClientRect();
-    if (!inView(r0)) {
-      // 背景で隠れている間に、元の写真が見える位置まで壁を動かしておく
-      document.documentElement.style.overflow = '';
-      a.scrollIntoView({ block: 'center', behavior: 'instant' as ScrollBehavior });
-      document.documentElement.style.overflow = 'hidden';
-      r0 = thumbOf(a).getBoundingClientRect();
-    }
-    hideThumb(a);
+    // スクロール位置は動かさない。元の写真が画面の外なら、縮めずに静かに消す
+    const r0 = thumbOf(a).getBoundingClientRect();
+    const toWall = inView(r0);
+    if (toWall) hideThumb(a); else hideThumb(null);
     root.classList.add('is-closing');
     root.classList.remove('is-open');
     const done = () => {
@@ -205,7 +200,7 @@ function init(root: HTMLElement) {
       const start = img.style.transform || 'none';
       img.style.transform = '';
       img.style.opacity = '';
-      flip(r0, 'out', T_REVEAL, start).finished.then(done, done);
+      (toWall ? flip(r0, 'out', T_REVEAL, start) : img.animate([{ transform: start, opacity: 1 }, { transform: start, opacity: 0 }], { duration: T_HOVER, easing: EASE, fill: 'forwards' })).finished.then(done, done);
     }
     if (!fromHistory && history.state?.viewer) history.back();
   }

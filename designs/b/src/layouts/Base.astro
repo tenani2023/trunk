@@ -8,6 +8,8 @@
 import '@fontsource-variable/hanken-grotesk/wght.css';
 import '@fontsource/zen-kaku-gothic-new/300.css';
 import '@fontsource/zen-kaku-gothic-new/400.css';
+import '@fontsource/zen-kaku-gothic-new/500.css';
+import '@fontsource/zen-kaku-gothic-new/700.css';
 import '~/styles/global.css';
 import { brand } from '@/data/site';
 import Header from '~/components/Header.astro';
@@ -26,7 +28,7 @@ const fullTitle = title ? `${title} — ${brand.name}（草津の美容室）` :
     <meta name="description" content={description} />
     {/* 比較用の案は、共有データの設定に関係なく常に noindex */}
     <meta name="robots" content="noindex, nofollow" />
-    <meta name="theme-color" content="#f4f2ed" />
+    <meta name="theme-color" content="#f7f7f6" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <script is:inline>
       document.documentElement.classList.add('js');
