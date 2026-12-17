@@ -57,11 +57,10 @@ const priceRows = [
   <section class="intro" data-peek-section="cover" aria-labelledby="top-h">
     <p class="intro__k"><span>TRUNK</span><span>滋賀県草津市の美容室</span><span>スタッフ4人</span></p>
     <h1 class="intro__h" id="top-h">骨格と髪質と、毎朝の手間。<br />その三つに合う形を、<br class="sp" />いっしょに決めます。</h1>
-    <p class="intro__p">切った髪の記録と、よく聞かれる質問への答えを、新しい順に並べています。最近の記録のうち、同じ光で撮った一枚を表紙にしています。</p>
   </section>
 
   <section class="feat" aria-labelledby="feat-h">
-    <h2 class="feat__h" id="feat-h">最近の記録から</h2>
+    <h2 class="feat__h" id="feat-h">このほかの、最近の記録</h2>
     <ol class="feat__list">
       {featured.map((e, i) => (
         <li class="feat__i">
@@ -85,7 +84,8 @@ const priceRows = [
           <div><dt>コラム</dt><dd><span class="mono" data-tick={nJournal}>{nJournal}</span>件</dd></div>
           <div><dt>期間</dt><dd class="mono sm">{ymd(entries[entries.length - 1]!.date)} — {ymd(entries[0]!.date).slice(5)}</dd></div>
         </dl>
-        <p class="ixs__note">一件ごとに一本、年輪の線が増えます。いちばん外の青が最新です。<a href="/works" class="ixs__photo">写真で探す<span class="mono">→</span></a></p>
+        <p class="ixs__lead">切った髪の記録と、よく聞かれる質問への答えを、新しい順に並べています。表紙は、最近の記録のうち同じ光で撮った一枚です。</p>
+        <p class="ixs__note">一件ごとに一本、年輪の線が増えます。いちばん外の線が最新です。<a href="/works" class="ixs__photo">写真で探す<span class="mono">→</span></a></p>
       </div>
       <figure class="ixs__rings" data-rings-draw data-rings-live>
         <Rings size={200} labels={false} />
@@ -155,7 +155,7 @@ const priceRows = [
   <section class="sec closing" aria-label="予約">
     <div class="sec__body closing__in">
       <p class="closing__t">似合う長さも、色も、<br />相談しながら決めます。</p>
-      <a class="btn-reserve closing__btn" href={reserveHref} data-r5="reserve"><span class="sq" aria-hidden="true"></span>予約の方法を見る</a>
+      <a class="btn-reserve closing__btn" href={reserveHref} data-r5="reserve"><span class="sq" aria-hidden="true"></span>予約案内</a>
       <p class="closing__s">デモのため、予約は送信されません。</p>
     </div>
   </section>

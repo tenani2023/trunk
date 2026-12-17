@@ -33,7 +33,7 @@ const count = menu.reduce((n, c) => n + c.items.length, 0);
   ))}
   <section class="mn" aria-label="注記">
     <ol>{menuNotes.map((n, i) => <li><span class="mono">{String(i + 1).padStart(2, '0')}</span>{n}</li>)}</ol>
-    <a class="btn-reserve mn__btn" href={reserveHref} data-r5="reserve"><span class="sq" aria-hidden="true"></span>予約について</a>
+    <a class="btn-reserve mn__btn" href={reserveHref} data-r5="reserve"><span class="sq" aria-hidden="true"></span>予約案内</a>
   </section>
 </Base>
 <style>

@@ -75,7 +75,7 @@ window.addEventListener('pageshow', (e) => { if (e.persisted) setToday(); });
 
 /* 2b. SP：表紙の上では下の帯を出さない（表紙を過ぎたら出す） */
 (() => {
-  const cover = document.querySelector<HTMLElement>('.win--cover');
+  const cover = document.querySelector<HTMLElement>('.win--cover .win__stage');
   const root = document.documentElement;
   if (!cover || !('IntersectionObserver' in window)) { root.classList.add('tab-on'); return; }
   root.classList.add('tab-wait');

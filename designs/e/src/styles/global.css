@@ -762,3 +762,35 @@ html:not(.js) .win__kicker time { display: none; }
   .hd--cover .hd__mark { margin-right: auto; }
   .win--cover .win__stage { height: calc(100svh - var(--demo) - 176px); min-height: 420px; }
 }
+
+/* ROUND 2 (2)：前置きを削り、青は予約だけ */
+.ixs__lead { margin-top: 12px; font-size: 13px; line-height: 1.85; color: var(--ink-2); max-width: 36em; }
+.hd__today time { color: var(--ink); }
+.rows .row__a::before { background: var(--ink); }
+.rows .row__a:hover .row__no, .rows .row__a:focus-visible .row__no { color: var(--ink); }
+.rings__line.is-last { stroke: var(--ink); stroke-width: 1.8; }
+.rings .rings__line.is-on { stroke: var(--ink); stroke-width: 2.8; }
+.rings.is-focus .rings__line.is-last { stroke-width: 0.6; }
+@media (max-width: 767px) {
+  .intro { padding: 32px var(--m) 4px; }
+  .intro__h { font-size: 22px; }
+  .intro__k { margin-bottom: 14px; }
+  .ixs__h { grid-template-columns: 1fr; }
+  .ixs__rings, .ixs__note, .ixs__lead, .stats .sm, .stats div:nth-child(3) { display: none; }
+  [data-page='top'] .filt__g[aria-label='担当'], [data-page='top'] .filt__state { display: none; }
+  [data-page='works'] .ph { display: grid; grid-template-columns: 1fr auto; align-items: end; padding: 20px var(--m) 12px; }
+  [data-page='works'] .ph__k { grid-column: 1 / -1; margin-bottom: 8px; }
+  [data-page='works'] .ph__h { font-size: 20px; }
+  [data-page='works'] .ph__h .sp { display: none; }
+  [data-page='works'] .vsw { margin: 0; }
+  [data-page='works'] .vsw .lbl { display: none; }
+}
+/* PC：窓のラベルを小さく */
+@media (min-width: 1024px) {
+  .win__cap { max-width: min(440px, 76%); padding: 12px 16px 13px; }
+  .win__title { font-size: 20px; margin-top: 6px; }
+  .win__meta { margin-top: 2px; }
+  .win__note { margin-top: 4px; }
+}
+body { font-variant-emoji: text; }
+@media (min-width: 1024px) { .win__title.has-go::after { display: none; } }

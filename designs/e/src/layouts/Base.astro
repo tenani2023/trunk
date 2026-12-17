@@ -72,7 +72,7 @@ const sections = [
           <p class="hd__today">
             <span class="hd__todayk" data-today-k>更新</span><time data-today>{todayText}</time><span class="hd__wd" data-today-wd>{wd[today.getDay()]}</span>
           </p>
-          <a class="hd__reserve" href={reserveHref} data-r5="reserve"><span class="sq" aria-hidden="true"></span>予約</a>
+          <a class="hd__reserve" href={reserveHref} data-r5="reserve"><span class="sq" aria-hidden="true"></span>予約案内</a>
           <a class="hd__menu" href="#site-index" data-r5="menu-open" aria-controls="menu" aria-expanded="false">目次<span class="hd__menuicon" aria-hidden="true"></span></a>
         </header>
         <main id="main">
@@ -109,7 +109,7 @@ const sections = [
 
     <nav class="tab" aria-label="目次と予約（スマートフォン）">
       <a href="#site-index" class="tab__menu" data-r5="menu-open" aria-controls="menu" aria-expanded="false">目次<span class="hd__menuicon" aria-hidden="true"></span></a>
-      <a href={reserveHref} class="tab__reserve" data-r5="reserve" aria-current={on('/reserve') ? 'page' : undefined}><span class="sq" aria-hidden="true"></span>予約の方法</a>
+      <a href={reserveHref} class="tab__reserve" data-r5="reserve" aria-current={on('/reserve') ? 'page' : undefined}><span class="sq" aria-hidden="true"></span>予約案内</a>
     </nav>
 
     <div class="menu" id="menu" role="dialog" aria-modal="true" aria-label="目次" hidden>
@@ -131,7 +131,7 @@ const sections = [
       </ol>
       <div class="menu__foot">
         <p class="mono"><span data-today-k>更新</span> <time data-today>{todayText}</time>　平日 {hours.weekdays.value}（仮）</p>
-        <a class="btn-reserve" href={reserveHref} data-r5="reserve"><span class="sq" aria-hidden="true"></span>予約の方法を見る</a>
+        <a class="btn-reserve" href={reserveHref} data-r5="reserve"><span class="sq" aria-hidden="true"></span>予約案内</a>
       </div>
     </div>
 
