@@ -48,8 +48,7 @@ body {
   font-family: var(--jp);
   font-size: 15px;
   line-height: 1.9;
-  letter-spacing: 0.04em;
-  font-feature-settings: 'palt' 0;
+  letter-spacing: 0.025em;
   -webkit-font-smoothing: antialiased;
   overflow-x: clip;
 }
@@ -138,6 +137,9 @@ h1, h2, h3, .hd { word-break: auto-phrase; text-wrap: balance; }
 
 /* reveal（JS があり、動き抑制でないときだけ隠す） */
 .js .rv { clip-path: inset(100% 0 0 0); }
+/* 後続の JS が読めなかったときの保険: 3秒で見せる */
+.js:not(.ready) .rv { animation: rv-safe 0s linear 3s forwards; }
+@keyframes rv-safe { to { clip-path: inset(0); } }
 .js .rv.in { clip-path: inset(0 0 0 0); transition: clip-path var(--t3) var(--cut); }
 .js .rv img { transform: scale(1.12); transform-origin: 50% 100%; }
 .js .rv.in img { transform: none; transition: transform 1.3s var(--out); }
@@ -147,8 +149,11 @@ h1, h2, h3, .hd { word-break: auto-phrase; text-wrap: balance; }
 .rule { border: 0; border-top: 1px solid var(--rule); margin: 0; }
 
 /* ---------- view transitions ---------- */
-::view-transition-old(root),
-::view-transition-new(root) { animation-duration: 0.28s; animation-timing-function: linear; }
+/* ページ全体はすばやく消してから出す（重ならない）。写真だけが位置を移る */
+::view-transition-old(root) { animation: vt-out 0.16s linear both; }
+::view-transition-new(root) { animation: vt-in 0.3s linear 0.3s both; }
+@keyframes vt-out { to { opacity: 0; } }
+@keyframes vt-in { from { opacity: 0; } }
 ::view-transition-group(*) { animation-duration: 0.55s; animation-timing-function: var(--cut); }
 ::view-transition-old(*):not(:only-child),
 ::view-transition-new(*):not(:only-child) { height: 100%; object-fit: cover; overflow: clip; }

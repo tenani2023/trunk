@@ -1,12 +1,18 @@
 // A 案の操作。すべて「無くても使える」上乗せ（JS なしでは :target のメニュー、横スクロール、通常のリンク）。
+// 和文（Zen Kaku Gothic New）は描画を止めないよう後から読み込む（unicode-range で使う字の分だけ）。JS が無いときは端末のゴシック。
+import('@fontsource/zen-kaku-gothic-new/400.css');
+import('@fontsource/zen-kaku-gothic-new/700.css');
 const doc = document.documentElement;
-const reduced = () => doc.classList.contains('rm');
+const mq = matchMedia('(prefers-reduced-motion: reduce)');
+const reduced = () => mq.matches;
+mq.addEventListener?.('change', () => doc.classList.toggle('rm', mq.matches));
 
 /* ---------- menu (contents page) ---------- */
 const menu = document.querySelector<HTMLElement>('[data-menu]');
 const openers = document.querySelectorAll<HTMLAnchorElement>('[data-r5="menu-open"]');
 let lastFocus: HTMLElement | null = null;
-function setMenu(open: boolean) {
+if (menu) { menu.setAttribute('role', 'dialog'); menu.setAttribute('aria-modal', 'true'); }
+function setMenu(open: boolean, restoreFocus = true) {
   if (!menu) return;
   menu.classList.toggle('is-open', open);
   document.body.style.overflow = open ? 'hidden' : '';
@@ -16,7 +22,7 @@ function setMenu(open: boolean) {
   if (open) {
     lastFocus = document.activeElement as HTMLElement;
     setTimeout(() => menu.querySelector<HTMLElement>('[data-r5="menu-close"]')?.focus({ preventScroll: true }), 60);
-  } else {
+  } else if (restoreFocus) {
     lastFocus?.focus({ preventScroll: true });
   }
 }
@@ -33,10 +39,10 @@ document.addEventListener('keydown', (e) => {
   }
 });
 // 同じページ内のリンクで閉じる（#… など）
-menu?.querySelectorAll('a[href]').forEach((a) => a.addEventListener('click', () => { if (a.getAttribute('data-r5') !== 'menu-close') menu.classList.remove('is-open'); document.body.style.overflow = ''; }));
+menu?.querySelectorAll('a[href]').forEach((a) => a.addEventListener('click', () => { if (a.getAttribute('data-r5') !== 'menu-close') setMenu(false, false); }));
 if (location.hash === '#menu') { history.replaceState(null, '', location.pathname); setMenu(true); }
 // bfcache から戻ったときにメニューが開いたままにならないように
-addEventListener('pageshow', () => { if (menu?.classList.contains('is-open')) setMenu(false); });
+addEventListener('pageshow', () => { setMenu(false, false); });
 
 /* ---------- header over the cover ---------- */
 const bar = document.querySelector<HTMLElement>('[data-header]');
@@ -91,6 +97,7 @@ document.querySelectorAll<HTMLElement>('[data-strip]').forEach((root) => {
   root.querySelector('[data-next]')?.addEventListener('click', () => go(cur + 1));
   ticks.forEach((t, k) => t.addEventListener('click', (e) => { e.preventDefault(); go(k); }));
   track.addEventListener('keydown', (e) => {
+    if (e.target !== track) return;
     if (e.key === 'ArrowRight') { e.preventDefault(); go(cur + 1); }
     if (e.key === 'ArrowLeft') { e.preventDefault(); go(cur - 1); }
   });
@@ -126,6 +133,7 @@ if (intro && doc.classList.contains('intro-on')) {
   const frames = [...intro.querySelectorAll<HTMLElement>('[data-frame]')];
   const no = intro.querySelector<HTMLElement>('[data-intro-no]');
   const imgs = frames.map((f) => f.querySelector('img')).filter(Boolean) as HTMLImageElement[];
+  imgs.forEach((i) => { if (i.dataset.srcset) i.srcset = i.dataset.srcset; if (i.dataset.src) i.src = i.dataset.src; });
   const ready = Promise.race([
     Promise.all(imgs.map((i) => (i.complete ? Promise.resolve() : i.decode().catch(() => {})))),
     new Promise((r) => setTimeout(r, 900)),
@@ -136,11 +144,8 @@ if (intro && doc.classList.contains('intro-on')) {
       frames.forEach((x) => x.classList.remove('on'));
       f.classList.add('on');
       if (no) no.textContent = f.dataset.no ?? '';
-      await wait(170);
+      await wait(200);
     }
-    frames.forEach((x) => x.classList.remove('on'));
-    if (no) no.textContent = '00';
-    await wait(90);
     intro.classList.add('out');
     doc.classList.add('intro-go');
     await wait(900);
@@ -148,3 +153,5 @@ if (intro && doc.classList.contains('intro-on')) {
     intro.remove();
   });
 }
+
+doc.classList.add('ready');

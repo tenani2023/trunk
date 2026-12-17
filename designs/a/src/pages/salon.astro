@@ -13,7 +13,7 @@ const shots = ['space-concrete', 'space-light-wall', 'space-floor-light'].map((k
       <p class="sa__lead mute">{brand.concept.join('')}</p>
     </header>
     <div class="sa__ph">
-      {shots.map((p, k) => <figure class:list={[`f${k}`]}><Photo src={p.src} alt={p.alt} sizes={k === 0 ? '(min-width: 1024px) 50vw, 100vw' : '(min-width: 1024px) 24vw, 50vw'} widths={[480, 800, 1200]} focus={p.focus} class="rv" /></figure>)}
+      {shots.map((p, k) => <figure class:list={[`f${k}`]}><Photo src={p.src} alt={p.alt} sizes={k === 0 ? '(min-width: 1024px) 50vw, 100vw' : '(min-width: 1024px) 24vw, 50vw'} widths={[480, 800, 1200]} focus={p.focus} class="rv" loading={k === 0 ? 'eager' : 'lazy'} /></figure>)}
       <p class="sa__pn">空間の写真はイメージで、TRUNK の店舗ではありません。</p>
     </div>
     <div class="sa__info wrap">

@@ -29,10 +29,10 @@ const path = Astro.url.pathname.replace(/\/$/, '') || '/';
     background: var(--ink);
     transition: background-color var(--t1) linear;
   }
-  .bar--cover { background: transparent; }
-  .bar--cover.is-solid { background: var(--ink); }
+  :global(.js) .bar--cover { background: transparent; }
+  :global(.js) .bar--cover.is-solid { background: var(--ink); }
   .bar__logo { font-size: 30px; line-height: 1; padding-top: 3px; transition: opacity var(--t1) linear; }
-  .bar--cover:not(.is-solid) .bar__logo { opacity: 0; pointer-events: none; }
+  :global(.js) .bar--cover:not(.is-solid) .bar__logo:not(:focus-visible) { opacity: 0; pointer-events: none; }
   .bar__nav { display: none; }
   .bar__act { margin-left: auto; display: flex; align-items: stretch; height: 40px; }
   .bar__res {

@@ -11,12 +11,12 @@ import { COLLECTION } from '~/lib/nav';
 const looks = await getLooks();
 const lens = hairstyles.filter((h) => looks.some((l) => l.lengthId === h.id));
 const sizes = [
-  '(min-width: 1024px) 40vw, 100vw',
-  '(min-width: 1024px) 22vw, 50vw',
-  '(min-width: 1024px) 28vw, 50vw',
-  '(min-width: 1024px) 22vw, 64vw',
-  '(min-width: 1024px) 40vw, 100vw',
-  '(min-width: 1024px) 16vw, 50vw',
+  '(min-width: 768px) 48vw, 100vw',
+  '(min-width: 768px) 24vw, 50vw',
+  '(min-width: 768px) 16vw, 50vw',
+  '(min-width: 768px) 16vw, 84vw',
+  '(min-width: 768px) 40vw, 100vw',
+  '(min-width: 768px) 24vw, 66vw',
 ];
 ---
 <Base title="スタイル一覧" description={`TRUNK のルックブック ${COLLECTION.season}。ショートからロング、メンズまで${looks.length}のスタイルイメージ。担当スタイリストから指名して予約できます。`}>
@@ -57,12 +57,12 @@ const sizes = [
 
 <style>
   .wk { padding-top: calc(var(--hh) + 36px); }
-  .wk__head { margin-bottom: 40px; }
+  .wk__head { margin-bottom: 28px; }
   .wk__h { display: flex; align-items: flex-end; gap: 14px; margin: 14px 0 16px; }
   .wk__n { font-size: 112px; line-height: 0.74; }
   .wk__ja { font-size: 20px; letter-spacing: 0.12em; line-height: 1.3; padding-bottom: 2px; }
   .wk__lead { font-size: 13px; line-height: 1.9; max-width: 36em; }
-  .wk__filter { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 24px; }
+  .wk__filter { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 18px; }
   .wk__filter button { height: 36px; padding: 0 14px; font-size: 13px; letter-spacing: 0.08em; box-shadow: inset 0 0 0 1px var(--rule); color: var(--p60); transition: background-color var(--t1) linear, color var(--t1) linear; }
   .wk__filter button[aria-pressed='true'] { background: var(--paper); color: var(--ink); box-shadow: none; }
   .wk__filter[hidden] { display: none; }

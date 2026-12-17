@@ -38,6 +38,10 @@ const no = all.findIndex((a) => a.id === article.id) + 1;
         <p class="lbl faint num">{formatDate(d.date)}</p>
       </div>
       <h1 class="jr__t wrap">{d.title}</h1>
+      <div class="jr__ans wrap">
+        <p class="lbl mute">先に答えを</p>
+        <p class="jr__a">{d.answer}</p>
+      </div>
       {lead && (
         <figure class="jr__fig">
           <a href={`/works/${lead.slug}`} aria-label={`LOOK ${lead.nn} ${lead.title}`}>
@@ -46,10 +50,6 @@ const no = all.findIndex((a) => a.id === article.id) + 1;
           <figcaption><span class="lbl">Look {lead.nn}</span> {lead.title}<span class="jr__cn">{sampleLabel}</span></figcaption>
         </figure>
       )}
-      <div class="jr__ans wrap">
-        <p class="lbl mute">先に答えを</p>
-        <p class="jr__a">{d.answer}</p>
-      </div>
     </header>
 
     <div class="jr__wrap wrap">
@@ -110,12 +110,12 @@ const no = all.findIndex((a) => a.id === article.id) + 1;
   .jr__head { padding-top: calc(var(--hh) + 32px); }
   .jr__meta { display: flex; justify-content: space-between; gap: 12px; }
   .jr__t { font-weight: 700; font-size: 29px; line-height: 1.5; letter-spacing: 0.06em; margin: 18px 0 32px; text-wrap: balance; }
-  .jr__fig { margin: 0 0 0 22vw; }
+  .jr__fig { margin: 40px 0 0 22vw; }
   .jr__fig :global(.jr__ph) { aspect-ratio: 4 / 5; }
   .jr__fig figcaption { font-size: 12px; color: var(--p60); padding: 8px var(--m) 0 0; line-height: 1.7; }
   .jr__fig .lbl { color: var(--paper); margin-right: 6px; }
   .jr__cn { display: block; font-size: 10.5px; }
-  .jr__ans { margin-top: 36px; padding-top: 18px; border-top: 1px solid var(--rule); }
+  .jr__ans { padding-top: 18px; border-top: 1px solid var(--rule); }
   .jr__a { font-weight: 700; font-size: 18px; line-height: 1.85; letter-spacing: 0.05em; margin-top: 8px; }
 
   .jr__wrap { margin-top: 48px; }

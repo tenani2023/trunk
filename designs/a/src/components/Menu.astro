@@ -12,9 +12,9 @@ import Photo from './Photo.astro';
 const looks = await getLooks();
 const journal = await getJournal();
 const counts: Record<string, string> = { '/works': `${looks.length} looks`, '/staff': `${staff.length} people`, '/journal': `${journal.length} notes` };
-const coverLook = looks[0]!;
+const coverLook = looks[3]!;
 ---
-<div class="menu" id="menu" data-menu role="dialog" aria-modal="true" aria-label="目次">
+<div class="menu" id="menu" data-menu aria-label="目次">
   <div class="menu__in">
     <div class="menu__top">
       <p class="lbl">Contents — Lookbook {COLLECTION.season}</p>
@@ -38,7 +38,7 @@ const coverLook = looks[0]!;
       <a class="menu__look" href={`/works/${coverLook.slug}`}>
         <Photo src={coverLook.cover.src} alt="" sizes="(min-width: 1024px) 200px, 84px" widths={[240, 400]} focus={coverLook.cover.focus ?? '50% 30%'} class="menu__ph" />
         <span>
-          <span class="lbl lbl--s">Look {coverLook.nn} — 今月の一枚</span>
+          <span class="lbl lbl--s">Look {coverLook.nn} — 次に見るなら</span>
           <span class="menu__lt">{coverLook.title}</span>
           <span class="menu__note">スタイルイメージ／実際の施術例ではありません</span>
         </span>
@@ -63,8 +63,9 @@ const coverLook = looks[0]!;
     clip-path: inset(0 0 100% 0);
   }
   .menu:target, .menu.is-open { visibility: visible; clip-path: inset(0 0 0 0); }
-  :global(.js) .menu { transition: clip-path 0.55s var(--cut), visibility 0s linear 0.55s; }
-  :global(.js) .menu.is-open { transition: clip-path 0.55s var(--cut), visibility 0s; }
+  :global(.ready) .menu { transition: clip-path 0.4s var(--cut), visibility 0s linear 0.4s; }
+  .menu :focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+  :global(.ready) .menu.is-open { transition: clip-path 0.4s var(--cut), visibility 0s; }
   .menu__in { min-height: 100%; padding: 0 var(--m) 32px; display: grid; grid-template-rows: auto 1fr auto; }
   .menu__top { height: var(--hh); display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--irule); }
   .menu__close { display: flex; align-items: center; gap: 12px; height: 44px; }
@@ -101,11 +102,11 @@ const coverLook = looks[0]!;
   .menu__demo { font-size: 11px; color: var(--i60); }
 
   /* 項目は「切り抜き」で順に出る（JS で .is-open が付いたときだけ） */
-  :global(.js) .menu__row, :global(.js) .menu__side { clip-path: inset(0 0 100% 0); transform: translateY(14px); }
-  :global(.js) .menu.is-open .menu__row, :global(.js) .menu.is-open .menu__side {
-    clip-path: inset(0 0 0 0); transform: none;
-    transition: clip-path 0.5s var(--cut), transform 0.5s var(--cut);
-    transition-delay: calc(0.16s + var(--i, 0) * 0.04s);
+  :global(.ready) .menu__row, :global(.ready) .menu__side { opacity: 0; transform: translateY(10px); }
+  :global(.ready) .menu.is-open .menu__row, :global(.ready) .menu.is-open .menu__side {
+    opacity: 1; transform: none;
+    transition: opacity 0.2s linear, transform 0.35s var(--out);
+    transition-delay: calc(0.14s + var(--i, 0) * 0.022s);
   }
   .menu__row:nth-child(1) { --i: 0; } .menu__row:nth-child(2) { --i: 1; } .menu__row:nth-child(3) { --i: 2; }
   .menu__row:nth-child(4) { --i: 3; } .menu__row:nth-child(5) { --i: 4; } .menu__row:nth-child(6) { --i: 5; }

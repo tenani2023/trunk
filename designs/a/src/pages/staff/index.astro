@@ -20,7 +20,7 @@ const rows = staff.map((s) => ({ s, ph: staffPhoto(s)!, looks: looks.filter((l) 
       {rows.map(({ s, ph, looks: ls }, i) => (
         <li class:list={['sf__it', `sf__it--${i % 2 ? 'r' : 'l'}`]}>
           <a class="sf__a" href={`/staff/${s.id}`} data-r5="staff-link">
-            <Photo src={ph.src} alt={ph.alt} sizes="(min-width: 1024px) 30vw, 66vw" widths={[480, 720, 960]} focus={ph.focus} class="sf__ph rv" vt={`staff-${s.id}`} />
+            <Photo src={ph.src} alt={ph.alt} sizes="(min-width: 1024px) 30vw, 66vw" widths={[480, 720, 960]} focus={ph.focus} class="sf__ph rv" vt={`staff-${s.id}`} loading={i === 0 ? 'eager' : 'lazy'} />
             <span class="sf__cap">
               <span class="dsp sf__no">{String(i + 1).padStart(2, '0')}</span>
               <span class="sf__w">
@@ -74,9 +74,10 @@ const rows = staff.map((s) => ({ s, ph: staffPhoto(s)!, looks: looks.filter((l) 
     .sf__h { font-size: 56px; }
     .sf__list { grid-template-columns: repeat(12, 1fr); column-gap: var(--g); row-gap: 0; padding-inline: var(--m); }
     .sf__it { padding: 0; }
-    .sf__it:nth-child(1) { grid-column: 1 / span 4; }
-    .sf__it:nth-child(2) { grid-column: 6 / span 3; margin-top: 30vh; }
-    .sf__it:nth-child(3) { grid-column: 10 / span 3; margin-top: 8vh; }
-    .sf__it:nth-child(4) { grid-column: 3 / span 3; margin-top: -10vh; }
+    /* 4人を同じ大きさで。上下の位置だけを変える（大きさが優劣に見えないように） */
+    .sf__it { grid-column: auto / span 3; }
+    .sf__it:nth-child(2) { margin-top: 14vh; }
+    .sf__it:nth-child(3) { margin-top: 4vh; }
+    .sf__it:nth-child(4) { margin-top: 20vh; }
   }
 </style>

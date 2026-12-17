@@ -2,6 +2,7 @@
 import Base from '~/layouts/Base.astro';
 import Photo from '~/components/Photo.astro';
 import ArtPhoto from '~/components/ArtPhoto.astro';
+import { getImage } from 'astro:assets';
 import LookStrip from '~/components/LookStrip.astro';
 import { mediaR5ByKey as M } from '@/data/media-r5';
 import { brand, area, hours, location, reserveHref } from '@/data/site';
@@ -25,7 +26,7 @@ const credits = staff.map((s) => ({ s, ph: staffPhoto(s)!, looks: looks.filter((
 const item = (name: string) => menu.flatMap((c) => c.items).find((i) => i.name === name)!;
 const priceRows = ['メンズカット', 'カラー（全体）', 'パーマ', '縮毛矯正', 'トリートメント'].map(item);
 const cut = item('カット');
-const introFrames = [looks[5]!, looks[10]!, looks[13]!];
+const introFrames = await Promise.all([looks[5]!, looks[10]!, looks[13]!].map(async (l) => ({ ...l, img: await getImage({ src: l.cover.src, widths: [640, 960], format: 'webp', quality: 70 }) })));
 ---
 <Base page="home" cover>
   <!-- 00 COVER -->
@@ -35,7 +36,7 @@ const introFrames = [looks[5]!, looks[10]!, looks[13]!];
     <div class="intro" data-intro aria-hidden="true">
       {introFrames.map((l) => (
         <div class="intro__f" data-frame data-no={l.nn}>
-          <Photo src={l.cover.src} alt="" sizes="(min-width: 768px) 40vw, 100vw" widths={[640]} focus={l.cover.focus ?? '50% 30%'} loading="eager" />
+          <div class="ph" style={`--f:${l.cover.focus ?? '50% 30%'}`}><img alt="" data-src={l.img.src} data-srcset={l.img.srcSet.attribute} sizes="(min-width: 768px) 56vw, 100vw" decoding="async" /></div>
         </div>
       ))}
       <p class="intro__no lbl">Look <span data-intro-no>00</span> / {looks.length}</p>
@@ -56,7 +57,7 @@ const introFrames = [looks[5]!, looks[10]!, looks[13]!];
       <h1 class="cover__title"><span class="vh">TRUNK　</span>{COLLECTION.title}。</h1>
       <p class="lbl cover__meta">{looks.length} looks / {staff.length} staff</p>
     </div>
-    <p class="cover__alt">写真はイメージです</p>
+    <p class="cover__alt">イメージ写真／実際の施術例ではありません</p>
     <span class="cover__end" data-cover-end></span>
   </section>
 
@@ -66,8 +67,8 @@ const introFrames = [looks[5]!, looks[10]!, looks[13]!];
       spSizes="64vw" pcSizes="44vw" focus="50% 40%" class="st__big rv" />
     <div class="st__txt">
       <h2 class="st__h hd" id="st-h">髪は、<br />毎日着るもの。</h2>
-      <p class="st__p">服は季節で替えても、髪は毎朝同じものを着て出かけます。TRUNK は草津にある4人の美容室。普段の服に合う長さと質感を、{looks.length}のスタイルにまとめました。</p>
-      <p class="st__s mute">このページの写真は、すべてスタイルイメージです。</p>
+      <p class="st__p">服は季節で替えても、髪は毎朝同じものを着て出かけます。TRUNK は草津にある4人の美容室。この春夏は、乾かすだけで形が決まる長さと、光が当たったときに分かる質感を{looks.length}のスタイルに集めました。</p>
+      <p class="st__s mute">このページの写真はすべてスタイルイメージで、実際の施術例ではありません。</p>
     </div>
     <figure class="st__small">
       <Photo src={M['detail-comb-light']!.src} alt={M['detail-comb-light']!.alt} sizes="(min-width: 1024px) 14vw, 34vw" widths={[320, 480]} focus="50% 50%" class="rv" />
@@ -204,15 +205,15 @@ const introFrames = [looks[5]!, looks[10]!, looks[13]!];
 
   /* intro: 最初の訪問だけ。3枚をカットで見せてから表紙へ */
   .intro { display: none; }
-  :global(.intro-on) .intro { display: block; position: absolute; inset: 0; z-index: 2; background: var(--ink); animation: intro-safety 0s linear 3s forwards; }
+  :global(.intro-on) .intro { display: block; position: absolute; inset: 0; z-index: 2; animation: intro-safety 0s linear 3s forwards; }
   .intro__f { position: absolute; inset: 0; visibility: hidden; }
   .intro__f :global(.ph) { position: absolute; inset: 0; }
   .intro__f:global(.on) { visibility: visible; }
   .intro__no { position: absolute; left: var(--m); top: calc(var(--hh) + 40px); }
-  .intro:global(.out) { clip-path: inset(0 0 100% 0); transition: clip-path 0.8s var(--cut); }
+  .intro:global(.out) { clip-path: inset(0 0 100% 0); transition: clip-path 0.7s var(--cut); }
   @keyframes intro-safety { to { visibility: hidden; } }
   :global(.intro-on) .mast span { transform: translateY(0); }
-  :global(.intro-go) .mast span { animation: rise 0.8s var(--cut) both; }
+
   .mast span:nth-child(2) { animation-delay: 0.04s; } .mast span:nth-child(3) { animation-delay: 0.08s; }
   .mast span:nth-child(4) { animation-delay: 0.12s; } .mast span:nth-child(5) { animation-delay: 0.16s; }
   @keyframes rise { from { transform: translateY(70%); } to { transform: none; } }
@@ -252,7 +253,7 @@ const introFrames = [looks[5]!, looks[10]!, looks[13]!];
   .cr__h { font-size: 26px; line-height: 1.5; letter-spacing: 0.1em; margin: 10px 0 14px; }
   .cr__p { font-size: 13.5px; max-width: 26em; }
   .cr__list { display: grid; grid-template-columns: 1fr 1fr; gap: 36px var(--g); padding-inline: var(--m); }
-  .cr__it:nth-child(even) { margin-top: 32px; }
+  .cr__it:nth-child(even) { margin-top: 0; }
   .cr__it a { display: block; }
   .cr__it :global(.cr__ph) { aspect-ratio: 3 / 4; }
   .cr__it :global(.cr__ph img) { filter: grayscale(1) contrast(1.04); transition: filter var(--t2) linear; }

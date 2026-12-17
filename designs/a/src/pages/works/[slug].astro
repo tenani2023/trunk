@@ -28,9 +28,9 @@ const member = d.staffId ? getStaff(d.staffId) : undefined;
 const mph = member ? staffPhoto(member) : undefined;
 const related = (await getRelatedWorks(look.work, 3)).map((w) => looks.find((l) => l.slug === w.id)!);
 const notes = [
-  { k: 'つくり方', v: d.judgment },
   d.finish ? { k: '仕上がり', v: d.finish } : null,
-  d.care ? { k: 'お手入れ', v: d.care } : null,
+  d.care ? { k: '毎日のお手入れ', v: d.care } : null,
+  { k: '担当のつくり方', v: d.judgment },
 ].filter(Boolean) as { k: string; v: string }[];
 ---
 <Base title={`LOOK ${look.nn} ${look.title}`} description={d.lead}>
