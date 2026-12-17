@@ -30,9 +30,10 @@ const path = Astro.url.pathname.replace(/\/$/, '') || '/';
   :global(html:not(.ambient)) .hdr::before { display: none; }
   :global(html:not(.ambient)) .hdr { color: #e9ecee; mix-blend-mode: difference; }
   .hdr.on-media { color: #f2eee7 !important; }
+  .hdr.on-light { color: #1d2023 !important; }
   .mark { font-family: var(--la); font-weight: 500; font-size: 15px; letter-spacing: 0.46em; margin-right: -0.46em; padding: 10px 0; }
-  .clock { display: flex; align-items: baseline; gap: 10px; font-size: 14px; line-height: 1; opacity: 0.86; }
-  .clock .la { font-size: 15px; letter-spacing: 0.06em; min-width: 3.1em; }
+  .clock { display: flex; align-items: baseline; gap: 8px; font-size: 12px; line-height: 1; opacity: 0.6; }
+  .clock .la { font-size: 13px; letter-spacing: 0.06em; min-width: 3.1em; }
   .clock-w { font-size: 10.5px; letter-spacing: 0.2em; white-space: nowrap; }
   .hnav { display: none; }
   .rsv { display: inline-flex; align-items: baseline; gap: 8px; font-size: 14px; letter-spacing: 0.22em; padding: 12px 2px 8px; min-width: 44px; justify-content: center; border-bottom: 1px solid currentColor; }
@@ -40,7 +41,7 @@ const path = Astro.url.pathname.replace(/\/$/, '') || '/';
   .mbtn { display: inline-flex; align-items: center; gap: 10px; padding: 12px 0 12px 6px; }
   .mbtn .mlabel { font-size: 13px; letter-spacing: 0.2em; }
   .bars { width: 22px; height: 7px; border-top: 1px solid currentColor; border-bottom: 1px solid currentColor; }
-  @media (max-width: 380px) { .clock-w { display: none; } }
+  @media (max-width: 1023px) { .clock-w { display: none; } }
   @media (min-width: 1024px) {
     .hdr { height: 76px; grid-template-columns: auto auto 1fr auto auto; gap: 34px; }
     .hnav { display: flex; justify-content: flex-end; gap: 28px; font-size: 13px; letter-spacing: 0.2em; }

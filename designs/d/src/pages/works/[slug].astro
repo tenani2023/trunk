@@ -33,15 +33,19 @@ const script = [
   d.care ? { en: 'At home', jp: 'お手入れ', text: d.care } : null,
 ].filter(Boolean) as { en: string; jp: string; text: string }[];
 ---
-<Base title={d.title} description={d.lead} tone="dawn">
-  <section class="stage" data-tone="dawn" data-time={reel.time} data-word={reel.word}>
-    <div class="st-in" data-frame="full">
-      <div class="st-bar st-top" aria-hidden="true"></div>
-      <Photo class="st-ph" src={c.src} alt={c.alt} focus={c.focus ?? '50% 32%'} sizes="(min-width: 1024px) 40vw, 100vw" eager widths={[480, 768, 1080, 1440]} />
-      <div class="st-bar st-bot">
-        <p class="slate"><b>No. {no}</b>{reel.time}<span class="jp">{getHairstyle(d.hairstyle).label}</span></p>
+<Base title={d.title} description={d.lead} tone={reel.tone}>
+  <section class="stage" data-tone={reel.tone} data-time={reel.time} data-word={reel.word}>
+    <div class="st-in">
+      <Photo class="st-ph" src={c.src} alt={c.alt} focus={c.focus ?? '50% 32%'} sizes="(min-width: 1024px) 46vw, 100vw" eager widths={[480, 768, 1080, 1440]} />
+      <div class="st-bot">
+        <p class="slate"><b>No. {no}</b>{getHairstyle(d.hairstyle).label}・{d.treatments.map((t) => getTreatment(t).label).join('・')}</p>
         <h1 class="st-sub">{d.title}</h1>
         {isSample && <p class="st-demo">{SAMPLE_LABEL}</p>}
+        <div class="st-meta">
+          {member && <a href={`/staff/${member.id}`} data-r5="staff-link" class="st-who"><span class="lb">担当</span>{member.name}</a>}
+          {price && <span class="st-pr"><span class="lb">目安</span><span class="la">{formatYen(price)}</span></span>}
+        </div>
+        <a class="st-rsv" href={reserveHref} data-r5="reserve">{member?.nominatable ? `${member.name.split(' ')[0]}さんに予約・相談する` : 'この髪型を相談する'}<span aria-hidden="true">→</span></a>
       </div>
     </div>
   </section>
@@ -98,24 +102,24 @@ const script = [
 </Base>
 
 <style>
-  .stage { background: var(--ink) !important; color: #ece8e1; }
-  .st-in { position: relative; min-height: 100svh; display: grid; grid-template-rows: calc(64px + 2svh) 1fr auto; }
-  .st-bar { background: var(--ink); }
-  :global(.st-ph) { min-height: 56svh; }
-  .st-bot { padding: 22px var(--pad) calc(28px + env(safe-area-inset-bottom)); display: grid; gap: 10px; }
-  .st-bot .slate { color: #8f8b85; }
-  .st-bot .slate b { color: #e0dcd4; }
-  .st-sub { font-weight: 500; font-size: clamp(19px, 5.4vw, 30px); letter-spacing: 0.12em; line-height: 1.7; }
-  .st-demo { font-size: 11px; letter-spacing: 0.12em; color: #a39d94; }
-
-  .body { padding: 16vh var(--pad) 18vh; }
-  .lead { margin-bottom: 72px; }
-  .script { display: grid; gap: 56px; }
+  .st-in { padding-top: 64px; }
+  :global(.st-ph) { aspect-ratio: 4 / 5; }
+  .st-bot { padding: 24px var(--pad) 8px; display: grid; gap: 10px; }
+  .st-sub { font-weight: 500; font-size: clamp(20px, 5.6vw, 30px); letter-spacing: 0.08em; line-height: 1.65; }
+  .st-demo { font-size: 11.5px; letter-spacing: 0.04em; color: var(--mute); }
+  .st-meta { display: flex; flex-wrap: wrap; gap: 6px 22px; align-items: baseline; font-size: 14.5px; }
+  .st-meta .lb { font-size: 12px; letter-spacing: 0.14em; color: var(--mute); margin-right: 8px; }
+  .st-who { border-bottom: 1px solid var(--line); padding-bottom: 2px; }
+  .st-pr .la { font-size: 18px; font-style: normal; }
+  .st-rsv { margin-top: 8px; display: flex; justify-content: space-between; align-items: center; padding: 15px 18px; font-size: 14.5px; letter-spacing: 0.1em; background: var(--fg); color: var(--bg); }
+  .body { padding: 56px var(--pad) 80px; }
+  .lead { margin-bottom: 48px; }
+  .script { display: grid; gap: 40px; }
   .sc-h { display: flex; align-items: baseline; gap: 14px; margin-bottom: 12px; font-weight: 400; }
   .sc-h .la { font-size: 22px; }
   .sc-h .jp { font-size: 11px; letter-spacing: 0.26em; color: var(--mute); }
   .sc-t { font-size: 15.5px; line-height: 2.15; letter-spacing: 0.08em; max-width: 28em; }
-  .credits { margin: 96px 0 24px; display: grid; gap: 14px; border-top: 1px solid var(--line); padding-top: 40px; }
+  .credits { margin: 64px 0 24px; display: grid; gap: 14px; border-top: 1px solid var(--line); padding-top: 40px; }
   .credits div { display: grid; grid-template-columns: 1fr 1.4fr; gap: 24px; align-items: baseline; }
   .credits dt { text-align: right; font-size: 11px; letter-spacing: 0.24em; color: var(--mute); font-family: var(--jp); }
   .credits dt:first-letter { font-family: inherit; }
@@ -135,12 +139,11 @@ const script = [
   .nx-t { font-size: 13.5px; line-height: 1.8; letter-spacing: 0.06em; }
 
   @media (min-width: 1024px) {
-    .st-in { grid-template-columns: 1fr 1fr; grid-template-rows: 1fr; min-height: 100svh; }
-    .st-top { display: none; }
-    :global(.st-ph) { grid-column: 1; height: 100svh; min-height: 0; }
-    .st-bot { grid-column: 2; align-content: end; padding: 0 8vw 14vh 5vw; gap: 18px; }
+    .st-in { display: grid; grid-template-columns: 1fr 1fr; padding-top: 0; min-height: 100svh; }
+    :global(.st-ph) { grid-column: 1; height: 100svh; aspect-ratio: auto; }
+    .st-bot { grid-column: 2; align-content: center; padding: 76px 8vw 0 5vw; gap: 16px; max-width: 620px; }
     .st-sub { font-size: 34px; line-height: 1.65; }
-    .body { padding: 20vh 8vw; display: grid; grid-template-columns: repeat(12, 1fr); column-gap: 2vw; }
+    .body { padding: 120px 8vw; display: grid; grid-template-columns: repeat(12, 1fr); column-gap: 2vw; }
     .lead { grid-column: 1 / 7; }
     .script { grid-column: 1 / 7; }
     .credits { grid-column: 8 / 13; grid-row: 1 / 3; align-self: start; margin-top: 0; position: sticky; top: 120px; }
