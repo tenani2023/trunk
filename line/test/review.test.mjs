@@ -123,7 +123,7 @@ test('#4 画像の本体は、写真を受け付ける段階（許可あり）�
     await h.tap('aoi', 'カット');
     await h.tap('aoi', 'カットで進む');
     await h.tap('aoi', 'ボブ');
-    await h.tap('aoi', '未確認');
+    await h.tap('aoi', '許可を確認できていない');
     await h.image('aoi', await testImage());
     assert.equal(calls, 0);
     // 写真の段階なら取得し、一時ファイルは処理後に消す

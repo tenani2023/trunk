@@ -21,11 +21,13 @@ export async function caseToPreview(h, u, o = {}) {
   for (const t of treat) await h.tap(u, t);
   await h.tap(u, /で進む$/);
   await h.tap(u, style);
+  // 縦型の確認画面（R4-B）のボタン。「顔を隠す」は画面では「顔を隠して掲載」
+  const scopeLabel = consent === '顔を隠す' ? '顔を隠して掲載' : consent;
   if (o.minor) {
-    await h.tap(u, '18歳未満のお客様');
-    await h.tap(u, consent);
+    await h.tap(u, '18歳未満のお客様（保護者の確認へ）');
+    await h.tap(u, scopeLabel);
     await h.tap(u, '確認できた');
-  } else await h.tap(u, `${consent}（18歳以上）`);
+  } else await h.tap(u, `${scopeLabel}（18歳以上）`);
   for (let i = 0; i < photos; i++) await h.image(u, o.image ?? (await testImage({ hue: 20 + i * 60 })));
   await h.tap(u, mode === '施術前と仕上がり' ? '施術前の写真も送る' : '完了（仕上がりだけ）');
   if (photos > 1) await h.tap(u, '表紙・切り取りOK');

@@ -103,7 +103,7 @@ test('未許諾: 「未確認」は写真の前で止め、下書きに保存。
   await h.tap('rin', 'カラー');
   await h.tap('rin', 'カラーで進む');
   await h.tap('rin', 'ロング');
-  await h.tap('rin', '未確認');
+  await h.tap('rin', '許可を確認できていない');
   assert.match(h.lastText('rin'), /許可が確認できるまで、写真は受け付けません/);
   const id = h.app.db.prepare(`SELECT id FROM posts WHERE input_user_id = ? ORDER BY created_at DESC LIMIT 1`).get(USERS.rin).id;
   await h.image('rin', await testImage());
@@ -132,8 +132,8 @@ test('未成年: 保護者の確認が「まだ」なら止める。確認でき
   await h.tap('rin', 'カット');
   await h.tap('rin', 'カットで進む');
   await h.tap('rin', 'キッズ');
-  await h.tap('rin', '18歳未満のお客様');
-  await h.tap('rin', '顔を隠す');
+  await h.tap('rin', '18歳未満のお客様（保護者の確認へ）');
+  await h.tap('rin', '顔を隠して掲載');
   await h.tap('rin', 'まだ');
   assert.match(h.lastText('rin'), /保護者の方の許可が確認できるまで/);
   const id = h.app.db.prepare(`SELECT id FROM posts WHERE input_user_id = ? ORDER BY rowid DESC LIMIT 1`).get(USERS.rin).id;
@@ -163,8 +163,9 @@ test('別人・未確認ペア: 「違う／わからない」なら比較を出
   const yes = await caseToPreview(h, 'yuto', { mode: '施術前と仕上がり', before: 2, pair: 'yes', angle: 'diff' });
   assert.equal(yes.data.pair.confirmed, true);
   assert.equal(yes.data.pair.sameAngle, false);
-  const mdYes = workMarkdown({ post: yes, snap: { draft: yes.draft, data: yes.data }, revision: 1, images: { after: [{ rel: 'a.jpg', alt: 'a' }], before: { rel: 'b.jpg', alt: 'b' } }, isDemo: true });
-  assert.match(mdYes, /before: \{"src":"b.jpg","alt":"b","sameAngle":false,"pairConfirmed":true\}/);
+  // 実運用（isDemo でない）・異なる原本 → confirmed-same-person
+  const mdYes = workMarkdown({ post: yes, snap: { draft: yes.draft, data: yes.data }, revision: 1, images: { after: [{ rel: 'a.jpg', alt: 'a', source: 'sha256:aaaa' }], before: { rel: 'b.jpg', alt: 'b', source: 'sha256:bbbb' } }, isDemo: false });
+  assert.match(mdYes, /before: \{"src":"b.jpg","alt":"b","sameAngle":false,"pairConfirmed":true,"pairKind":"confirmed-same-person","source":"sha256:bbbb"\}/);
   assert.ok(yes.data.beforeIds.length === 2 && yes.data.pair.beforeId === yes.data.beforeIds[0], '送った順ではなく、選んだ1枚を組み合わせる');
 });
 

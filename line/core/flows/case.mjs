@@ -15,7 +15,7 @@
  * AI の下書きは後続処理（caseTasks）で行う。
  */
 import { createHash, randomBytes } from 'node:crypto';
-import { text as textMsg, flex, box, t as tx, img } from '../msg.mjs';
+import { text as textMsg, flex, box, t as tx, img, btn, sep } from '../msg.mjs';
 import { treatments, hairstyles, concerns, staff as staffList, treatmentLabel, hairstyleLabel, proposeMenu, yen, staffShort, staffById } from '../../site-data.mjs';
 import { ImageError, HIDE_PRESETS } from '../images.mjs';
 import { COMMON, extraQuestions, judgmentIsEnough, suggestConcerns } from '../questions.mjs';
@@ -27,8 +27,39 @@ import { imageSetKey, syncPair, backCheckValid, hideApprovalValid, computePins, 
 const MAX_PHOTOS = 6;
 const SCOPE_LABEL = { face: '顔出し可', 'face-hidden': '顔を隠す', 'back-only': '後ろ姿のみ', unconfirmed: '未確認' };
 /** 18歳以上の方の許可（年齢の確認を同じボタンに含める） */
-const ADULT_SCOPE = { face: '顔出し可（18歳以上）', 'face-hidden': '顔を隠す（18歳以上）', 'back-only': '後ろ姿のみ（18歳以上）' };
-export { SCOPE_LABEL, ADULT_SCOPE };
+const ADULT_SCOPE = { face: '顔出し可（18歳以上）', 'face-hidden': '顔を隠して掲載（18歳以上）', 'back-only': '後ろ姿のみ（18歳以上）' };
+/** 縦型の確認画面の補足（ボタンの下に小さく出す） */
+const SCOPE_NOTE = { face: '顔が写った写真を、そのまま掲載', 'face-hidden': '目元などを隠す加工をして、確認してから掲載', 'back-only': '顔が写っていない写真だけを掲載' };
+const MINOR_LABEL = '18歳未満のお客様（保護者の確認へ）';
+const AGE_UNKNOWN_LABEL = '年齢がわからない（確認してから）';
+const UNCONFIRMED_LABEL = '許可を確認できていない';
+export { SCOPE_LABEL, ADULT_SCOPE, MINOR_LABEL, AGE_UNKNOWN_LABEL, UNCONFIRMED_LABEL };
+
+/**
+ * 縦型の確認画面（Flex のボタンを縦に並べる。すべての選択肢が最初から見える）。
+ * ボタンは質問番号つきの postback（クイックリプライの選択肢と同じ形）。戻る／あとで／中止はクイックリプライに残す。
+ * @param {any} t
+ * @param {string} title
+ * @param {({group: string} | {label: string, v: string, note?: string})[]} items
+ */
+function consentSheet(t, title, items) {
+  const contents = [tx(title, { weight: 'bold', size: 'sm', color: '#232521' })];
+  for (const it of items) {
+    if ('group' in it) {
+      contents.push(sep({ margin: 'md' }), tx(it.group, { size: 'xxs', color: '#8a8d84', margin: 'md' }));
+      continue;
+    }
+    const c = t.choice(it.label, it.v);
+    contents.push(box('vertical', [
+      btn(it.label, c.data, { style: 'secondary' }),
+      ...(it.note ? [tx(it.note, { size: 'xxs', color: '#5b5e57', margin: 'xs', align: 'center' })] : []),
+    ], { margin: 'sm' }));
+  }
+  return flex(`${title}（${items.filter((i) => 'v' in i).map((i) => i.label).join('／')}）`, {
+    type: 'bubble', size: 'mega',
+    body: box('vertical', contents, { paddingAll: '12px', spacing: 'xs' }),
+  }, t.nav());
+}
 
 /** 選んだ施術の表示（「カット＋カラー」） */
 const trLabel = (ids) => ids.map(treatmentLabel).join('＋');
@@ -102,19 +133,34 @@ export const caseSteps = {
     },
   },
 
+  /**
+   * 許可と年齢の確認（R4-B: 縦型の確認画面）。すべての選択肢を最初から縦に並べる（横に隠れるクイックリプライにしない）。
+   * 18歳以上の3つは1タップで許可と年齢の確認を兼ねる。18歳未満は範囲と保護者の確認へ。
+   * 年齢がわからない・許可を確認できていない は、写真の前で止めて下書きに保存（同意として記録しない）。
+   */
   'c.consent': {
     ask(t) {
-      t.q('撮影とWeb掲載について、お客様の許可はどこまで確認できていますか？\n18歳未満の方は「18歳未満のお客様」から。', [
-        ...Object.entries(ADULT_SCOPE).map(([k, l]) => t.choice(l, k)),
-        t.choice('18歳未満のお客様', 'minor'),
-        t.choice('未確認', 'unconfirmed'),
-      ]);
+      t.say(textMsg('撮影とWeb掲載の許可はどこまで確認できていますか？\n下の一覧から1つ選んでください（年齢の確認も兼ねます）。'));
+      t.say(consentSheet(t, '許可と年齢の確認', [
+        { group: '18歳以上のお客様' },
+        ...Object.entries(ADULT_SCOPE).map(([k, l]) => ({ label: l, v: k, note: SCOPE_NOTE[k] })),
+        { group: '確認が必要なとき' },
+        { label: MINOR_LABEL, v: 'minor', note: '掲載の範囲と、保護者の方の許可を確認します' },
+        { label: AGE_UNKNOWN_LABEL, v: 'ageUnknown', note: '確認できるまで写真の前で止めて、下書きに保存します' },
+        { label: UNCONFIRMED_LABEL, v: 'unconfirmed', note: '写真の前で止めて、下書きに保存します' },
+      ]));
     },
     pick(t, v) {
       if (v === 'unconfirmed') {
         t.data.consent = { scope: 'unconfirmed' };
         t.saveData();
         return stopForConsent(t, 'c.consent', 'お客様の許可が確認できるまで、写真は受け付けません。');
+      }
+      if (v === 'ageUnknown') {
+        // 年齢がわからない = 18歳以上と確認できていない。未確認と同じく写真の前で止める（同意として記録しない）
+        t.data.consent = { scope: 'unconfirmed', ageUnknown: true };
+        t.saveData();
+        return stopForConsent(t, 'c.consent', 'お客様の年齢（18歳以上か）が確認できるまで、写真は受け付けません。18歳未満なら保護者の方の許可も必要です。');
       }
       if (v === 'minor') return t.goto('c.minorScope');
       if (!ADULT_SCOPE[v]) return t.ask();
@@ -127,9 +173,13 @@ export const caseSteps = {
 
   'c.minorScope': {
     ask(t) {
-      t.q('18歳未満のお客様です。掲載の許可はどこまで確認できていますか？', [
-        t.choice('顔出し可', 'face'), t.choice('顔を隠す', 'face-hidden'), t.choice('後ろ姿のみ', 'back-only'), t.choice('未確認', 'unconfirmed'),
-      ]);
+      t.say(textMsg('18歳未満のお客様です。掲載の許可はどこまで確認できていますか？\n（このあと保護者の方の許可を確認します）'));
+      t.say(consentSheet(t, '18歳未満のお客様の許可', [
+        { label: '顔出し可', v: 'face', note: SCOPE_NOTE.face },
+        { label: '顔を隠して掲載', v: 'face-hidden', note: SCOPE_NOTE['face-hidden'] },
+        { label: '後ろ姿のみ', v: 'back-only', note: SCOPE_NOTE['back-only'] },
+        { label: UNCONFIRMED_LABEL, v: 'unconfirmed', note: '写真の前で止めて、下書きに保存します' },
+      ]));
     },
     pick(t, v) {
       if (!(v in SCOPE_LABEL)) return t.ask();
