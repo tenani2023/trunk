@@ -1,0 +1,136 @@
+---
+/**
+ * C — MONOGRAPH の共通レイアウト。
+ * - <html lang="ja">、デモ中は noindex, nofollow。判読できるデモ表示。
+ * - JS が無くても：本文・ナビ（目次は :target で開く）・予約導線が使える。
+ * - 予約の入口は reserveHref。外部への送信はしない。
+ */
+import '@fontsource/zen-old-mincho/400.css';
+import '@fontsource/zen-old-mincho/600.css';
+import '@fontsource/libre-caslon-text/400.css';
+import '@fontsource/libre-caslon-text/400-italic.css';
+import '@fontsource/libre-caslon-display/400.css';
+import '@fontsource/ibm-plex-mono/latin-400.css';
+import '../styles/global.css';
+import { sections } from '../lib/mono';
+import { brand, reserveHref, location, hours, area } from '@/data/site';
+
+interface Props { title?: string; description?: string; cover?: boolean; current?: string }
+const { title, description = brand.description, cover = false, current = '' } = Astro.props;
+const fullTitle = title ? `${title} — ${brand.name}` : `${brand.name} — ${area.cityShort}の${brand.kind}`;
+
+
+const isCur = (h: string) => current === h || current.startsWith(h + '/');
+---
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="theme-color" content="#ebe4d6" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <script is:inline>document.documentElement.classList.add('js');</script>
+    <slot name="head" />
+  </head>
+  <body>
+    <a class="sr skip" href="#main">本文へ</a>
+    <p class="demo"><b>DEMO</b>店舗・料金・スタッフ・写真は仮。<wbr />予約は送信されません。</p>
+    <header class:list={['hd', { 'hd--cover': cover }]} data-hd>
+      <a class="hd__mark" href="/" aria-label="TRUNK トップへ">TRUNK<small>美容室</small></a>
+      <nav class="hd__nav" data-r5="nav" aria-label="主要なページ">
+        {sections.map((s) => <a href={s.href} aria-current={isCur(s.href) ? 'page' : undefined}><span class="num">{s.n}</span>{s.jp}</a>)}
+      </nav>
+      <a class="btn-res" href={reserveHref} data-r5="reserve">予約<span class="lbl">Book</span></a>
+      <a class="btn-menu btn-menu--open" href="#index" data-r5="menu-open" aria-controls="index" aria-expanded="false" data-menu-open>目次<i aria-hidden="true"></i></a>
+    </header>
+
+    <div class="idx" id="index" role="dialog" aria-modal="true" aria-label="目次" data-menu>
+      <div class="idx__top">
+        <a class="hd__mark" href="/">TRUNK<small>美容室</small></a>
+        <a class="btn-menu" href="#" data-r5="menu-close" data-menu-close>閉じる</a>
+      </div>
+      <div class="idx__body">
+        <p class="idx__title vert" aria-hidden="true">目次</p>
+        <ul class="idx__list" data-r5="nav">
+          <li style="--i:0"><a href="/"><span class="t">表紙<small>トップ</small></span><span class="num">00</span></a></li>
+          {sections.map((s, i) => <li style={`--i:${i + 1}`}><a href={s.href}><span class="t">{s.jp}<small>{s.sub}</small></span><span class="num">{s.n}</span></a></li>)}
+        </ul>
+        <div class="idx__foot">
+          <a class="btn-res" href={reserveHref} data-r5="reserve">予約の方法<span class="lbl">Book →</span></a>
+          <p class="small">{hours.weekdays.value}（平日）／{hours.weekends.value}（土日祝）<br />定休 {hours.closed.value}<br />{location.access.value}<br /><span class="lbl">仮の情報です</span></p>
+        </div>
+      </div>
+    </div>
+
+    <main id="main"><slot /></main>
+
+    <footer class="colophon">
+      <div class="colophon__in">
+        <p class="colophon__ttl" aria-hidden="true">奥付</p>
+        <dl>
+          <div><dt>店名</dt><dd>{brand.kind} TRUNK（トランク）</dd></div>
+          <div><dt>所在</dt><dd>{location.postal.value} {location.address.value}<br />{location.access.value}</dd></div>
+          <div><dt>営業</dt><dd>平日 {hours.weekdays.value}／土日祝 {hours.weekends.value}<br />定休 {hours.closed.value}</dd></div>
+          <div><dt>予約</dt><dd><a href={reserveHref} data-r5="reserve" style="border-bottom:1px solid currentColor">予約の方法 →</a></dd></div>
+        </dl>
+        <nav class="colophon__nav" aria-label="サイト内">
+          <a href="/">表紙</a>
+          {sections.map((s) => <a href={s.href}>{s.jp}</a>)}
+          <a href="/reserve">予約</a>
+        </nav>
+        <div class="colophon__mark"><span class="big" aria-hidden="true">TRUNK</span></div>
+        <p class="colophon__note">
+          {area.pref}{area.city}の美容室（デモサイト）。店舗情報・料金・スタッフ名は仮のものです。写真はすべてデモ用の素材写真で、TRUNK のお客様・スタッフ・施術例ではありません。
+        </p>
+      </div>
+    </footer>
+
+    <script>
+      const hd = document.querySelector<HTMLElement>('[data-hd]');
+      const hdMark = hd?.querySelector<HTMLElement>('.hd__mark');
+      const onScroll = () => { const st = scrollY > 8; hd?.classList.toggle('is-stuck', st); if (hd?.classList.contains('hd--cover') && hdMark) hdMark.tabIndex = st ? 0 : -1; };
+      addEventListener('scroll', onScroll, { passive: true }); onScroll();
+
+      // 目次：JS があれば :target ではなくクラスで開閉し、フォーカスを管理する
+      const menu = document.querySelector<HTMLElement>('[data-menu]');
+      const openers = document.querySelectorAll<HTMLAnchorElement>('[data-menu-open]');
+      const closer = document.querySelector<HTMLAnchorElement>('[data-menu-close]');
+      let last: HTMLElement | null = null;
+      const bg = () => Array.from(document.body.children).filter((el) => el !== menu && el.tagName !== 'SCRIPT') as HTMLElement[];
+      const setOpen = (open: boolean) => {
+        if (!menu) return;
+        bg().forEach((el) => { el.inert = open; });
+        menu.classList.toggle('is-open', open);
+        menu.classList.toggle('is-anim', open);
+        document.documentElement.classList.toggle('menu-open', open);
+        openers.forEach((o) => o.setAttribute('aria-expanded', String(open)));
+        if (open) { last = document.activeElement as HTMLElement; closer?.focus(); } else { last?.focus(); }
+      };
+      openers.forEach((o) => o.addEventListener('click', (e) => { e.preventDefault(); setOpen(true); }));
+      closer?.addEventListener('click', (e) => { e.preventDefault(); setOpen(false); });
+      addEventListener('keydown', (e) => {
+        if (!menu?.classList.contains('is-open')) return;
+        if (e.key === 'Escape') setOpen(false);
+        if (e.key === 'Tab') {
+          const f = Array.from(menu.querySelectorAll<HTMLElement>('a, button')).filter((x) => x.offsetParent !== null);
+          const first = f[0], lastEl = f[f.length - 1];
+          if (e.shiftKey && document.activeElement === first) { e.preventDefault(); lastEl?.focus(); }
+          else if (!e.shiftKey && document.activeElement === lastEl) { e.preventDefault(); first?.focus(); }
+        }
+      });
+      if (location.hash === '#index') { history.replaceState(null, '', location.pathname); }
+
+      // 出現
+      const els = document.querySelectorAll<HTMLElement>('[data-rv]');
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window)) {
+        els.forEach((e) => e.classList.add('is-in'));
+      } else {
+        const io = new IntersectionObserver((es) => es.forEach((en) => { if (en.isIntersecting) { en.target.classList.add('is-in'); io.unobserve(en.target); } }), { rootMargin: '0px 0px -8% 0px' });
+        els.forEach((e) => io.observe(e));
+      }
+    </script>
+  </body>
+</html>

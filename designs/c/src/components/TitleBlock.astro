@@ -1,0 +1,23 @@
+---
+// 表題欄：図面の右下にある枠のように、事例の仕様をまとめる。値の無い項目は出さない。
+import type { Work } from '@/lib/works';
+import { plateNo, spec, kindNote } from '../lib/mono';
+interface Props { work: Work; heading?: 'h1' | 'h2' | 'p'; class?: string }
+const { work, heading = 'p', class: cls } = Astro.props;
+const no = await plateNo(work);
+const rows = spec(work).filter((r) => r.k !== '要素').map((r) => ({ ...r, w: r.v.length > 9 }));
+// 半幅の行が奇数なら、最後の半幅の行を全幅にして空きの升目を作らない
+const halves = rows.filter((r) => !r.w);
+if (halves.length % 2) halves[halves.length - 1]!.w = true;
+const H = heading;
+---
+<div class:list={['tb', cls]}>
+  <div class="tb__head">
+    <p class="tb__no"><span class="pl">Plate<b>{no}</b></span></p>
+    <div class="tb__name"><span class="lbl lbl--jp">名称</span><H class="t">{work.data.title}</H>{work.data.design.length > 0 && <span class="tb__el small">{work.data.design.join("・")}</span>}</div>
+  </div>
+  <dl>
+    {rows.map((r) => <div class={r.w ? 'w' : undefined}><dt>{r.k}</dt><dd>{r.v}</dd></div>)}
+  </dl>
+  <p class="tb__foot"><span>{kindNote(work)}</span><span class="num">TRUNK / KUSATSU</span></p>
+</div>
