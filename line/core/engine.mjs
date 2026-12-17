@@ -21,10 +21,12 @@ import { staffShort } from '../site-data.mjs';
 import { caseSteps, caseTasks } from './flows/case.mjs';
 import { columnSteps, columnTasks } from './flows/column.mjs';
 import { manageSteps, manageTasks, handleCommand, notifyPublished, afterPublished } from './flows/manage.mjs';
+import { memoSteps } from './flows/memo.mjs';
 
 export const MENU = [
   { v: 'case', label: '事例を投稿' },
   { v: 'column', label: 'コラムを書く' },
+  { v: 'memo', label: '相談メモ' },
   { v: 'drafts', label: '下書き・修正' },
   { v: 'manage', label: '公開済みを管理' },
 ];
@@ -33,7 +35,7 @@ const NAV_LABEL = { back: '戻る', later: 'あとで', cancel: '中止' };
 const NAV_TEXT = { 戻る: 'back', あとで: 'later', 中止: 'cancel' };
 
 /** @type {Record<string, any>} */
-const STEPS = { ...caseSteps, ...columnSteps, ...manageSteps };
+const STEPS = { ...caseSteps, ...columnSteps, ...manageSteps, ...memoSteps };
 /** @type {Record<string, {compute: Function, apply: Function}>} */
 const TASKS = { ...caseTasks, ...columnTasks, ...manageTasks };
 
@@ -48,6 +50,7 @@ export class Engine {
    * @param {import('./ai.mjs').MockAiWriter} o.ai
    * @param {import('./publish.mjs').Publisher} o.publisher
    * @param {import('./topics.mjs').TopicPlanner} o.topics
+   * @param {import('./content/index.mjs').ContentServices} o.content
    * @param {import('../config.mjs').LineConfig} o.config
    * @param {(id: string, variant?: string, file?: string, o?: {focus?: string}) => string} o.mediaUrl
    * @param {(postId: string, rev: number) => string} o.previewUrl
@@ -316,6 +319,10 @@ export class Engine {
     if (flow === 'column') {
       t.begin('column', null);
       return t.goto('j.entry', { history: false });
+    }
+    if (flow === 'memo') {
+      t.begin('memo', null);
+      return t.goto('n.topic', { history: false });
     }
     if (flow === 'drafts') {
       t.begin('drafts', null);

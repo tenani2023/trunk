@@ -12,7 +12,9 @@
  * | 外部情報 | 固定例（テストデータの JSON）のみ。取得処理は未実装 |
  * | 相談メモ | 固定例のみ。LINE から記録する入口は未実装 |
  *
- * API への接続（SearchConsoleApiSource・Ga4DataApiSource）は無効の雛形。ネットワークには出ない。
+ * API への接続は line/adapters/search-console.mjs・ga4.mjs（R4-C。実装済み・認証情報が無ければ無効）。
+ * 取得結果は line/tools/fetch-metrics.mjs が .private/metrics/<種類>/evidence.json に書き、ここで読む。
+ * 下の SearchConsoleApiSource・Ga4DataApiSource は R3 の雛形（同期・常に欠測）で、互換のために残している。
  */
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
@@ -105,6 +107,22 @@ export function parseGa4ApiJson(json) {
   return (o.rows ?? []).map((r) => ({ page: String(r.dimensionValues?.[0]?.value ?? ''), views: num(r.metricValues?.[0]?.value) })).filter((r) => r.page);
 }
 
+/**
+ * API で取得した結果（line/tools/fetch-metrics.mjs が書く dir/evidence.json）。形は adapters の loadEvidence と同じ。
+ * real は書いた側の値をそのまま使う（API の実取得なら true）
+ */
+function readEvidence(dir, source) {
+  const f = path.join(dir, 'evidence.json');
+  if (!existsSync(f)) return null;
+  try {
+    const o = JSON.parse(readFileSync(f, 'utf8'));
+    if (o.source !== source) return { source, missing: true, reason: 'evidence.json の種類が違います' };
+    return { ...o, missing: false, real: o.real === true, label: o.real === true ? (o.label ?? '実データ（API）') : 'テストデータ' };
+  } catch {
+    return { source, missing: true, reason: 'evidence.json を読めません' };
+  }
+}
+
 const readMeta = (dir) => {
   const f = path.join(dir, 'export.json');
   return existsSync(f) ? JSON.parse(readFileSync(f, 'utf8')) : {};
@@ -117,6 +135,8 @@ const readMeta = (dir) => {
  */
 export function importSearchConsoleExport(dir) {
   if (!existsSync(dir)) return { source: 'search-console', missing: true, reason: 'エクスポートなし' };
+  const ev = readEvidence(dir, 'search-console');
+  if (ev) return ev;
   try {
     const meta = readMeta(dir);
     const read = (p) => {
@@ -138,6 +158,8 @@ export function importSearchConsoleExport(dir) {
 /** dir/export.json + dir/current/pages.csv（または current.json）・previous も同様 */
 export function importGa4Export(dir) {
   if (!existsSync(dir)) return { source: 'analytics', missing: true, reason: 'エクスポートなし' };
+  const ev = readEvidence(dir, 'analytics');
+  if (ev) return ev;
   try {
     const meta = readMeta(dir);
     const read = (p) => {

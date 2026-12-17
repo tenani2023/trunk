@@ -29,6 +29,7 @@ import { Engine } from './core/engine.mjs';
 import { renderCasePreview, renderColumnPreview, token } from './core/preview.mjs';
 import { revokedItems, findStructural, sanitizeHtml, sanitizeXml, scrubServed, currentEpoch, distEpoch } from './core/revocation.mjs';
 import { FOCUS } from './core/case-images.mjs';
+import { ContentServices } from './core/content/index.mjs';
 
 const UI_FILE = fileURLToPath(new URL('./ui/index.html', import.meta.url));
 
@@ -57,14 +58,21 @@ export function createApp(over = {}) {
       if (p.kind === 'case') {
         const c = posts.consent(p.id);
         if (!c || c.withdrawn_at) continue;
-        cases.push({ slug: p.slug, postId: p.id, title: s.draft.title, treatments: s.data.treatments, hairstyle: s.data.hairstyle, concerns: s.data.concerns ?? [], request: s.draft.request, judgment: s.draft.judgment, care: s.draft.care, menu: s.data.price?.decision === 'approved' ? s.data.price.menu : [] });
+        cases.push({ slug: p.slug, postId: p.id, staffId: s.data.staffId, date: p.created_at.slice(0, 10), title: s.draft.title, treatments: s.data.treatments, hairstyle: s.data.hairstyle, concerns: s.data.concerns ?? [], request: s.draft.request, judgment: s.draft.judgment, care: s.draft.care, menu: s.data.price?.decision === 'approved' ? s.data.price.menu : [] });
       } else {
         articles.push({ slug: p.slug, postId: p.id, title: s.draft.title, answer: s.draft.answer, topics: s.draft.topics, sections: s.draft.sections, relatedWorks: s.draft.relatedWorks, relatedMenu: s.draft.relatedMenu, authorId: s.draft.authorId, date: s.draft.originalDate ?? p.created_at });
       }
     }
     return { cases, articles };
   };
-  const topics = new TopicPlanner({ root: config.root, fixturesDir: over.fixturesDir ?? path.join(config.root, 'line/fixtures'), livePosts });
+  // R4-C: 相談メモ・出典台帳・生成数の上限・知見・品質評価（topics より先に作り、互いに参照する）
+  /** @type {TopicPlanner} */
+  let topics;
+  const content = new ContentServices({ db, root: config.root, livePosts, topics: () => topics, config });
+  topics = new TopicPlanner({
+    root: config.root, fixturesDir: over.fixturesDir ?? path.join(config.root, 'line/fixtures'), livePosts,
+    memos: content.memos, registry: content.registry, metricsDir: config.metricsDir,
+  });
 
   /** 確認用の画像URL。file を渡すと、その版に固定したファイル（pins）を指す */
   const mediaUrl = (id, variant = 'clean', file, o = {}) => {
@@ -79,7 +87,7 @@ export function createApp(over = {}) {
   const previewUrl = (postId, rev) => `${config.publicBase}/preview/${postId}?r=${rev}&t=${token(config.mediaSecret, 'preview', postId, rev)}`;
 
   const staffFor = (userId) => receiver.staffFor(userId);
-  const engine = new Engine({ db, client, outbox, posts, images, ai, publisher, topics, config, mediaUrl, previewUrl, staffFor });
+  const engine = new Engine({ db, client, outbox, posts, images, ai, publisher, topics, content, config, mediaUrl, previewUrl, staffFor });
   const receiver = new WebhookReceiver({ db, client, engine, config, outbox, life, hooks });
   const platform = new MockPlatform({ config, db, webhookUrl: () => `${config.publicBase}/webhook` });
 
@@ -314,13 +322,21 @@ export function createApp(over = {}) {
   receiver.resume();
   publisher.recover();
 
-  async function close() {
-    await receiver.idle();
-    await publisher.idle();
+  /**
+   * 停止（R4 作業環境の安全）: 新しいビルドを始めず、このアプリが起動したビルドの子プロセスだけを PID で止め、
+   * 処理中のイベントと反映の列が落ち着くのを待ってから DB を閉じる。待つ時間には上限がある（ハングさせない）。
+   */
+  async function close({ timeoutMs = 60_000 } = {}) {
+    publisher.abort();
+    let timer;
+    const settled = Promise.all([receiver.idle(), publisher.idle()]);
+    const timedOut = await Promise.race([settled.then(() => false), new Promise((r) => { timer = setTimeout(() => r(true), timeoutMs); })]);
+    clearTimeout(timer);
+    if (timedOut) console.warn(`[line] 停止の待ち時間（${timeoutMs}ms）を超えました。DB を閉じます`);
     db.close();
   }
 
-  return { config, db, client, outbox, life, hooks, posts, images, ai, publisher, topics, engine, receiver, platform, handler, demoHandler, close, mediaUrl, previewUrl };
+  return { config, db, client, outbox, life, hooks, posts, images, ai, publisher, topics, content, engine, receiver, platform, handler, demoHandler, close, mediaUrl, previewUrl };
 }
 
 const MIME = {
@@ -377,10 +393,13 @@ export async function startServers(over = {}) {
   app.config.demoBase = `http://127.0.0.1:${app.config.demoPort}`;
   return {
     app,
+    /** 停止: アプリ（ビルドの子プロセスを含む）を止め、待ち受けと残っている接続を閉じる */
     async stop() {
       await app.close();
-      await new Promise((r) => srv.close(r));
-      await new Promise((r) => demo.close(r));
+      for (const server of [srv, demo]) {
+        server.closeAllConnections?.();
+        await new Promise((r) => server.close(() => r(undefined)));
+      }
     },
   };
 }

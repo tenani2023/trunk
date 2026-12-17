@@ -115,11 +115,12 @@
   .menubar[aria-expanded="false"] .caret { transform: rotate(-135deg) translate(-2px, 0); }
 
   /* リッチメニュー */
-  .rich { flex: none; display: grid; grid-template-columns: 1fr 1fr; background: var(--paper); border-top: 1px solid rgba(0,0,0,.08); }
+  .rich { flex: none; display: grid; grid-template-columns: repeat(6, 1fr); background: var(--paper); border-top: 1px solid rgba(0,0,0,.08); }
   .rich[hidden] { display: none; }
-  .rich button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; height: 92px; border-right: 1px solid rgba(35,37,33,.12); border-bottom: 1px solid rgba(35,37,33,.12); color: var(--brand); }
-  .rich button:nth-child(2n) { border-right: 0; }
-  .rich button:nth-child(n+3) { border-bottom: 0; }
+  /* 上段2つ（事例・コラム）は大きく、下段3つ（相談メモ・下書き・管理）は小さく（R4-C で相談メモを追加） */
+  .rich button { grid-column: span 2; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; height: 76px; border-right: 1px solid rgba(35,37,33,.12); color: var(--brand); }
+  .rich button:nth-child(-n+2) { grid-column: span 3; height: 84px; border-bottom: 1px solid rgba(35,37,33,.12); }
+  .rich button:nth-child(2), .rich button:nth-child(5) { border-right: 0; }
   .rich svg { width: 26px; height: 26px; stroke: var(--moss); fill: none; stroke-width: 1.4; }
   .rich b { font-size: 14px; font-weight: 600; letter-spacing: .04em; }
   .rich small { font-size: 10.5px; color: #7a7d75; letter-spacing: .02em; }
@@ -170,6 +171,7 @@
   <nav class="rich" id="rich" aria-label="リッチメニュー">
     <button data-menu="case" data-label="事例を投稿"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><circle cx="9" cy="9" r="1.8"/><path d="m4 17 5-5 4 4 3-3 4 4"/></svg><b>事例を投稿</b><small>写真と施術の判断</small></button>
     <button data-menu="column" data-label="コラムを書く"><svg viewBox="0 0 24 24"><path d="M5 19h4L19 9l-4-4L5 15z"/><path d="m13 7 4 4"/></svg><b>コラムを書く</b><small>AIが候補を出します</small></button>
+    <button data-menu="memo" data-label="相談メモ"><svg viewBox="0 0 24 24"><path d="M5 5h14v10H9l-4 4z"/><path d="M9 9h6M9 12h4"/></svg><b>相談メモ</b><small>聞かれたことを記録</small></button>
     <button data-menu="drafts" data-label="下書き・修正"><svg viewBox="0 0 24 24"><path d="M7 4h7l4 4v12H7z"/><path d="M14 4v4h4M10 13h5M10 16h5"/></svg><b>下書き・修正</b><small>続きから・確認待ち</small></button>
     <button data-menu="manage" data-label="公開済みを管理"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M4 12h16M12 4c2.5 2.5 2.5 13.5 0 16M12 4c-2.5 2.5-2.5 13.5 0 16"/></svg><b>公開済みを管理</b><small>修正・取り下げ</small></button>
   </nav>

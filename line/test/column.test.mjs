@@ -56,6 +56,11 @@ test('AIにおまかせ: 候補は3件まで。カードはタイトル・今書
   await h.tap('rin', /^根拠を見る$/);
 });
 
+/** 追加質問（R4-C: 最大3問）が出ていれば「答えずに進む」で残りを飛ばす */
+async function skipRestFollowUps(u) {
+  if (/（答えなくても進めます）/.test(h.lastText(u))) await h.tap(u, '答えずに進む');
+}
+
 test('記事重複: 既存と同じ問いは「既存記事を改善」になる（新規を作らない）', async () => {
   const bangs = cands('rin').find((c) => c.target?.slug === 'bangs-straight');
   assert.ok(bangs, '相談メモ「前髪だけ縮毛矯正…」は既存記事 bangs-straight と同じ問い');
@@ -74,6 +79,7 @@ test('記事重複: 既存と同じ問いは「既存記事を改善」になる
   await h.tap('aoi', '1を選ぶ');
   assert.match(h.lastText('aoi'), /実際にはどんな場合に勧めませんか/);
   await h.text('aoi', '襟足のくせがとても強い方には、結べる長さより少し長めを勧めます。');
+  await skipRestFollowUps('aoi'); // R4-C: 足りない材料の質問が続けば、残りは飛ばす
   const p = h.app.posts.get(session('aoi').postId);
   assert.equal(p.slug, 'bob-how-short', '既存記事と同じURLを更新');
   assert.equal(p.draft.title, '結べるボブ、どこまで短くできる？');
@@ -139,8 +145,12 @@ test('AI（模擬）は入力された文章だけで書く（新しい事実を
   const c = cands('rin').find((x) => x.mode === 'new' && x.materials.answer.length && x.materials.conditions.length);
   assert.ok(c, '材料のそろった候補がある');
   await h.tap('rin', `${c.no}を選ぶ`);
+  // R4-C: 答え・条件がそろっていても、実例の判断などが足りなければ聞く（飛ばせる）
+  const asked = h.app.posts.get(session('rin').postId).data.followUps ?? [];
+  assert.ok(asked.every((f) => !['answer', 'conditions'].includes(f.kind)), '材料にある項目（答え・条件）は聞かない');
+  await skipRestFollowUps('rin');
   const p = h.app.posts.get(session('rin').postId);
-  assert.equal(p.revision, 1, '材料が足りていれば追加の質問なしで下書き');
+  assert.equal(p.revision, 1, '飛ばしても下書きができる');
   const material = JSON.stringify(p.data.candidate.materials) + (p.data.followUp?.a ?? '');
   for (const s of p.draft.sections) for (const para of s.paras) {
     const core = para.replace(/^「[^」]+」では、/, '');

@@ -166,6 +166,41 @@ CREATE TABLE IF NOT EXISTS kv (
   v TEXT NOT NULL
 );
 
+-- R4-C: スタッフの相談メモ（個人情報を伏せた短い文と話題だけ。元の文は残さない）
+CREATE TABLE IF NOT EXISTS consult_memos (
+  id         TEXT PRIMARY KEY,
+  staff_id   TEXT NOT NULL,
+  input_user TEXT,
+  topics     TEXT NOT NULL,
+  text       TEXT NOT NULL,
+  redactions TEXT,
+  created_at TEXT NOT NULL
+);
+
+-- R4-C: 外部の公開情報の出典台帳（取得した URL・発行元・取得日時・内容のハッシュ・利用条件の注記）
+CREATE TABLE IF NOT EXISTS source_registry (
+  url          TEXT PRIMARY KEY,
+  publisher    TEXT,
+  title        TEXT,
+  published    TEXT,
+  summary      TEXT,
+  fetched_at   TEXT NOT NULL,
+  sha256       TEXT NOT NULL,
+  license_note TEXT,
+  status       TEXT NOT NULL,
+  flags        TEXT,
+  bytes        INTEGER
+);
+
+-- R4-C: 記事の下書きの生成記録（大量生成を防ぐ上限の計算に使う）
+CREATE TABLE IF NOT EXISTS generation_log (
+  id         INTEGER PRIMARY KEY AUTOINCREMENT,
+  kind       TEXT NOT NULL,
+  post_id    TEXT,
+  staff_id   TEXT,
+  created_at TEXT NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS jobs (
   id          INTEGER PRIMARY KEY AUTOINCREMENT,
   type        TEXT NOT NULL,

@@ -10,11 +10,18 @@ import { cleanText } from '../markdown.mjs';
 import { paragraphs, headingFor } from '../ai.mjs';
 import { audit } from '../../db.mjs';
 import { sendPreview, canTouch } from './manage.mjs';
+import { followUpQuestions, applyFollowUps } from '../content/followup.mjs';
+import { computeRelations } from '../content/linking.mjs';
+import { findMenuItem } from '../../site-data.mjs';
 
-const FOLLOW = {
-  answer: 'この問いに、ひとことで答えるなら？',
-  conditions: '実際にはどんな場合に勧めませんか？',
-};
+/** R3-F1 の下書き（followUp が1問だけ）を、R4-C の形（followUps の配列）にそろえる */
+function followList(d) {
+  if (!d.followUps && d.followUp) {
+    d.followUps = [{ ...d.followUp }];
+    d.followIdx = d.followUp.a ? 1 : 0;
+  }
+  return d.followUps ?? [];
+}
 
 /** @type {Record<string, any>} */
 export const columnSteps = {
@@ -116,20 +123,49 @@ export const columnSteps = {
     },
   },
 
+  /**
+   * 担当への追加質問（R4-C: 足りない項目だけ、最大3問。どれも飛ばせる）。
+   * 「答えずに進む」は残りもすべて飛ばして下書きへ。「この質問は飛ばす」は次の質問へ。
+   */
   'j.follow': {
     ask(t) {
-      const f = t.data.followUp;
-      t.q(`${f.q}\n（答えなくても進めます）`, [t.choice('答えずに進む', 'skip')]);
+      const list = followList(t.data);
+      const i = t.data.followIdx ?? 0;
+      const f = list[i];
+      if (!f) return t.goto('j.generate');
+      const head = list.length > 1 ? `追加の質問 ${i + 1}/${list.length}（足りない材料だけ聞いています）\n` : '';
+      t.q(`${head}${f.q}\n（答えなくても進めます）`, [
+        t.choice('答えずに進む', 'skip'),
+        ...(i + 1 < list.length ? [t.choice('この質問は飛ばす', 'next')] : []),
+      ]);
     },
     text(t, s) {
       const v = cleanText(s, 600);
       if (!v) return t.ask();
-      t.data.followUp.a = v;
+      const list = followList(t.data);
+      const i = t.data.followIdx ?? 0;
+      if (!list[i]) return t.goto('j.generate');
+      list[i].a = v;
+      if (list[i].kind === (t.data.followUp?.kind ?? null)) t.data.followUp = { ...t.data.followUp, a: v }; // R3-F1 の形にも残す
+      t.data.followIdx = i + 1;
       t.saveData();
-      return t.goto('j.generate');
+      return t.data.followIdx < list.length ? t.refresh() : t.goto('j.generate');
     },
     pick(t, v) {
-      if (v === 'skip') return t.goto('j.generate');
+      const list = followList(t.data);
+      const i = t.data.followIdx ?? 0;
+      if (v === 'skip') {
+        for (const f of list.slice(i)) f.skipped = true;
+        t.data.followIdx = list.length;
+        t.saveData();
+        return t.goto('j.generate');
+      }
+      if (v === 'next' && list[i]) {
+        list[i].skipped = true;
+        t.data.followIdx = i + 1;
+        t.saveData();
+        return t.data.followIdx < list.length ? t.refresh() : t.goto('j.generate');
+      }
       return t.ask();
     },
   },
@@ -141,6 +177,17 @@ export const columnSteps = {
       if (ctx.genState === 'failed' && ctx.genSeq === t.session.seq) return genFailed(t);
       if (ctx.genState === 'pending' && ctx.genSeq === t.session.seq) {
         t.say(textMsg('下書きを作っています。少しお待ちください。'));
+        return;
+      }
+      // 大量生成をしない: 直近7日の下書きの生成数が上限なら作らない（入力は下書きに保存したまま）
+      const lim = t.e.content.limiter.check();
+      if (!lim.ok) {
+        audit(t.e.db, { actor: t.userId, staffId: t.staff.staffId, action: 'ai.limited', postId: t.post.id, detail: { used: lim.used, max: lim.max } });
+        t.save({ resume: { flow: 'column', step: 'j.generate', ctx: { history: [] } } });
+        t.end();
+        t.say(textMsg(`今週の記事の下書きは上限（${lim.max}件）に達しています（記事を量産しないための上限です）。\n選んだテーマと答えは下書きに保存しました。${lim.nextAt ? `${lim.nextAt.slice(0, 10)} 以降に` : 'あとで'}「下書き・修正」から作れます。`, [
+          { label: '下書き・修正', data: 'a=menu&v=drafts' },
+        ]));
         return;
       }
       ctx.genState = 'pending';
@@ -167,7 +214,7 @@ export const columnSteps = {
     text(t, s) {
       const v = cleanText(s, 600);
       if (!v) return t.ask();
-      const d = structuredClone(t.post.draft);
+      const d = withStaffText(t.post.draft, v);
       if (!d.answer) d.answer = v;
       else {
         const h = headingFor('supplement', v);
@@ -201,7 +248,7 @@ export const columnSteps = {
     text(t, s) {
       const v = cleanText(s, 600);
       if (!v) return t.ask();
-      const d = structuredClone(t.post.draft);
+      const d = withStaffText(t.post.draft, v);
       const ref = t.session.ctx.ref;
       if (ref === 'answer') d.answer = v;
       else {
@@ -220,7 +267,7 @@ export const columnSteps = {
     text(t, s) {
       const v = cleanText(s, 60);
       if (v.length < 4) return t.ask();
-      return revise(t, { ...t.post.draft, title: v }, 'タイトルを変えました');
+      return revise(t, { ...withStaffText(t.post.draft, v), title: v }, 'タイトルを変えました');
     },
   },
 };
@@ -293,11 +340,16 @@ function chooseCandidate(t, c) {
   }
   t.session.postId = post.id;
   t._post = null;
-  const m = c.materials;
-  const hasAnswer = m.answer.length || (c.mode === 'update');
-  const kind = !hasAnswer ? 'answer' : !m.conditions.length ? 'conditions' : null;
-  if (kind) {
-    t.data.followUp = { kind, q: FOLLOW[kind], a: null };
+  // 足りない材料だけを担当に聞く（R4-C。実例の事例の判断・お手入れの文があれば聞かない）
+  const existing = c.mode === 'update' ? e.topics.articles().find((a) => a.slug === c.target?.slug) : null;
+  const qs = followUpQuestions({
+    topics: c.topics ?? [], mode: c.mode, materials: c.materials, existing,
+    insights: e.content.materials(c.topics ?? []), max: e.config.followupMax ?? 3,
+  });
+  if (qs.length) {
+    t.data.followUps = qs.map((q) => ({ ...q, a: null, skipped: false }));
+    t.data.followIdx = 0;
+    t.data.followUp = { kind: qs[0].kind, q: qs[0].q, a: null }; // R3-F1 の形（1問目）も残す
     t.saveData();
     return t.goto('j.follow');
   }
@@ -316,11 +368,7 @@ export const columnTasks = {
       if (!post) return null;
       const d = post.data;
       const c = d.candidate;
-      const materials = structuredClone(c.materials);
-      if (d.followUp?.a) {
-        if (d.followUp.kind === 'answer') materials.answer.unshift(d.followUp.a);
-        else materials.conditions.push(d.followUp.a);
-      }
+      const materials = applyFollowUps(c.materials, followList(structuredClone(d)));
       const existing = c.mode === 'update' ? e.topics.articles().find((a) => a.slug === c.target.slug) : null;
       const topics = (c.topics ?? []).filter((x) => journalTopicIds.includes(x));
       const draft = await e.ai.writeColumn({
@@ -331,10 +379,25 @@ export const columnTasks = {
         existing: existing ? { title: existing.title, answer: existing.answer, sections: existing.sections, date: existing.date } : undefined,
         materials,
       });
-      if (existing) {
-        draft.relatedWorks = [...new Set([...(existing.relatedWorks ?? []), ...draft.relatedWorks])];
-        draft.relatedMenu = [...new Set([...(existing.relatedMenu ?? []), ...draft.relatedMenu])];
-      }
+      // 関連（事例・料金・担当）を計算して理由つきで書く（R4-C linking.mjs）。既存記事の関連は残す
+      const text = [draft.answer, ...draft.sections.flatMap((x) => [x.h ?? '', ...x.paras, ...(x.list ?? [])])].join('\n');
+      const rel = computeRelations({
+        title: draft.title, topics: draft.topics, text, materialWorks: materials.cases.map((x) => x.slug), authorStaffId: draft.authorId,
+        existing: existing ? { relatedWorks: existing.relatedWorks, relatedMenu: existing.relatedMenu, authorId: existing.authorId, source: existing.source } : null,
+        works: e.content.works(),
+      });
+      draft.relatedWorks = rel.relatedWorks;
+      draft.relatedMenu = rel.relatedMenu;
+      draft.authorId = rel.authorId;
+      draft.relationReasons = rel.reasons;
+      // 品質評価のための入力の控え（どの文も、ここにたどれる必要がある）
+      draft.trace = {
+        staff: [...materials.answer, ...materials.conditions, ...materials.care, ...materials.beforeConsult, ...(materials.judgment ?? [])],
+        works: materials.cases.map((x) => ({ slug: x.slug, title: x.title, text: [x.judgment, x.care].filter(Boolean).join('\n') })),
+        existing: existing ? [existing.title, existing.answer, ...(existing.sections ?? []).flatMap((x) => [x.h ?? '', ...(x.paras ?? []), ...(x.list ?? [])])].filter(Boolean) : [],
+        menu: rel.relatedMenu.map((n) => findMenuItem(n)).filter(Boolean).map((i) => ({ name: i.name, price: i.price, minutes: i.minutes })),
+        sources: [],
+      };
       return { draft, version: post.version, existing: existing ? { title: existing.title, source: existing.source, authorId: existing.authorId } : null };
     },
     apply(t, p, r, error) {
@@ -352,6 +415,7 @@ export const columnTasks = {
       }
       const { draft, existing } = r;
       e.posts.newRevision(t.post, draft, t.userId);
+      e.content.limiter.record({ postId: t.post.id, staffId: t.staff.staffId });
       t.session.ctx.history = [];
       t.session.ctx.genState = null;
       t.session.step = 'j.confirm';
@@ -360,6 +424,13 @@ export const columnTasks = {
     },
   },
 };
+
+/** スタッフが修正で入れた文を、品質評価の入力の控えに足した下書きの写し */
+function withStaffText(draft, v) {
+  const d = structuredClone(draft);
+  d.trace = { ...(d.trace ?? {}), staff: [...(d.trace?.staff ?? []), v] };
+  return d;
+}
 
 function revise(t, draft, label) {
   t.e.posts.newRevision(t.post, draft, t.userId);

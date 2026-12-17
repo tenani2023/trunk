@@ -113,6 +113,17 @@ const journal = defineCollection({
       reviewerId: z.string().optional(),
       relatedWorks: z.array(z.string()).default([]),
       relatedMenu: z.array(z.string()).default([]),
+      /**
+       * 関連の理由（R4-C。任意・後方互換。LINE で生成した記事だけが持つ。表示には使わない）。
+       * line/core/content/linking.mjs が書く: works = 事例 slug → 理由、menu = 品名 → 理由（料金表の値）、author = 執筆者の理由
+       */
+      relationReasons: z
+        .object({
+          works: z.record(z.string(), z.string()).default({}),
+          menu: z.record(z.string(), z.string()).default({}),
+          author: z.string().optional(),
+        })
+        .optional(),
       photo: z.object({ src: image(), alt: z.string() }).optional(),
       /** トップで大きく扱う */
       pick: z.number().optional(),

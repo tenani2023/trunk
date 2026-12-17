@@ -106,6 +106,12 @@ export function journalMarkdown({ post, snap, revision, isDemo, liveSlugs }) {
     reviewerId: draft.reviewerId || undefined,
     relatedWorks: (draft.relatedWorks ?? []).filter((s) => liveSlugs.has(s)),
     relatedMenu: draft.relatedMenu ?? [],
+    // 関連の理由（R4-C linking.mjs。表示には使わない。確認・監査用）。書き出す関連だけに絞る
+    relationReasons: draft.relationReasons ? {
+      works: Object.fromEntries(Object.entries(draft.relationReasons.works ?? {}).filter(([s]) => liveSlugs.has(s))),
+      menu: draft.relationReasons.menu ?? {},
+      author: draft.relationReasons.author,
+    } : undefined,
     origin: 'line',
     revision,
     isDemo,

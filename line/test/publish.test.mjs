@@ -100,6 +100,8 @@ test('事例からコラム: 「この施術の判断をコラムにする」→
   await h.tap('aoi', '1を選ぶ');
   assert.match(h.lastText('aoi'), /ひとことで答えるなら/, '答えの材料が無いので一問だけ聞く');
   await h.text('aoi', 'アッシュ寄りの色にするのは、赤みが出やすい髪の方です。');
+  // R4-C: 足りない材料の質問（最大3問）が続けば、残りは「答えずに進む」
+  if (/（答えなくても進めます）/.test(h.lastText('aoi'))) await h.tap('aoi', '答えずに進む');
   const id = h.app.engine.getSession(USERS.aoi).postId;
   await h.tap('aoi', '説明を補う');
   await h.text('aoi', '明るさを大きく上げたい方には、ブリーチの相談からはじめます。');

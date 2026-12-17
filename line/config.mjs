@@ -34,6 +34,10 @@ export const PROJECT_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.
  * @property {number} settleMs        順不同対策: ユーザーごとのキューで待つ時間
  * @property {boolean} markDemo       true = LINE 投稿を isDemo: true で書き出す（ローカル模擬の既定）
  * @property {boolean} mockEnabled    模擬LINE画面と /mock/* を有効にする（LINE_MOCK=0 で無効。実接続時は無効にする）
+ * @property {number} maxDraftsPerWeek  記事の下書きを AI で作る上限（直近7日・全員で。大量生成をしない。LINE_MAX_DRAFTS_PER_WEEK）
+ * @property {number} followupMax     コラムの追加質問の上限（1〜3。LINE_FOLLOWUP_MAX）
+ * @property {string} metricsDir      Search Console・GA4 の取得結果の置き場（.private/metrics。line/tools/fetch-metrics.mjs が書く）
+ * @property {object} [quality]       品質評価の設定の上書き（quality.mjs の QUALITY_DEFAULTS）
  */
 
 /** @param {Partial<LineConfig> & {dataDir?: string}} [over] @returns {LineConfig} */
@@ -66,6 +70,9 @@ export function loadConfig(over = {}) {
     settleMs: 120,
     markDemo: true,
     mockEnabled: process.env.LINE_MOCK !== '0',
+    maxDraftsPerWeek: Number(process.env.LINE_MAX_DRAFTS_PER_WEEK ?? 5),
+    followupMax: Math.max(1, Math.min(3, Number(process.env.LINE_FOLLOWUP_MAX ?? 3))),
+    metricsDir: path.join(dataDir, 'metrics'),
     ...over,
   };
   for (const d of [cfg.uploadsDir, cfg.incomingDir, cfg.derivedDir, cfg.mockContentDir]) mkdirSync(d, { recursive: true });

@@ -11,6 +11,8 @@ import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import path from 'node:path';
 import { parseFrontmatter, parseBody } from './markdown.mjs';
 import { importSearchConsoleExport, importGa4Export } from './sources.mjs';
+import { decideArticle } from './content/decision.mjs';
+import { findIntentMatches } from './content/intent.mjs';
 import { journalTopicLabel, staffById, treatmentLabel, hairstyleLabel, concernLabel } from '../site-data.mjs';
 
 /** 比較用の正規化 */
@@ -57,24 +59,45 @@ export class TopicPlanner {
    * @param {string} o.fixturesDir    テストデータ
    * @param {() => {articles: any[], cases: any[]}} o.livePosts  公開済みのLINE投稿
    * @param {string[]} [o.extraJournalDirs]  既存記事として一緒に読むフォルダ（試験の「既存記事と重複」の条件用）
+   * @param {{ asNotes: () => any[] }} [o.memos]  LINE で記録した相談メモ（R4-C）
+   * @param {{ asExternal: () => any }} [o.registry]  外部情報の出典台帳（R4-C。取得したものがあれば固定例の代わりに使う）
+   * @param {string} [o.metricsDir]  Search Console・GA4 の取得結果（.private/metrics。line/tools/fetch-metrics.mjs が書く）。あれば固定例より優先
    */
-  constructor({ root, fixturesDir, livePosts, extraJournalDirs = [] }) {
+  constructor({ root, fixturesDir, livePosts, extraJournalDirs = [], memos = null, registry = null, metricsDir = null }) {
     this.root = root;
     this.fixturesDir = fixturesDir;
     this.livePosts = livePosts;
     this.extraJournalDirs = extraJournalDirs;
+    this.memos = memos;
+    this.registry = registry;
+    this.metricsDir = metricsDir;
   }
 
-  /** 根拠データ。エクスポートのフォルダがあれば取り込み（sources.mjs）、無ければ固定例の JSON */
+  /**
+   * 根拠データ。取得結果（metricsDir）→ エクスポートのフォルダ → 固定例の JSON の順に使う。
+   * 相談メモは、固定例（テストデータ）と LINE で記録したもの（実際の記録）を、それぞれの表示つきで合わせる。
+   */
   evidence() {
     const f = (n) => readJson(path.join(this.fixturesDir, n));
-    const sc = path.join(this.fixturesDir, 'search-console-export');
-    const ga = path.join(this.fixturesDir, 'ga4-export');
+    const pick = (name) => [this.metricsDir && path.join(this.metricsDir, name), path.join(this.fixturesDir, `${name}-export`)].find((d) => d && existsSync(d));
+    const sc = pick('search-console');
+    const ga = pick('ga4');
+    const fixtureNotes = f('consult-notes.test.json');
+    const memoNotes = this.memos?.asNotes() ?? [];
+    const notes = [
+      ...(fixtureNotes.missing ? [] : (fixtureNotes.notes ?? []).map((n) => ({ ...n, _real: fixtureNotes.real, _label: fixtureNotes.label }))),
+      ...memoNotes.map((n) => ({ ...n, _real: true, _label: 'LINEの相談メモ' })),
+    ];
+    const notesEv = {
+      source: 'consult-notes', missing: !notes.length, reason: notes.length ? undefined : '相談メモなし',
+      real: !!memoNotes.length && fixtureNotes.missing, label: memoNotes.length ? (fixtureNotes.missing ? 'LINEの相談メモ' : 'LINEの相談メモ＋テストデータ') : fixtureNotes.label,
+      fetchedAt: memoNotes.length ? new Date().toISOString() : fixtureNotes.fetchedAt, notes,
+    };
     return {
-      notes: f('consult-notes.test.json'),
-      search: existsSync(sc) ? importSearchConsoleExport(sc) : f('search-console.test.json'),
-      analytics: existsSync(ga) ? importGa4Export(ga) : f('analytics.test.json'),
-      external: f('external-topics.test.json'),
+      notes: notesEv,
+      search: sc ? importSearchConsoleExport(sc) : f('search-console.test.json'),
+      analytics: ga ? importGa4Export(ga) : f('analytics.test.json'),
+      external: this.registry?.asExternal() ?? f('external-topics.test.json'),
     };
   }
 
@@ -93,14 +116,10 @@ export class TopicPlanner {
     return [...bySlug.values()];
   }
 
-  /** 同じ問いの既存記事 */
+  /** 同じ問いの既存記事（R4-C: 検索意図の判定 intent.mjs。同義語・問いの型・否定まで見る） */
   findDuplicate(title) {
-    let best = null;
-    for (const a of this.articles()) {
-      const s = similarity(title, a.title);
-      if (s >= DUP_THRESHOLD && (!best || s > best.score)) best = { article: a, score: s };
-    }
-    return best;
+    const m = findIntentMatches(title, this.articles()).find((x) => x.verdict === 'same');
+    return m ? { article: m.article, score: m.score, reasons: m.reasons } : null;
   }
 
   /**
@@ -167,8 +186,8 @@ export class TopicPlanner {
     const ns = seed.note ? [seed.note] : notes.filter(near);
     for (const n of ns) {
       score += 3;
-      testData ||= !ev.notes.real;
-      why.push(`相談メモ（${ev.notes.label}）：直近28日 ${n.count28}件（前28日 ${n.count28prev ?? '不明'}件）・${staffById(n.staffId)?.name ?? n.staffId}`);
+      testData ||= !n._real;
+      why.push(`相談メモ（${n._label ?? ev.notes.label}）：直近28日 ${n.count28}件（前28日 ${n.count28prev ?? '不明'}件）・${staffById(n.staffId)?.name ?? n.staffId}`);
       if (n.season?.includes(month)) { score += 1; now.push([1, '今の季節の相談に多い話題']); why.push(`季節：${month}月の相談に多い話題（相談メモより）`); }
       if (n.count28prev != null && n.count28 > n.count28prev) now.push([4, '相談メモで最近増えている質問']);
       else now.push([7, '相談メモにある質問']);
@@ -206,13 +225,9 @@ export class TopicPlanner {
     // 関連記事: 同じ問いの記事（更新の対象）か、近い内容の記事
     let related = dup ? dup.article : null;
     if (!related) {
-      let best = null;
-      for (const a of this.articles()) {
-        // 近い内容: 言い回しが近く（0.3以上）、カテゴリも重なる記事だけ（言い回しの偶然の一致で関連にしない）
-        const s = similarity(seed.title, a.title);
-        if (s >= 0.3 && (a.topics ?? []).some((x) => seed.topics.includes(x)) && (!best || s > best.s)) best = { a, s };
-      }
-      related = best?.a ?? null;
+      // 近い内容: 検索意図が「近い」（related）で、カテゴリも重なる記事だけ（言い回しの偶然の一致で関連にしない）
+      const near = findIntentMatches(seed.title, this.articles()).find((m) => m.verdict === 'related' && (m.article.topics ?? []).some((x) => seed.topics.includes(x)));
+      related = near?.article ?? null;
     }
     // 閲覧（アクセス解析）。対象の記事のページだけ。検索のクリックとは別に書く
     if (related && !ev.analytics.missing) {
@@ -225,6 +240,8 @@ export class TopicPlanner {
       }
     }
     if (dup) why.push(`既存記事：「${dup.article.title}」と同じ問い（一致度 ${dup.score.toFixed(2)}）→ 新しい記事にせず更新`);
+    // 新規か更新かの判断（意図の重複＋既存ページの成績＋新しさ。欠測は欠測と書く）
+    const decision = decideArticle({ question: seed.title, articles: this.articles(), search: ev.search, analytics: ev.analytics });
     const materials = {
       answer: ns.map((n) => n.answer).filter(Boolean),
       conditions: ns.map((n) => n.conditions).filter(Boolean),
@@ -247,6 +264,7 @@ export class TopicPlanner {
       relatedWorks: materials.cases.map((c) => c.slug),
       noteIds: ns.map((n) => n.id),
       noteCount: ns.reduce((a, n) => a + (n.count28 ?? 0), 0),
+      decision: { action: decision.action, priority: decision.priority, reasons: decision.reasons, missing: decision.missing },
       materials,
       score,
     };

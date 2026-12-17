@@ -11,7 +11,7 @@
  * 許可の撤回: ビルド開始時の撤回の世代を覚え、入れ替えの直前に世代が変わっていたら作り直す。
  * 入れ替える出力に撤回済みの事例の URL・画像名が1つでも残っていたら入れ替えない（revocation.mjs）。
  */
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync, statSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
@@ -58,6 +58,27 @@ export class Publisher {
     /** @type {(job: any, result: {ok: boolean, url?: string, error?: string}) => Promise<void>} */
     this.onDone = async () => {};
     this.running = null;
+    /**
+     * 作業環境の安全（R4）: このプロセスが起動したビルドの子プロセス（ハンドル）。停止はこの記録した子だけを PID で行う。
+     * @type {Set<import('node:child_process').ChildProcess>}
+     */
+    this.children = new Set();
+    /** 停止中（新しいジョブを始めない。実行中のビルドは中断して、次の起動でやり直す） */
+    this.closing = false;
+  }
+
+  /** いま動いているビルドの子プロセスの PID（試験・停止の確認用） */
+  childPids() {
+    return [...this.children].map((c) => c.pid).filter(Boolean);
+  }
+
+  /**
+   * 停止: 新しいジョブを始めず、このプロセスが起動したビルドの子プロセスだけを止める（名前・パターンでは止めない）。
+   * 中断したジョブは「待機中」に戻し、次の起動で最初からやり直す。
+   */
+  abort() {
+    this.closing = true;
+    for (const c of this.children) killChildTree(c);
   }
 
   /** 同じ投稿・同じ版・同じ種類のジョブが待機中/実行中なら、それを返す（二重押し対策） */
@@ -129,7 +150,7 @@ export class Publisher {
   async #run(jobId) {
     const job = this.db.prepare('SELECT * FROM jobs WHERE id = ?').get(jobId);
     this.scheduled.delete(jobId);
-    if (!job || job.status !== 'queued' || this.life.dead) return; // 取り消された・処理済み
+    if (!job || job.status !== 'queued' || this.life.dead || this.closing) return; // 取り消された・処理済み・停止中
     const setJob = (status, log) =>
       this.db.prepare(`UPDATE jobs SET status = ?, log = ?, ${status === 'running' ? 'started_at' : 'finished_at'} = ? WHERE id = ?`).run(status, log ?? null, now(), job.id);
     setJob('running');
@@ -158,6 +179,12 @@ export class Publisher {
         this.onDone(job, result);
       });
     } catch (e) {
+      if (this.closing && !this.life.dead) {
+        // 停止のための中断: 失敗にせず待機中に戻す（次の起動でやり直す）
+        this.db.prepare(`UPDATE jobs SET status = 'queued', log = ? WHERE id = ?`).run('停止のため中断（次の起動で最初からやり直し）', job.id);
+        this.running = null;
+        return;
+      }
       if (e instanceof Requeue && (job.requeues ?? 0) < 3) {
         // 例: ビルド中に許可が撤回された → 反映せず、最新の状態で作り直す
         this.db.prepare(`UPDATE jobs SET status = 'queued', log = ?, requeues = requeues + 1 WHERE id = ?`).run(e.message, job.id);
@@ -325,8 +352,11 @@ export class Publisher {
     writeFileSync(path.join(stageRoot, 'tsconfig.json'), JSON.stringify({ extends: rel(stageRoot, path.join(config.root, 'tsconfig.json')) }, null, 2));
     // コンテンツのデータストアは毎回作り直す（stage の場所が変わっても古い画像パスを引きずらない。画像キャッシュは残す）
     rm(path.join(config.astroCacheDir, 'data-store.json'));
-    const args = [bin, 'build', '--root', stageRoot, '--config', rel(stageRoot, path.join(config.root, 'line/astro.stage.config.mjs')), '--outDir', outDir];
+    let args = [bin, 'build', '--root', stageRoot, '--config', rel(stageRoot, path.join(config.root, 'line/astro.stage.config.mjs')), '--outDir', outDir];
+    // 試験用: ビルドの代わりに別の Node のコマンドを走らせる（停止時の後片付けの試験）
+    if (this.hooks.buildArgs) args = this.hooks.buildArgs(args);
     return new Promise((resolve, reject) => {
+      if (this.closing) return reject(new Error('停止中のためビルドしません'));
       const child = spawn(process.execPath, args, {
         cwd: config.root,
         env: {
@@ -338,13 +368,17 @@ export class Publisher {
         },
         stdio: ['ignore', 'pipe', 'pipe'],
       });
+      this.children.add(child);
+      this.hooks.onSpawn?.(child.pid);
       let out = '';
       child.stdout.on('data', (d) => (out += d));
       child.stderr.on('data', (d) => (out += d));
-      const timer = setTimeout(() => child.kill(), 10 * 60 * 1000);
-      child.on('error', (e) => { clearTimeout(timer); reject(e); });
+      // 時間切れ（10分）: この子プロセス（と、その子）だけを PID で止める
+      const timer = setTimeout(() => killChildTree(child), 10 * 60 * 1000);
+      child.on('error', (e) => { clearTimeout(timer); this.children.delete(child); reject(e); });
       child.on('close', (code) => {
         clearTimeout(timer);
+        this.children.delete(child);
         if (code === 0) resolve(out);
         else reject(new Error(`astro build が失敗しました（終了コード ${code}）\n${out.replace(/\x1b\[[0-9;]*m/g, '').slice(-1200)}`));
       });
@@ -431,4 +465,20 @@ function swap(next, cur) {
   if (existsSync(cur)) renameSync(cur, prev);
   renameSync(next, cur);
   rm(prev);
+}
+
+/**
+ * このプロセスが spawn した子（ハンドルを持っているもの）だけを、その PID で止める。
+ * Windows では子の子（ビルドが起動したもの）も含めて taskkill /PID <pid> /T /F（PID 指定。イメージ名では止めない）。
+ * @param {import('node:child_process').ChildProcess} child
+ */
+export function killChildTree(child) {
+  if (!child?.pid || child.exitCode !== null || child.signalCode !== null) return;
+  if (process.platform === 'win32') {
+    spawnSync('taskkill', ['/PID', String(child.pid), '/T', '/F'], { stdio: 'ignore', windowsHide: true, timeout: 10_000 });
+  } else {
+    try {
+      child.kill('SIGKILL');
+    } catch { /* 既に終わっている */ }
+  }
 }

@@ -117,6 +117,8 @@ export class MockAiWriter {
     };
     if (first.length > 2) add(headingFor('answer', join(first.slice(2))), join(first.slice(2)));
     for (const c of m.conditions) add(headingFor('conditions', c), c);
+    // 追加質問で担当が答えた「実際の施術で見ていること」（R4-C）
+    for (const c of m.judgment ?? []) add(headingFor('supplement', c), c);
     for (const c of m.care) add(headingFor('care', c), c);
     for (const c of m.cases) {
       const j = join(sentences(c.judgment).slice(0, 2));

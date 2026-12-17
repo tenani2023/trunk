@@ -2,6 +2,7 @@
  * 確認画面（プレビュー）・掲載・下書き・公開済みの管理。
  * 確認画面のボタンは投稿ID＋版を持つ。最新の版でない・掲載手続き中・権限なしは、何も変えずに断る。
  */
+import { qualityText } from '../content/quality.mjs';
 import { encodeData, text as textMsg, flex, box, t as tx, img, row, btn, uriBtn, sep } from '../msg.mjs';
 import { STATUS } from '../posts.mjs';
 import { audit, now } from '../../db.mjs';
@@ -88,7 +89,9 @@ export function sendPreview(t, post) {
       uriBtn('スマホで全体を見る', url, { style: 'link' }),
     ], { spacing: 'sm', paddingAll: '12px' }),
   }));
-  t.say(textMsg(`全体のプレビュー：\n${url}\n直したいところがあれば下から選んでください。`, [
+  // 品質チェック（R4-C。規則だけで決まる。止める問題があれば掲載できない）
+  const quality = t.e.content.evaluate(d, { mode: p.data.candidate?.mode ?? 'new', slug: p.slug, data: p.data });
+  t.say(textMsg(`全体のプレビュー：\n${url}\n\n${qualityText(quality)}\n\n直したいところがあれば下から選んでください。`, [
     { label: '掲載する', data: cmd(p, 'publish') },
     { label: '短く', data: cmd(p, 'short') },
     { label: '説明を補う', data: cmd(p, 'supplement') },
@@ -200,7 +203,13 @@ function publish(t, post) {
 /** 掲載前の確認（許可・加工の確認・写真・本文） */
 export function publishProblem(e, post) {
   const d = post.draft;
-  if (post.kind === 'column') return d?.answer ? null : '冒頭の答えが空です。「説明を補う」か「この段落を直す」で入れてください。';
+  if (post.kind === 'column') {
+    if (!d?.answer) return '冒頭の答えが空です。「説明を補う」か「この段落を直す」で入れてください。';
+    // 品質評価（R4-C）: 入力にたどれない文・入力に無い数字・医療の断定・地名の機械的な挿入・既存記事との重複は掲載しない
+    const q = e.content.evaluate(d, { mode: post.data?.candidate?.mode ?? 'new', slug: post.slug, data: post.data });
+    if (!q.publishable) return `品質チェックで止める問題があります（${q.blocking.length}件）。\n${q.blocking.slice(0, 3).map((i) => `・${i.message}`).join('\n')}`;
+    return null;
+  }
   // 掲載するのは確認画面の版の控え。写真の確認もその控えで判断する
   const data = e.posts.snapshot(post.id, post.revision)?.data ?? post.data;
   if (!e.posts.consentOk(post.id)) {
