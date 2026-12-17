@@ -107,7 +107,7 @@ test('検索意図: 既存のコラム（src/content/journal）から同じ問�
 
 test('相談メモ: 名前・電話・メール・住所・年齢などを伏せる（お客様・娘さんなどは名前にしない）', () => {
   const r = redactPersonal('田中さん(35歳)から。電話090-1234-5678、mail a.b@example.com、草津市大路1丁目2-3、LINE ID: hana_77。お客様の娘さんはブリーチなしで明るくしたい');
-  assert.doesNotMatch(r.text, /田中|090|example|大路1丁目|hana_77|35歳/);
+  assert.doesNotMatch(r.text, /田中|090|example|大路1丁目|hana_77|35歳|-3/);
   assert.match(r.text, /〇〇さん/);
   assert.match(r.text, /お客様の娘さん/, '一般の呼び方は残す');
   assert.match(r.text, /ブリーチなしで明るくしたい/);
@@ -156,6 +156,10 @@ test('相談メモ（LINE）: メニュー → 話題 → 一言で、2タップ
     assert.equal(rows.length, 1);
     assert.doesNotMatch(rows[0].text, /佐藤|080/);
     assert.equal(rows[0].input_user.startsWith('u_'), true, '入力者は userId のハッシュ');
+    const transcript = h.app.db.prepare('SELECT payload FROM mock_transcript').all().map((r) => r.payload).join('\n');
+    assert.doesNotMatch(transcript, /佐藤|080-1111/, '模擬画面の会話の記録にも元の文を残さない');
+    const events = h.app.db.prepare('SELECT payload FROM webhook_events WHERE payload IS NOT NULL').all();
+    assert.equal(events.length, 0, '処理済みのイベントの本文は消えている');
     await h.tap('rin', '集計を見る');
     assert.match(h.lastText('rin'), /相談メモの集計/);
     // 候補: LINE の相談メモから出た候補には「テストデータ」を付けない
@@ -358,4 +362,49 @@ test('LINE のコラム: 確認画面に品質チェックを出し、止める�
   } finally {
     await h.stop();
   }
+});
+
+// ───────── 独立レビュー（Codex）の指摘への回帰試験
+
+test('回帰: 「お」「ご」で始まる名前・「子」で終わる名前も伏せる。「〜の」の前の名前も伏せ、一般の呼び方は残す', () => {
+  for (const [input, gone] of [['おおたさんの相談', 'おおた'], ['金子さんから', '金子'], ['ご本人の田中様', '田中'], ['高橋のお母さんが同席', '高橋']]) {
+    const r = redactPersonal(input);
+    assert.ok(!r.text.includes(gone), `${input} → ${r.text}`);
+    assert.equal(r.redactions['名前'], 1, input);
+  }
+  assert.match(redactPersonal('高橋のお母さんが同席').text, /〇〇のお母さん/);
+  for (const keep of ['このお客様は', 'うちの娘さん', 'お子さん', '保護者の方', '担当さん']) assert.equal(redactPersonal(keep).text, keep, keep);
+});
+
+test('回帰: 話題ごとの件数は、その話題のメモだけを数える（複数の話題のメモがまとまっても）', () => {
+  const db = new DatabaseSync(':memory:');
+  db.exec('CREATE TABLE consult_memos (id TEXT PRIMARY KEY, staff_id TEXT NOT NULL, input_user TEXT, topics TEXT NOT NULL, text TEXT NOT NULL, redactions TEXT, created_at TEXT NOT NULL)');
+  const store = new MemoStore(db);
+  const now = Date.parse('2026-12-18T12:00:00Z');
+  store.add({ staffId: 'aoi', topics: ['color', 'homecare'], text: '色持ちをよくする家でのお手入れは？', at: new Date(now - 86_400_000).toISOString() });
+  store.add({ staffId: 'rin', topics: ['homecare'], text: '色持ちをよくする、自宅のお手入れは？', at: new Date(now - 86_400_000).toISOString() });
+  const agg = store.aggregate({ now });
+  assert.equal(agg.topics.find((t) => t.topic === 'color').questions[0].current, 1);
+  assert.equal(agg.topics.find((t) => t.topic === 'homecare').questions[0].current, 2);
+});
+
+test('回帰: 入力の文に作った主張を書き足した文・小見出しの医療の断定は止める', () => {
+  const appended = { ...okDraft, answer: '当日の夜から洗って大丈夫です。乾かすときに根元を押さえつけないことのほうが大事で、ダメージもすべてなくなります。' };
+  assert.ok(evaluateArticle({ draft: appended, trace: okTrace }).blocking.some((i) => i.code === 'untraced'));
+  const heading = { ...okDraft, sections: [{ h: '副作用なしで発毛しますか？', paras: okDraft.sections[0].paras }] };
+  assert.ok(evaluateArticle({ draft: heading, trace: okTrace }).blocking.some((i) => i.code === 'medical' && /小見出し/.test(i.where)));
+  // 句点・つなぎの語の違いだけなら通す
+  const tiny = { ...okDraft, answer: '当日の夜から洗って大丈夫です。乾かすときは、根元を押さえつけないことのほうが大事です。' };
+  assert.equal(evaluateArticle({ draft: tiny, trace: okTrace }).blocking.length, 0);
+});
+
+test('回帰: 生成数の上限は、確かめると同時に1件分を確保する（続けて確保しても超えない）。失敗したら戻す', () => {
+  const db = openDb(':memory:');
+  const lim = new GenerationLimiter(db, { maxPerWeek: 1 });
+  const a = lim.reserve({ postId: 'a' });
+  const b = lim.reserve({ postId: 'b' });
+  assert.equal(a.ok, true);
+  assert.equal(b.ok, false, '確保の時点で数に入るので、2人目は作れない');
+  lim.release(a.id);
+  assert.equal(lim.reserve({ postId: 'b' }).ok, true, '失敗して戻した分はまた使える');
 });

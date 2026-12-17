@@ -146,11 +146,13 @@ async function settle(timeout = 30_000) {
   await page.waitForTimeout(450);
 }
 const reEsc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+/** 「掲載する」「再実行」などは反映（astro build）が終わるまで「反映中」が出るので、長めに待つ */
+const SLOW = new Set(['掲載する', '再実行', '撤回を記録して取り下げる']);
 async function chip(label) {
   const b = page.locator('#quick .chip').filter({ hasText: new RegExp(`^${reEsc(label)}$`) });
   await b.first().click();
   count('taps', label);
-  await settle();
+  await settle(SLOW.has(label) ? 600_000 : 30_000);
 }
 const hasChip = async (label) => (await page.locator('#quick .chip').filter({ hasText: new RegExp(`^${reEsc(label)}$`) }).count()) > 0;
 /** 縦型の確認画面などの、カードの本文のボタン（Flex の body） */

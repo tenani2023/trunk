@@ -82,7 +82,19 @@ export function parseRobots(text) {
   return groups;
 }
 
-const ruleRe = (p) => new RegExp('^' + p.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*').replace(/\\\$$/, '$'));
+/**
+ * robots.txt の規則と要求のパスを同じ形にそろえる（RFC 9309）: 予約されていない文字の %XX はほどき、そのほかの %XX は大文字に、
+ * ASCII 以外の文字は UTF-8 の %XX にする（「/%70rivate」と「/private」、「/髪」と「/%E9%AB%AA」を同じに扱う）
+ */
+export function normalizeRobotsPath(p) {
+  return String(p)
+    .replace(/%[0-9a-fA-F]{2}/g, (m) => {
+      const c = String.fromCharCode(parseInt(m.slice(1), 16));
+      return /[A-Za-z0-9\-._~]/.test(c) ? c : m.toUpperCase();
+    })
+    .replace(/[^\x00-\x7f]/gu, (c) => encodeURIComponent(c));
+}
+const ruleRe = (p) => new RegExp('^' + normalizeRobotsPath(p).replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*').replace(/\\\$$/, '$'));
 
 /**
  * @param {ReturnType<typeof parseRobots>} groups
@@ -94,8 +106,9 @@ export function robotsAllows(groups, userAgent, pathAndQuery) {
   const mine = groups.filter((g) => g.agents.some((a) => a !== '*' && token.includes(a)));
   const use = mine.length ? mine : groups.filter((g) => g.agents.includes('*'));
   let best = null;
+  const target = normalizeRobotsPath(pathAndQuery);
   for (const g of use) for (const r of g.rules) {
-    if (!ruleRe(r.path).test(pathAndQuery)) continue;
+    if (!ruleRe(r.path).test(target)) continue;
     const len = r.path.length;
     if (!best || len > best.len || (len === best.len && r.allow && !best.allow)) best = { len, allow: r.allow };
   }
@@ -215,7 +228,7 @@ export class ExternalFetcher {
         await res.body?.cancel().catch(() => {});
         entry = { at: this.now(), groups: [] };
       } else if (res.status >= 200 && res.status < 300) {
-        const buf = await readLimited(res, 512 * 1024);
+        const buf = await readLimited(res, 512 * 1024, this.config.timeoutMs);
         entry = { at: this.now(), groups: parseRobots(buf.toString('utf8')) };
       } else {
         await res.body?.cancel().catch(() => {});
@@ -269,7 +282,7 @@ export class ExternalFetcher {
       }
       let buf;
       try {
-        buf = await readLimited(res, this.config.maxBytes);
+        buf = await readLimited(res, this.config.maxBytes, this.config.timeoutMs);
       } catch (e) {
         return { ok: false, reason: e instanceof HttpError ? e.message : String(e) };
       }

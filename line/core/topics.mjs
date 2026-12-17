@@ -203,12 +203,16 @@ export class TopicPlanner {
     if (!ev.search.missing) {
       const hits = (ev.search.queries ?? []).filter((r) => queryMatch(seed.title, r.query) >= 0.5);
       if (hits.length) {
-        const sum = (k, p) => hits.reduce((s, r) => s + (r[k]?.[p] ?? 0), 0);
-        score += sum('clicks', 'current') > 0 ? 2 : 1;
+        // 合計。不明（null。取得が途中までの期間）が1つでもあれば合計も不明（0 にしない）
+        const sum = (k, p) => (hits.some((r) => r[k]?.[p] == null) ? null : hits.reduce((s, r) => s + r[k][p], 0));
+        const show = (v) => (v == null ? '不明' : `${v}回`);
+        score += (sum('clicks', 'current') ?? 0) > 0 ? 2 : 1;
         testData ||= !ev.search.real;
         const per = ev.search.periods?.current;
-        why.push(`検索（${ev.search.label}${per ? ` ${per.start}〜${per.end}` : ''}）：表示 ${sum('impressions', 'current')}回（前期間 ${sum('impressions', 'previous')}回）・クリック ${sum('clicks', 'current')}回／検索語「${hits.map((r) => r.query).join('」「')}」`);
-        now.push(sum('impressions', 'current') > sum('impressions', 'previous') ? [2, '検索での表示が増えている'] : [6, '検索で表示されている']);
+        why.push(`検索（${ev.search.label}${per ? ` ${per.start}〜${per.end}` : ''}）：表示 ${show(sum('impressions', 'current'))}（前期間 ${show(sum('impressions', 'previous'))}）・クリック ${show(sum('clicks', 'current'))}／検索語「${hits.map((r) => r.query).join('」「')}」`);
+        const ic = sum('impressions', 'current');
+        const ip = sum('impressions', 'previous');
+        now.push(ic != null && ip != null && ic > ip ? [2, '検索での表示が増えている'] : [6, '検索で表示されている']);
       }
     }
     // 外部の公開情報（テーマと日付だけ）
@@ -235,7 +239,7 @@ export class TopicPlanner {
       if (pg) {
         testData ||= !ev.analytics.real;
         const per = ev.analytics.periods?.current;
-        why.push(`閲覧（${ev.analytics.label}${per ? ` ${per.start}〜${per.end}` : ''}）：/journal/${related.slug} ${pg.views.current}回（前期間 ${pg.views.previous}回）`);
+        why.push(`閲覧（${ev.analytics.label}${per ? ` ${per.start}〜${per.end}` : ''}）：/journal/${related.slug} ${pg.views.current}回（前期間 ${pg.views.previous == null ? "不明" : `${pg.views.previous}回`}）`);
         if (dup) { score += 1; now.push([3, '既存の記事が読まれている']); }
       }
     }

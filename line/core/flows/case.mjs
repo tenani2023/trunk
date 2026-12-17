@@ -146,7 +146,7 @@ export const caseSteps = {
         ...Object.entries(ADULT_SCOPE).map(([k, l]) => ({ label: l, v: k, note: SCOPE_NOTE[k] })),
         { group: '確認が必要なとき' },
         { label: MINOR_LABEL, v: 'minor', note: '掲載の範囲と、保護者の方の許可を確認します' },
-        { label: AGE_UNKNOWN_LABEL, v: 'ageUnknown', note: '確認できるまで写真の前で止めて、下書きに保存します' },
+        { label: AGE_UNKNOWN_LABEL, v: 'ageUnknown', note: '写真の前で止めて保存（確認できたら再開）' },
         { label: UNCONFIRMED_LABEL, v: 'unconfirmed', note: '写真の前で止めて、下書きに保存します' },
       ]));
     },

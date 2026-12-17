@@ -58,7 +58,7 @@ export class Ga4DataClient {
         headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json', accept: 'application/json' },
         body: JSON.stringify(body),
       });
-      const j = await readJson(res);
+      const j = await readJson(res, 20 * 1024 * 1024, this.timeoutMs);
       total = Number(j.rowCount ?? 0);
       const got = (j.rows ?? []).map((r) => ({
         page: String(r.dimensionValues?.[0]?.value ?? ''),

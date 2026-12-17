@@ -180,6 +180,8 @@ export class Engine {
         // 作り直しなど、結果の反映から続く後続処理（同じ送信を保持したまま）
         for (const next of t.tasks) this.outbox.addTask(task.user_id, task.outbound_id, next);
       }
+      // 使われなかった下書きの生成の確保（生成数の上限。R4-C）は戻す
+      if (!relevant && p.reservation != null) this.content?.limiter.release(p.reservation);
       this.db.prepare('UPDATE tasks SET status = ?, finished_at = ? WHERE id = ?').run(relevant ? 'done' : 'dropped', now(), task.id);
       this.outbox.release(task.outbound_id, out);
     });

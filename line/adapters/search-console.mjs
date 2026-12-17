@@ -59,7 +59,7 @@ export class SearchConsoleClient {
         headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json', accept: 'application/json' },
         body: JSON.stringify(body),
       });
-      const j = await readJson(res);
+      const j = await readJson(res, 20 * 1024 * 1024, this.timeoutMs);
       const got = Array.isArray(j.rows) ? j.rows : [];
       rows.push(...got);
       if (got.length < body.rowLimit) return { rows, truncated: false };
@@ -86,7 +86,7 @@ export class SearchConsoleClient {
     return {
       source: 'search-console', real: true, label: '実データ（Search Console API）', fetchedAt: new Date().toISOString(), missing: false, periods,
       truncated: qc.truncated || qp.truncated || pc.truncated || pp.truncated,
-      queries: mergePeriods(qc.rows.map(toQ).filter((r) => r.query), qp.rows.map(toQ).filter((r) => r.query)),
+      queries: mergeKnown(qc, qp, toQ),
       pages: pc.rows.map(toP).filter((r) => r.page).map((r) => ({
         page: r.page,
         // 前期の行が無い = その期間の表示なし（API は表示0の行を返さない）。ただし前期が途中までしか取れていなければ不明（null）
@@ -107,4 +107,21 @@ export async function loadSearchConsole(env = process.env, o = {}) {
   } catch (e) {
     return { source: 'search-console', missing: true, reason: `取得に失敗（${e instanceof HttpError ? e.message : String(e).slice(0, 80)}）` };
   }
+}
+
+/**
+ * 今期と前期の検索語を合わせる。片方の期間に行が無いとき、その期間の取得が完全なら 0（API は表示0の行を返さない）、
+ * 途中まで（truncated）なら不明（null）にする。欠測を 0 にしない。
+ */
+function mergeKnown(cur, prev, toQ) {
+  const c = cur.rows.map(toQ).filter((r) => r.query);
+  const p = prev.rows.map(toQ).filter((r) => r.query);
+  const inC = new Set(c.map((r) => r.query));
+  const inP = new Set(p.map((r) => r.query));
+  return mergePeriods(c, p).map((r) => {
+    const x = structuredClone(r);
+    if (!inC.has(r.query) && cur.truncated) { x.impressions.current = null; x.clicks.current = null; }
+    if (!inP.has(r.query) && prev.truncated) { x.impressions.previous = null; x.clicks.previous = null; }
+    return x;
+  });
 }

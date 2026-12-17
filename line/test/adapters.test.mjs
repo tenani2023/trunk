@@ -142,6 +142,54 @@ test('外部情報: 種類・大きさ・時間切れ・転送先・robots.txt �
   }
 });
 
+test('回帰: 見出しだけ返して本文を送らない相手でも、時間切れで止まる', async () => {
+  const srv = await mockServer((req, res) => {
+    if (req.url === '/robots.txt') return res.end('');
+    res.writeHead(200, { 'content-type': 'text/html' });
+    res.write('<html><title>途中まで</title>'); // ここで止まる（end しない）
+  });
+  try {
+    const f = new ExternalFetcher({ now: fakeClock().now, sleep: async () => {}, config: { enabled: true, timeoutMs: 200, sources: [{ origin: srv.origin }] } });
+    const t0 = Date.now();
+    const r = await f.fetchArticle(`${srv.origin}/stall`);
+    assert.match(r.reason, /時間切れ/);
+    assert.ok(Date.now() - t0 < 5000);
+  } finally {
+    await srv.close();
+  }
+});
+
+test('回帰: robots.txt は %XX と ASCII 以外の文字をそろえてから照合する', () => {
+  const g = parseRobots('User-agent: *\nDisallow: /private/\nDisallow: /髪/');
+  assert.equal(robotsAllows(g, 'X/1', '/%70rivate/a').allowed, false, '%70 = p');
+  assert.equal(robotsAllows(g, 'X/1', '/%E9%AB%AA/a').allowed, false, '「髪」の UTF-8');
+  assert.equal(robotsAllows(g, 'X/1', '/%e9%ab%aa/a').allowed, false, '小文字の %xx');
+  assert.equal(robotsAllows(g, 'X/1', '/public/a').allowed, true);
+});
+
+test('回帰: Search Console の取得が途中まで（truncated）の期間は、行が無い検索語を 0 ではなく不明（null）にする', async () => {
+  const srv = await mockServer((req, res) => {
+    res.setHeader('content-type', 'application/json');
+    const b = JSON.parse(req.body);
+    const cur = b.startDate === '2026-11-18';
+    if (b.dimensions[0] === 'page') return res.end('{"rows":[]}');
+    // 前期は行数が上限ちょうど（=途中まで）で、maxPages=1 のため続きを取らない
+    const rows = cur ? [{ keys: ['a'], clicks: 1, impressions: 5 }] : [{ keys: ['b'], clicks: 1, impressions: 3 }, { keys: ['c'], clicks: 0, impressions: 2 }];
+    res.end(JSON.stringify({ rows: rows.slice(0, b.rowLimit) }));
+  });
+  try {
+    const c = new SearchConsoleClient({ siteUrl: 'sc-domain:x', tokenProvider: { token: async () => 't' }, endpoint: srv.origin, pageSize: 2, maxPages: 1 });
+    const ev = await c.loadEvidence({ end: '2026-12-15' });
+    assert.equal(ev.truncated, true);
+    const a = ev.queries.find((q) => q.query === 'a');
+    assert.deepEqual(a.impressions, { current: 5, previous: null }, '前期が途中までなので、前期の値は不明');
+    const b = ev.queries.find((q) => q.query === 'b');
+    assert.deepEqual(b.impressions, { current: 0, previous: 3 }, '今期は完全に取れているので、行が無い = 表示なし');
+  } finally {
+    await srv.close();
+  }
+});
+
 test('robots.txt の解析と HTML の取り出し（単体）', () => {
   const g = parseRobots('User-agent: TRUNK-ContentCheck\nDisallow: /a\nCrawl-delay: 20\n\nUser-agent: *\nDisallow: /');
   assert.deepEqual(robotsAllows(g, 'TRUNK-ContentCheck/0.1', '/b'), { allowed: true, crawlDelaySec: 20 }, '自分の群があればそれを使う');

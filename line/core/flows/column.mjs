@@ -180,7 +180,8 @@ export const columnSteps = {
         return;
       }
       // 大量生成をしない: 直近7日の下書きの生成数が上限なら作らない（入力は下書きに保存したまま）
-      const lim = t.e.content.limiter.check();
+      // 確認と1件分の確保を、この操作のトランザクションの中で同時に行う（同時に作る人がいても上限を超えない）
+      const lim = t.e.content.limiter.reserve({ postId: t.post.id, staffId: t.staff.staffId });
       if (!lim.ok) {
         audit(t.e.db, { actor: t.userId, staffId: t.staff.staffId, action: 'ai.limited', postId: t.post.id, detail: { used: lim.used, max: lim.max } });
         t.save({ resume: { flow: 'column', step: 'j.generate', ctx: { history: [] } } });
@@ -192,7 +193,8 @@ export const columnSteps = {
       }
       ctx.genState = 'pending';
       ctx.genSeq = t.session.seq;
-      t.task('generate-column', { postId: t.post.id, staffId: t.staff.staffId });
+      ctx.genReservation = lim.id;
+      t.task('generate-column', { postId: t.post.id, staffId: t.staff.staffId, reservation: lim.id });
     },
     pick(t, v) {
       if (v === 'retry') return t.refresh();
@@ -402,20 +404,23 @@ export const columnTasks = {
     },
     apply(t, p, r, error) {
       const e = t.e;
-      if (!t.post || t.post.id !== p.postId) return;
+      if (!t.post || t.post.id !== p.postId) {
+        e.content.limiter.release(p.reservation);
+        return;
+      }
       // AI を待つ間に、別の端末がこの投稿を更新していたら、その結果は使わず作り直す
       if (r && r.version !== t.post.version && (p.attempt ?? 0) < 3) {
-        t.task('generate-column', { postId: p.postId, staffId: p.staffId, attempt: (p.attempt ?? 0) + 1 });
+        t.task('generate-column', { postId: p.postId, staffId: p.staffId, reservation: p.reservation, attempt: (p.attempt ?? 0) + 1 });
         return;
       }
       if (error || !r?.draft) {
+        e.content.limiter.release(p.reservation); // 作れなかった分は上限の数に入れない
         audit(e.db, { actor: t.userId, staffId: t.staff.staffId, action: 'ai.failed', postId: t.post.id, detail: { message: String(error?.message ?? error).slice(0, 200) } });
         t.session.ctx.genState = 'failed';
         return genFailed(t);
       }
       const { draft, existing } = r;
-      e.posts.newRevision(t.post, draft, t.userId);
-      e.content.limiter.record({ postId: t.post.id, staffId: t.staff.staffId });
+      e.posts.newRevision(t.post, draft, t.userId); // 生成数は j.generate で確保済み（reservation）
       t.session.ctx.history = [];
       t.session.ctx.genState = null;
       t.session.step = 'j.confirm';

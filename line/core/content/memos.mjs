@@ -15,8 +15,32 @@ import { hashUser } from '../../db.mjs';
 
 export const MEMO_MAX = 140;
 
-/** 呼び名の前に来ても名前ではない語（「お客様」「娘さん」など） */
-const NOT_NAMES = /^(お|ご)|^(客|皆|娘|息子|旦那|奥|主人|美容師|スタッフ|担当|保護者|学生|相談者|店長|彼女|彼氏|友達|友人|家族|子|母|父|姉|妹|兄|弟|みな|みんな)$|(客|子|母|父|姉|妹|兄|弟|娘|息子|旦那|主人|担当|スタッフ|家族|友達|友人)$/;
+/**
+ * 呼び名（さん・様 など）の前に来ても名前ではない語（完全一致）。「お客様」「娘さん」「保護者の方」など。
+ * 前に「の」などの助詞があれば、その語より前（「高橋のお母さん」の「高橋」）は名前として伏せる。
+ */
+const RELATION_WORDS = ['お客', '客', 'お子', '子ども', '子供', 'お子ども', '娘', 'お嬢', '息子', '旦那', 'ご主人', '主人', '奥', 'お母', '母', 'お父', '父', 'お姉', '姉', 'お兄', '兄', '妹', '弟',
+  'お孫', '孫', '皆', 'みな', 'みんな', '美容師', 'スタッフ', '担当', '保護者', '学生', '高校生', '中学生', '小学生', '大学生', '相談者', '店長', '彼女', '彼氏', '友達', 'お友達', '友人', 'ご家族', '家族', '先輩', '後輩', '同僚', '上司', 'ご新規', '常連'];
+const REL_SORTED = [...RELATION_WORDS].sort((a, b) => b.length - a.length);
+/** @returns {{ keep: string, name: string | null }} name = 伏せる部分（無ければ null） */
+function splitName(word) {
+  if (RELATION_WORDS.includes(word)) return { keep: word, name: null };
+  // 指示語・助詞だけが前にある（「このお客」「うちの娘」）
+  for (const r of REL_SORTED) {
+    if (!word.endsWith(r)) continue;
+    const head = word.slice(0, -r.length);
+    if (/^(この|その|あの|うちの|どの|[ぁ-ん]{0,3}の)?$/.test(head)) return { keep: word, name: null };
+    // 「高橋のお母」→「〇〇のお母」（の の前は名前として伏せる）
+    const m = /^(.+?)(の|は|が|も|と)$/.exec(head);
+    if (m) {
+      // 「お客様の娘」のように、前も一般の呼び方なら名前ではない
+      const base = m[1].replace(/^(この|その|あの|うちの)/, '').replace(/(様|さま|さん|ちゃん|くん)$/, '');
+      if (RELATION_WORDS.includes(base)) return { keep: word, name: null };
+      return { keep: `〇〇${m[2]}${r}`, name: m[1] };
+    }
+  }
+  return { keep: '〇〇', name: word };
+}
 
 /** @type {[string, RegExp, string | ((m: string, ...g: string[]) => string)][]} */
 const RULES = [
@@ -26,7 +50,7 @@ const RULES = [
   ['生年月日', /(?:19|20)\d{2}\s*[年/.-]\s*\d{1,2}\s*[月/.-]\s*\d{1,2}\s*日?(?:生まれ|生)?/g, '（日付は伏せました）'],
   ['電話番号', /(?:\+81[-\s]?|0)\d{1,4}[-‐−ー\s]?\d{1,4}[-‐−ー\s]?\d{3,4}|\d{10,11}/g, '（電話番号は伏せました）'],
   ['郵便番号', /〒?\s?\d{3}[-‐−]\d{4}/g, '（郵便番号は伏せました）'],
-  ['住所', /(?:[一-龥]{2,3}[都道府県])?[一-龥]{1,6}[市区町村][一-龥ぁ-んァ-ヶ]{0,8}\d{1,4}(?:丁目|[-‐−]\d{1,4})(?:\d{1,4}番地?)?(?:[-‐−]?\d{1,4}号?)?/g, '（住所は伏せました）'],
+  ['住所', /(?:[一-龥]{2,3}[都道府県])?[一-龥]{1,6}[市区町村][一-龥ぁ-んァ-ヶ]{0,8}\d{1,4}(?:丁目|番地?|[-‐−])(?:\d{1,4}(?:番地?|号)?(?:[-‐−]\d{1,4}号?)?)?/g, '（住所は伏せました）'],
   ['年齢', /\d{1,3}\s*(?:歳|才)/g, '（年齢は伏せました）'],
 ];
 const HONORIFIC = /([一-龥ァ-ヶーぁ-んA-Za-z]{1,8})(さん|様|さま|ちゃん|くん|君|氏)/g;
@@ -47,11 +71,12 @@ export function redactPersonal(s) {
       return typeof rep === 'string' ? rep : rep(m);
     });
   }
-  text = text.replace(HONORIFIC, (m, name, hon) => {
-    // 「お客様」「娘さん」などは名前ではない。名前らしいものだけ伏せる
-    if (NOT_NAMES.test(name)) return m;
+  text = text.replace(HONORIFIC, (m, word, hon) => {
+    // 「お客様」「娘さん」などは名前ではない。名前らしいものだけ伏せる（迷うものは伏せる側に倒す）
+    const { keep, name } = splitName(word);
+    if (!name) return m;
     redactions['名前'] = (redactions['名前'] ?? 0) + 1;
-    return `〇〇${hon}`;
+    return `${keep}${hon}`;
   });
   return { text, redactions };
 }
@@ -110,8 +135,9 @@ export class MemoStore {
       const staff = {};
       for (const m of c) staff[m.staffId] = (staff[m.staffId] ?? 0) + 1;
       const questions = clusters
-        .filter((k) => k.members.some((m) => m.topics.includes(topic)))
-        .map((k) => ({ text: k.text, current: k.members.filter((m) => m.at >= curFrom).length, previous: k.members.filter((m) => m.at < curFrom).length, ids: k.members.map((m) => m.id) }))
+        .map((k) => ({ k, members: k.members.filter((m) => m.topics.includes(topic)) })) // この話題のメモだけを数える
+        .filter((x) => x.members.length)
+        .map(({ k, members }) => ({ text: k.text, current: members.filter((m) => m.at >= curFrom).length, previous: members.filter((m) => m.at < curFrom).length, ids: members.map((m) => m.id) }))
         .filter((q) => q.current + q.previous > 0)
         .sort((a, b) => b.current - a.current || b.previous - a.previous);
       return { topic, label: journalTopicLabel(topic), current: c.length, previous: p.length, staff, questions };

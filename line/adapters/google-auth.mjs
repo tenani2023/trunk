@@ -53,7 +53,7 @@ export class ServiceAccountTokenProvider {
     const res = await fetchWithTimeout(this.fetchImpl, this.tokenUrl, {
       method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: body.toString(), timeoutMs: this.timeoutMs,
     });
-    const j = await readJson(res, 64 * 1024);
+    const j = await readJson(res, 64 * 1024, this.timeoutMs);
     if (!j.access_token) throw new HttpError('トークンの応答に access_token がありません', { code: 'auth' });
     this.cached = { token: j.access_token, exp: this.now() + Number(j.expires_in ?? 3600) * 1000 };
     return j.access_token;

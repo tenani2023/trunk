@@ -367,6 +367,9 @@ export class Publisher {
           NODE_OPTIONS: '',
         },
         stdio: ['ignore', 'pipe', 'pipe'],
+        // POSIX では自分のプロセスグループにして、停止のときにそのグループ（このビルドとその子）だけを止める
+        detached: process.platform !== 'win32',
+        windowsHide: true,
       });
       this.children.add(child);
       this.hooks.onSpawn?.(child.pid);
@@ -470,6 +473,7 @@ function swap(next, cur) {
 /**
  * このプロセスが spawn した子（ハンドルを持っているもの）だけを、その PID で止める。
  * Windows では子の子（ビルドが起動したもの）も含めて taskkill /PID <pid> /T /F（PID 指定。イメージ名では止めない）。
+ * POSIX では spawn 時に作ったこの子のプロセスグループ（-pid）だけに送る。
  * @param {import('node:child_process').ChildProcess} child
  */
 export function killChildTree(child) {
@@ -478,7 +482,11 @@ export function killChildTree(child) {
     spawnSync('taskkill', ['/PID', String(child.pid), '/T', '/F'], { stdio: 'ignore', windowsHide: true, timeout: 10_000 });
   } else {
     try {
-      child.kill('SIGKILL');
-    } catch { /* 既に終わっている */ }
+      process.kill(-child.pid, 'SIGKILL'); // spawn 時に detached で作った、このビルドのプロセスグループだけ
+    } catch {
+      try {
+        child.kill('SIGKILL');
+      } catch { /* 既に終わっている */ }
+    }
   }
 }

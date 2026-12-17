@@ -9,6 +9,7 @@
  *  - place-*         地名の機械的な挿入（題名・小見出しの地名、「草津で人気の」の形、本文での繰り返し）
  *  - duplicate-*     既存記事と同じ問い（新しい記事のとき）・本文がほぼ同じ
  *  - no-answer       冒頭の答えが無い
+ * 題名・小見出しも、医療の断定・言い切り・数字・地名を確かめる（小見出しは定型の問いのため、たどれるかは確かめない）。
  * 気をつけること（warning。点数を下げるが止めない）: 短すぎる・長すぎる、問いの形でない小見出し・題名、長すぎる文、見出しの無い本文
  *
  * 点数 = 100 − 25 × 止める問題 − 5 × 気をつけること（0 未満は 0）
@@ -22,7 +23,7 @@ export const QUALITY_DEFAULTS = {
   minChars: 80,
   maxChars: 6000,
   maxSentenceChars: 120,
-  traceContainment: 0.8,
+  traceContainment: 0.85,
   duplicateBody: 0.5,
 };
 
@@ -77,7 +78,9 @@ export function evaluateArticle({ draft, trace = {}, mode = 'new', targetSlug = 
     const core = s.text.replace(/^「[^」]+」では、/, ''); // 事例の題名の前置き（題名は入力）
     const n = baseNorm(core);
     if (n.length < 6) continue;
-    let ok = inputSentences.some((x) => x.length >= 6 && (n.includes(x) || x.includes(n)));
+    // 記事の文が入力の文の一部（そのまま・短くしたもの）ならたどれる。入力の文に何かを書き足した文は、
+    // 足した部分が短い（つなぎの語程度・6文字まで）ときだけ認める（「入力の文＋作った主張」を通さない）
+    let ok = inputSentences.some((x) => x.length >= 6 && (x.includes(n) || (n.includes(x) && n.length - x.length <= 6)));
     if (!ok) {
       const tri = ngrams(n, 3);
       ok = inputSentences.some((x) => {
@@ -97,7 +100,8 @@ export function evaluateArticle({ draft, trace = {}, mode = 'new', targetSlug = 
   }
 
   // ── 3. 医療・効果の断定、根拠の無い言い切り
-  for (const s of [{ where: '題名', text: draft.title }, ...sentences]) {
+  const headings = (draft.sections ?? []).map((x, i) => ({ where: `小見出し${i + 1}`, text: x.h ?? '' }));
+  for (const s of [{ where: '題名', text: draft.title }, ...headings, ...sentences]) {
     const m = MEDICAL.exec(s.text);
     if (m) block('medical', `医療・効果の断定「${m[0]}」は書けません`, s.where);
     const c = CLAIM.exec(s.text);
@@ -177,6 +181,19 @@ export class GenerationLimiter {
     return { ok: used < this.maxPerWeek, used, max: this.maxPerWeek, nextAt };
   }
   record({ kind = 'column-draft', postId, staffId }) {
-    this.db.prepare('INSERT INTO generation_log (kind, post_id, staff_id, created_at) VALUES (?,?,?,?)').run(kind, postId ?? null, staffId ?? null, new Date(this.now()).toISOString());
+    const r = this.db.prepare('INSERT INTO generation_log (kind, post_id, staff_id, created_at) VALUES (?,?,?,?)').run(kind, postId ?? null, staffId ?? null, new Date(this.now()).toISOString());
+    return Number(r.lastInsertRowid);
+  }
+  /**
+   * 確かめて、空きがあればその場で1件分を押さえる（同じトランザクションの中で。同時に何人が作っても上限を超えない）。
+   * 生成に失敗したら release で戻す。
+   */
+  reserve({ kind = 'column-draft', postId, staffId }) {
+    const c = this.check(kind);
+    if (!c.ok) return { ...c, id: null };
+    return { ...c, ok: true, id: this.record({ kind, postId, staffId }) };
+  }
+  release(id) {
+    if (id != null) this.db.prepare('DELETE FROM generation_log WHERE id = ?').run(id);
   }
 }

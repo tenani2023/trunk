@@ -79,3 +79,15 @@ test('classifyPair は理由を返す（説明できる判定）', () => {
   assert.match(classifyPair({ isDemo: true, pair: confirmed, before: { source: 'a' }, cover: { source: 'b' } }).reason, /同じ原本のときだけ/);
   assert.match(classifyPair({ isDemo: false, pair: { ...confirmed, confirmed: false }, before: { source: 'a' }, cover: { source: 'b' } }).reason, /確認していない/);
 });
+
+// サイトのテンプレート（src/pages/works/[slug].astro）は R4-A と並行してリードが編集する。pairKind を使う条件に変わるまで todo として表示する
+// （条件は shouldShowPair と同じ: 実運用は isDemo でなく source が異なる、デモは isDemo・隔離ビルド・source が一致。種類が無ければ出さない）
+test('サイトのテンプレートが before.pairKind で表示を分ける', { todo: 'テンプレートの表示条件をリードが pairKind に更新する（R4-B の報告に条件を記載）' }, async () => {
+  const { readFileSync } = await import('node:fs');
+  const path = await import('node:path');
+  const { PROJECT_ROOT } = await import('../config.mjs');
+  const src = readFileSync(path.join(PROJECT_ROOT, 'src/pages/works/[slug].astro'), 'utf8');
+  assert.match(src, /pairKind/);
+  assert.match(src, /confirmed-same-person/);
+  assert.match(src, /demo-same-source/);
+});
