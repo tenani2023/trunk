@@ -50,38 +50,28 @@ const introFrames = await Promise.all([looks[5]!, looks[10]!, looks[13]!].map(as
       <p class="lbl">Lookbook {COLLECTION.season}</p>
     </div>
     <ul class="cover__lines" aria-label="この号の内容">
-      <li><a href="#looks-h"><span class="lbl faint">P.02 — Looks</span><span>普段着に似合う髪を、{looks.length}スタイル</span></a></li>
-      <li><a href="#cr-h"><span class="lbl faint">P.04 — Credits</span><span>担当で選ぶ。{staff.length}人のスタッフ</span></a></li>
-      <li><a href="#pr-h"><span class="lbl faint">P.05 — Price</span><span>カットは {cut.price.toLocaleString('ja-JP')}円から</span></a></li>
-      <li><a href={`/journal/${journal[0]!.id}`}><span class="lbl faint">P.06 — Notes</span><span>{journal[0]!.data.title}</span></a></li>
+      <li><a href="#looks-h"><span class="lbl faint">Looks</span><span>普段着に似合う髪を、{looks.length}スタイル</span></a></li>
+      <li><a href="#cr-h"><span class="lbl faint">Credits</span><span>担当で選ぶ。{staff.length}人のスタッフ</span></a></li>
     </ul>
     <div class="mast" aria-hidden="true"><TrunkMark /></div>
     <div class="cover__line">
-      <h1 class="cover__title"><span class="vh">TRUNK　</span>{COLLECTION.title}。</h1>
       <p class="cover__meta">{area.pref}・{area.cityShort}の美容室</p>
-      <a class="cover__go" href="#looks-h">{looks.length}のスタイルを見る<span aria-hidden="true">↓</span></a>
+      <div class="cover__row">
+        <h1 class="cover__title"><span class="vh">TRUNK　</span>{COLLECTION.title}。</h1>
+        <a class="cover__go" href="#looks-h">{looks.length}のスタイルを見る<span aria-hidden="true">↓</span></a>
+      </div>
     </div>
     <span class="cover__end" data-cover-end></span>
   </section>
-  <p class="cover__note wrap">表紙・このページの写真はイメージで、実際の施術例ではありません。</p>
 
-  <!-- 01 STATEMENT -->
-  <section class="st" aria-labelledby="st-h">
-    <ArtPhoto sp={M['hero-back-long']!.src} pc={M['hero-back-long']!.src} alt={M['hero-back-long']!.alt}
-      spSizes="64vw" pcSizes="44vw" focus="50% 40%" class="st__big rv" />
-    <div class="st__txt">
-      <h2 class="st__h hd" id="st-h">髪は、<br />毎日着るもの。</h2>
-      <p class="st__p">服は季節で替えても、髪は毎朝同じものを着て出かけます。TRUNK は草津にある4人の美容室。この春夏は、乾かすだけで形が決まる長さと、光が当たったときに分かる質感を{looks.length}のスタイルに集めました。</p>
-      <p class="st__s mute">このページの写真はすべてスタイルイメージで、実際の施術例ではありません。</p>
-    </div>
-    <figure class="st__small">
-      <Photo src={M['detail-comb-light']!.src} alt={M['detail-comb-light']!.alt} sizes="(min-width: 1024px) 14vw, 34vw" widths={[320, 480]} focus="50% 50%" class="rv" />
-      <figcaption class="lbl lbl--s faint">Detail — イメージ</figcaption>
-    </figure>
+  <!-- 01 STATEMENT（写真は置かず、すぐ LOOK へ） -->
+  <section class="st wrap" aria-labelledby="st-h">
+    <h2 class="st__h hd" id="st-h">髪は、毎日着るもの。</h2>
+    <p class="st__p">服は季節で替えても、髪は毎朝同じものを着て出かけます。草津にある4人の美容室 TRUNK の、この春夏の{looks.length}スタイル。乾かすだけで形が決まる長さと、光で分かる質感を集めました。相談は、写真より先に「どんな日の自分に合わせたいか」を聞くところから始めます。</p>
   </section>
 
   <!-- 02 LOOKS（署名のストリップ） -->
-  <div class="sec">
+  <div class="st__next">
     <LookStrip looks={looks} total={looks.length} heading={`Lookbook ${COLLECTION.season}`} />
   </div>
 
@@ -89,7 +79,7 @@ const introFrames = await Promise.all([looks[5]!, looks[10]!, looks[13]!].map(as
   <section class="lt sec" aria-labelledby="len-h">
     <figure class="lt__fig">
       <Photo src={M['style-medium-02']!.src} alt={M['style-medium-02']!.alt} sizes="(min-width: 1024px) 50vw, 100vw" widths={[640, 960, 1280]} focus="45% 40%" class="lt__ph rv" />
-      <figcaption class="lt__cap">首を振ったときの広がりまで、長さで決まります。<span>スタイルイメージ／実際の施術例ではありません</span></figcaption>
+      <figcaption class="lt__cap">首を振ったときの広がりまで、長さで決まります。</figcaption>
     </figure>
   <div class="len">
     <h2 class="len__h hd" id="len-h">長さから選ぶ</h2>
@@ -111,7 +101,7 @@ const introFrames = await Promise.all([looks[5]!, looks[10]!, looks[13]!].map(as
   </section>
 
   <!-- 04 CREDITS -->
-  <section class="cr sec" aria-labelledby="cr-h">
+  <section class="cr paper" aria-labelledby="cr-h">
     <div class="wrap cr__head">
       <p class="lbl mute">Credits</p>
       <h2 class="cr__h hd" id="cr-h">担当で選ぶ。<br />指名はひと言で。</h2>
@@ -132,7 +122,7 @@ const introFrames = await Promise.all([looks[5]!, looks[10]!, looks[13]!].map(as
         </li>
       ))}
     </ol>
-    <p class="wrap cr__demo">デモプロフィールです。写真・氏名は実在のスタッフではありません。</p>
+    <p class="wrap cr__demo">デモのプロフィールです（実在のスタッフではありません）。</p>
   </section>
 
   <!-- 05 PRICE -->
@@ -165,7 +155,7 @@ const introFrames = await Promise.all([looks[5]!, looks[10]!, looks[13]!].map(as
   </section>
 
   <!-- 07 SALON -->
-  <section class="sl sec" aria-labelledby="sl-h">
+  <section class="sl paper sec" aria-labelledby="sl-h">
     <Photo src={M['space-concrete']!.src} alt={M['space-concrete']!.alt} sizes="(min-width: 1024px) 40vw, 100vw" widths={[640, 960, 1280]} focus="50% 60%" class="sl__ph rv" />
     <div class="sl__txt wrap">
       <h2 class="sl__h hd" id="sl-h">{area.cityShort}の、4人の美容室。</h2>
@@ -189,20 +179,21 @@ const introFrames = await Promise.all([looks[5]!, looks[10]!, looks[13]!].map(as
   /* ---------- cover ---------- */
   .cover {
     /* ワードマーク（SVG）の幅と高さ。幅/字の高さ = 3.565（tools/make-mark.py の計測値） */
-    --MW: calc(100vw - 20px); --H: calc(var(--MW) / 3.565);
+    --MW: calc((100vw - 32px) * 0.8); --H: calc(var(--MW) / 3.565);
     position: relative; height: calc(100svh - 26px); min-height: 560px; overflow: hidden; background: var(--ink);
   }
   /* SP: 写真の下端にワードマークを「掛ける」。字の下 6 割は墨の帯に乗り、セーターの上でも読める */
-  .cover :global(.cover__ph) { position: absolute; inset: 0 0 calc(var(--H) * 0.58) 0; }
+  .cover :global(.cover__ph) { position: absolute; inset: 0 0 calc(var(--H) * 0.55 + 20px) 0; }
   .cover__top { display: none; }
   .cover__note { font-size: 11px; color: var(--p60); padding-top: 10px; }
   .cover__where { font-size: 11px; letter-spacing: 0.1em; color: var(--p60); }
-  .cover__line { position: absolute; z-index: 5; left: 0; right: 0; bottom: calc(var(--H) + 10px); display: grid; gap: 2px; padding: 0 var(--m) 12px; }
+  .cover__line { position: absolute; z-index: 5; left: 0; right: 0; bottom: calc(var(--H) + 20px); display: grid; gap: 2px; padding: 0 16px 14px; }
+  .cover__row { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
   .cover__title { font-weight: 700; font-size: 17px; letter-spacing: 0.12em; line-height: 1.4; }
   .cover__meta { font-size: 12px; letter-spacing: 0.12em; color: var(--p60); }
-  .cover__go { justify-self: end; margin-top: -1.6em; font-size: 12px; font-weight: 700; letter-spacing: 0.1em; padding: 6px 0; }
+  .cover__go { display: inline-flex; align-items: center; min-height: 44px; font-size: 12.5px; font-weight: 700; letter-spacing: 0.08em; white-space: nowrap; text-decoration: underline; text-underline-offset: 5px; text-decoration-thickness: 1px; }
   .cover__go span { margin-left: 6px; font-family: var(--display); }
-  .mast { position: absolute; z-index: 3; left: 10px; bottom: 6px; width: var(--MW); color: var(--paper); line-height: 0; }
+  .mast { position: absolute; z-index: 3; left: 16px; bottom: 20px; width: var(--MW); color: var(--paper); line-height: 0; }
   .mast :global(svg) { display: block; width: 100%; height: auto; }
   .cover__lines { display: none; }
   .cover__alt { position: absolute; z-index: 3; right: var(--m); top: calc(var(--hh) + 6px); font-size: 10px; color: var(--p60); writing-mode: vertical-rl; letter-spacing: 0.2em; }
@@ -222,22 +213,19 @@ const introFrames = await Promise.all([looks[5]!, looks[10]!, looks[13]!].map(as
 
   /* ---------- statement ---------- */
   .sec { margin-top: 96px; }
-  .st { display: grid; grid-template-columns: repeat(12, 1fr); column-gap: var(--g); padding: 96px var(--m) 0; }
-  .st :global(.st__big) { grid-column: 1 / span 8; grid-row: 1; aspect-ratio: 4 / 5; }
-  .st__small { grid-column: 9 / -1; grid-row: 1; align-self: end; }
-  .st__small :global(.ph) { aspect-ratio: 3 / 4; margin-bottom: 6px; }
-  .st__txt { grid-column: 1 / -1; grid-row: 2; padding-top: 36px; }
-  .st__h { font-size: 30px; line-height: 1.45; letter-spacing: 0.1em; margin-bottom: 22px; }
-  .st__p { font-size: 15px; line-height: 2; max-width: 30em; }
-  .st__s { font-size: 12px; margin-top: 14px; }
+  .st { padding-top: 88px; }
+  .st__h { font-size: 26px; line-height: 1.45; letter-spacing: 0.1em; margin-bottom: 14px; }
+  .st__p { font-size: 15px; line-height: 2; max-width: 30em; color: var(--p60); }
+  .st__next { margin-top: 40px; }
 
   /* ---------- bright scene (紙色の地に墨) ---------- */
   .lt { background: var(--paper); color: var(--ink); padding: 0 0 56px; --p60: var(--i60); --rule: var(--irule); }
+  /* 明るい場面は長さ → クレジットまで続け、4人の顔を紙の上で見せる */
+  .cr { padding: 40px 0 96px; }
   .lt__fig { margin: 0; }
   .lt :global(.lt__ph) { aspect-ratio: 4 / 5; background: var(--paper-2); }
   .lt__cap { padding: 10px var(--m) 0; font-size: 13px; font-weight: 700; letter-spacing: 0.06em; }
-  .lt__cap span { display: block; font-weight: 400; font-size: 10.5px; color: var(--i60); margin-top: 2px; }
-  .lt .len { padding: 48px var(--m) 0; }
+    .lt .len { padding: 48px var(--m) 0; }
   /* ---------- lengths ---------- */
   .len__h { font-size: 22px; margin-bottom: 18px; }
   .len__list { border-top: 1px solid var(--rule); }
@@ -289,6 +277,7 @@ const introFrames = await Promise.all([looks[5]!, looks[10]!, looks[13]!].map(as
   @media (hover: hover) { .nt__list a:hover .nt__t { text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; } }
 
   /* ---------- salon ---------- */
+  .sl { padding: 56px 0 64px; }
   .sl :global(.sl__ph) { aspect-ratio: 4 / 3; margin: 0 var(--m); }
   .sl__txt { padding-top: 28px; }
   .sl__h { font-size: 22px; margin-bottom: 18px; }
@@ -303,11 +292,12 @@ const introFrames = await Promise.all([looks[5]!, looks[10]!, looks[13]!].map(as
   @media (min-width: 768px) {
     .cover { height: calc(100vh - 26px); min-height: 640px; }
     /* PC: ワードマークは写真の手前の黒い欄に収め、K の端だけ写真の縁に掛ける */
-    .cover { --MW: calc(44vw - var(--m) + 3vw); }
+    /* PC: ワードマークは左の黒い欄の中で完結させ、写真との境に余白を取る */
+    .cover { --MW: calc(44vw - var(--m) * 2.5); }
     .cover__go { display: none; }
     .cover :global(.cover__ph) { left: auto; width: 56vw; bottom: 0; }
     .cover__where { font-size: 11px; }
-    .mast { left: var(--m); bottom: 10px; }
+    .mast { left: var(--m); bottom: 14px; }
     .cover__line { padding: 0 var(--m) 18px; right: auto; }
     .cover__top { display: block; position: absolute; z-index: 3; left: var(--m); top: calc(var(--hh) + 64px); }
     .cover__title { font-size: 22px; }
@@ -316,11 +306,10 @@ const introFrames = await Promise.all([looks[5]!, looks[10]!, looks[13]!].map(as
     .cover__lines a { display: grid; gap: 3px; font-weight: 700; font-size: 16px; letter-spacing: 0.08em; line-height: 1.5; }
     .cover__lines a > span:last-child { width: fit-content; background: linear-gradient(currentColor, currentColor) 0 100% / 0 1px no-repeat; transition: background-size var(--t2) var(--cut); }
     .cover__lines a:hover > span:last-child { background-size: 100% 1px; }
-    .st { padding-top: 160px; }
-    .st :global(.st__big) { grid-column: 1 / span 6; grid-row: 1 / span 2; }
-    .st__txt { grid-column: 8 / span 5; grid-row: 1; padding-top: 12vh; }
-    .st__small { grid-column: 8 / span 3; grid-row: 2; }
-    .st__h { font-size: 44px; }
+    .st { padding-top: 140px; display: grid; grid-template-columns: repeat(12, 1fr); column-gap: var(--g); align-items: end; }
+    .st__h { grid-column: 1 / span 5; font-size: 34px; margin: 0; }
+    .st__p { grid-column: 7 / span 5; }
+    .st__next { margin-top: 64px; }
     .sec { margin-top: 180px; }
     .lt { display: grid; grid-template-columns: repeat(12, 1fr); column-gap: var(--g); padding: 0 var(--m) 0 0; align-items: end; }
     .lt__fig { grid-column: 1 / span 6; }
@@ -348,7 +337,7 @@ const introFrames = await Promise.all([looks[5]!, looks[10]!, looks[13]!].map(as
     .pr__more { grid-column: 5 / -1; }
     .nt__t { font-size: 19px; }
     .nt__list a { grid-template-columns: 120px 1fr auto; align-items: baseline; padding: 24px 0; }
-    .sl { display: grid; grid-template-columns: repeat(12, 1fr); column-gap: var(--g); padding-inline: var(--m); align-items: end; }
+    .sl { display: grid; grid-template-columns: repeat(12, 1fr); column-gap: var(--g); padding: 96px var(--m); align-items: end; }
     .sl :global(.sl__ph) { grid-column: 1 / span 5; margin: 0; aspect-ratio: 4 / 5; }
     .sl__txt { grid-column: 7 / span 6; padding: 0; }
     .sl__h { font-size: 32px; }

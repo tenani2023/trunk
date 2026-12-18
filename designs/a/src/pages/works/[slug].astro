@@ -38,12 +38,12 @@ const notes = [
     <div class="lk__media">
       <Photo src={look.cover.src} alt={look.cover.alt} sizes="(min-width: 1024px) 50vw, 100vw" widths={[640, 960, 1280, 1600]}
         focus={look.cover.focus ?? '50% 30%'} vt={`look-${look.slug}`} priority class="lk__ph" />
-      {look.sample && <p class="sample lk__sample">{sampleLabel}</p>}
     </div>
 
     <div class="lk__body">
+      {look.sample && <p class="lk__demo">{sampleLabel}（担当はデモの設定）</p>}
       <header class="lk__head">
-        <p class="lk__count"><span class="num">LOOK {look.nn}</span><span class="faint num"> / {String(looks.length).padStart(2, '0')}</span><span class="mute lk__len">{look.length}</span></p>
+        <p class="lk__count lbl mute">Look {look.nn} / {String(looks.length).padStart(2, '0')}　{look.length}</p>
         <h1 class="lk__t hd">{look.title}</h1>
       </header>
       {member && (
@@ -53,7 +53,6 @@ const notes = [
             <span class="lbl mute">{member.role === 'アシスタント' ? 'Assist' : 'Hair'}</span>
             <span class="lk__cn">{member.name}</span>
             <span class="lk__cs">{member.tagline}</span>
-            <span class="lk__cd">このスタイルの相談先（デモの設定）</span>
           </span>
           <span class="arrow lbl" aria-hidden="true"></span>
         </a>
@@ -69,25 +68,25 @@ const notes = [
         <div><dt>掲載</dt><dd class="num">{formatDate(d.date)}</dd></div>
       </dl>
 
-      <ol class="lk__notes">
-        {notes.map((n, k) => (
-          <li><span class="dsp lk__nn">{String(k + 1).padStart(2, '0')}</span><h2 class="lk__nk hd">{n.k}</h2><p>{n.v}</p></li>
-        ))}
-      </ol>
-
       <div class="lk__cta">
         <a class="btn" href={reserveHref} data-r5="reserve"><span>このスタイルで相談・予約</span><span class="arrow lbl" aria-hidden="true"></span></a>
         <p class="lk__ctan mute">写真を見せて「LOOK {look.nn}」と伝えていただければ大丈夫です。{member?.nominatable && <>{member.name.split(' ')[0]}を指名する場合は、予約のときにお知らせください。</>}</p>
       </div>
+      <ol class="lk__notes">
+        {notes.map((n, k) => (
+          <li><h2 class="lk__nk hd"><span class="lk__nn num">{String(k + 1).padStart(2, '0')}</span>{n.k}</h2><p>{n.v}</p></li>
+        ))}
+      </ol>
+
     </div>
   </article>
 
   <nav class="pn wrap" aria-label="前後の LOOK">
     <a class="pn__a pn__prev" href={`/works/${prev.slug}`} data-r5="work-link">
-      <span class="lbl mute">Prev</span><span class="dsp pn__n">{prev.nn}</span><span class="pn__t">{prev.title}</span>
+      <span class="lbl mute">← 前</span><span class="pn__n">LOOK {prev.nn}</span><span class="pn__t">{prev.title}</span>
     </a>
     <a class="pn__a pn__next" href={`/works/${next.slug}`} data-r5="work-link">
-      <span class="lbl mute">Next</span><span class="dsp pn__n">{next.nn}</span><span class="pn__t">{next.title}</span>
+      <span class="lbl mute">次 →</span><span class="pn__n">LOOK {next.nn}</span><span class="pn__t">{next.title}</span>
     </a>
     <ol class="pn__ticks" aria-label="LOOK へ移動">
       {looks.map((l) => (
@@ -104,7 +103,7 @@ const notes = [
         {related.map((l) => (
           <li>
             <a href={`/works/${l.slug}`}>
-              <Photo src={l.cover.src} alt={l.cover.alt} sizes="(min-width: 1024px) 20vw, 33vw" widths={[320, 480, 640]} focus={l.cover.focus ?? '50% 30%'} class="rel__ph rv" />
+              <Photo src={l.cover.src} alt={l.cover.alt} sizes="(min-width: 1024px) 20vw, 33vw" widths={[320, 480, 640]} focus={l.cover.focus ?? '50% 30%'} class="rel__ph" />
               <span class="lbl">Look {l.nn}</span>
               <span class="rel__t">{l.title}</span>
             </a>
@@ -116,11 +115,10 @@ const notes = [
 </Base>
 
 <style>
-  .lk__media { position: relative; height: 68svh; min-height: 460px; }
+  .lk__media { position: relative; height: 58svh; min-height: 420px; }
   .lk__media :global(.lk__ph) { position: absolute; inset: 0; }
-  .lk__sample { top: calc(var(--hh) + 6px); left: var(--m); }
-  .lk__count { font-size: 17px; letter-spacing: 0.06em; display: flex; align-items: baseline; gap: 2px; }
-  .lk__len { font-size: 13px; margin-left: 12px; }
+  .lk__count { font-size: 11px; }
+  .lk__demo { font-size: 11px; color: var(--p60); margin-bottom: 16px; }
         @keyframes lk-in { from { clip-path: inset(100% 0 0 0); transform: translateY(20px); } to { clip-path: inset(0); transform: none; } }
 
   .lk__body { padding: 16px var(--m) 0; }
@@ -141,18 +139,18 @@ const notes = [
   .lk__spec dt { color: var(--p60); }
   .lk__tax { font-size: 11px; margin-left: 10px; font-family: var(--jp); }
   .lk__notes { margin-top: 44px; display: grid; gap: 30px; }
-  .lk__notes li { display: grid; grid-template-columns: 44px 1fr; column-gap: 10px; }
-  .lk__nn { grid-row: 1 / span 2; font-size: 34px; line-height: 0.8; color: var(--p40); }
-  .lk__nk { font-size: 15px; margin-bottom: 6px; }
+  .lk__notes li { border-top: 1px solid var(--rule); padding-top: 12px; }
+  .lk__nn { font-size: 10.5px; color: var(--p40); margin-right: 10px; letter-spacing: 0.1em; }
+  .lk__nk { font-size: 15px; margin-bottom: 6px; display: flex; align-items: baseline; }
   .lk__notes p { font-size: 15.5px; line-height: 2; }
-  .lk__cta { margin-top: 44px; }
+  .lk__cta { margin-top: 24px; }
   .lk__cta .btn { width: 100%; }
   .lk__ctan { font-size: 12.5px; margin-top: 12px; line-height: 1.8; }
 
   .pn { margin-top: 96px; display: grid; grid-template-columns: 1fr 1fr; gap: 0 var(--g); border-top: 1px solid var(--rule); padding-top: 18px; }
   .pn__a { display: grid; gap: 4px; align-content: start; }
   .pn__next { text-align: right; justify-items: end; }
-  .pn__n { font-size: 30px; line-height: 0.9; margin-top: 4px; }
+  .pn__n { font-family: var(--display); font-stretch: 112%; font-size: 11px; letter-spacing: 0.14em; font-weight: 500; }
   .pn__t { font-size: 12px; line-height: 1.6; color: var(--p60); }
   .pn__ticks { grid-column: 1 / -1; display: flex; justify-content: space-between; height: 32px; align-items: end; margin-top: 28px; }
   .pn__ticks a { display: flex; align-items: flex-end; justify-content: center; width: 16px; height: 32px; }
@@ -179,7 +177,6 @@ const notes = [
     .pn__prev { grid-column: 1; grid-row: 1; }
     .pn__ticks { grid-column: 2; grid-row: 1; margin: 0 40px; }
     .pn__next { grid-column: 3; grid-row: 1; }
-    .pn__n { font-size: 36px; }
     .rel__list { grid-template-columns: repeat(6, 1fr); }
     .rel { display: grid; grid-template-columns: 1fr 3fr; gap: var(--g); }
     .rel__list { grid-template-columns: repeat(3, minmax(0, 260px)); }

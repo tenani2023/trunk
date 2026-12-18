@@ -12,7 +12,7 @@ const credit = (l: Look) => (l.stylist ? `Hair — ${l.stylist.nameEn}` : 'Hair 
 ---
 <section class="ls" data-strip aria-labelledby={`${id}-h`}>
   <div class="ls__head wrap">
-    <h2 class="lbl ls__h" id={`${id}-h`}>{heading}<span class="faint ls__hint"> — 横に送る</span></h2>
+    <h2 class="vh" id={`${id}-h`}>{heading}</h2>
     <p class="ls__count" aria-hidden="true"><span class="dsp ls__no" data-counter>{first.nn}</span><span class="dsp ls__of">/{String(total).padStart(2, '0')}</span></p>
     <div class="ls__now" aria-hidden="true">
       <p class="ls__title" data-now-title>{first.title}</p>
@@ -45,17 +45,16 @@ const credit = (l: Look) => (l.stylist ? `Hair — ${l.stylist.nameEn}` : 'Hair 
     <ol class="ls__ticks" aria-label="LOOK へ移動">
       {looks.map((l) => <li><a href={`/works/${l.slug}`} data-tick aria-label={`LOOK ${l.nn}`}><i></i></a></li>)}
     </ol>
-    <p class="ls__note">写真はすべてスタイルイメージで、実際の施術例ではありません。担当名はデモの設定です。<a class="tl ls__all" href="/works">一覧で見る</a></p>
+    <p class="ls__note">スタイルイメージ／実際の施術例ではありません（担当はデモの設定）。<a class="tl ls__all" href="/works">一覧で見る</a></p>
   </div>
 </section>
 
 <style>
   .ls { position: relative; }
   .ls__head { display: grid; grid-template-columns: auto 1fr; align-items: end; column-gap: 14px; margin-bottom: 16px; }
-  .ls__h { grid-column: 1 / -1; margin-bottom: 10px; }
   .ls__count { display: flex; align-items: flex-start; line-height: 0.8; overflow: hidden; }
-  .ls__no { font-size: 96px; display: inline-block; }
-  .ls__of { font-size: 30px; color: var(--p40); margin-left: 2px; }
+  .ls__no { font-size: 72px; display: inline-block; }
+  .ls__of { font-size: 22px; color: var(--p40); margin-left: 2px; }
   .ls__no:global(.cut) { animation: cut 0.32s var(--cut); }
   @keyframes cut { from { clip-path: inset(0 0 100% 0); transform: translateY(18%); } to { clip-path: inset(0); transform: none; } }
   .ls__now { min-width: 0; padding-bottom: 2px; }
@@ -103,8 +102,8 @@ const credit = (l: Look) => (l.stylist ? `Hair — ${l.stylist.nameEn}` : 'Hair 
   }
   @media (min-width: 1024px) {
     .ls__head { grid-template-columns: auto minmax(0, 420px) 1fr; column-gap: 28px; margin-bottom: 28px; }
-    .ls__no { font-size: 168px; }
-    .ls__of { font-size: 48px; }
+    .ls__no { font-size: 120px; }
+    .ls__of { font-size: 34px; }
     .ls__title { font-size: 17px; }
     .ls__hint { display: none; }
     .is-live .ls__ctl { grid-column: auto; margin-top: 0; justify-self: end; align-self: end; }
@@ -112,10 +111,10 @@ const credit = (l: Look) => (l.stylist ? `Hair — ${l.stylist.nameEn}` : 'Hair 
     .ls__ctl button:hover { background: var(--paper); color: var(--ink); }
     /* PC: 大小を交互に（均等に並べない）。下端でそろえる */
     .ls__track { grid-auto-columns: auto; align-items: end; }
-    .ls__item { width: calc(40vh * 0.75); }
-    .ls__item:nth-child(3n + 1) { width: calc(64vh * 0.8); }
-    .ls__item:nth-child(3n + 1) :global(.ls__ph) { aspect-ratio: 4 / 5; }
-    .ls__item:nth-child(3n + 2) { width: calc(50vh * 0.75); }
+    /* 縦長の一枚を主役に、他は小さく（顔の高さがそろいすぎないよう 2 段の大きさを交互に） */
+    .ls__item { width: calc(30vh * 0.75); }
+    .ls__item:nth-child(even) { width: calc(40vh * 0.75); }
+    .ls__item:first-child { width: calc(70vh * 0.75); }
     /* 今の LOOK だけ大きく（1画面に1回のスケールの対比） */
     .ls__item { transition: none; }
     .ls__ticks a { width: 28px; }

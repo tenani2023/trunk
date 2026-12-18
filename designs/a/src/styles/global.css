@@ -144,6 +144,10 @@ h1, h2, h3, .hd { word-break: auto-phrase; text-wrap: balance; }
 .js .rv img { transform: scale(1.12); transform-origin: 50% 100%; }
 .js .rv.in img { transform: none; transition: transform 1.3s var(--out); }
 
+/* 紙の節（黒の連続を切る）。中の色の変数を墨に入れ替える */
+.paper { background: var(--paper); color: var(--ink); --p60: var(--i60); --p40: rgba(13, 13, 12, 0.46); --rule: var(--irule); --ink-3: var(--paper-2); }
+.paper .btn { background: var(--ink); color: var(--paper); }
+.paper :focus-visible { outline-color: var(--ink); }
 /* ---------- layout helpers ---------- */
 .wrap { padding-inline: var(--m); }
 .rule { border: 0; border-top: 1px solid var(--rule); margin: 0; }
