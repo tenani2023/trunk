@@ -29,8 +29,10 @@ interface Props {
   months?: boolean;
   /** 絞り込みを折りたたむ（SP） */
   collapse?: boolean;
+  /** 注記を一覧で出さない（同じページの上で既に出している） */
+  noSample?: boolean;
 }
-const { entries, coverNo, filters = 'kind', label = '記録', eagerThumbs = 0, id, variant = 'plain', thumbs = false, grid = false, gridOnly = false, lead = false, spLimit, months = false, collapse = false } = Astro.props;
+const { entries, coverNo, filters = 'kind', label = '記録', eagerThumbs = 0, id, variant = 'plain', thumbs = false, grid = false, gridOnly = false, lead = false, spLimit, months = false, collapse = false, noSample = false } = Astro.props;
 const monthKey = (d: Date) => `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, '0')}`;
 const monthCount = (k: string) => entries.filter((e) => monthKey(e.date) === k).length;
 const hasGrid = grid || gridOnly;
@@ -88,7 +90,7 @@ const sizesSheet = lead ? '(min-width:1440px) 22vw, (min-width:1024px) 23vw, (mi
       </div>
     </div>
   )}
-  {hasSample && <p class="ix__sample">※ 事例の写真は{SAMPLE_LABEL}。</p>}
+  {hasSample && !noSample && <p class="ix__sample">※ 事例の写真は{SAMPLE_LABEL}。</p>}
   {hasGrid && (
     <ol class="sheet" aria-label={`${label}（写真）`}>
       {rows.map(({ e }, i) => (

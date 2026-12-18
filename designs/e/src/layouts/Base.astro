@@ -7,7 +7,8 @@
  * - 動き抑制：CSS と JS の両方で止める
  */
 import '@fontsource/ibm-plex-sans-jp/400.css';
-import '@fontsource/ibm-plex-sans-jp/500.css';
+import '@fontsource/zen-kaku-gothic-new/400.css';
+import '@fontsource/zen-kaku-gothic-new/500.css';
 import '@fontsource/ibm-plex-mono/latin-400.css';
 import '@fontsource/ibm-plex-mono/latin-500.css';
 import '~/styles/global.css';
@@ -81,6 +82,8 @@ const sections = [
       </div>
     </div>
 
+    <slot name="after" />
+
     <footer class="ft" id="footer">
       <div class="ft__in">
         <div class="ft__head">
@@ -106,11 +109,6 @@ const sections = [
         <p class="ft__base mono"><span>© TRUNK</span><span>{entries.length} RECORDS — DEMO</span></p>
       </div>
     </footer>
-
-    <nav class="tab" aria-label="目次と予約（スマートフォン）">
-      <a href="#site-index" class="tab__menu" data-r5="menu-open" aria-controls="menu" aria-expanded="false">目次<span class="hd__menuicon" aria-hidden="true"></span></a>
-      <a href={reserveHref} class="tab__reserve" data-r5="reserve" aria-current={on('/reserve') ? 'page' : undefined}><span class="sq" aria-hidden="true"></span>予約案内</a>
-    </nav>
 
     <div class="menu" id="menu" role="dialog" aria-modal="true" aria-label="目次" hidden>
       <div class="menu__bar">
