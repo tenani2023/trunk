@@ -1,0 +1,44 @@
+---
+/**
+ * 下層ページのタイトルカード。シネスコの黒帯の中に動く写真、帯の上に章番号と大きな欧文、h1 は和文。
+ * スクロールで黒帯が開き（全画面へ）、写真は寄り、欧文は字が上がって現れる。
+ */
+import Plate from './Plate.astro';
+import type { ImageMetadata } from 'astro';
+interface Props { n: string; en: string; jp: string; media: { src: ImageMetadata; alt: string; focus?: string }; focus?: string; caption?: string; short?: boolean }
+const { n, en, jp, media, focus, caption, short = false } = Astro.props;
+---
+<section class:list={['slate', short && 'is-short']} data-slate data-chapter={`${n} — ${en}`}>
+  <Plate class="sl-ph" src={media.src} alt={media.alt} focus={focus ?? media.focus ?? '50% 40%'} eager sizes="100vw" widths={[640, 960, 1280, 1600, 1920]} depth={1.25} />
+  <div class="lb lb-t" data-slate-lb></div><div class="lb lb-b" data-slate-lb></div>
+  <div class="sl-tx">
+    <p class="mono sl-k"><b class="amber">{n}</b>　{en}</p>
+    <p class="big sl-en" aria-hidden="true" data-fx="rise" data-fx-start="top 100%" data-fx-delay="0.5">{en}</p>
+    <h1 class="sl-jp">{jp}</h1>
+    <div class="sl-slot"><slot /></div>
+  </div>
+  {caption && <p class="sl-cap">{caption}</p>}
+</section>
+
+<style>
+  .slate { position: relative; min-height: 92svh; display: grid; align-content: end; overflow: hidden; }
+  .slate.is-short { min-height: 78svh; }
+  .slate :global(.sl-ph) { position: absolute; inset: 0; height: 100%; }
+  .sl-tx { position: relative; z-index: 4; padding: 120px var(--pad) 28px; display: grid; gap: 10px; background: linear-gradient(rgba(11,11,10,0), rgba(11,11,10,.82) 55%); }
+  .sl-k { color: rgba(236,232,223,.75); }
+  .slate { --lb: 13svh; }
+  .sl-en { font-size: clamp(64px, 17vw, 300px); margin-left: -0.04em; text-shadow: 0 0 40px rgba(0,0,0,.25); }
+  .sl-jp { font-weight: 500; font-size: clamp(20px, 2.4vw, 32px); letter-spacing: 0.3em; line-height: 1.6; }
+  .sl-slot:empty { display: none; }
+  .sl-slot { max-width: 40em; display: grid; gap: 10px; }
+  .sl-cap { position: absolute; z-index: 4; right: var(--pad); top: calc(var(--hdr) + 6px); font-size: 10.5px; color: rgba(236,232,223,.6); }
+  html:not(.js) .lb, html.rm .lb { display: none; }
+  @media (min-width: 1024px) {
+    .slate { min-height: 100svh; --lb: max(0px, calc((100svh - 100vw / 2.39) / 2)); }
+    .slate.is-short { min-height: 86svh; }
+    .sl-tx { background: linear-gradient(rgba(11,11,10,0), rgba(11,11,10,.55) 60%); grid-template-columns: 1fr auto; align-items: end; column-gap: 4vw; padding-bottom: 40px; }
+    .sl-k { grid-column: 1 / -1; }
+    .sl-en { grid-column: 1 / -1; }
+    .sl-slot { grid-column: 2; grid-row: 3; justify-self: end; text-align: left; max-width: 30em; }
+  }
+</style>

@@ -1,62 +1,62 @@
 ---
-/** 料金 = エンドクレジットの組み方。品名は右揃え、価格は左揃えで、中央の溝をはさんで読む。 */
-import PageHead from '../components/PageHead.astro';
+/** メニュー・料金 = 上映のプログラム（明るい紙）。分類の欧文は幅が伸び、数字は回って止まる。 */
 import Base from '../layouts/Base.astro';
+import Slate from '../components/Slate.astro';
 import { menu, menuNotes, formatPrice } from '@/data/menu';
 import { reserveHref } from '@/data/site';
 import { mediaR5ByKey as M } from '@/data/media-r5';
-const ph = M['detail-bottles']!;
 ---
-<Base title="メニュー・料金" description="草津の美容室 TRUNK のメニューと料金（税込）。カット・カラー・パーマ・縮毛矯正・トリートメント。" tone="dusk">
-  <section class="head" data-tone="dusk" data-time="16:00" data-word="料金">
-    <PageHead label="道具" media={ph} pre="Price" title="メニューと料金" focus="50% 62%">
-      <p class="small">表示はすべて税込です。</p>
-    </PageHead>
-  </section>
-  <section class="roll" data-tone="dusk" data-time="17:00" data-word="料金">
-    {menu.map((c) => (
+<Base title="メニュー・料金" chapter="03 — Programme" description="草津の美容室 TRUNK のメニューと料金（税込）。カット・カラー・パーマ・縮毛矯正・トリートメント。">
+  <Slate n="03" en="Programme" jp="メニューと料金" media={M['detail-bottles']!} focus="50% 62%" short>
+    <p class="lede">表示はすべて税込。「〜」は髪の長さ・量・状態で変わります。</p>
+  </Slate>
+  <section class="prog" data-chapter="03 — Programme">
+    <nav class="toc" aria-label="分類">
+      {menu.map((c, i) => <a href={`#${c.id}`} data-af><span class="mono">{String(i + 1).padStart(2, '0')}</span>{c.label}</a>)}
+    </nav>
+    {menu.map((c, i) => (
       <section class="cat" id={c.id} aria-labelledby={`c-${c.id}`}>
-        <h2 id={`c-${c.id}`} class="c-h"><span class="la">{c.en.charAt(0) + c.en.slice(1).toLowerCase()}</span><span class="jp">{c.label}</span></h2>
-        {c.lead && <p class="c-lead">{c.lead}</p>}
+        <h2 id={`c-${c.id}`} class="cat-h"><span class="mono">Part {String(i + 1).padStart(2, '0')}</span><span class="big cat-en" aria-hidden="true" data-wdth>{c.en}</span><span class="cat-jp">{c.label}</span></h2>
+        {c.lead && <p class="cat-lead">{c.lead}</p>}
         <dl class="items">
-          {c.items.map((i) => (
-            <div>
-              <dt>{i.name}{i.note && <span class="nt">{i.note}</span>}</dt>
-              <dd><span class="la pr">{formatPrice(i)}</span>{i.minutes && <span class="mn">{i.minutes}分</span>}</dd>
+          {c.items.map((it) => (
+            <div class="it-row" data-fx="wipe">
+              <dt>{it.name}{it.note && <span class="nt">{it.note}</span>}</dt>
+              <dd><span class="la pr">{formatPrice(it)}</span>{it.minutes && <span class="mn mono">{it.minutes} min</span>}</dd>
             </div>
           ))}
         </dl>
       </section>
     ))}
-    <ul class="notes">{menuNotes.map((n) => <li>{n}</li>)}</ul>
-    <p class="go"><a class="cue" href={reserveHref} data-r5="reserve">予約について<span class="la">Reserve</span><span class="arr" aria-hidden="true">→</span></a></p>
+    <ul class="bullets notes">{menuNotes.map((n) => <li>{n}</li>)}</ul>
+    <p class="go"><a class="btn dark" href={reserveHref} data-r5="reserve" data-magnetic data-cursor="book"><span>予約について</span><span class="la">→</span></a></p>
   </section>
 </Base>
 <style>
-  .head { padding: 0 0 8px; }
-  :global(.h-ph) { aspect-ratio: 3 / 4; margin-left: calc(var(--pad) * -1); }
-  .h-tx { display: grid; gap: 14px; padding-bottom: 8px; }
-  .h1 { font-weight: 500; font-size: clamp(22px, 6.4vw, 42px); letter-spacing: 0.18em; line-height: 1.6; }
-  .roll { padding: 72px var(--pad) 80px; text-align: center; }
-  .cat { margin: 0 auto 13vh; max-width: 760px; }
-  .c-h { display: grid; gap: 2px; font-weight: 400; margin-bottom: 14px; }
-  .c-h .la { font-size: 30px; line-height: 1.2; }
-  .c-h .jp { font-size: 11px; letter-spacing: 0.3em; color: var(--mute); }
-  .c-lead { font-size: 12.5px; line-height: 1.9; color: var(--mute); margin-bottom: 26px; }
-  .items { display: grid; gap: 14px; }
-  .items div { display: grid; grid-template-columns: 1fr 1fr; gap: 26px; align-items: baseline; }
-  .items dt { text-align: right; font-size: 14.5px; letter-spacing: 0.08em; line-height: 1.6; }
-  .nt { display: block; font-size: 11px; color: var(--mute); letter-spacing: 0.06em; }
-  .items dd { text-align: left; display: flex; align-items: baseline; gap: 12px; }
-  .pr { font-size: 20px; font-style: normal; letter-spacing: 0.04em; }
-  .mn { font-size: 11px; color: var(--mute); letter-spacing: 0.1em; }
-  .notes { max-width: 34em; margin: 0 auto; text-align: left; display: grid; gap: 8px; font-size: 12.5px; line-height: 1.9; color: var(--mute); }
-  .notes li { padding-left: 1.3em; position: relative; }
-  .notes li::before { content: '—'; position: absolute; left: 0; }
-  .go { margin-top: 56px; }
+  .prog { position: relative; z-index: 1; background: var(--paper); color: var(--ink); padding: 56px var(--pad) 120px; }
+  .toc { display: flex; flex-wrap: wrap; gap: 4px 20px; padding-bottom: 24px; border-bottom: 1px solid var(--ink); }
+  .toc a { padding: 8px 0; font-size: 14px; letter-spacing: 0.14em; display: flex; gap: 8px; align-items: baseline; }
+  .toc .mono { color: #8a8378; }
+  .cat { padding: 72px 0 8px; }
+  .cat-h { display: grid; gap: 4px; font-weight: 500; }
+  .cat-h .mono { color: #8a8378; }
+  .cat-en { font-size: clamp(72px, 16vw, 220px); }
+  .cat-jp { font-size: 15px; letter-spacing: 0.4em; }
+  .cat-lead { margin-top: 14px; font-size: 13.5px; color: #5c564c; }
+  .items { margin-top: 28px; border-top: 1px solid rgba(11,11,10,.8); }
+  .it-row { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; padding: 16px 0 14px; border-bottom: 1px solid rgba(11,11,10,.16); }
+  .it-row dt { font-size: 15.5px; letter-spacing: 0.08em; line-height: 1.6; }
+  .nt { display: block; font-size: 11.5px; color: #6c665b; letter-spacing: 0.04em; }
+  .it-row dd { display: flex; align-items: baseline; gap: 12px; white-space: nowrap; }
+  .pr { font-size: clamp(24px, 3vw, 38px); font-weight: 700; font-stretch: 75%; font-variant-numeric: tabular-nums; }
+  .mn { color: #8a8378; }
+  .notes { margin-top: 64px; max-width: 40em; color: #5c564c; }
+  .go { margin-top: 48px; }
+  .btn.dark { background: var(--ink); color: var(--paper); }
   @media (min-width: 1024px) {
-    
-    :global(.h-ph) { margin-left: -8vw; }
-    .items dt { font-size: 15.5px; }
+    .prog { padding: 80px 8vw 160px; }
+    .cat { display: grid; grid-template-columns: 5fr 7fr; column-gap: 5vw; padding-top: 112px; }
+    .cat-lead { grid-column: 1; }
+    .items { grid-column: 2; grid-row: 1 / 3; margin-top: 0; align-self: end; }
   }
 </style>

@@ -1,0 +1,51 @@
+---
+/** コラムの一覧。PC は題にホバーすると関連する事例の写真が追従する（速度で傾く）。SP は画面の中央を通る行が明るくなる。 */
+import { getImage } from 'astro:assets';
+import { staff } from '@/data/staff';
+import { journalPath, journalTopicLabel } from '@/data/works';
+import { getWorks, coverOf, formatDate, type Article } from '@/lib/works';
+interface Props { notes: Article[] }
+const { notes } = Astro.props;
+const all = await getWorks();
+const who = (id: string) => staff.find((s) => s.id === id)?.name ?? '';
+const imgs = await Promise.all(notes.map(async (a) => {
+  const w = all.find((x) => a.data.relatedWorks.includes(x.id));
+  if (!w) return null;
+  const c = coverOf(w);
+  const im = await getImage({ src: c.src, width: 600, format: 'webp', quality: 70 });
+  return { src: im.src, focus: c.focus ?? '50% 35%' };
+}));
+---
+<ol class="nl" data-notes>
+  {notes.map((a, i) => {
+    const im = imgs[i];
+    return (
+      <li>
+        <a href={journalPath(a.id)} data-af>
+          <span class="mono nl-d"><b class="amber">No. {String(i + 1).padStart(2, '0')}</b>　{formatDate(a.data.date)}　{a.data.topics.map(journalTopicLabel).join('・')}</span>
+          <span class="nl-t">{a.data.title}</span>
+          <span class="nl-a">{a.data.answer}</span>
+          <span class="mono nl-by">Written by {who(a.data.authorId)}</span>
+        </a>
+        {im && <img class="nt-img" src={im.src} alt="" loading="lazy" decoding="async" aria-hidden="true" style={`object-position:${im.focus}`} />}
+      </li>
+    );
+  })}
+</ol>
+
+<style>
+  .nl { border-top: 1px solid var(--line); }
+  .nl li { position: relative; }
+  .nl a { display: grid; gap: 10px; padding: 28px 0 30px; border-bottom: 1px solid var(--line); position: relative; z-index: 2; }
+  .nl-d, .nl-by { color: var(--mute); }
+  .nl-t { font-size: clamp(20px, 2.6vw, 36px); line-height: 1.6; letter-spacing: 0.08em; transition: transform 0.6s var(--ease), color 0.3s; }
+  .nl-a { font-size: 15.5px; line-height: 2; color: rgba(236,232,223,.86); max-width: 36em; }
+  .nt-img { display: none; }
+  @media (min-width: 1024px) {
+    .nl a { grid-template-columns: 16em 1fr 14em; column-gap: 3vw; align-items: baseline; padding: 40px 0; }
+    .nl-a { grid-column: 2; }
+    .nl-by { grid-column: 3; grid-row: 1; text-align: right; }
+    .nl a:hover .nl-t { transform: translateX(24px); color: var(--amber); }
+    .nt-img { display: block; position: fixed; left: 0; top: 0; z-index: 1; width: 22vw; aspect-ratio: 4 / 5; object-fit: cover; pointer-events: none; opacity: 0; clip-path: inset(50% 0 50% 0); }
+  }
+</style>
