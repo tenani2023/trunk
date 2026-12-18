@@ -57,7 +57,6 @@ const otherQs = all.filter((x) => x.kind === 'journal' && x.id !== article.id);
       </aside>
       <div class="body prose">
         <Content />
-        <p class="body__demo">この記事は紙面のサンプル（デモ）です。</p>
       </div>
     </div>
 
@@ -67,7 +66,7 @@ const otherQs = all.filter((x) => x.kind === 'journal' && x.id !== article.id);
         <table class="ptable jr__pt">
           <tbody>{menuRows.map(({ n, i }) => <tr><th scope="row">{n}</th><td class="min">{i!.minutes ? `${i!.minutes}分` : ''}</td><td class="yen">{formatYen({ price: i!.price })}<i>{i!.from ? '〜' : ''}</i></td></tr>)}</tbody>
         </table>
-        <p class="jr__s">仮の料金（税込・デモ）</p>
+        <p class="jr__s">税込</p>
       </section>
     )}
 
@@ -80,7 +79,7 @@ const otherQs = all.filter((x) => x.kind === 'journal' && x.id !== article.id);
 
     <div class="jr__cta">
       <p class="jr__ctat">読んで迷ったことは、そのまま相談してください。</p>
-      <a class="btn-reserve" href={reserveHref} data-r5="reserve"><span class="sq" aria-hidden="true"></span>予約案内</a>
+      <a class="btn-reserve" href={reserveHref} data-r5="reserve">予約する</a>
     </div>
 
     {otherQs.length > 0 && (

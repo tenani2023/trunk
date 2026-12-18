@@ -1,14 +1,13 @@
 ---
 import Base from '~/layouts/Base.astro';
-import IndexList from '~/components/IndexList.astro';
 import { getEntries } from '~/lib/entries';
 const js = (await getEntries()).filter((e) => e.kind === 'journal');
 ---
-<Base title="コラム" page="journal-list" description="美容室 TRUNK のコラム。来店前によく聞かれる質問に、短く答えています（デモ）。">
+<Base title="コラム" page="journal-list" description="美容室 TRUNK のコラム。来店前によく聞かれる質問に、短く答えています。">
   <header class="ph">
     <p class="ph__k"><b>コラム</b><span>{js.length}件</span></p>
     <h1 class="ph__h">よく聞かれることに、<br />先に答えておきます。</h1>
-    <p class="ph__p">題は、ご相談のときに実際に出る質問の形にしています。冒頭に短い答え、続けて理由と例。記事はすべて紙面のサンプル（デモ）です。</p>
+    <p class="ph__p">題は、ご相談のときに実際に出る質問の形にしています。冒頭に短い答え、続けて理由と例。</p>
   </header>
   <ol class="qa">
     {js.map((e) => (

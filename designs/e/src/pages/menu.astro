@@ -5,9 +5,9 @@ import { reserveHref } from '@/data/site';
 import { formatYen } from '@/lib/works';
 const count = menu.reduce((n, c) => n + c.items.length, 0);
 ---
-<Base page="menu" title="料金" description="美容室 TRUNK のメニューと料金（税込・仮の料金）。">
+<Base page="menu" title="料金" description="美容室 TRUNK のメニューと料金（税込）。">
   <header class="ph" style="view-transition-name:entry" data-vt-static>
-    <p class="ph__k"><b>料金</b><span>{count}品目</span><span>税込</span><span>{menuStatus === 'demo' ? '仮の料金（デモ）' : ''}</span></p>
+    <p class="ph__k"><b>料金</b><span>{count}品目</span><span>税込</span></p>
     <h1 class="ph__h">料金は、<br class="sp" />先にすべて書いておきます。</h1>
     <p class="ph__p">「〜」の付いた料金は、長さや量で変わります。変わる場合は、施術の前にお伝えします。</p>
   </header>
@@ -33,7 +33,7 @@ const count = menu.reduce((n, c) => n + c.items.length, 0);
   ))}
   <section class="mn" aria-label="注記">
     <ol>{menuNotes.map((n, i) => <li><span class="mono">{String(i + 1).padStart(2, '0')}</span>{n}</li>)}</ol>
-    <a class="btn-reserve mn__btn" href={reserveHref} data-r5="reserve"><span class="sq" aria-hidden="true"></span>予約案内</a>
+    <a class="btn-reserve mn__btn" href={reserveHref} data-r5="reserve">予約する</a>
   </section>
 </Base>
 <style>

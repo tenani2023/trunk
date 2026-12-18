@@ -10,7 +10,7 @@ const list = staff.map((s, i) => {
   return { s, i, ph: staffPhoto(s)!, works: mine.filter((e) => e.kind === 'work').length, cols: mine.filter((e) => e.kind === 'journal').length, last: mine[0] };
 });
 ---
-<Base title="スタッフ" page="staff" description="美容室 TRUNK のスタッフ4人（デモのプロフィール）。">
+<Base title="スタッフ" page="staff" description="美容室 TRUNK のスタッフ4人。">
   <header class="ph">
     <p class="ph__k"><b>スタッフ</b><span>{staff.length}人</span></p>
     <h1 class="ph__h">相談したいことで、<br class="sp" />担当を選べます。</h1>
@@ -32,7 +32,7 @@ const list = staff.map((s, i) => {
       </li>
     ))}
   </ol>
-  <p class="demo-note pad">氏名・役職・紹介はデモの設定です。写真は素材写真で、実際のスタッフではありません。</p>
+  <p class="demo-note pad">写真はイメージです（実在のスタッフではありません）。</p>
 </Base>
 <style>
   .sp { display: inline; }
