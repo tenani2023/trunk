@@ -89,6 +89,13 @@ const role = member.role === 'アシスタント' ? 'Assistant' : 'Stylist';
   .st { padding-top: var(--hdr); }
   .st :global(.st-sb .sb-frame) { aspect-ratio: 4 / 5; max-height: 56svh; width: 100%; }
   .st :global(.st-sb .sb-strip) { padding: 12px var(--pad) 0; justify-content: center; }
+  @media (max-width: 1023px) {
+    .st { display: flex; flex-direction: column; }
+    .st :global(.st-sb) { display: contents; }
+    .st :global(.st-sb .sb-frame) { order: 1; }
+    .st-tx { order: 2; }
+    .st :global(.st-sb .sb-strip) { order: 3; padding-top: 20px; }
+  }
   .st-tx { padding: 26px var(--pad) 8px; display: grid; justify-items: center; text-align: center; gap: 4px; }
   .st-role { font-size: 16px; color: var(--mute); }
   .st-name { font-weight: 500; font-size: clamp(26px, 7.4vw, 40px); letter-spacing: 0.28em; margin-right: -0.28em; line-height: 1.5; }

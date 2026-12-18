@@ -113,6 +113,13 @@ const script = [
   .st-in { padding-top: var(--hdr); }
   .st-in :global(.st-sb .sb-frame) { aspect-ratio: 4 / 5; max-height: 52svh; width: 100%; }
   .st-in :global(.st-sb .sb-strip) { padding: 12px var(--pad) 0; }
+  @media (max-width: 1023px) {
+    .st-in { display: flex; flex-direction: column; }
+    .st-in :global(.st-sb) { display: contents; }
+    .st-in :global(.st-sb .sb-frame) { order: 1; }
+    .st-bot { order: 2; }
+    .st-in :global(.st-sb .sb-strip) { order: 3; padding-top: 24px; }
+  }
   .st-bot { padding: 24px var(--pad) 8px; display: grid; gap: 10px; }
   .st-sub { font-weight: 500; font-size: clamp(20px, 5.6vw, 30px); letter-spacing: 0.08em; line-height: 1.65; }
   .st-demo { font-size: 11.5px; letter-spacing: 0.04em; color: var(--mute); }

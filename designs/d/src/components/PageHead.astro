@@ -23,9 +23,14 @@ const cuts = [
   </div>
 </header>
 <style>
-  .ph { padding-top: var(--hdr); }
+  .ph { padding-top: var(--hdr); display: flex; flex-direction: column; }
+  /* SP: 写真 → ページ名 → 3 コマ（内容に早く着く） */
+  .ph :global(.ph-sb) { display: contents; }
+  .ph :global(.ph-sb .sb-frame) { order: 1; }
+  .ph-card { order: 2; }
+  .ph :global(.ph-sb .sb-strip) { order: 3; }
   .ph :global(.ph-sb .sb-frame) { aspect-ratio: 16 / 9; }
-  .ph :global(.ph-sb .sb-strip) { padding: 14px var(--pad) 0; }
+  .ph :global(.ph-sb .sb-strip) { padding: 20px var(--pad) 0; justify-content: center; }
   .ph-card { padding: 28px var(--pad) 8px; display: grid; justify-items: center; text-align: center; gap: 8px; }
   .ph-pre { font-size: 16px; color: var(--mute); letter-spacing: 0.04em; }
   .ph-h { font-weight: 500; font-size: clamp(24px, 6.6vw, 40px); letter-spacing: 0.16em; margin-right: -0.16em; line-height: 1.5; }
