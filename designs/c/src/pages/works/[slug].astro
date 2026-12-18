@@ -1,146 +1,269 @@
 ---
+/**
+ * スタイルの詳細：飛び込んだ一枚の前に立ち、スクロールで一歩さがると額が見える。
+ * 写真の真下に「判断・料金・時間・担当」、その下につくり方の記録、横に引ける近いスタイル。
+ */
 import Base from '../../layouts/Base.astro';
-import Plate from '../../components/Plate.astro';
-import TitleBlock from '../../components/TitleBlock.astro';
+import Rail from '../../components/Rail.astro';
 import { Image } from 'astro:assets';
 import { getWorks, coverOf, getRelatedWorks, findMenuItem, formatYen, workPrice, workMinutes } from '@/lib/works';
-import { getHairstyle, getConcern, SAMPLE_LABEL } from '@/data/works';
+import { getConcern, SAMPLE_LABEL } from '@/data/works';
 import { getStaff } from '@/data/staff';
+import { staffPhoto } from '@/data/r5';
 import { reserveHref } from '@/data/site';
-import { plateNo } from '../../lib/mono';
+import { viewOf, workNo } from '../../lib/atelier';
 import type { GetStaticPaths } from 'astro';
 
 export const getStaticPaths = (async () => (await getWorks()).map((w) => ({ params: { slug: w.id }, props: { work: w } }))) satisfies GetStaticPaths;
 const { work } = Astro.props;
 const d = work.data;
-const no = await plateNo(work);
+const v = await viewOf(work);
 const c = coverOf(work);
 const st = d.staffId ? getStaff(d.staffId) : undefined;
-const related = await getRelatedWorks(work, 3);
+const sph = st ? staffPhoto(st) : undefined;
+const related = await Promise.all((await getRelatedWorks(work, 8)).map(viewOf));
 const all = await getWorks();
-const byNo = await Promise.all(all.map(async (w) => ({ w, n: +(await plateNo(w)) })));
-const prev = byNo.find((x) => x.n === +no - 1)?.w;
-const next = byNo.find((x) => x.n === +no + 1)?.w;
+const nums = await Promise.all(all.map(async (w) => ({ w, n: +(await workNo(w)) })));
+const prev = nums.find((x) => x.n === +v.no - 1)?.w;
+const next = nums.find((x) => x.n === +v.no + 1)?.w;
+const pv = prev ? await viewOf(prev) : undefined;
+const nv = next ? await viewOf(next) : undefined;
 const menuRows = d.menu.map((m) => findMenuItem(m)).filter(Boolean);
 const price = workPrice(work);
 const minutes = workMinutes(work);
 const notes = [
-  { k: '判断', en: 'Decision', v: d.judgment },
-  d.finish ? { k: '仕上がり', en: 'Finish', v: d.finish } : null,
-  d.care ? { k: 'お手入れ', en: 'Care', v: d.care } : null,
+  { k: '判断', en: 'I', v: d.judgment },
+  d.finish ? { k: '仕上がり', en: 'II', v: d.finish } : null,
+  d.care ? { k: 'お手入れ', en: 'III', v: d.care } : null,
 ].filter(Boolean) as { k: string; en: string; v: string }[];
 ---
-<Base title={`${d.title}（Pl.${no}）`} description={`${d.lead}（${SAMPLE_LABEL}）`} current="/works">
-  <article class="wd page">
-    <nav class="wd-crumb lbl" aria-label="現在地"><a href="/works">スタイル</a> / <span>Pl.{no}</span></nav>
-
-    <div class="wd-top">
-      <figure class="wd-fig">
-        <span class="plate__frame wd-frame" style={`view-transition-name:pl-${work.id}`}>
-          <Image src={c.src} alt={c.alt} widths={[480, 720, 1000, 1400]} sizes="(min-width: 1024px) 46vw, 82vw" loading="eager" fetchpriority="high" style={`object-position:${c.focus ?? '50% 35%'}`} />
-        </span>
-        <figcaption class="sample">{d.kind === 'sample' ? SAMPLE_LABEL : '掲載許諾済みの施術例'}</figcaption>
-      </figure>
-      <div class="wd-tb">
-        <p class="wd-len lbl"><span class="pl">Pl.{no}</span>　{getHairstyle(d.hairstyle).label}{d.design.length > 0 && `・${d.design.join('・')}`}</p>
-        <TitleBlock work={work} heading="h1" />
-        <!-- 第5版：細かな情報を一つの表に。そのすぐ下に相談の入口 -->
-        <table class="wd-table">
-          <caption class="sr">このスタイルの施術・時間・料金・担当</caption>
-          <tbody>
-            {menuRows.length > 0 && <tr><th scope="row">施術</th><td>{menuRows.map((m) => <span class="wd-table__m">{m!.name}<span>{formatYen(m!)}</span></span>)}</td></tr>}
-            {minutes && <tr><th scope="row">時間</th><td>約{minutes}分</td></tr>}
-            {price && <tr><th scope="row">料金</th><td class="wd-table__p">{formatYen(price)}<small>税込</small></td></tr>}
-            {st && <tr><th scope="row">担当</th><td><a href={`/staff/${st.id}`} data-r5="staff-link">{st.name}</a><small>{st.role}</small></td></tr>}
-            {d.concerns.length > 0 && <tr><th scope="row">相談の例</th><td>{d.concerns.map((x) => getConcern(x).label).join('／')}</td></tr>}
-          </tbody>
-        </table>
-        <a class="shop__res wd-res" href={reserveHref} data-r5="reserve">
-          <span class="t">この髪型を相談する</span>
-          <span class="small">予約の窓口と、はじめての方へのご案内</span>
-          <i aria-hidden="true">→</i>
-        </a>
+<Base title={`${d.title}（No.${v.no}）`} description={`${d.lead}（${SAMPLE_LABEL}）`} current="/works">
+  <article class="wd">
+    <section class="wd-hero" data-hero aria-label="写真">
+      <div class="wd-hero__stick">
+        <script is:inline>
+          // 最初の一枚目は画面いっぱい（飛び込んだ続き）。描く前に拡大率を決める
+          (function () {
+            var d = document.documentElement;
+            if (!d.classList.contains('motion')) return;
+            var w = innerWidth, h = innerHeight, pc = w >= 1024;
+            var fw = (pc ? Math.min(w * 0.3, h * 0.62 * 0.8) : Math.min(w * 0.74, 420)) * 0.88, fh = fw * 1.25;
+            d.style.setProperty('--s0', String(Math.max(w / fw, h / fh) * 1.002));
+          })();
+        </script>
+        <figure class="wd-frame" data-hero-frame>
+          <span class="frame"><span class="frame__in"><Image src={c.src} alt={c.alt} widths={[600, 900, 1400, 2000]} sizes="100vw" loading="eager" fetchpriority="high" style={`object-position:${c.focus ?? '50% 35%'};view-transition-name:work-hero`} /></span></span>
+        </figure>
+        <p class="wd-hero__no" data-hero-no><span class="lat">No.{v.no}</span>{v.length}</p>
+        <p class="wd-hero__hint" data-hero-hint aria-hidden="true">一歩さがる<i></i></p>
       </div>
-    </div>
-
-    <section class="wd-notes" aria-label="つくり方の記録">
-      {notes.map((n, i) => (
-        <div class="wd-note" data-rv style={`--d:${i}`}>
-          <p class="wd-note__k"><b>{n.k}</b></p>
-          <p class="wd-note__v">{n.v}</p>
-        </div>
-      ))}
     </section>
 
-    <nav class="wd-pn" aria-label="前後のスタイル">
-      {prev ? <a href={`/works/${prev.id}`} class="wd-pn__p"><span class="lbl">← 前</span><span class="t">{prev.data.title}</span></a> : <span></span>}
-      {next ? <a href={`/works/${next.id}`} class="wd-pn__n"><span class="lbl">次 →</span><span class="t">{next.data.title}</span></a> : <span></span>}
-    </nav>
+    <div class="wd-body">
+      <nav class="crumb" aria-label="現在地"><a href="/works">スタイル</a> / <span>No.{v.no}</span></nav>
+      <header class="wd-hd">
+        <p class="sample">{d.kind === 'sample' ? SAMPLE_LABEL : '掲載許諾済みの施術例'}</p>
+        {d.concerns.length > 0 && <p class="wd-ask"><span>この相談に</span>{d.concerns.map((x) => <a href={`/works?c=${x}`}>{getConcern(x).short}</a>)}</p>}
+        <h1 class="wd-t" data-split>{d.title}</h1>
+        <p class="wd-lead" data-reveal="blur">{d.lead}</p>
+        <button type="button" class="wd-lp-btn" data-loupe aria-pressed="false"><i aria-hidden="true"></i><span class="on-0">細部を見る（ルーペ）</span><span class="on-1">ルーペを閉じる</span></button>
+        <p class="wd-lp-hint" data-loupe-hint hidden>写真をなぞると、その場所が2.4倍に。キーボードは矢印キー、Esc で閉じます。</p>
+      </header>
+      <div class="wd-spec">
+        <table class="wd-table">
+          <caption class="sr">このスタイルの施術・時間・料金・担当</caption>
+          <tbody data-reveal="rows">
+            {menuRows.length > 0 && <tr><th scope="row">施術</th><td>{menuRows.map((m) => <span class="wd-m">{m!.name}<span class="lat">{formatYen(m!)}</span></span>)}</td></tr>}
+            {minutes && <tr><th scope="row">時間</th><td>約{minutes}分</td></tr>}
+            {price && <tr><th scope="row">料金</th><td class="wd-p"><span class="lat">{formatYen(price)}</span><small>税込</small></td></tr>}
+            {st && <tr><th scope="row">担当</th><td><a href={`/staff/${st.id}`} data-r5="staff-link" class="wd-st">{sph && <Image src={sph.src} alt="" widths={[96]} sizes="40px" style={`object-position:${sph.focus}`} />}<span>{st.name}<small>{st.role}</small></span></a></td></tr>}
+          </tbody>
+        </table>
+        <div class="wd-acts">
+          <a class="btn-res btn-res--lg wd-res" href={reserveHref} data-r5="reserve" data-magnetic="0.25"><span>この髪型を相談する</span><i aria-hidden="true"></i></a>
+          <button type="button" class="keep keep--lg" data-keep={work.id} aria-pressed="false"><i aria-hidden="true"></i><span>気になる</span></button>
+        </div>
+        <p class="sample">「気になる」は3点まで。予約のページで、相談のときに見せる一覧になります（この端末の中だけに保存）。</p>
+      </div>
+
+      <aside class="wd-cannot">
+        <p class="wd-cannot__h">写真だけでは、分からないこと</p>
+        <p>髪の量・硬さ・くせの強さ、毎朝どこまで手をかけられるか。同じ形でも、ここで仕上がりが変わります。最初に髪を触って確かめてから決めます。</p>
+      </aside>
+
+      <section class="wd-notes" aria-label="つくり方の記録">
+        {notes.map((n) => (
+          <div class="wd-note">
+            <p class="wd-note__n lat" aria-hidden="true" data-reveal="blur">{n.en}</p>
+            <h2 class="wd-note__k">{n.k}</h2>
+            <span class="rule" data-reveal="line"></span>
+            <p class="wd-note__v" data-reveal="wipe">{n.v}</p>
+          </div>
+        ))}
+      </section>
+
+      <nav class="wd-pn" aria-label="前後のスタイル">
+        {pv ? <a href={`/works/${pv.id}`} class="wd-pn__a" data-r5="work-link"><span class="wd-pn__l lat">← No.{pv.no}</span><span class="wd-pn__t">{pv.title}</span><span class="wd-pn__ph" aria-hidden="true"><Image src={pv.img} alt="" widths={[240]} sizes="120px" style={`object-position:${pv.focus}`} /></span></a> : <span></span>}
+        {nv ? <a href={`/works/${nv.id}`} class="wd-pn__a wd-pn__a--n" data-r5="work-link"><span class="wd-pn__l lat">No.{nv.no} →</span><span class="wd-pn__t">{nv.title}</span><span class="wd-pn__ph" aria-hidden="true"><Image src={nv.img} alt="" widths={[240]} sizes="120px" style={`object-position:${nv.focus}`} /></span></a> : <span></span>}
+      </nav>
+    </div>
 
     {related.length > 0 && (
       <section class="wd-rel" aria-labelledby="wd-rel-h">
-        <h2 class="jp-h wd-rel__h" id="wd-rel-h">近いスタイル</h2>
-        <p class="sample wd-rel__note">{SAMPLE_LABEL}</p>
-        <div class="wd-rel__g">
-          {related.map((w, i) => <Plate work={w} class={`r${i}`} sizes="(min-width: 1024px) 22vw, 44vw" />)}
+        <div class="wd-rel__hd">
+          <h2 class="wd-rel__h" id="wd-rel-h" data-split>近いスタイル</h2>
+          <p class="sample">{SAMPLE_LABEL}・横に引いて見られます</p>
         </div>
+        <Rail items={related} label="近いスタイル" />
       </section>
     )}
   </article>
 </Base>
 
+<script>
+  import { gsap, reduce } from '../../scripts/site';
+  import { bindKeep } from '../../scripts/keep';
+  bindKeep();
+  // ルーペ：写真の毛先・質感を 2.4 倍で。指でなぞる／マウス／矢印キーで動かす。Esc で閉じる
+  const lpBtn = document.querySelector<HTMLButtonElement>('[data-loupe]');
+  const fig = document.querySelector<HTMLElement>('[data-hero-frame]');
+  const pimg = fig?.querySelector<HTMLImageElement>('img');
+  if (lpBtn && fig && pimg) {
+    const box = fig.querySelector<HTMLElement>('.frame__in')!;
+    const lens = document.createElement('span');
+    lens.className = 'lp'; lens.setAttribute('aria-hidden', 'true');
+    box.append(lens);
+    let on = false, lx = 0.5, ly = 0.35;
+    const K = 2.4;
+    const place = () => {
+      const r = box.getBoundingClientRect();
+      const w = box.clientWidth, h = box.clientHeight, sz = lens.offsetWidth;
+      const x = lx * w, y = ly * h;
+      lens.style.transform = `translate(${x - sz / 2}px, ${y - sz / 2}px)`;
+      lens.style.backgroundImage = `url("${pimg.currentSrc || pimg.src}")`;
+      lens.style.backgroundSize = `${w * K}px ${h * K}px`;
+      lens.style.backgroundPosition = `${-(x * K - sz / 2)}px ${-(y * K - sz / 2)}px`;
+      void r;
+    };
+    const set = (v: boolean) => {
+      on = v; fig.classList.toggle('is-loupe', v); lpBtn.setAttribute('aria-pressed', String(v));
+      const hint = document.querySelector<HTMLElement>('[data-loupe-hint]'); if (hint) hint.hidden = !v;
+      if (v) { const top = fig.closest<HTMLElement>('[data-hero]')!; const end = top.offsetTop + top.offsetHeight - innerHeight; if (Math.abs(scrollY - end) > 4) { if (window.__lenis) window.__lenis.scrollTo(end, { immediate: true, force: true }); else scrollTo(0, end); } place(); box.focus({ preventScroll: true }); }
+    };
+    box.tabIndex = -1;
+    lpBtn.addEventListener('click', () => set(!on));
+    // 指の場合は、拡大の円を指の少し上に出す（見たい所を指で隠さない）
+    const move = (e: PointerEvent) => { if (!on) return; const r = box.getBoundingClientRect(); lx = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)); ly = Math.min(1, Math.max(0, (e.clientY - r.top) / r.height - (e.pointerType === 'touch' ? 0.14 : 0))); place(); };
+    box.addEventListener('pointermove', move);
+    box.addEventListener('pointerdown', (e) => { if (on) { box.setPointerCapture(e.pointerId); move(e); } });
+    addEventListener('keydown', (e) => {
+      if (!on) return;
+      const d = 0.04, m: Record<string, [number, number]> = { ArrowLeft: [-d, 0], ArrowRight: [d, 0], ArrowUp: [0, -d], ArrowDown: [0, d] };
+      if (e.key === 'Escape') { set(false); lpBtn.focus(); return; }
+      const v = m[e.key]; if (!v) return;
+      e.preventDefault(); lx = Math.min(1, Math.max(0, lx + v[0])); ly = Math.min(1, Math.max(0, ly + v[1])); place();
+    });
+    addEventListener('resize', () => on && place());
+  }
+  const hero = document.querySelector<HTMLElement>('[data-hero]');
+  const frame = document.querySelector<HTMLElement>('[data-hero-frame]');
+  if (hero && frame && !reduce) {
+    const s0 = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--s0')) || 2;
+    const tl = gsap.timeline({ scrollTrigger: { trigger: hero, start: 'top top', end: 'bottom bottom', scrub: 0.6 } });
+    tl.fromTo(frame, { scale: s0 }, { scale: 1, ease: 'power2.inOut' }, 0)
+      .fromTo(frame.querySelector('img'), { scale: 1.0 }, { scale: 1.06, ease: 'none' }, 0)
+      .to('[data-hero-hint]', { opacity: 0, duration: 0.2 }, 0)
+      .fromTo('[data-hero-no]', { opacity: 1, y: 0 }, { opacity: 0, y: -20, duration: 0.3 }, 0);
+    // 入ってきた直後、写真の奥行きが少し動く
+    gsap.from(frame.querySelector('img'), { scale: 1.08, duration: 2.2, ease: 'expo.out' });
+  }
+</script>
+
 <style is:global>
-  .wd-top { display: grid; grid-template-columns: 1fr; gap: 0; align-items: start; }
-  .wd-fig { margin-left: calc(var(--m) * -1); width: 92%; }
-  .wd-frame { aspect-ratio: 4 / 5; }
-  .wd-fig figcaption { padding: 8px 0 0 var(--m); }
-  .wd-tb { display: grid; gap: 10px; margin-top: 28px; }
-  .wd-tb .tb__name { font-size: 24px; }
-  .wd-tb .tb__lead { font-size: 15.5px; color: var(--ink); }
-  .wd-table { width: 100%; margin-top: 10px; border-collapse: collapse; border-top: 1px solid var(--ink); font-size: 14px; line-height: 1.7; }
-  .wd-table th { width: 5.2em; padding: 10px 0; border-bottom: 1px solid var(--rule); text-align: left; vertical-align: top; font-weight: 400; font-size: 12.5px; color: var(--ink-2); }
-  .wd-table td { padding: 10px 0; border-bottom: 1px solid var(--rule); font-variant-numeric: tabular-nums; }
-  .wd-table small { margin-left: 8px; font-size: 12px; color: var(--ink-2); }
-  .wd-table a { border-bottom: 1px solid var(--rule); }
-  .wd-table__m { display: flex; justify-content: space-between; gap: 12px; }
-  .wd-table__m span { color: var(--ink-2); }
-  .wd-table__p { font-size: 17px; }
-  .wd-res { margin-top: 18px; }
-  @media (prefers-reduced-motion: no-preference) { .wd-tb { animation: tb-in 0.5s ease-out 0.35s both; } }
-  @keyframes tb-in { from { opacity: 0; } to { opacity: 1; } }
-  .wd-notes { margin-top: 56px; border-top: 1px solid var(--ink); }
-  .wd-note { display: grid; gap: 6px; padding: 20px 0 22px; border-bottom: 1px solid var(--rule); }
-  .wd-note__k { display: flex; align-items: baseline; gap: 12px; }
-  .wd-note__k .jp-h { font-size: 16px; letter-spacing: 0.16em; }
-  .wd-note__k .pl { font-family: var(--display); font-size: 20px; color: var(--ink); }
-  .wd-note__v { font-size: 14.5px; line-height: 2.05; }
-  .wd-pn { margin-top: 72px; display: grid; grid-template-columns: 1fr 1fr; border-block: 1px solid var(--ink); }
-  .wd-pn a { display: grid; gap: 6px; padding: 16px 12px 16px 0; font-size: 13px; line-height: 1.7; }
-  .wd-pn__n { text-align: right; padding: 16px 0 16px 12px !important; border-left: 1px solid var(--rule); }
-  .wd-pn a:hover .t { color: var(--shu); }
-  .wd-rel { margin-top: 88px; }
-  .wd-rel__h { font-size: 22px; letter-spacing: 0.08em; margin-bottom: 6px; }
-  .wd-rel__note { margin-bottom: 22px; }
-  .wd-rel__g { display: grid; grid-template-columns: 1fr 1fr; gap: 40px 14px; align-items: start; }
-  .wd-rel__g .r1 { margin-top: 64px; }
-  .wd-rel__g .r2 { grid-column: 1 / -1; width: 60%; margin-left: 20%; }
+  .wd-hero { position: relative; }
+  .wd-hero__stick { position: relative; height: calc(100svh - 26px); display: grid; place-items: center; overflow: clip; }
+  .wd-frame { width: min(74vw, 420px); }
+  .wd-frame .frame { padding: 6%; }
+  .wd-hero__no { position: absolute; left: var(--m); bottom: 22px; display: flex; gap: 12px; align-items: baseline; font-size: 12.5px; letter-spacing: 0.1em; color: var(--paper); mix-blend-mode: difference; }
+  .wd-hero__no .lat { font-size: 22px; }
+  .wd-hero__hint { display: none; }
+  .motion .wd-hero { height: 190svh; }
+  .motion .wd-hero__stick { position: sticky; top: 0; height: 100svh; }
+  .motion .wd-frame { transform: scale(var(--s0, 1)); will-change: transform; }
+  .motion .wd-hero__hint { position: absolute; right: var(--m); bottom: 22px; display: flex; align-items: center; gap: 10px; font-size: 12px; letter-spacing: 0.16em; color: var(--paper); mix-blend-mode: difference; }
+  .wd-hero__hint i { width: 1px; height: 28px; background: currentColor; transform-origin: 50% 0; animation: hintline 1.8s var(--ease) infinite; }
+  @keyframes hintline { 0% { transform: scaleY(0); } 50% { transform: scaleY(1); transform-origin: 50% 0; } 51% { transform-origin: 50% 100%; } 100% { transform: scaleY(0); transform-origin: 50% 100%; } }
+  @media (min-width: 1024px) { .wd-frame { width: min(30vw, 62svh * 0.8); } }
 
-  /* 予約ブロック（トップの店の節と同じ部品） */
-
+  .wd-body { padding: 40px var(--m) 0; display: grid; gap: 30px; }
+  .wd-hd { display: grid; gap: 12px; }
+  .wd-t { font-family: var(--mincho); font-size: clamp(28px, 7.4vw, 56px); line-height: 1.45; letter-spacing: 0.05em; word-break: auto-phrase; }
+  .wd-lead { font-size: 15.5px; line-height: 2; max-width: 30em; }
+  .wd-table { width: 100%; border-collapse: collapse; border-top: 1px solid var(--ink); font-size: 14.5px; }
+  .wd-table tr { position: relative; }
+  .wd-table th { width: 5.6em; padding: 14px 0; text-align: left; vertical-align: top; font-weight: 400; font-size: 12.5px; color: var(--ink-2); border-bottom: 1px solid var(--rule); }
+  .wd-table td { padding: 12px 0; border-bottom: 1px solid var(--rule); }
+  .wd-m { display: flex; justify-content: space-between; gap: 12px; }
+  .wd-m .lat { font-size: 17px; color: var(--ink-2); }
+  .wd-p .lat { font-size: 30px; line-height: 1; }
+  .wd-p small { margin-left: 8px; font-size: 12px; color: var(--ink-2); }
+  .wd-st { display: inline-flex; align-items: center; gap: 12px; }
+  .wd-st img { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; }
+  .wd-st small { margin-left: 8px; color: var(--ink-2); font-size: 12px; }
+  .wd-st:hover span { text-decoration: underline; text-underline-offset: 4px; }
+  .wd-lp-btn { justify-self: start; appearance: none; font: inherit; font-size: 12.5px; letter-spacing: 0.08em; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px 0 12px; border: 1px solid var(--rule); border-radius: 99px; background: none; color: var(--ink); cursor: pointer; }
+  .wd-lp-btn i { width: 14px; height: 14px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px currentColor; position: relative; }
+  .wd-lp-btn i::after { content: ''; position: absolute; right: -4px; bottom: -3px; width: 6px; height: 1.5px; background: currentColor; transform: rotate(45deg); }
+  .wd-lp-btn[aria-pressed='true'] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+  .lp { position: absolute; left: 0; top: 0; width: 42%; aspect-ratio: 1; border-radius: 50%; pointer-events: none; opacity: 0; transform-origin: center; box-shadow: 0 0 0 3px var(--paper), 0 18px 40px -12px rgba(27, 25, 22, 0.6); background-repeat: no-repeat; transition: opacity 0.4s; z-index: 2; }
+  .is-loupe .lp { opacity: 1; }
+  .is-loupe .frame__in { touch-action: none; cursor: none; }
+  .wd-frame .frame__in:focus { outline: none; }
+  .wd-lp-btn .on-1, .wd-lp-btn[aria-pressed='true'] .on-0 { display: none; }
+  .wd-lp-btn[aria-pressed='true'] .on-1 { display: inline; }
+  .wd-lp-hint { font-size: 12px; color: var(--ink-2); }
+  .is-loupe { position: relative; }
+  .wd-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; margin-top: 22px; }
+  .wd-acts + .sample { margin-top: 10px; }
+  .wd-ask { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; font-size: 13px; }
+  .wd-ask span { font-size: 11.5px; letter-spacing: 0.16em; color: var(--ink-2); }
+  .wd-ask a { color: var(--shu); border-bottom: 1px solid color-mix(in srgb, var(--shu) 40%, transparent); }
+  .wd-ask a::before { content: '#'; }
+  .wd-cannot { display: grid; gap: 6px; padding: 18px 20px; background: var(--paper); box-shadow: 0 0 0 1px var(--rule); font-size: 13.5px; line-height: 1.9; color: var(--ink-2); }
+  .wd-cannot__h { font-family: var(--mincho); font-size: 16px; color: var(--ink); letter-spacing: 0.06em; }
+  .wd-notes { display: grid; gap: 44px; margin-top: 50px; }
+  .wd-note { display: grid; grid-template-columns: 3.4em 1fr; gap: 10px 14px; align-items: baseline; }
+  .wd-note__n { grid-row: span 3; font-size: 40px; line-height: 1; font-style: italic; color: var(--shu); font-weight: 400; }
+  .wd-note__k { font-family: var(--mincho); font-size: 20px; letter-spacing: 0.14em; }
+  .wd-note__v { font-size: 15px; line-height: 2.1; }
+  .wd-pn { display: grid; grid-template-columns: 1fr 1fr; border-block: 1px solid var(--ink); margin-top: 60px; }
+  .wd-pn__a { position: relative; display: grid; gap: 8px; padding: 22px 14px 22px 0; overflow: clip; }
+  .wd-pn__a--n { text-align: right; padding: 22px 0 22px 14px; border-left: 1px solid var(--rule); }
+  .wd-pn__l { font-size: 15px; color: var(--ink-2); }
+  .wd-pn__t { font-family: var(--mincho); font-size: 14.5px; line-height: 1.6; word-break: auto-phrase; }
+  .wd-pn__ph { display: none; }
+  .wd-rel { padding: 110px 0 40px; }
+  .wd-rel__hd { padding: 0 var(--m) 26px; display: grid; gap: 6px; }
+  .wd-rel__h { font-family: var(--mincho); font-size: clamp(28px, 7vw, 48px); letter-spacing: 0.08em; }
   @media (min-width: 1024px) {
-    .wd-crumb { padding: 34px 0 30px; }
-    .wd-top { grid-template-columns: repeat(12, 1fr); gap: 0 var(--gap); }
-    .wd-fig { grid-column: 1 / 7; margin-left: 0; width: auto; }
-    .wd-fig figcaption { padding-left: 0; }
-    .wd-tb { grid-column: 8 / 12; align-self: end; margin: 0 0 40px; }
-    .wd-tb .tb__name { font-size: 30px; }
-    .wd-notes { margin-top: 120px; }
-    .wd-notes { margin-left: calc((100% + var(--gap)) / 12 * 3); display: grid; grid-template-columns: 1fr 1fr; column-gap: var(--gap); }
-    .wd-note { padding: 26px 24px 28px 0; }
-    .wd-note:nth-child(even) { padding-left: 24px; border-left: 1px solid var(--rule); }
-    .wd-rel__g { grid-template-columns: repeat(12, 1fr); }
-    .wd-rel__g .r0 { grid-column: 1 / 5; }
-    .wd-rel__g .r1 { grid-column: 6 / 9; margin-top: 120px; }
-    .wd-rel__g .r2 { grid-column: 10 / 13; width: auto; margin: 40px 0 0; }
+    .wd-body { grid-template-columns: repeat(12, 1fr); column-gap: 24px; padding: 30px 8vw 0; row-gap: 40px; }
+    .wd-body > .crumb { grid-column: 1 / -1; }
+    .wd-hd { grid-column: 1 / 7; align-self: start; position: sticky; top: 120px; }
+    .wd-spec { grid-column: 8 / 13; }
+    .wd-cannot { grid-column: 8 / 13; }
+    .wd-notes { grid-column: 1 / -1; grid-template-columns: repeat(3, 1fr); gap: 40px; margin-top: 90px; }
+    .wd-note { grid-template-columns: 1fr; }
+    .wd-note__n { grid-row: auto; font-size: 64px; }
+    .wd-pn { grid-column: 1 / -1; margin-top: 110px; }
+    .wd-pn__a { padding: 40px 24px 40px 0; grid-template-columns: 1fr 120px; align-items: center; }
+    .wd-pn__a--n { grid-template-columns: 120px 1fr; padding: 40px 0 40px 24px; }
+    .wd-pn__a--n .wd-pn__ph { grid-column: 1; grid-row: 1 / 3; }
+    .wd-pn__ph { display: block; grid-column: 2; grid-row: 1 / 3; aspect-ratio: 4 / 5; overflow: clip; clip-path: inset(100% 0 0 0); transition: clip-path 0.8s var(--ease); }
+    .wd-pn__ph img { width: 100%; height: 100%; object-fit: cover; transform: scale(1.2); transition: transform 1.2s var(--ease); }
+    .wd-pn__a:hover .wd-pn__ph { clip-path: inset(0 0 0 0); }
+    .wd-pn__a:hover .wd-pn__ph img { transform: none; }
+    .wd-pn__t { font-size: 22px; }
+    .wd-rel { padding: 170px 0 60px; }
+    .wd-rel__hd { padding: 0 8vw 40px; }
   }
 </style>

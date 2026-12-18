@@ -1,6 +1,9 @@
 ---
+/**
+ * コラム：読み進めると、左の墨の線が下へ引かれていく（読書の現在地）。先に答え、目次、本文、脇に執筆者と関連メニュー。
+ */
 import Base from '../../layouts/Base.astro';
-import Plate from '../../components/Plate.astro';
+import Rail from '../../components/Rail.astro';
 import { Image } from 'astro:assets';
 import { getJournal, getWorks, findMenuItem, formatDate, formatYen } from '@/lib/works';
 import { journalTopicLabel, SAMPLE_LABEL } from '@/data/works';
@@ -9,7 +12,7 @@ import { staffPhoto } from '@/data/r5';
 import { reserveHref } from '@/data/site';
 import { render } from 'astro:content';
 import type { GetStaticPaths } from 'astro';
-import { pad } from '../../lib/mono';
+import { pad, viewOf } from '../../lib/atelier';
 
 export const getStaticPaths = (async () => (await getJournal()).map((a) => ({ params: { slug: a.id }, props: { article: a } }))) satisfies GetStaticPaths;
 const { article } = Astro.props;
@@ -19,112 +22,120 @@ const author = getStaff(d.authorId);
 const reviewer = d.reviewerId ? getStaff(d.reviewerId) : undefined;
 const ap = author ? staffPhoto(author) : undefined;
 const allWorks = await getWorks();
-const rel = d.relatedWorks.map((id) => allWorks.find((w) => w.id === id)).filter(Boolean) as typeof allWorks;
+const rel = await Promise.all((d.relatedWorks.map((id) => allWorks.find((w) => w.id === id)).filter(Boolean) as typeof allWorks).map(viewOf));
 const menuRows = d.relatedMenu.map(findMenuItem).filter(Boolean);
 const all = await getJournal();
 const no = all.length - all.findIndex((a) => a.id === article.id);
 const h2s = headings.filter((h) => h.depth === 2);
 ---
 <Base title={d.title} description={d.answer} current="/journal">
+  <div class="ja-progress" aria-hidden="true"><i data-read></i></div>
   <article class="ja page">
-    <nav class="wd-crumb lbl" aria-label="現在地"><a href="/journal">コラム</a> / <span>No.{pad(no)}</span></nav>
+    <nav class="crumb" aria-label="現在地"><a href="/journal">コラム</a> / <span>Q{pad(no)}</span></nav>
     <header class="ja-hd">
-      <h1 class="ja-title jp-h">{d.title}</h1>
-      <div class="ja-meta">
-        <p class="num ja-no">No.{pad(no)}</p>
-        <dl>
-          <div><dt>分類</dt><dd>{d.topics.map(journalTopicLabel).join('・')}</dd></div>
-          <div><dt>日付</dt><dd class="num">{formatDate(d.date)}{d.updated && `（更新 ${formatDate(d.updated)}）`}</dd></div>
-          {author && <div><dt>執筆</dt><dd><a href={`/staff/${author.id}`} data-r5="staff-link">{author.name}</a></dd></div>}
-          {reviewer && <div><dt>確認</dt><dd>{reviewer.name}</dd></div>}
-        </dl>
-      </div>
+      <p class="ja-no lat" data-reveal="blur">Q{pad(no)}</p>
+      <h1 class="ja-title" data-split data-now>{d.title}</h1>
+      <dl class="ja-meta">
+        <div><dt>分類</dt><dd>{d.topics.map(journalTopicLabel).join('・')}</dd></div>
+        <div><dt>日付</dt><dd>{formatDate(d.date)}{d.updated && `（更新 ${formatDate(d.updated)}）`}</dd></div>
+        {author && <div><dt>執筆</dt><dd><a href={`/staff/${author.id}`} data-r5="staff-link">{author.name}</a></dd></div>}
+        {reviewer && <div><dt>確認</dt><dd>{reviewer.name}</dd></div>}
+      </dl>
     </header>
 
-    <p class="ja-answer"><span class="lbl">先に答えを</span>{d.answer}</p>
+    <p class="ja-answer"><span class="lbl">Answer</span><span class="ja-answer__t" data-reveal="wipe">{d.answer}</span></p>
 
     <div class="ja-body">
       {h2s.length > 1 && (
         <nav class="ja-toc" aria-label="この記事の見出し">
-          <p class="lbl">この記事の見出し</p>
-          <ol>{h2s.map((h, i) => <li><a href={`#${h.slug}`}><span class="num">{pad(i + 1)}</span>{h.text}</a></li>)}</ol>
+          <p class="lbl">Contents</p>
+          <ol>{h2s.map((h, i) => <li><a href={`#${h.slug}`}><span class="lat">{pad(i + 1)}</span>{h.text}</a></li>)}</ol>
         </nav>
       )}
       <div class="ja-text"><Content /></div>
       <aside class="ja-side" aria-label="関連">
         {author && ap && (
           <a class="ja-author" href={`/staff/${author.id}`} data-r5="staff-link">
-            <span class="plate__frame"><Image src={ap.src} alt={ap.alt} widths={[160, 320]} sizes="88px" style={`object-position:${ap.focus}`} /></span>
-            <span><span class="lbl">執筆</span><span class="ja-author__n">{author.name}</span><span class="small">{author.role}</span></span>
+            <span class="ja-author__ph"><Image src={ap.src} alt={ap.alt} widths={[160, 320]} sizes="88px" style={`object-position:${ap.focus}`} /></span>
+            <span><span class="lbl">Writer</span><span class="ja-author__n">{author.name}</span><span class="small">{author.role}</span></span>
           </a>
         )}
         {menuRows.length > 0 && (
           <div class="ja-menu">
-            <p class="lbl">関連するメニュー（税込）</p>
-            <table class="spec"><tbody>{menuRows.map((m) => <tr><th scope="row">{m!.name}</th><td class="num">{formatYen(m!)}</td></tr>)}</tbody></table>
+            <p class="small">関連するメニュー（税込）</p>
+            <table><tbody>{menuRows.map((m) => <tr><th scope="row">{m!.name}</th><td class="lat">{formatYen(m!)}</td></tr>)}</tbody></table>
           </div>
         )}
-        <a class="shop__res" href={reserveHref} data-r5="reserve">
-          <span class="t">この相談をする</span>
-          <i aria-hidden="true">→</i>
-        </a>
+        <a class="btn-res" href={reserveHref} data-r5="reserve" data-magnetic="0.25"><span>この相談をする</span><i aria-hidden="true"></i></a>
       </aside>
     </div>
-
-    {rel.length > 0 && (
-      <section class="ja-rel" aria-labelledby="ja-rel-h">
-        <h2 class="jp-h sd-sec" id="ja-rel-h">この話に出てくるスタイル</h2>
-        <p class="sample" style="margin:-14px 0 20px">{SAMPLE_LABEL}</p>
-        <div class="ja-rel__g">{rel.map((w, i) => <Plate work={w} class={`r${i}`} sizes="(min-width: 1024px) 24vw, 44vw" />)}</div>
-      </section>
-    )}
   </article>
+  {rel.length > 0 && (
+    <section class="ja-rel" aria-labelledby="ja-rel-h">
+      <div class="ja-rel__hd">
+        <h2 class="ja-rel__h" id="ja-rel-h" data-split>この話に出てくるスタイル</h2>
+        <p class="sample">{SAMPLE_LABEL}</p>
+      </div>
+      <Rail items={rel} label="この話に出てくるスタイル" />
+    </section>
+  )}
 </Base>
 
+<script>
+  import { gsap, reduce } from '../../scripts/site';
+  const bar = document.querySelector<HTMLElement>('[data-read]');
+  const text = document.querySelector<HTMLElement>('.ja-text');
+  if (bar && text) {
+    gsap.fromTo(bar, { scaleY: 0 }, { scaleY: 1, ease: 'none', scrollTrigger: { trigger: text, start: 'top 60%', end: 'bottom 60%', scrub: reduce ? false : 0.4 } });
+  }
+  // 本文の段落：線が引かれた行から読めるように
+  if (!reduce) document.querySelectorAll<HTMLElement>('.ja-text h2').forEach((h) => {
+    gsap.fromTo(h, { '--u': 0 }, { '--u': 1, duration: 1.4, ease: 'expo.inOut', scrollTrigger: { trigger: h, start: 'top 85%' } });
+  });
+</script>
+
 <style is:global>
-  .ja-hd { display: grid; grid-template-columns: 1fr; gap: 18px; padding-bottom: 24px; border-bottom: 1px solid var(--ink); }
-  .ja-title { font-size: 28px; letter-spacing: 0.06em; line-height: 1.5; }
-  .ja-meta { display: grid; gap: 8px; }
-  .ja-no { color: var(--ink-2); }
-  .ja-meta dl > div { display: grid; grid-template-columns: 3em 1fr; gap: 8px; font-size: 12.5px; padding: 6px 0; border-top: 1px solid var(--rule); }
-  .ja-meta dt { color: var(--ink-2); }
+  .ja-progress { position: fixed; z-index: 55; left: 0; top: 0; bottom: 0; width: 2px; pointer-events: none; }
+  .ja-progress i { position: absolute; inset: 0; background: var(--ink); transform-origin: 50% 0; transform: scaleY(0); }
+  .ja-hd { display: grid; gap: 16px; margin-top: 20px; }
+  .ja-no { font-size: 32px; color: var(--shu); line-height: 1; }
+  .ja-title { font-family: var(--mincho); font-size: clamp(30px, 8vw, 72px); line-height: 1.45; letter-spacing: 0.04em; word-break: auto-phrase; max-width: 16em; }
+  .ja-meta { display: flex; flex-wrap: wrap; gap: 6px 22px; font-size: 12.5px; color: var(--ink-2); }
+  .ja-meta div { display: flex; gap: 8px; }
+  .ja-meta dt { color: var(--ink-3); }
   .ja-meta a { border-bottom: 1px solid var(--rule); }
-  .ja-answer { display: grid; gap: 10px; margin-top: 36px; font-size: 20px; line-height: 1.9; letter-spacing: 0.06em; }
-  .ja-answer .lbl { color: var(--ink-2); }
-  .ja-body { display: grid; gap: 40px; margin-top: 48px; }
-  .ja-toc { border-top: 1px solid var(--ink); padding-top: 10px; }
-  .ja-toc ol { margin-top: 6px; }
-  .ja-toc a { display: grid; grid-template-columns: 2.6em 1fr; padding: 8px 0; border-bottom: 1px solid var(--rule); font-size: 13.5px; line-height: 1.7; }
-  .ja-toc .num { color: var(--ink-2); padding-top: 2px; }
-  .ja-text { counter-reset: h; font-size: 15.5px; line-height: 2.1; }
-  .ja-text h2 { counter-increment: h; position: relative; margin: 2.6em 0 0.9em; padding-top: 14px; border-top: 1px solid var(--ink); font-size: 20px; font-weight: 600; letter-spacing: 0.08em; line-height: 1.6; font-feature-settings: 'palt'; scroll-margin-top: calc(var(--hd) + 20px); }
-  .ja-text h2::before { content: counter(h, decimal-leading-zero); display: block; font-family: var(--sans); font-weight: 400; font-size: 11px; letter-spacing: 0.2em; color: var(--ink-2); margin-bottom: 4px; }
+  .ja-answer { display: grid; gap: 10px; margin: 50px 0; padding: 26px 0; border-block: 1px solid var(--ink); }
+  .ja-answer__t { font-family: var(--mincho); font-size: clamp(19px, 4.8vw, 26px); line-height: 1.9; letter-spacing: 0.04em; }
+  .ja-body { display: grid; gap: 50px; }
+  .ja-toc ol { display: grid; gap: 4px; margin-top: 10px; border-top: 1px solid var(--rule); }
+  .ja-toc a { display: grid; grid-template-columns: 2.4em 1fr; padding: 10px 0; border-bottom: 1px solid var(--rule); font-size: 14px; line-height: 1.7; }
+  .ja-toc .lat { color: var(--ink-3); }
+  .ja-text { font-size: 16px; line-height: 2.15; max-width: 36em; }
+  .ja-text h2 { --u: 1; position: relative; font-family: var(--mincho); font-size: 22px; line-height: 1.6; letter-spacing: 0.05em; margin: 2.4em 0 0.8em; padding-bottom: 12px; scroll-margin-top: 100px; }
+  .ja-text h2::after { content: ''; position: absolute; left: 0; bottom: 0; width: 100%; height: 1px; background: var(--ink); transform: scaleX(var(--u)); transform-origin: 0 50%; }
   .ja-text h2:first-child { margin-top: 0; }
-  .ja-text p + p { margin-top: 1em; }
-  .ja-text ul { margin: 1.2em 0; border-left: 1px solid var(--ink); padding-left: 16px; display: grid; gap: 6px; font-size: 14px; line-height: 1.9; }
-  .ja-text strong { font-weight: 600; background: linear-gradient(transparent 62%, rgb(168 68 42 / 0.16) 62%); }
+  .ja-text p + p { margin-top: 1.2em; }
   .ja-side { display: grid; gap: 26px; align-content: start; }
-  .ja-author { display: grid; grid-template-columns: 76px 1fr; gap: 14px; align-items: end; }
-  .ja-author .plate__frame { aspect-ratio: 3 / 4; }
-  .ja-author .plate__frame img { filter: grayscale(1); }
-  .ja-author > span:last-child { display: grid; gap: 2px; }
-  .ja-author .jp-h { font-size: 18px; letter-spacing: 0.12em; }
-  .ja-menu .spec { margin-top: 6px; font-size: 13px; }
-  .ja-menu .spec td { text-align: right; }
-  .ja-rel { margin-top: 96px; }
-  .ja-rel__g { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; align-items: start; }
-  .ja-rel__g .r1 { margin-top: 64px; }
+  .ja-author { display: grid; grid-template-columns: 72px 1fr; gap: 16px; align-items: center; }
+  .ja-author__ph { width: 72px; height: 72px; border-radius: 50%; overflow: clip; }
+  .ja-author__ph img { width: 100%; height: 100%; object-fit: cover; }
+  .ja-author__n { display: block; font-family: var(--mincho); font-size: 19px; letter-spacing: 0.1em; }
+  .ja-menu table { width: 100%; border-collapse: collapse; margin-top: 8px; border-top: 1px solid var(--ink); font-size: 14px; }
+  .ja-menu th, .ja-menu td { padding: 10px 0; border-bottom: 1px solid var(--rule); font-weight: 400; text-align: left; }
+  .ja-menu td { text-align: right; font-size: 18px; }
+  .ja-side .btn-res { justify-self: start; }
+  .ja-rel { padding: 60px 0 100px; }
+  .ja-rel__hd { padding: 0 var(--m) 26px; display: grid; gap: 6px; }
+  .ja-rel__h { font-family: var(--mincho); font-size: clamp(24px, 6vw, 40px); letter-spacing: 0.06em; }
   @media (min-width: 1024px) {
-    .ja-hd { grid-template-columns: repeat(12, 1fr); column-gap: var(--gap); padding-top: 24px; }
-    .ja-title { grid-column: 4 / 11; grid-row: 1; font-size: 40px; }
-    .ja-meta { grid-column: 4 / 9; grid-row: 2; }
-    .ja-answer { margin: 72px 0 0; margin-left: calc((100% + var(--gap)) / 12 * 3); max-width: 26em; font-size: 26px; }
-    .ja-body { grid-template-columns: repeat(12, 1fr); column-gap: var(--gap); margin-top: 88px; }
-    .ja-toc { grid-column: 1 / 4; position: sticky; top: calc(var(--hd) + 20px); align-self: start; }
-    .ja-text { grid-column: 4 / 9; font-size: 16.5px; }
-    .ja-side { grid-column: 10 / 13; position: sticky; top: calc(var(--hd) + 20px); align-self: start; }
-    .ja-rel__g { grid-template-columns: repeat(12, 1fr); }
-    .ja-rel__g .r0 { grid-column: 4 / 7; }
-    .ja-rel__g .r1 { grid-column: 8 / 11; margin-top: 120px; }
+    .ja { padding-inline: 8vw; }
+    .ja-progress { left: calc(8vw - 40px); top: 18vh; bottom: 18vh; width: 1px; background: var(--rule); }
+    .ja-answer { margin: 90px 0; padding: 44px 0; grid-template-columns: 10em 1fr; }
+    .ja-body { grid-template-columns: repeat(12, 1fr); column-gap: 24px; }
+    .ja-toc { grid-column: 1 / 4; position: sticky; top: 120px; align-self: start; }
+    .ja-text { grid-column: 4 / 10; font-size: 16.5px; }
+    .ja-side { grid-column: 10 / 13; position: sticky; top: 120px; }
+    .ja-rel { padding: 120px 0 140px; }
+    .ja-rel__hd { padding: 0 8vw 40px; }
   }
 </style>

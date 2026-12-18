@@ -1,138 +1,184 @@
 ---
+/**
+ * スタイル一覧：収蔵庫の目録。
+ * PC は行の一覧＋カーソルについてくる額（写真）。SP は小さな額つきの行。長さで絞ると行が組み替わる（Flip）。
+ */
 import Base from '../../layouts/Base.astro';
-import Plate from '../../components/Plate.astro';
-import { getWorks, formatYen, workPrice } from '@/lib/works';
-import { hairstyles, getTreatment, SAMPLE_LABEL } from '@/data/works';
-import { getStaff } from '@/data/staff';
-import { plateNo, pad } from '../../lib/mono';
-
-const works = await getWorks();
-const chapters = hairstyles.map((h) => ({ ...h, works: works.filter((w) => w.data.hairstyle === h.id) })).filter((c) => c.works.length);
-const table = await Promise.all(works.map(async (w) => ({ w, no: await plateNo(w), price: workPrice(w) })));
-table.sort((a, b) => +a.no - +b.no);
-// 図版の位置と幅（崩した格子）。章ごとに型をずらして、同じ並びが続かないようにする
-const spots = ['s-a', 's-b', 's-c', 's-d', 's-e', 's-f'];
+import PageHead from '../../components/PageHead.astro';
+import { Image } from 'astro:assets';
+import { getWorks } from '@/lib/works';
+import { hairstyles, concerns, SAMPLE_LABEL } from '@/data/works';
+import { viewOf, texOf } from '../../lib/atelier';
+const all = await getWorks();
+const vs = await Promise.all(all.map(async (w) => ({ v: await viewOf(w), h: w.data.hairstyle, c: w.data.concerns, tex: (await texOf(w.data.photos[0]!.src)).pc })));
+const usedC = concerns.filter((c) => vs.some((x) => x.c.includes(c.id)));
+const used = hairstyles.filter((h) => vs.some((x) => x.h === h.id));
 ---
-<Base title="施術事例・スタイル（図版目録）" description="草津の美容室 TRUNK の施術事例とスタイルイメージ。長さ・施術・時間・料金・担当を、図版ごとにまとめています。" current="/works">
-  <div class="page">
-    <header class="wx-hd">
-      <p class="lbl">スタイル</p>
-      <h1 class="wx-h jp-h">髪の形で、選ぶ。<span class="wx-sub">ヘアスタイル・施術事例</span></h1>
-      <p class="wx-count"><span class="num">{pad(works.length)}</span><span class="small">点</span></p>
-      <p class="wx-lead">長さごとに並べています。写真を開くと、施術・時間・料金・担当がわかります。</p>
-      <p class="sample">{SAMPLE_LABEL}</p>
-      <nav class="wx-toc" aria-label="長さで探す">
-        {chapters.map((c, i) => <a href={`#${c.id}`}><span class="num">{pad(i + 1)}</span><span class="t">{c.label}</span><span class="num c">{c.works.length}</span></a>)}
-        <a href="#list"><span class="num">—</span><span class="t">一覧表</span><span class="num c"></span></a>
-      </nav>
-    </header>
-
-    {chapters.map((c, ci) => (
-      <section class="wx-ch" id={c.id} aria-labelledby={`h-${c.id}`}>
-        <div class="wx-ch__label">
-          <h2 class="jp-h" id={`h-${c.id}`}>{c.label}</h2>
-          <p class="small wx-ch__lead">{c.lead}</p>
-        </div>
-        <div class={`wx-ch__plates pat${ci % 3}`}>
-          {c.works.map((w, i) => <Plate work={w} class={spots[i % spots.length]} sizes="(min-width: 1024px) 26vw, 46vw" eager={ci === 0 && i < 2} />)}
-        </div>
-      </section>
-    ))}
-
-    <section class="wx-list" id="list" aria-labelledby="list-h">
-      <h2 class="jp-h wx-list__h" id="list-h">一覧表</h2>
-      <div class="wx-list__scroll">
-        <table class="spec spec--wide">
-          <thead><tr><th scope="col">図版</th><th scope="col">名称</th><th scope="col">長さ</th><th scope="col">施術</th><th scope="col">担当</th><th scope="col">料金</th></tr></thead>
-          <tbody>
-            {table.map(({ w, no, price }) => (
-              <tr>
-                <td class="pl">Pl.<b>{no}</b></td>
-                <th scope="row"><a href={`/works/${w.id}`} data-r5="work-link">{w.data.title}</a></th>
-                <td>{hairstyles.find((h) => h.id === w.data.hairstyle)?.label}</td>
-                <td>{w.data.treatments.map((t) => getTreatment(t).label).join('＋')}</td>
-                <td>{w.data.staffId ? getStaff(w.data.staffId)?.name : '—'}</td>
-                <td class="num">{price ? formatYen(price) : '—'}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+<Base title="スタイル" description="草津の美容室 TRUNK のスタイル一覧。髪の長さ・担当・料金から選べます（スタイルイメージ）。" current="/works">
+  <div class="page wx">
+    <PageHead en="Works — the archive" title="髪の形で、|選ぶ。" lead={`${vs.length}のスタイルを、長さで分けて並べています。名前に触れると写真が出ます。押すと、その一枚の前へ。`} />
+    <div class="wx-bar">
+      <div class="wx-f" role="group" aria-label="長さで絞る" data-filter>
+        <button type="button" aria-pressed="true" data-f="all">すべて<span class="lat">{vs.length}</span></button>
+        {used.map((h) => <button type="button" aria-pressed="false" data-f={h.id}>{h.label}<span class="lat">{vs.filter((x) => x.h === h.id).length}</span></button>)}
       </div>
-    </section>
+      <div class="wx-f wx-f--c" role="group" aria-label="相談で絞る" data-filter-c>
+        <span class="wx-f__h">相談から</span>
+        {usedC.map((c) => <button type="button" aria-pressed="false" data-c={c.id}>{c.short}</button>)}
+      </div>
+      <div class="wx-view" role="group" aria-label="並べ方">
+        <button type="button" aria-pressed="true" data-view="list">名前で</button>
+        <button type="button" aria-pressed="false" data-view="grid">形で（写真）</button>
+      </div>
+      <p class="sample">{SAMPLE_LABEL}</p>
+    </div>
+    <ol class="wx-list" data-list>
+      {vs.map(({ v, h, c, tex }) => (
+        <li class="wx-i" data-h={h} data-c={c.join(' ')} data-tex={tex}>
+          <a class="wx-a" href={`/works/${v.id}`} data-r5="work-link" data-cursor="view">
+            <span class="wx-th frame hang"><span class="frame__in"><Image src={v.img} alt={v.alt} widths={[160, 320, 480]} sizes="(min-width: 1024px) 20vw, 44vw" loading="lazy" style={`object-position:${v.focus}`} data-vt-img /></span></span>
+            <span class="wx-no lat">{v.no}</span>
+            <span class="wx-t">{v.title}</span>
+            <span class="wx-len">{v.length}</span>
+            <span class="wx-st">{v.stylist}</span>
+            <span class="wx-p lat">{v.price}</span>
+          </a>
+        </li>
+      ))}
+    </ol>
   </div>
+  <div class="wx-follow" aria-hidden="true" data-follow><span class="frame hang" style="--wire: 100vh"><span class="frame__in"><img alt="" data-follow-img /></span></span></div>
 </Base>
 
+<script>
+  import { gsap, fine, reduce } from '../../scripts/site';
+  import { Flip } from 'gsap/Flip';
+  gsap.registerPlugin(Flip);
+  const list = document.querySelector<HTMLElement>('[data-list]')!;
+  const items = Array.from(list.querySelectorAll<HTMLElement>('.wx-i'));
+  // 長さで絞る
+  const btns = document.querySelectorAll<HTMLButtonElement>('[data-filter] button');
+  const cbtns = document.querySelectorAll<HTMLButtonElement>('[data-filter-c] button');
+  let fH = 'all', fC = new URLSearchParams(location.search).get('c') || '';
+  const apply = (animate: boolean) => {
+    btns.forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.f === fH)));
+    cbtns.forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.c === fC)));
+    const state = animate ? Flip.getState(items) : null;
+    items.forEach((it) => { it.hidden = (fH !== 'all' && it.dataset.h !== fH) || (!!fC && !(it.dataset.c ?? '').split(' ').includes(fC)); });
+    const u = new URL(location.href); if (fC) u.searchParams.set('c', fC); else u.searchParams.delete('c'); history.replaceState(null, '', u);
+    if (!state) return;
+    if (reduce) return;
+    Flip.from(state, { duration: 0.9, ease: 'expo.inOut', stagger: 0.02, absolute: true,
+      onEnter: (els) => gsap.fromTo(els, { opacity: 0, clipPath: 'inset(0 0 100% 0)' }, { opacity: 1, clipPath: 'inset(0 0 0% 0)', duration: 0.9, ease: 'expo.out', stagger: 0.03 }),
+      onLeave: (els) => gsap.to(els, { opacity: 0, duration: 0.4 }) });
+  };
+  btns.forEach((b) => b.addEventListener('click', () => { fH = b.dataset.f!; apply(true); }));
+  cbtns.forEach((b) => b.addEventListener('click', () => { fC = fC === b.dataset.c ? '' : b.dataset.c!; apply(true); }));
+  if (fC) apply(false);
+  // 並べ方：名前の一覧 ⇄ 吊られた写真の壁（同じ要素が移動する）
+  const vbtns = document.querySelectorAll<HTMLButtonElement>('[data-view]');
+  const setView = (grid: boolean, animate: boolean) => {
+    if (list.classList.contains('is-grid') === grid) return;
+    vbtns.forEach((x) => x.setAttribute('aria-pressed', String((x.dataset.view === 'grid') === grid)));
+    const state = animate ? Flip.getState(list.querySelectorAll('.wx-th, .wx-t, .wx-no, .wx-st, .wx-p, .wx-len')) : null;
+    list.classList.toggle('is-grid', grid);
+    const u = new URL(location.href); if (grid) u.searchParams.set('v', 'grid'); else u.searchParams.delete('v'); history.replaceState(null, '', u);
+    if (state && !reduce) Flip.from(state, { duration: 1.1, ease: 'expo.inOut', stagger: 0.012, absolute: false, nested: true, scale: false });
+  };
+  vbtns.forEach((b) => b.addEventListener('click', () => setView(b.dataset.view === 'grid', true)));
+  if (new URLSearchParams(location.search).get('v') === 'grid') setView(true, false);
+  // 行が罫から順に現れる
+  if (!reduce) gsap.fromTo(items, { '--k': 0, opacity: 0, y: 24 }, { '--k': 1, opacity: 1, y: 0, duration: 1.1, ease: 'expo.out', stagger: 0.045, delay: 0.25 });
+  // PC：カーソルについてくる額。速さで傾く
+  const follow = document.querySelector<HTMLElement>('[data-follow]')!;
+  const fimg = follow.querySelector<HTMLImageElement>('[data-follow-img]')!;
+  if (fine && !reduce) {
+    const xTo = gsap.quickTo(follow, 'x', { duration: 0.7, ease: 'power3' });
+    const yTo = gsap.quickTo(follow, 'y', { duration: 0.7, ease: 'power3' });
+    const rTo = gsap.quickTo(follow, 'rotate', { duration: 0.6, ease: 'power3' });
+    let lx = 0, on = false;
+    addEventListener('pointermove', (e) => { xTo(e.clientX); yTo(e.clientY); rTo(gsap.utils.clamp(-12, 12, (e.clientX - lx) * 0.6)); lx = e.clientX; }, { passive: true });
+    items.forEach((it) => {
+      const a = it.querySelector('a')!;
+      a.addEventListener('pointerenter', () => {
+        if (list.classList.contains('is-grid')) return;
+        if (fimg.dataset.src !== it.dataset.tex) {
+          fimg.dataset.src = it.dataset.tex!;
+          gsap.fromTo(fimg, { scale: 1.25, filter: 'blur(6px)' }, { scale: 1, filter: 'blur(0px)', duration: 0.8, ease: 'expo.out' });
+          fimg.src = it.dataset.tex!;
+        }
+        if (!on) { on = true; gsap.to(follow, { autoAlpha: 1, scale: 1, duration: 0.6, ease: 'expo.out' }); }
+        list.classList.add('is-hover');
+        it.classList.add('is-on');
+      });
+      a.addEventListener('pointerleave', () => { it.classList.remove('is-on'); });
+      a.addEventListener('click', () => {
+        // 共有要素：ついてくる額の写真から、詳細の写真へ
+        if (!document.documentElement.classList.contains('no-vt') && !list.classList.contains('is-grid')) { a.dataset.vtDone = '1'; fimg.style.viewTransitionName = 'work-hero'; }
+      });
+    });
+    list.addEventListener('pointerleave', () => { on = false; list.classList.remove('is-hover'); gsap.to(follow, { autoAlpha: 0, scale: 0.85, duration: 0.5, ease: 'expo.out' }); });
+    addEventListener('pageshow', () => { fimg.style.viewTransitionName = ''; });
+  }
+</script>
+
 <style is:global>
-  .wx-hd { display: grid; grid-template-columns: 1fr auto; gap: 12px 16px; padding-top: 40px; padding-bottom: 28px; border-bottom: 1px solid var(--ink); }
-  .wx-hd > .lbl { grid-column: 1 / -1; }
-  .wx-h { font-size: 30px; letter-spacing: 0.08em; line-height: 1.3; }
-  .wx-sub { display: block; margin-top: 6px; font-family: var(--sans); font-size: 13px; font-weight: 400; letter-spacing: 0.14em; color: var(--ink-2); }
-  .wx-count { align-self: end; display: flex; align-items: baseline; gap: 4px; }
-  .wx-count .num { font-family: var(--sans); font-size: 40px; line-height: 1; color: var(--ink); letter-spacing: 0; }
-  .wx-lead { grid-column: 1 / -1; font-size: 13.5px; }
-  .wx-hd .sample { grid-column: 1 / -1; }
-  .wx-toc { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; margin-top: 12px; border-top: 1px solid var(--rule); }
-  .wx-toc a { display: grid; grid-template-columns: 2.4em 1fr auto; align-items: baseline; padding: 11px 10px 10px 0; border-bottom: 1px solid var(--rule); font-size: 14px; letter-spacing: 0.1em; }
-  .wx-toc a:nth-child(odd) { border-right: 1px solid var(--rule); }
-  .wx-toc a:nth-child(even) { padding-left: 12px; }
-  .wx-toc .num { color: var(--ink-3); }
-  .wx-toc .c { color: var(--ink-2); }
-  .wx-toc a:hover .t { color: var(--shu); }
-
-  .wx-ch { display: grid; grid-template-columns: 1fr; gap: 18px; padding-top: 64px; }
-  .wx-ch__label { position: relative; }
-  .wx-ch__label > * { position: sticky; }
-  .wx-ch__label { display: flex; align-items: baseline; gap: 12px; padding-bottom: 10px; border-bottom: 1px solid var(--ink); }
-  .wx-ch__label > * { position: static; }
-  .wx-ch__label h2 { writing-mode: horizontal-tb; top: calc(var(--hd) + 16px); font-size: 26px; letter-spacing: 0.16em; line-height: 1.2; }
-  .wx-ch__label .it { font-size: 13px; color: var(--ink-2); }
-  .wx-ch__lead { display: none; }
-  .wx-ch .plate__row .m { display: none; }
-  .wx-ch__plates { display: grid; grid-template-columns: 1fr 1fr; gap: 44px 14px; align-items: start; }
-  .wx-ch__plates .plate:nth-child(4n + 2) { margin-top: 72px; }
-  .wx-ch__plates .plate:nth-child(4n + 3) { margin-top: -24px; }
-  .wx-ch__plates.pat1 .plate:first-child { grid-column: 1 / -1; width: 78%; margin-left: auto; }
-  .wx-ch__plates.pat1 .plate:nth-child(2) { margin-top: 0; }
-  .wx-ch__plates.pat2 .plate:nth-child(odd) { margin-top: 40px; }
-  .wx-ch__plates.pat2 .plate:nth-child(even) { margin-top: 0; }
-
-  .wx-list { margin-top: 120px; }
-  .wx-list__h { display: flex; align-items: baseline; gap: 14px; font-size: 26px; letter-spacing: 0.14em; padding-bottom: 14px; border-bottom: 1px solid var(--ink); }
-  .wx-list__scroll { overflow-x: auto; margin-inline: calc(var(--m) * -1); padding-inline: var(--m); }
-  .spec--wide { min-width: 720px; font-size: 13px; }
-  .spec--wide th, .spec--wide td { text-align: left; padding-right: 14px; }
-  .spec--wide td.pl { color: var(--shu); }
-  .spec--wide tbody th a:hover { color: var(--shu); }
-  .spec--wide td.num { text-align: right; }
-
+  .wx-bar { display: grid; gap: 14px; margin-bottom: 26px; }
+  .wx-f { display: flex; flex-wrap: wrap; gap: 8px; }
+  .wx-f button { appearance: none; border: 1px solid var(--rule); background: none; color: var(--ink); font: inherit; font-size: 13px; letter-spacing: 0.08em; padding: 8px 14px; border-radius: 99px; display: inline-flex; gap: 8px; align-items: baseline; cursor: pointer; transition: background 0.4s, color 0.4s, border-color 0.4s; }
+  .wx-f button .lat { font-size: 13px; color: var(--ink-3); transition: color 0.4s; }
+  .wx-f button[aria-pressed='true'] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+  .wx-f button[aria-pressed='true'] .lat { color: rgba(236, 232, 224, 0.7); }
+  .wx-f--c { align-items: center; }
+  .wx-f__h { font-size: 11.5px; letter-spacing: 0.16em; color: var(--ink-2); margin-right: 4px; }
+  .wx-f--c button { border-style: dashed; }
+  .wx-f--c button[aria-pressed='true'] { background: var(--shu); border-color: var(--shu); border-style: solid; }
+  .wx-list { border-top: 1px solid var(--ink); }
+  .wx-i { --k: 1; position: relative; }
+  .wx-i::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 1px; background: var(--rule); transform: scaleX(var(--k)); transform-origin: 0 50%; }
+  .wx-a { display: grid; grid-template-columns: 72px 1fr auto; grid-template-areas: 'th t t' 'th no st'; column-gap: 16px; align-items: center; padding: 14px 0; }
+  .wx-th { grid-area: th; padding: 4px; }
+  .wx-th .frame__in { aspect-ratio: 4 / 5; }
+  .wx-no { grid-area: no; font-size: 13px; color: var(--ink-2); align-self: start; }
+  .wx-no::after { content: attr(data-x); }
+  .wx-t { grid-area: t; font-family: var(--mincho); font-size: 16px; line-height: 1.6; letter-spacing: 0.04em; word-break: auto-phrase; align-self: end; }
+  .wx-len { display: none; }
+  .wx-st { grid-area: st; font-size: 12px; color: var(--ink-2); align-self: start; text-align: right; }
+  .wx-p { display: none; }
+  .wx-view { display: inline-flex; gap: 0; border: 1px solid var(--rule); border-radius: 99px; padding: 3px; justify-self: start; }
+  .wx-view button { appearance: none; border: 0; background: none; font: inherit; font-size: 12.5px; letter-spacing: 0.08em; color: var(--ink-2); padding: 6px 14px; border-radius: 99px; cursor: pointer; transition: background 0.4s, color 0.4s; }
+  .wx-view button[aria-pressed='true'] { background: var(--ink); color: var(--paper); }
+  /* 形で並べる：吊られた写真の壁 */
+  .wx-list.is-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 56px 16px; border-top: 0; padding-top: 30px; }
+  .wx-list.is-grid .wx-i::after { display: none; }
+  .wx-list.is-grid .wx-a { display: grid; grid-template-columns: 1fr; grid-template-areas: none; gap: 4px; padding: 0; }
+  .wx-list.is-grid .wx-th { grid-area: auto; display: block; padding: 6%; --wire: 48px; margin-top: 48px; }
+  .wx-list.is-grid .wx-no, .wx-list.is-grid .wx-t, .wx-list.is-grid .wx-st { grid-area: auto; text-align: left; }
+  .wx-list.is-grid .wx-t { font-size: 14.5px; }
+  .wx-list.is-grid .wx-len, .wx-list.is-grid .wx-p { display: none; }
+  .wx-list.is-grid .wx-a:hover .wx-th { transform: rotate(-0.6deg); }
+  .wx-list.is-grid .wx-th .frame__in { aspect-ratio: 4 / 5; }
+  .wx-th { transition: transform 0.9s var(--ease); transform-origin: 50% -48px; }
+  .wx-follow { position: fixed; z-index: 40; left: 0; top: 0; width: 300px; margin: -190px 0 0 -150px; pointer-events: none; visibility: hidden; opacity: 0; transform: scale(0.85); }
+  .wx-follow .frame__in { aspect-ratio: 4 / 5; }
   @media (min-width: 1024px) {
-    .wx-hd { grid-template-columns: repeat(12, 1fr); column-gap: var(--gap); padding-top: 72px; align-items: end; }
-    .wx-hd > .lbl { grid-column: 1 / 4; }
-    .wx-h { grid-column: 1 / 7; font-size: clamp(36px, 3.4vw, 56px); }
-    .wx-count { grid-column: 7 / 9; }
-    .wx-count .num { font-size: 48px; }
-    .wx-lead { grid-column: 9 / 13; grid-row: 2; }
-    .wx-hd .sample { grid-column: 9 / 13; grid-row: 3; }
-    .wx-toc { grid-template-columns: repeat(7, 1fr); }
-    .wx-toc a, .wx-toc a:nth-child(even) { border-right: 1px solid var(--rule); padding: 12px 12px 10px; }
-    .wx-ch { grid-template-columns: repeat(12, 1fr); column-gap: var(--gap); padding-top: 120px; }
-    .wx-ch__label { grid-column: 1 / 3; display: block; border: 0; padding: 0; }
-    .wx-ch__label > * { position: sticky; }
-    .wx-ch__label h2 { font-size: 30px; }
-    .wx-ch__lead { display: block; position: sticky; top: calc(var(--hd) + 16px); margin-top: 18px; max-width: 12em; }
-    .wx-ch__plates { grid-column: 3 / 13; grid-template-columns: repeat(10, 1fr); gap: 72px var(--gap); }
-    .wx-ch__plates .plate { grid-column: span 3; margin-top: 0; }
-    .wx-ch__plates .s-a { grid-column: 1 / 5; }
-    .wx-ch__plates .s-b { grid-column: 6 / 9; margin-top: 160px; }
-    .wx-ch__plates .s-c { grid-column: 9 / 11; margin-top: 40px; }
-    .wx-ch__plates .s-d { grid-column: 2 / 4; margin-top: -60px; }
-    .wx-ch__plates .s-e { grid-column: 5 / 8; margin-top: 60px; }
-    .wx-ch__plates .s-f { grid-column: 8 / 11; margin-top: -120px; }
-    .wx-ch__plates.pat1 .plate:first-child { grid-column: 4 / 9; width: auto; margin: 0; }
-    .wx-ch__plates.pat1 .s-b { grid-column: 9 / 11; margin-top: 240px; }
-    .wx-ch__plates.pat2 .s-a { grid-column: 5 / 9; margin-top: 0; }
-    .wx-ch__plates.pat2 .s-b { grid-column: 1 / 4; margin-top: 200px; grid-row: 1; }
-    .wx-ch__plates.pat2 .s-c { grid-column: 9 / 11; margin-top: 120px; }
-    .wx-list { margin-top: 200px; }
+    .wx-bar { grid-template-columns: 1fr auto; align-items: center; }
+    .wx-f--c { grid-column: 1; }
+    .wx-a { grid-template-columns: 5em 1fr 9em 9em 8em; grid-template-areas: none; padding: 26px 0; transition: padding 0.6s var(--ease), color 0.4s; }
+    .wx-th { display: none; }
+    .wx-list.is-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 70px 28px; }
+    .wx-list.is-grid .wx-a { grid-template-columns: 1fr; padding: 0; }
+    .wx-list.is-grid .wx-th { display: block; }
+    .wx-list.is-grid .wx-no, .wx-list.is-grid .wx-st { font-size: 13px; }
+    .wx-list.is-grid .wx-t { font-size: 16px; transform: none !important; }
+    .is-grid ~ .wx-follow, .wx-list.is-grid .wx-a { --x: 0; }
+    .wx-no, .wx-t, .wx-len, .wx-st, .wx-p { grid-area: auto; align-self: center; display: block; }
+    .wx-no { font-size: 16px; }
+    .wx-t { font-size: clamp(20px, 1.9vw, 28px); transition: transform 0.7s var(--ease); }
+    .wx-len, .wx-st { font-size: 13px; color: var(--ink-2); text-align: left; }
+    .wx-p { font-size: 22px; text-align: right; }
+    .is-hover .wx-i:not(.is-on) .wx-a { color: var(--ink-3); }
+    .wx-i.is-on .wx-t { transform: translateX(18px); }
+    .wx-i.is-on::after { background: var(--ink); }
   }
 </style>

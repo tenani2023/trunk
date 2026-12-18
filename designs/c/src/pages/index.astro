@@ -1,532 +1,668 @@
 ---
+/**
+ * トップ：ATELIER — 空間を歩く。
+ * 霧の中に吊られた作品と、それを手がけた人に、順に出会う。文字はすべて DOM（WebGL の上に CSS 3D で置く）。
+ * WebGL が無い・動きを減らす設定・JS なしでは、同じ DOM がそのまま静かな作品集として読める。
+ */
 import Base from '../layouts/Base.astro';
-import Plate from '../components/Plate.astro';
-import TitleBlock from '../components/TitleBlock.astro';
-import SpecList from '../components/SpecList.astro';
 import { Image } from 'astro:assets';
-import { brand, area, hours, reserveHref } from '@/data/site';
-import { staff } from '@/data/staff';
+import { rooms, viewOf, texOf, pad, shop, roomMeta, keepData, whyFor } from '../lib/atelier';
+import { getConcern, concernIds, type ConcernId } from '@/data/works';
 import { staffPhoto } from '@/data/r5';
 import { mediaR5ByKey as M } from '@/data/media-r5';
-import { getWorks, getJournal, formatDate, findMenuItem, workPrice, formatYen } from '@/lib/works';
-import { journalTopicLabel } from '@/data/works';
-import { priceGuide, formatPrice } from '@/data/menu';
+import { area, hours, reserveHref } from '@/data/site';
+import { menu, priceGuide, formatPrice } from '@/data/menu';
+import { findMenuItem, getJournal, formatYen } from '@/lib/works';
 import { getStaff } from '@/data/staff';
-import { pad, shop } from '../lib/mono';
+import { SAMPLE_LABEL } from '@/data/works';
 
-const works = await getWorks();
-// 第2版：トップの図版は「髪の形の研究」になる後ろ・横・襟足の写真で選ぶ（デモ写真。実写真に差し替えたら手動選出に戻す）
-const byId = (id: string) => works.find((w) => w.id === id);
-const lead = byId('perm-back') ?? works[0]!;
-const second = [byId('color-gradation'), byId('short-fringe')].filter(Boolean) as typeof works;
-const third = [byId('straight-long'), byId('mens-short'), byId('bob-back')].filter(Boolean) as typeof works;
-const journal = (await getJournal()).slice(0, 3);
-
-// 第3版：輪郭が背景から分かれる明るい背景の写真。主役＝あごの線のボブ（正面）、補助＝刈り上げの襟足（後ろ）
-const A = M['style-bob-01']!, B = M['style-mens-02']!;
-const warm = staff.find((x) => x.id === 'aoi')!;
-const H = M['detail-cut']!;
-// 第5版：揃った2枚に「髪型・担当・料金」を対応させる（同じ写真を使う事例）
-const pair = ['bob-window', 'mens-fade'].map((id) => byId(id)).filter(Boolean).map((w) => ({ w: w!, st: w!.data.staffId ? getStaff(w!.data.staffId) : undefined, p: workPrice(w!) }));
-const comboRows = priceGuide.combos.map((c) => {
-  const items = c.items.map(findMenuItem);
-  const sum = items.reduce((n, i) => n + (i?.price ?? 0), 0);
-  const from = items.some((i) => i?.from);
-  const min = items.reduce((n, i) => n + (i?.minutes ?? 0), 0);
-  return { label: c.label, price: formatPrice({ price: sum, from }), min };
+const rs = await Promise.all(
+  (await rooms()).map(async (r, i) => {
+    const ph = staffPhoto(r.member)!;
+    return {
+      ...r,
+      n: pad(i + 1),
+      ph,
+      tex: await texOf(ph.src),
+      works: await Promise.all(r.works.map(async (w) => ({ w, v: await viewOf(w), tex: await texOf(w.data.photos[0]!.src) }))),
+    };
+  }),
+);
+const cut = findMenuItem('カット')!;
+const combos = priceGuide.combos.map((c) => {
+  const items = c.items.map((n) => findMenuItem(n)!).filter(Boolean);
+  return { label: c.label, price: formatYen({ price: items.reduce((a, b) => a + b.price, 0), from: items.some((x) => x.from) }), min: items.reduce((a, b) => a + (b.minutes ?? 0), 0) };
 });
 const singles = priceGuide.single.map((n) => findMenuItem(n)!).filter(Boolean);
+const qs = (await getJournal()).slice(0, 3);
+// 章（停留点の番号）：入口 0、各担当の部屋、出口
+let at = 1;
+const chapters = rs.map((r) => { const c = { name: r.member.name, i: at, n: r.works.length }; at += 1 + r.works.length; return c; });
+const exitIdx = at;
+// 相談から歩く：トップに並ぶ作品にある相談だけを、多い順に
+const askCount = new Map<string, number>();
+rs.forEach((r) => r.works.forEach(({ w }) => w.data.concerns.forEach((c) => askCount.set(c, (askCount.get(c) ?? 0) + 1))));
+const asks = [...askCount.entries()].sort((a, b) => b[1] - a[1]).slice(0, 4).map(([id, n]) => ({ id, n, short: getConcern(id as ConcernId).short }));
+const kd = await keepData();
+const space = M['space-shoji']!;
+const space2 = M['detail-comb-light']!;
+let workCount = 0;
 ---
-<Base cover current="/">
-  <!-- ===== 表紙：主役の写真1枚＋補助1枚、縦組みの主コピー。スクロールで格子に収まる ===== -->
-  <section class="cv" data-cv aria-labelledby="cv-copy">
-    <div class="cv__stage" data-cv-stage>
+<Base space>
+  <div class="ld" aria-hidden="true" data-loader>
+    <div class="ld__line"><i data-ld-line></i></div>
+    <p class="ld__word" data-ld-word><span>T</span><span>R</span><span>U</span><span>N</span><span>K</span></p>
+    <p class="ld__count"><span data-ld-count>0</span><small>%</small></p>
+    <p class="ld__skip">押すと、すぐに入れます</p>
+  </div>
 
-      <figure class="cv__fig cv__a" data-cv-fig="a">
-        <Image src={A.src} alt={A.alt} widths={[400, 640, 900, 1200]} sizes="(min-width: 768px) 30vw, 68vw" loading="eager" fetchpriority="high" style={`object-position:${A.focus}`} />
-      </figure>
-      <figure class="cv__fig cv__b" data-cv-fig="b">
-        <Image src={B.src} alt={B.alt} widths={[240, 400, 640]} sizes="(min-width: 768px) 14vw, 26vw" loading="eager" style={`object-position:${B.focus}`} />
-      </figure>
-      <p class="cv__cap" data-cv-cap>スタイルイメージ</p>
+  <div class="walk" data-walk>
+    <div class="walk__view" data-view data-cursor="walk">
+      <canvas data-canvas aria-hidden="true"></canvas>
+      <div class="walk__cam" data-cam>
+        <!-- 入口 -->
+        <section class="st st--entry" data-stop="entry" data-label="はじめに" aria-labelledby="en-h">
+          <h1 class="en__word" id="en-h" data-plate="word"><span class="en__l">骨格から、</span><span class="en__l en__l--2">線を引く。</span></h1>
+          <div class="en__lead" data-plate="lead">
+            <p class="en__brand"><span class="lat">TRUNK</span>美容室・{area.pref}{area.cityShort}</p>
+            <p class="en__txt">4人の小さな美容室です。<br />髪の質感と骨格、毎朝の手間に合う形を、相談しながら決めます。</p>
+            <p class="en__meta"><span>カット {formatPrice(cut)}</span><span>平日 {hours.weekdays.value}</span></p>
+            <div class="en__ask" role="group" aria-label="相談から歩く">
+              <p class="en__ask-h">相談から歩く</p>
+              {asks.map((a) => <button type="button" class="ask" data-ask={a.id} data-ask-label={a.short} aria-pressed="false">{a.short}</button>)}
+            </div>
+          </div>
+        </section>
 
-      <h1 class="cv__copy vert-main jp-h" id="cv-copy" data-cv-copy><span>骨格から、</span><span>線を引く。</span></h1>
-      <p class="cv__mark" data-cv-mark aria-label="TRUNK">TRUNK</p>
-      <p class="cv__sub" data-cv-sub>{area.pref}{area.city}の{brand.kind}<br />カット {formatPrice(singles[0]!)}（税込）</p>
-      <a class="cv__res" href={reserveHref} data-cv-res data-r5="reserve"><span>予約の方法</span><i aria-hidden="true">→</i></a>
+        {rs.map((r) => (
+          <section class="room" aria-labelledby={`pp-${r.member.id}`}>
+            <div class="st st--person" data-stop="person" data-label={r.member.name} data-mood={roomMeta[r.member.id]?.mood} data-layout={roomMeta[r.member.id]?.layout} data-tex-sp={r.tex.sp} data-tex-pc={r.tex.pc} data-ratio={r.tex.ratio.toFixed(4)}>
+              <a class="hit hit--person" href={`/staff/${r.member.id}`} data-hit data-r5="staff-link" data-cursor="view" data-vt="staff-hero" aria-label={`${r.member.name}のプロフィール`}>
+                <span class="frame"><span class="frame__in"><Image src={r.ph.src} alt={r.ph.alt} widths={[360, 600]} sizes="(min-width: 1024px) 24vw, 60vw" loading="lazy" style={`object-position:${r.ph.focus}`} /></span></span>
+              </a>
+              <div class="pp" data-plate="side">
+                <p class="pp__n"><span class="lat">{r.n}</span>{roomMeta[r.member.id]?.look}</p>
+                <h2 class="pp__name" id={`pp-${r.member.id}`}>{r.member.name}</h2>
+                <p class="pp__role">{r.member.role}{r.member.nominatable ? '・指名できます' : ''}</p>
+                <p class="pp__tag">{r.member.tagline}</p>
+                <p class="pp__bio">{r.member.bio[0]}</p>
+                <p class="pp__ask"><span>こんな相談を</span>{r.member.askMe}</p>
+                <p class="pp__more"><a class="link-arrow" href={`/staff/${r.member.id}`} data-r5="staff-link">{r.total ? `この人のスタイル ${r.total}点` : 'この人について'}</a></p>
+                <p class="pp__note">写真はイメージです（実在のスタッフではありません）</p>
+              </div>
+            </div>
+            {r.works.length > 0 && (
+              <ol class="room__works">
+                {r.works.map(({ w, v, tex }) => {
+                  workCount++;
+                  return (
+                    <li class="st st--work" data-stop="work" data-concerns={w.data.concerns.join(' ')} data-label={`${r.member.name}｜${v.title}`} data-tex-sp={tex.sp} data-tex-pc={tex.pc} data-ratio={tex.ratio.toFixed(4)}>
+                      <a class="hit" href={`/works/${v.id}`} data-hit data-r5="work-link" data-cursor="loupe" data-vt="work-hero" aria-label={`${v.title}（No.${v.no}）`}>
+                        <span class="frame"><span class="frame__in"><Image src={v.img} alt={v.alt} widths={[360, 600, 900]} sizes="(min-width: 1024px) 26vw, 80vw" loading="lazy" style={`object-position:${v.focus}`} data-vt-img /></span></span>
+                      </a>
+                      <div class="cap" data-plate="below">
+                        <p class="cap__no"><span class="lat">No.{v.no}</span>{v.length}{v.sample && <span class="cap__s">スタイルイメージ</span>}</p>
+                        <h3 class="cap__t">{v.title}</h3>
+                        <p class="cap__m">{v.stylist && <span>担当 {v.stylist}</span>}{v.price && <span>{v.price}</span>}{v.minutes && <span>約{v.minutes}分</span>}</p>
+                        <p class="cap__ask">{w.data.concerns.map((c) => <span data-c={c}>{getConcern(c).short}</span>)}</p>
+                        <p class="cap__why">{w.data.concerns.map((c) => <span data-for={c}><b>{getConcern(c).short}に</b>{whyFor(w, c)}</span>)}</p>
+                        <p class="cap__act"><a class="cap__go" href={`/works/${v.id}`} data-fly>このスタイルを見る</a><button type="button" class="keep" data-keep={v.id} aria-pressed="false"><i aria-hidden="true"></i><span>気になる</span></button></p>
+                      </div>
+                    </li>
+                  );
+                })}
+              </ol>
+            )}
+          </section>
+        ))}
 
-      <div class="cv__slots" aria-hidden="true"><i data-slot="a"></i><i data-slot="b"></i></div>
-      <ul class="cv__lbls" data-cv-lbls>
-        {pair.map(({ w, st, p }, i) => (
-          <li class={`cv__lbl cv__lbl--${i ? 'b' : 'a'}`}>
-            <a href={`/works/${w.id}`} data-r5="work-link"><b>{w.data.title.split('、').pop()}</b><span>{st?.name}{p ? `　${formatYen(p)}` : ''}</span></a>
-          </li>
+        <!-- 出口 -->
+        <section class="st st--exit" data-stop="exit" data-label="出口" aria-labelledby="ex-h">
+          <div class="ex" data-plate="center">
+            <p class="ex__k">4人で、ひとつの店</p>
+            <h2 class="ex__h" id="ex-h">ここから先は、<br />席で決めましょう。</h2>
+            <p class="ex__t" data-keep-empty>はじめての方も、相談だけでも。担当を決めていなくても大丈夫です。</p>
+            <div class="ex__keep" data-keep-wrap>
+              <p class="ex__kh"><span data-keep-theme>選んだ点</span>を、くらべて相談に<span class="sr" data-keep-n>0</span></p>
+              <div class="ex__kl" data-keep-list data-keep-mode="compare" hidden></div>
+              <button type="button" class="memo" data-memo>相談メモをコピー</button>
+            </div>
+            <p class="ex__a"><a class="btn-res btn-res--lg" href={reserveHref} data-r5="reserve"><span>予約の方法</span><i aria-hidden="true"></i></a><a class="link-arrow" href="/works">スタイルをすべて見る</a></p>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <nav class="wrail" aria-label="空間の章" data-rail>
+    <button type="button" class="wrail__cur" data-rail-toggle aria-expanded="false" aria-controls="wrail-ch"><span class="lat" data-rail-n>00</span><span data-rail-t>入口</span><i aria-hidden="true"></i></button>
+    <ol class="wrail__ch" id="wrail-ch" data-rail-list>
+      <li><button type="button" data-go="0"><span class="lat">00</span><span>入口</span></button></li>
+      {chapters.map((c, i) => <li><button type="button" data-go={c.i}><span class="lat">{pad(i + 1)}</span><span>{c.name}</span>{c.n > 0 && <small>{c.n}点</small>}</button></li>)}
+      <li><button type="button" data-go={exitIdx}><span class="lat">{pad(chapters.length + 1)}</span><span>出口・予約</span></button></li>
+    </ol>
+    <div class="wrail__bar" aria-hidden="true"><i data-rail-bar></i></div>
+    <p class="wrail__focus" data-focus hidden><span data-focus-t></span><button type="button" data-focus-step="-1" aria-label="前の候補"><span class="l">前の候補</span><span class="s" aria-hidden="true">← 前</span></button><button type="button" data-focus-step="1" aria-label="次の候補"><span class="l">次の候補</span><span class="s" aria-hidden="true">次 →</span></button><button type="button" data-focus-clear aria-label="相談を解除">×</button></p>
+    <a class="wrail__skip" href="#after">店の情報へ</a>
+  </nav>
+
+  <p class="wrail__hint" data-rail-hint><span class="wrail__mouse" aria-hidden="true"></span><span class="wrail__h-sp">スクロールで奥へ・横になぞって見回す</span><span class="wrail__h-pc">スクロールで奥へ・作品を押すと近づく</span></p>
+
+  <div class="after" id="after">
+    <section class="pr" aria-labelledby="pr-h">
+      <div class="pr__hd">
+        <p class="lbl">Price</p>
+        <h2 class="pr__h jp" id="pr-h" data-split>はじめての方の、<br />料金の目安。</h2>
+        <p class="pr__lead">すべて税込。「〜」は長さと髪の状態で変わります。施術の前に合計をお伝えしてから始めます。</p>
+      </div>
+      <ul class="pr__list" data-reveal="rows">
+        {singles.map((m) => (
+          <li class="pr__row"><span class="pr__k">{m.name}</span><span class="pr__dots" aria-hidden="true"></span><span class="pr__min">約{m.minutes}分</span><span class="pr__p lat">{formatPrice(m)}</span></li>
+        ))}
+        {combos.map((c) => (
+          <li class="pr__row"><span class="pr__k">{c.label}</span><span class="pr__dots" aria-hidden="true"></span><span class="pr__min">約{c.min}分</span><span class="pr__p lat">{c.price}</span></li>
         ))}
       </ul>
-    </div>
-  </section>
+      <ul class="pr__ex">{priceGuide.extras.map((x) => <li>{x}</li>)}</ul>
+      <a class="link-arrow pr__more" href="/menu">料金表をすべて見る（{menu.length}分類）</a>
+    </section>
 
-  <!-- ===== 店の基本情報 ===== -->
-  <section class="facts page" aria-label="TRUNK の概要">
-    <dl class="facts__dl">
-      <div><dt>場所</dt><dd>{area.pref}{area.city}<span class="small">{shop.access}</span></dd></div>
-      <div><dt>カット</dt><dd>{formatPrice(singles[0]!)}<span class="small">約{singles[0]!.minutes}分・税込</span></dd></div>
-      <div><dt>営業</dt><dd>{hours.weekdays.value}<span class="small">定休 {hours.closed.value}</span></dd></div>
-      <div><dt>スタッフ</dt><dd>{staff.length}人（スタイリスト {staff.filter((x) => x.nominatable).length}人）<span class="small">担当は相談の内容で決めます</span></dd></div>
-    </dl>
-  </section>
-
-  <!-- ===== 人の温度：手元と、スタッフの一文（紹介文から引用。創作の声ではない） ===== -->
-  <section class="warm page" aria-labelledby="warm-h">
-    <figure class="warm__fig">
-      <Image src={H.src} alt={H.alt} widths={[360, 600, 900]} sizes="(min-width: 1024px) 30vw, 58vw" style="object-position:55% 50%" />
-    </figure>
-    <div class="warm__t">
-      <h2 class="warm__h jp-h" id="warm-h">相談から、はじめます。</h2>
-      <blockquote class="warm__q">
-        <p>{warm.bio[1]}</p>
-        <footer><a href={`/staff/${warm.id}`} data-r5="staff-link">{warm.name}</a>（{warm.role}）</footer>
-      </blockquote>
-      <a class="arrow-link" href={reserveHref} data-r5="reserve">はじめての方へ・予約の方法 <i>→</i></a>
-    </div>
-  </section>
-
-  <!-- ===== スタイル：髪の形で選ぶ ===== -->
-  <section class="works page" aria-labelledby="works-h">
-    <header class="works__hd">
-      <p class="lbl" data-rv>スタイル</p>
-      <h2 class="works__h jp-h" id="works-h" data-rv>髪の形で、選ぶ。</h2>
-      <p class="works__note small" data-rv>後ろ・横・襟足まで、形がわかる写真を選んでいます。<br /><span class="sample">掲載中の写真はすべてスタイルイメージ（実際の施術例ではありません）。</span></p>
-    </header>
-
-    <div class="works__lead">
-      <Plate work={lead} ratio="4 / 5" sizes="(min-width: 1024px) 46vw, 88vw" class="works__lead-pl" meta={false} widths={[480, 720, 1000, 1400]} />
-      <div class="works__lead-t">
-        <TitleBlock work={lead} />
-        <SpecList work={lead} />
+    <section class="qa" aria-labelledby="qa-h">
+      <div class="qa__hd">
+        <p class="lbl">Journal</p>
+        <h2 class="qa__h jp" id="qa-h" data-split>相談で、<br />よく聞かれること。</h2>
       </div>
-      {second.map((w, i) => <Plate work={w} class={`works__p${i}`} sizes="(min-width: 1024px) 20vw, 44vw" />)}
-    </div>
-
-    <div class="works__row">
-      {third.map((w, i) => <Plate work={w} class={`works__r${i}`} sizes="(min-width: 1024px) 18vw, 44vw" />)}
-      <a class="works__all" href="/works">
-        <span class="t">スタイルをすべて見る</span>
-        <span class="num">{works.length}点 →</span>
-      </a>
-    </div>
-  </section>
-
-  <!-- ===== 手元（注記つきの写真） ===== -->
-  <section class="anno page" aria-labelledby="anno-h">
-    <div class="anno__in">
-      <p class="lbl anno__no" data-rv>カウンセリング</p>
-      <h2 class="anno__h jp-h" id="anno-h" data-rv style="--d:1">切る前に、見ていること。</h2>
-      <figure class="anno__fig" data-anno>
-        <Image src={M['detail-comb-part']!.src} alt={M['detail-comb-part']!.alt} widths={[400, 700, 1000, 1400]} sizes="(min-width: 1024px) 50vw, 92vw" style="object-position:50% 45%" />
-        <span class="anno__pin" style="left:58%;top:41.6%">1</span>
-        <span class="anno__pin" style="left:34%;top:62.4%">2</span>
-        <span class="anno__pin" style="left:70%;top:73.6%">3</span>
-        <figcaption class="small">コームで分け目をとる（イメージ写真）</figcaption>
-      </figure>
-      <ol class="anno__list">
-        <li data-rv><span class="n">1</span><b>分け目とつむじ</b>髪が自然に割れる位置を探します。ここに逆らって切ると、朝に必ずはねます。</li>
-        <li data-rv style="--d:1"><span class="n">2</span><b>毛流れとくせ</b>濡らす前と乾かした後、髪の向きを二度見ます。くせは消すより、使える方向へ。</li>
-        <li data-rv style="--d:2"><span class="n">3</span><b>生え際</b>襟足と顔まわりの生え方で、短くできる長さが決まります。</li>
-      </ol>
-    </div>
-  </section>
-
-  <!-- ===== 人 ===== -->
-  <section class="people page" aria-labelledby="people-h">
-    <div class="people__hd">
-      <p class="lbl" data-rv>スタッフ</p>
-      <h2 class="jp-h people__h" id="people-h" data-rv>4人で、ひとつの店。</h2>
-      <p class="small" data-rv>指名なしでも、相談の内容に合わせて担当を決めます。<br />写真はイメージで、実在のスタッフではありません。</p>
-    </div>
-    <ol class="people__list">
-      {staff.map((s, i) => {
-        const ph = staffPhoto(s)!;
-        return (
-          <li class={`people__i people__i${i}`} data-rv style={`--d:${i}`}>
-            <a href={`/staff/${s.id}`} data-r5="staff-link" class="people__a">
-              <span class="plate__frame people__ph"><Image src={ph.src} alt={ph.alt} widths={[240, 400, 600]} sizes="(min-width: 1024px) 22vw, 32vw" style={`object-position:${ph.focus}`} /></span>
-              <span class="people__t">
-                <span class="num">{pad(i + 1)} — {s.role}</span>
-                <span class="people__name">{s.name}</span>
-                                <span class="people__ask">「{s.askMe}」</span>
-              </span>
+      <ol class="qa__list">
+        {qs.map((a, i) => (
+          <li>
+            <a href={`/journal/${a.id}`} class="qa__a" data-magnetic="0.04">
+              <span class="qa__n lat">Q{i + 1}</span>
+              <span class="qa__t">{a.data.title}</span>
+              <span class="qa__ans">{a.data.answer}</span>
+              <span class="qa__by">{getStaff(a.data.authorId)?.name}</span>
             </a>
           </li>
-        );
-      })}
-    </ol>
-  </section>
+        ))}
+      </ol>
+      <a class="link-arrow" href="/journal">コラムをすべて読む</a>
+    </section>
 
-  <!-- ===== 料金（仕様表） ===== -->
-  <section class="price page" aria-labelledby="price-h">
-    <div class="price__in">
-      <h2 class="price__h jp-h" id="price-h" data-rv>料金の目安</h2>
-      <div class="price__body">
-        <p class="lbl" data-rv>税込</p>
-        <table class="spec" data-rv style="--d:1">
-          <caption class="sr">よく選ばれる組み合わせの料金と時間の目安</caption>
-          <thead><tr><th scope="col">内容</th><th scope="col">時間</th><th scope="col">料金</th></tr></thead>
-          <tbody>
-            {singles.map((s) => <tr><th scope="row">{s.name}</th><td class="num">{s.minutes}分</td><td class="num">{formatPrice(s)}</td></tr>)}
-            {comboRows.map((r) => <tr><th scope="row">{r.label}</th><td class="num">{r.min}分</td><td class="num">{r.price}</td></tr>)}
-          </tbody>
-        </table>
-        <ul class="price__notes small" data-rv style="--d:2">{priceGuide.extras.map((e) => <li>{e}</li>)}</ul>
-        <a class="arrow-link" href="/menu" data-rv style="--d:3">メニューと料金をすべて見る <i>→</i></a>
+    <section class="vs" aria-labelledby="vs-h">
+      <figure class="vs__fig" data-reveal="clip"><Image src={space.src} alt={space.alt} widths={[480, 800, 1200]} sizes="(min-width: 1024px) 50vw, 100vw" style={`object-position:${space.focus}`} data-par="0.12" /></figure>
+      <figure class="vs__fig2" data-reveal="clip"><Image src={space2.src} alt={space2.alt} widths={[300, 500]} sizes="(min-width: 1024px) 18vw, 40vw" style={`object-position:${space2.focus}`} /></figure>
+      <div class="vs__txt">
+        <p class="lbl">Salon</p>
+        <h2 class="vs__h jp" id="vs-h" data-split>光の入る、<br />静かな一席。</h2>
+        <p class="sample">空間・道具の写真はイメージです（店舗ではありません）</p>
+        <dl class="vs__dl" data-reveal="rows">
+          <div><dt>場所</dt><dd>{shop.address}</dd></div>
+          <div><dt>交通</dt><dd>{shop.access}</dd></div>
+          <div><dt>営業</dt><dd>平日 {hours.weekdays.value}<br />土日祝 {hours.weekends.value}</dd></div>
+          <div><dt>定休</dt><dd>{hours.closed.value}</dd></div>
+        </dl>
+        <p class="vs__a"><a class="btn-res btn-res--lg" href={reserveHref} data-r5="reserve" data-magnetic="0.3"><span>予約の方法</span><i aria-hidden="true"></i></a><a class="link-arrow" href="/salon">サロンとアクセス</a></p>
       </div>
-    </div>
-  </section>
-
-  <!-- ===== 読み物 ===== -->
-  <section class="read page" aria-labelledby="read-h">
-    <p class="lbl" data-rv>コラム</p>
-    <h2 class="jp-h read__h" id="read-h" data-rv>相談でよく聞かれることを、<br />ひとつずつ文章に。</h2>
-    <ol class="read__list">
-      {journal.map((a, i) => (
-        <li data-rv style={`--d:${i}`}>
-          <a href={`/journal/${a.id}`}>
-            <span class="num read__no">{pad(i + 1)}</span>
-            <span class="read__t">{a.data.title}</span>
-            <span class="read__m num">{formatDate(a.data.date)}　{a.data.topics.map(journalTopicLabel).join('・')}　{getStaff(a.data.authorId)?.name}</span>
-          </a>
-        </li>
-      ))}
-    </ol>
-    <a class="arrow-link" href="/journal">コラムをすべて見る <i>→</i></a>
-  </section>
-
-  <!-- ===== 店と予約 ===== -->
-  <section class="shop page" aria-labelledby="shop-h">
-    <figure class="shop__fig" data-rv>
-      <Image src={M['space-concrete']!.src} alt={M['space-concrete']!.alt} widths={[480, 800, 1200, 1600]} sizes="(min-width: 1024px) 58vw, 100vw" style="object-position:50% 62%" />
-      <figcaption class="small">空間イメージ（店舗ではありません）</figcaption>
-    </figure>
-    <div class="shop__body">
-      <p class="lbl">アクセス</p>
-      <h2 class="jp-h shop__h" id="shop-h">{area.cityShort}の、静かな一席。</h2>
-      <dl class="shop__dl">
-        <div><dt>所在</dt><dd>{shop.address}<br /><span class="small">{shop.access}</span></dd></div>
-        <div><dt>平日</dt><dd>{hours.weekdays.value}</dd></div>
-        <div><dt>土日祝</dt><dd>{hours.weekends.value}</dd></div>
-        <div><dt>定休</dt><dd>{hours.closed.value}</dd></div>
-      </dl>
-      <a class="shop__res" href={reserveHref} data-r5="reserve">
-        <span class="t">予約の方法</span>
-        <span class="small">LINE・予約サイト・電話など、予約の窓口をまとめています。</span>
-        <i aria-hidden="true">→</i>
-      </a>
-      <a class="arrow-link" href="/salon">サロンとアクセス <i>→</i></a>
-    </div>
-  </section>
+    </section>
+    <script type="application/json" id="keep-data" set:html={JSON.stringify(kd)}></script>
+    <p class="after__note sample">{SAMPLE_LABEL}。掲載の作品は {workCount} 点の抜粋です。</p>
+  </div>
 </Base>
 
+<script>
+  import { gsap, ScrollTrigger, lenis, go, split } from '../scripts/site';
+  import { bindKeep, renderKeep, type KeepItem } from '../scripts/keep';
+
+  const root = document.documentElement;
+  const loaderEl = document.querySelector<HTMLElement>('[data-loader]');
+  const walk = document.querySelector<HTMLElement>('[data-walk]')!;
+  const word = document.querySelector<HTMLElement>('.en__word')!;
+  const railN = document.querySelector<HTMLElement>('[data-rail-n]');
+  const railT = document.querySelector<HTMLElement>('[data-rail-t]');
+  const railBar = document.querySelector<HTMLElement>('[data-rail-bar]');
+  const railToggle = document.querySelector<HTMLButtonElement>('[data-rail-toggle]');
+  const chBtns = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-go]'));
+  const focusEl = document.querySelector<HTMLElement>('[data-focus]')!;
+  const askBtns = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-ask]'));
+  const stopEls = Array.from(walk.querySelectorAll<HTMLElement>('[data-stop]'));
+
+  // 気になる → 出口の一覧
+  const kd = JSON.parse(document.getElementById('keep-data')?.textContent || '{}') as Record<string, KeepItem>;
+  bindKeep(document, kd);
+  const kl = document.querySelector<HTMLElement>('[data-keep-list]');
+  if (kl) renderKeep(kl, kd, document.querySelector<HTMLElement>('[data-keep-empty]'));
+
+  // 戻ってきたとき：同じ場所へ（ローダーも入場も省く）
+  history.scrollRestoration = 'manual';
+  const nav = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined;
+  const back = nav?.type === 'back_forward';
+  let savedY = 0;
+  try { savedY = +(sessionStorage.getItem('c-walk-y') || 0); } catch {}
+  addEventListener('pagehide', () => { try { sessionStorage.setItem('c-walk-y', String(Math.round(scrollY))); } catch {} });
+
+  type Space = Awaited<ReturnType<typeof import('../scripts/space/engine').startSpace>>;
+  let space: Space | null = null;
+  const chStarts = chBtns.map((b) => +b.dataset.go!);
+  const gotoIdx = (i: number) => {
+    if (space) space.gotoStop(i);
+    else stopEls[i]?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+
+  // 章：押すとその人の部屋まで歩く
+  chBtns.forEach((b) => b.addEventListener('click', () => { gotoIdx(+b.dataset.go!); railToggle?.setAttribute('aria-expanded', 'false'); root.classList.remove('rail-open'); }));
+  railToggle?.addEventListener('click', () => { const o = !root.classList.contains('rail-open'); root.classList.toggle('rail-open', o); railToggle.setAttribute('aria-expanded', String(o)); });
+  const onStop = (i: number) => {
+    let c = 0; chStarts.forEach((st, k) => { if (i >= st) c = k; });
+    chBtns.forEach((b, k) => b.toggleAttribute('aria-current', k === c));
+    if (railN) railN.textContent = String(c).padStart(2, '0');
+    const nm = chBtns[c]?.querySelector('span:nth-child(2)')?.textContent ?? '';
+    const n = +(chBtns[c]?.querySelector('small')?.textContent?.replace(/\D/g, '') || 0);
+    const k = i - chStarts[c]!;
+    if (railT) railT.textContent = n && k > 0 ? `${nm}　作品 ${k}/${n}` : nm;
+    curIdx = i;
+    updFocus();
+  };
+  let curIdx = 0;
+
+  // 相談から歩く：合う作品に朱の枝が伸び、最初の一枚まで歩く
+  let hits: number[] = [];
+  const setAsk = (id: string | null) => {
+    askBtns.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.ask === id)));
+    if (space) hits = space.setConcern(id);
+    else {
+      hits = [];
+      stopEls.forEach((el, i) => {
+        const m = !!id && el.dataset.stop === 'work' && (el.dataset.concerns ?? '').split(' ').includes(id);
+        el.classList.toggle('is-match', m); el.classList.toggle('is-unmatch', !!id && el.dataset.stop === 'work' && !m);
+        if (m) hits.push(i);
+      });
+    }
+    focusEl.hidden = !id;
+    const lbl = askBtns.find((b) => b.dataset.ask === id)?.dataset.askLabel ?? '';
+    askLabel = lbl;
+    if (id) { root.dataset.ask = id; root.dataset.askLabel = lbl; } else { delete root.dataset.ask; delete root.dataset.askLabel; }
+    try { if (id) { sessionStorage.setItem('c-ask', id); sessionStorage.setItem('c-ask-l', lbl); } } catch {}
+    dispatchEvent(new CustomEvent('keep-change'));
+    root.classList.toggle('has-ask', !!id);
+    updFocus();
+    // 順序：相談が決まる → 朱の枝が伸びる（約1秒）→ 最初の一枚まで歩く
+    if (id && hits.length) setTimeout(() => gotoIdx(hits.find((h) => h > curIdx + 0.4) ?? hits[0]!), 1000);
+  };
+  let askLabel = '';
+  const updFocus = () => {
+    const t = focusEl.querySelector('[data-focus-t]')!;
+    if (!root.dataset.ask) { t.textContent = ''; return; }
+    const k = hits.findIndex((h) => Math.abs(h - curIdx) < 0.5);
+    t.textContent = `${askLabel}　候補 ${k >= 0 ? k + 1 : '–'}/${hits.length}`;
+  };
+  askBtns.forEach((b) => b.addEventListener('click', () => setAsk(b.getAttribute('aria-pressed') === 'true' ? null : b.dataset.ask!)));
+  focusEl.querySelector('[data-focus-clear]')?.addEventListener('click', () => setAsk(null));
+  focusEl.querySelectorAll<HTMLButtonElement>('[data-focus-step]').forEach((b) => b.addEventListener('click', () => {
+    if (!hits.length) return;
+    const dir = +b.dataset.focusStep!;
+    const next = dir > 0 ? hits.find((h) => h > curIdx + 0.4) ?? hits[0]! : [...hits].reverse().find((h) => h < curIdx - 0.4) ?? hits[hits.length - 1]!;
+    gotoIdx(next);
+  }));
+
+  const closeLoader = (fast = false) => {
+    if (!loaderEl) return Promise.resolve();
+    return new Promise<void>((res) => {
+      // 縦の線は、そのまま空間の床に引かれた墨の線になる（画面の中央・下半分）
+      const tl = gsap.timeline({ onComplete: () => { loaderEl.remove(); res(); } });
+      const line = loaderEl.querySelector('[data-ld-line]');
+      tl.to(loaderEl.querySelectorAll('.ld__word span'), { yPercent: -110, duration: fast ? 0.3 : 0.7, ease: 'expo.in', stagger: 0.04 }, 0)
+        .to(loaderEl.querySelectorAll('.ld__count, .ld__skip'), { opacity: 0, duration: 0.3 }, 0)
+        .to(line, { scaleY: 1, duration: 0.35, ease: 'power2.inOut' }, 0)
+        .set(line, { transformOrigin: '50% 100%' })
+        .to(line, { scaleY: 0.5, duration: fast ? 0.7 : 1.2, ease: 'expo.inOut' }, fast ? 0.2 : 0.45)
+        .to(loaderEl, { backgroundColor: 'rgba(217, 212, 202, 0)', duration: fast ? 0.7 : 1.3, ease: 'power2.inOut' }, fast ? 0.2 : 0.5)
+        .to(line, { opacity: 0, duration: 0.6 }, '>-0.2');
+    });
+  };
+
+  async function boot() {
+    if (!root.classList.contains('will-3d')) {
+      loaderEl?.remove();
+      if (back && savedY) scrollTo(0, savedY);
+      return;
+    }
+    const seen = root.classList.contains('seen');
+    const quick = back && savedY > 0;
+    if (quick && loaderEl) loaderEl.style.opacity = '0';
+    const minDur = quick ? 0 : seen ? 0.5 : 1.8;
+    const t0 = performance.now();
+    let real = 0.08, shown = 0, skip = quick, ready = false;
+    const parts = { mod: 0, tex: 0, font: 0 };
+    const upd = () => { real = 0.08 + parts.mod * 0.3 + parts.tex * 0.45 + parts.font * 0.17; };
+    document.fonts?.ready.then(() => { parts.font = 1; upd(); });
+    loaderEl?.addEventListener('click', () => { skip = true; });
+    const lineEl = loaderEl?.querySelector<HTMLElement>('[data-ld-line]');
+    const countEl = loaderEl?.querySelector<HTMLElement>('[data-ld-count]');
+    const wordEl = loaderEl?.querySelector<HTMLElement>('[data-ld-word]');
+    let raf = 0;
+    const tick = () => {
+      const tt = (performance.now() - t0) / 1000;
+      const cap = skip ? 1 : Math.min(1, tt / minDur);
+      shown += (Math.min(real, cap) - shown) * (skip ? 0.4 : 0.14);
+      if (ready && cap >= 1) shown = Math.max(shown, Math.min(1, shown + 0.04));
+      if (lineEl) lineEl.style.transform = `scaleY(${shown.toFixed(3)})`;
+      if (countEl) countEl.textContent = String(Math.round(shown * 100));
+      if (wordEl) wordEl.style.setProperty('--w', String(300 + shown * 400));
+      raf = requestAnimationFrame(tick);
+    };
+    tick();
+
+    root.classList.add('is-3d');
+    try {
+      const { startSpace } = await import('../scripts/space/engine');
+      parts.mod = 1; upd();
+      space = await startSpace({ walk, lenis, go, onProgress: (p) => { parts.tex = Math.min(1, p * 4); upd(); }, onStop });
+      parts.tex = 1; upd(); ready = true;
+      await new Promise<void>((res) => { const w = () => (shown > 0.985 ? res() : requestAnimationFrame(w)); w(); });
+      cancelAnimationFrame(raf);
+      root.classList.remove('will-3d');
+      try { sessionStorage.setItem('c-seen', '1'); } catch {}
+      const chars = split(word);
+      if (quick) {
+        lenis ? lenis.scrollTo(savedY, { immediate: true, force: true }) : scrollTo(0, savedY);
+        space.startIntro(0.01);
+        loaderEl?.remove();
+        gsap.set('.wrail', { opacity: 1 });
+      } else {
+        // 入場：ローダーの線が床の墨の線になり、カメラが奥から降りてくる。言葉は上から下へ
+        gsap.set(chars, { yPercent: -110 });
+        const p = closeLoader(seen);
+        space.startIntro(seen ? 1.6 : 2.6);
+        gsap.to(chars, { yPercent: 0, duration: 1.4, ease: 'expo.out', stagger: 0.07, delay: seen ? 0.2 : 0.6 });
+        gsap.fromTo('.en__lead > *', { opacity: 0, x: -16 }, { opacity: 1, x: 0, duration: 1.2, ease: 'expo.out', stagger: 0.08, delay: seen ? 0.5 : 1.2 });
+        gsap.fromTo('.wrail', { opacity: 0 }, { opacity: 1, duration: 1, delay: seen ? 0.6 : 1.6 });
+        await p;
+      }
+      ScrollTrigger.refresh();
+      // 入口の言葉は、歩き出すと一字ずつ霧に溶ける
+      gsap.fromTo(word.querySelectorAll('.c'), { opacity: 1, y: 0 }, { opacity: 0, y: (k) => -20 - k * 6, stagger: 0.05, ease: 'none', immediateRender: false,
+        scrollTrigger: { trigger: walk, start: 'top top', end: () => '+=' + Math.round(innerHeight * 0.7), scrub: true } });
+      if (railBar) ScrollTrigger.create({ trigger: walk, start: 'top top', end: 'bottom bottom', onUpdate: (st) => { railBar.style.setProperty('--p', st.progress.toFixed(4)); } });
+      ScrollTrigger.create({ trigger: walk, start: 'top top', end: 'bottom 60%', onToggle: (st) => root.classList.toggle('in-walk', st.isActive) });
+      root.classList.toggle('in-walk', scrollY < walk.offsetHeight - innerHeight * 0.6);
+    } catch (err) {
+      console.warn('[atelier] static fallback', err);
+      cancelAnimationFrame(raf);
+      space = null;
+      root.classList.remove('is-3d', 'will-3d');
+      root.classList.add('no-3d');
+      walk.style.height = '';
+      await closeLoader(true);
+      ScrollTrigger.refresh();
+      if (back && savedY) scrollTo(0, savedY);
+    }
+  }
+  boot();
+</script>
+
+<style is:inline set:html={concernIds.map((c) => `html[data-ask='${c}'] .cap__why span[data-for='${c}'] { display: block; }`).join('\n')}></style>
 <style is:global>
-  /* ---------- 表紙 ---------- */
-  .cv { position: relative; }
-  .cv__stage { position: relative; height: calc(100svh - var(--hd) - var(--demo-h)); min-height: 540px; max-height: 1000px; overflow: hidden; }
+  /* ======== ローダー（3D のときだけ） */
+  .ld { display: none; }
+  .will-3d .ld { position: fixed; z-index: 90; inset: 0; display: grid; place-items: center; background: var(--fog); cursor: pointer; clip-path: inset(0 0 0 0); }
+  .ld__line { position: absolute; left: 50%; top: 0; bottom: 0; width: 1px; overflow: hidden; }
+  .ld__line i { position: absolute; inset: 0; background: var(--ink); transform: scaleY(0); transform-origin: 50% 0; }
+  .ld__word { --w: 300; position: relative; display: flex; gap: 0.32em; padding: 0 0.3em; background: var(--fog); font-family: var(--latin); font-size: clamp(34px, 6vw, 64px); letter-spacing: 0; line-height: 1; font-variation-settings: 'wght' var(--w); overflow: clip; }
+  .ld__word span { display: inline-block; }
+  .ld__count { position: absolute; right: var(--m); bottom: calc(var(--m) + env(safe-area-inset-bottom)); font-family: var(--latin); font-size: clamp(54px, 9vw, 120px); line-height: 0.9; font-variant-numeric: tabular-nums; font-weight: 300; }
+  .ld__count small { font-size: 0.3em; margin-left: 4px; }
+  .ld__skip { position: absolute; left: var(--m); bottom: calc(var(--m) + env(safe-area-inset-bottom)); font-size: 12px; color: var(--ink-2); letter-spacing: 0.12em; }
+  .seen .ld__skip, .seen .ld__word, .seen .ld__count { display: none; }
 
-  .cv__fig { position: absolute; margin: 0; z-index: 2; }
-  .cv__fig img { width: 100%; height: 100%; object-fit: cover; display: block; }
-  .cv__fig > picture, .cv__fig > img { width: 100%; height: 100%; }
+  /* ======== 静的な作品集（JS なし・動きを減らす・WebGL なし）＝ 基本の流れ */
+  .walk { position: relative; }
+  .walk__view canvas { display: none; }
+  .st--entry { min-height: 92svh; display: grid; align-content: end; gap: 40px; padding: calc(var(--hd) + 60px) var(--m) 56px; position: relative; overflow: clip;
+    background: radial-gradient(60% 50% at 78% 22%, rgba(255, 253, 248, 0.75), transparent 70%), linear-gradient(115deg, transparent 40%, rgba(255, 252, 245, 0.45) 48%, transparent 58%), var(--fog); }
+  .en__word { font-family: var(--mincho); font-weight: 500; writing-mode: vertical-rl; font-size: clamp(46px, 12vw, 104px); line-height: 1.28; letter-spacing: 0.14em; font-feature-settings: 'vpal' 1; justify-self: end; margin-right: 4vw; white-space: nowrap; }
+  .en__l { display: block; }
+  .en__l--2 { padding-top: 2.2em; }
+  .en__lead { display: grid; gap: 12px; max-width: 30em; }
+  .en__brand { display: flex; align-items: baseline; gap: 12px; font-size: 12.5px; letter-spacing: 0.14em; color: var(--ink-2); }
+  .en__brand .lat { font-size: 26px; letter-spacing: 0.34em; color: var(--ink); font-weight: 500; }
+  .en__txt { font-size: 15px; line-height: 2; }
+  .en__meta { display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: 13px; color: var(--ink-2); }
+  .en__meta span + span::before { content: ''; display: inline-block; width: 14px; height: 1px; background: var(--rule); vertical-align: middle; margin-right: 18px; }
 
-  /* SP（第5版）：主役 幅68%・補助 幅26%・重なり 20px。補助の下に一行の説明、その 24px 下に店名 */
-  .cv { --aw: 68vw; --bw: 26vw; --ah: 52%; }
-  @media (max-width: 767px) { .cv__stage { max-height: 600px; } }
-  .cv__a { left: 0; top: 3%; width: var(--aw); height: var(--ah); }
-  .cv__b { left: calc(var(--aw) - 20px); top: calc(3% + var(--ah) - 72px); width: var(--bw); aspect-ratio: 4 / 5; outline: 4px solid var(--paper); z-index: 3; }
-  .cv__cap { position: absolute; left: calc(var(--aw) - 20px); top: calc(3% + var(--ah) - 72px + var(--bw) * 1.25 + 6px); z-index: 4; font-family: var(--sans); font-size: 11px; line-height: 1.4; letter-spacing: 0.04em; color: var(--ink-2); white-space: nowrap; }
-
-  .cv__copy { position: absolute; left: calc(var(--aw) + 16px); top: 3%; z-index: 4; font-size: clamp(21px, 5.9vw, 24px); line-height: 1.35; letter-spacing: 0.12em; font-weight: 600; }
-  .cv__copy span { display: block; }
-  .cv__copy span:last-child { margin-top: 1.4em; }
-  .cv__mark { position: absolute; left: calc(var(--m) - 0.05em); top: calc(3% + var(--ah) - 72px + var(--bw) * 1.25 + 46px); z-index: 4; font-family: var(--display); font-size: clamp(46px, 13.5vw, 58px); letter-spacing: 0.08em; line-height: 0.8; }
-  .cv__sub { position: absolute; left: var(--m); top: calc(3% + var(--ah) - 72px + var(--bw) * 1.25 + 112px); z-index: 4; font-family: var(--sans); font-size: 13px; line-height: 1.7; letter-spacing: 0.04em; color: var(--ink-2); }
-  .cv__res { position: absolute; right: var(--m); top: calc(3% + var(--ah) - 72px + var(--bw) * 1.25 + 110px); z-index: 4; display: inline-flex; align-items: center; gap: 10px; padding: 10px 0 8px; border-bottom: 1px solid var(--ink); font-size: 14px; letter-spacing: 0.1em; }
-  .cv__res i { font-style: normal; transition: transform 0.4s var(--ease); }
-  .cv__res:hover i { transform: translateX(5px); }
-  /* 組み替えの行き先：舞台の下端に2枚が揃う（そのまま次の節の頭になる） */
-  .cv__slots, .cv__lbls { position: absolute; inset: 0 var(--m); display: grid; grid-template-columns: repeat(var(--cols), 1fr); column-gap: var(--gap); grid-template-rows: 1fr 34% 64px; visibility: hidden; pointer-events: none; margin: 0; padding: 0; }
-  .cv__lbls { display: none; z-index: 5; }
-  html.cv-on .cv__lbls { display: grid; }
-  .cv__lbl { grid-row: 3; align-self: start; padding-top: 10px; }
-  .cv__lbl--a { grid-column: 1 / 5; }
-  .cv__lbl--b { grid-column: 5 / 7; }
-  .cv__lbl a { pointer-events: auto; display: grid; gap: 2px; font-size: 12.5px; line-height: 1.5; }
-  .cv__lbl b { font-weight: 600; font-size: 13px; }
-  .cv__lbl span { color: var(--ink-2); }
-  .cv__lbl a:hover b { text-decoration: underline; text-underline-offset: 4px; }
-  .cv__slots [data-slot='a'] { grid-column: 1 / 5; grid-row: 2; }
-  .cv__slots [data-slot='b'] { grid-column: 5 / 7; grid-row: 2; }
-
-  @media (min-width: 768px) {
-    .cv { --aw: 30%; --bw: 14%; --ah: 80%; }
-    .cv__stage { min-height: 640px; }
-    .cv__a { left: var(--m); top: 6%; }
-    .cv__b { left: calc(var(--m) + 30% + 8%); top: 46%; outline: 0; }
-    .cv__cap { left: calc(var(--m) + 30% + 8%); top: calc(46% + 17.5vw + 10px); }
-    .cv__copy { left: calc(var(--m) + 30% + 3%); top: 7%; font-size: clamp(30px, 2.6vw, 42px); }
-    .cv__mark { top: auto; left: auto; right: var(--m); bottom: 5%; font-size: clamp(64px, 7.4vw, 140px); }
-    /* 予約と店の情報は、右下の店名の真上に右端をそろえて一まとまりに */
-    .cv__res { left: auto; right: var(--m); top: auto; bottom: calc(5% + 7.4vw * 0.8 + 92px); }
-    .cv__sub { left: auto; right: var(--m); top: auto; bottom: calc(5% + 7.4vw * 0.8 + 28px); text-align: right; }
-    .cv__slots, .cv__lbls { grid-template-rows: 1fr 52% 72px; }
-    .cv__slots [data-slot='a'], .cv__lbl--a { grid-column: 1 / 5; }
-    .cv__slots [data-slot='b'], .cv__lbl--b { grid-column: 5 / 8; }
-  }
-  @media (min-width: 768px) and (max-width: 1199px) {
-    .cv__mark { font-size: 6.4vw; }
-  }
-  @media (max-width: 767px) and (max-height: 720px) {
-    .cv { --ah: 48%; }
-    .cv__mark { font-size: 44px; }
-  }
-  html.cv-on .cv__fig { will-change: left, top, width, height; }
-  html.cv-on .cv__lbls { visibility: hidden; opacity: 0; }
-  /* 入場：短いフェードだけ（写真 → 主コピー → 店名と予約）。同じタブの再訪では省く */
-  @keyframes cv-fade { from { opacity: 0; } }
-  html.cv-intro .cv__a { animation: cv-fade 0.6s ease-out both; }
-  html.cv-intro .cv__b { animation: cv-fade 0.6s ease-out 0.12s both; }
-  html.cv-intro .cv__copy { animation: cv-fade 0.6s ease-out 0.24s both; }
-  html.cv-intro :is(.cv__mark, .cv__sub, .cv__res, .cv__cap) { animation: cv-fade 0.6s ease-out 0.36s both; }
-
-  /* ---------- 人の温度 ---------- */
-  .warm { margin-top: 72px; display: grid; grid-template-columns: 58% 1fr; gap: 16px; align-items: end; }
-  .warm__fig { margin-left: calc(var(--m) * -1); }
-  .warm__fig img { width: 100%; aspect-ratio: 3 / 4; object-fit: cover; }
-  .warm__t { display: grid; gap: 14px; padding-bottom: 4px; }
-  .warm__h { font-size: 19px; letter-spacing: 0.06em; line-height: 1.6; }
-  .warm__q { margin: 0; display: grid; gap: 10px; }
-  .warm__q p { font-size: 15px; line-height: 1.95; }
-  .warm__q footer { font-family: var(--sans); font-size: 12px; color: var(--ink-2); line-height: 1.6; }
-  .warm__q footer a { color: var(--ink); border-bottom: 1px solid var(--rule); }
-  @media (max-width: 519px) {
-    .warm { grid-template-columns: 1fr; }
-    .warm__fig { width: 72%; }
-  }
+  .room { padding: 96px var(--m) 24px; border-top: 1px solid var(--rule); }
+  .st--person { display: grid; gap: 24px; }
+  .hit { display: block; }
+  .hit--person { width: min(66%, 320px); }
+  .pp { display: grid; gap: 10px; max-width: 34em; }
+  .pp__n { display: flex; gap: 12px; align-items: baseline; font-size: 12.5px; color: var(--ink-2); letter-spacing: 0.1em; }
+  .pp__n .lat { font-size: 20px; color: var(--shu); letter-spacing: 0.04em; }
+  .pp__name { font-family: var(--mincho); font-size: clamp(34px, 8vw, 54px); line-height: 1.3; letter-spacing: 0.12em; }
+  .pp__tag { font-family: var(--mincho); font-size: 19px; line-height: 1.7; letter-spacing: 0.06em; }
+  .pp__ask { font-size: 14px; line-height: 1.9; color: var(--ink-2); }
+  .pp__ask span { display: block; font-size: 11.5px; letter-spacing: 0.16em; color: var(--ink-3); }
+  .pp__more { margin-top: 6px; }
+  .pp__note { font-size: 11px; color: var(--ink-3); }
+  .room__works { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 40px 16px; margin-top: 56px; }
+  .room__works li:nth-child(3n + 1) { grid-column: 1 / -1; width: 78%; }
+  .room__works li:nth-child(3n + 2) { margin-top: 48px; }
+  .cap { display: grid; gap: 4px; margin-top: 14px; }
+  .cap__no { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; font-size: 11px; color: var(--ink-2); letter-spacing: 0.08em; }
+  .cap__no .lat { font-size: 15px; color: var(--ink); letter-spacing: 0.06em; }
+  .cap__s { font-size: 10.5px; color: var(--ink-3); border: 1px solid var(--rule); padding: 0 6px; border-radius: 99px; letter-spacing: 0.06em; }
+  .cap__t { font-family: var(--mincho); word-break: auto-phrase; font-size: 19px; line-height: 1.6; letter-spacing: 0.04em; }
+  .cap__m { display: flex; flex-wrap: wrap; gap: 2px 14px; font-size: 13px; color: var(--ink); }
+  .st--exit { padding: 120px var(--m); text-align: center; border-top: 1px solid var(--rule); }
+  .ex { display: grid; gap: 18px; justify-items: center; }
+  .ex__k { font-size: 12.5px; letter-spacing: 0.24em; color: var(--ink-2); }
+  .ex__h { font-family: var(--mincho); font-size: clamp(30px, 7.6vw, 56px); line-height: 1.5; letter-spacing: 0.1em; }
+  .ex__t { font-size: 14px; color: var(--ink-2); max-width: 26em; }
+  .ex__a { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 16px 28px; margin-top: 8px; }
+  .wrail { display: none; }
   @media (min-width: 1024px) {
-    .warm { margin-top: 140px; grid-template-columns: repeat(12, 1fr); column-gap: var(--gap); }
-    .warm__fig { grid-column: 2 / 6; margin: 0; }
-    .warm__t { grid-column: 7 / 11; padding-bottom: 40px; }
-    .warm__h { font-size: 30px; }
-    .warm__q p { font-size: 17px; }
+    .st--entry { padding-inline: 8vw; }
+    .en__word { margin-right: 10vw; }
+    .room { padding: 140px 8vw 40px; }
+    .st--person { grid-template-columns: 300px 1fr; gap: 56px; align-items: end; }
+    .hit--person { width: 100%; }
+    .room__works { grid-template-columns: repeat(3, 1fr); gap: 32px; }
+    .room__works li:nth-child(3n + 1) { grid-column: auto; width: auto; }
+    .room__works li:nth-child(3n + 2) { margin-top: 120px; }
+    .room__works li:nth-child(3n) { margin-top: 48px; }
   }
 
-  /* ---------- 店の表題欄 ---------- */
-  .facts { margin-top: 36px; display: grid; gap: 20px; }
-  .facts__dl { display: grid; grid-template-columns: 1fr 1fr; border-top: 1px solid var(--ink); border-bottom: 1px solid var(--rule); background: var(--paper); }
-  .facts__dl > div { padding: 10px 12px 11px 0; border-bottom: 1px solid var(--rule); display: grid; gap: 2px; }
-  .facts__dl > div:nth-last-child(-n + 2) { border-bottom: 0; }
-  .facts__dl dt { font-family: var(--sans); font-size: 11px; letter-spacing: 0.1em; color: var(--ink-2); }
-  .facts__dl dd { font-family: var(--sans); font-size: 14px; line-height: 1.6; letter-spacing: 0.04em; font-variant-numeric: tabular-nums; }
-  .facts__dl dd.num { font-size: 14px; }
-  .facts__dl .small { display: block; font-size: 11.5px; line-height: 1.6; }
-  .facts__note { margin-top: 8px; }
-  .facts__lead { font-size: 18px; line-height: 1.8; letter-spacing: 0.06em; }
-  @media (min-width: 1024px) {
-    .facts { display: grid; grid-template-columns: repeat(12, 1fr); column-gap: var(--gap); margin-top: 40px; align-items: start; }
-    .facts__dl { grid-column: 1 / 13; grid-row: 2; grid-template-columns: repeat(4, 1fr); }
-    .facts__dl > div { border-bottom: 0; padding: 14px 16px 14px 0; }
-    .facts__note { grid-column: 1 / 9; }
-    .facts__lead { grid-column: 1 / 7; grid-row: 1; font-size: 24px; margin-bottom: 28px; }
-  }
+  /* ======== 3D：準備中（ローダーの裏） */
+  .will-3d .walk { height: 100svh; overflow: clip; }
+  .will-3d .walk__cam { visibility: hidden; }
 
-  /* ---------- 作品 ---------- */
-  .works { margin-top: 96px; }
-  .works__hd { display: grid; gap: 10px; padding-bottom: 18px; border-bottom: 1px solid var(--ink); }
-  .works__h { font-size: 28px; letter-spacing: 0.08em; }
-  .works__lead { position: relative; display: grid; grid-template-columns: 1fr 1fr; column-gap: var(--gap); margin-top: 36px; align-items: start; }
-  .works__lead-pl { grid-column: 1 / -1; width: 88%; margin-right: calc(var(--m) * -1); margin-left: auto; }
-  .works__lead-pl .plate__cap { display: none; }
-  /* 名称と一文は写真の下端に 24px だけ重ねる（紙の地で写真を少し切る） */
-  .works__lead-t { grid-column: 1 / -1; position: relative; z-index: 2; width: 82%; margin-top: -24px; padding: 14px 16px 0 0; background: var(--paper); display: grid; gap: 14px; }
-  .works__p0 { margin-top: 64px; }
-  .works__p1 { margin-top: 140px; }
-  .works__row { display: grid; grid-template-columns: 1fr 1fr; gap: 44px var(--gap); margin-top: 64px; align-items: start; }
-  .works__r0 { grid-column: 1 / 3; width: 62%; }
-  .works__r2 { margin-top: 56px; }
-  .works__all { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: baseline; padding: 20px 0 18px; border-top: 1px solid var(--ink); border-bottom: 1px solid var(--rule); }
-  .works__all .t { font-size: 19px; letter-spacing: 0.08em; }
-  .works__all:hover .t { text-decoration: underline; text-underline-offset: 6px; text-decoration-thickness: 1px; }
-  @media (min-width: 1024px) {
-    .works { margin-top: 180px; }
-    .works__hd { grid-template-columns: repeat(12, 1fr); column-gap: var(--gap); align-items: end; }
-    .works__hd .lbl { grid-column: 1 / 3; }
-    .works__h { grid-column: 3 / 8; font-size: clamp(32px, 2.8vw, 44px); }
-    .works__note { grid-column: 9 / 13; }
-    .works__lead { grid-template-columns: repeat(12, 1fr); margin-top: 72px; }
-    .works__lead-pl { grid-column: 1 / 7; grid-row: 1 / 3; width: auto; margin: 0 0 0 calc(var(--m) * -1); }
-    .works__lead-t { grid-column: 7 / 11; grid-row: 2; align-self: end; width: auto; margin: 0 0 8px; padding: 0 0 0 var(--gap); background: none; }
-    .works__p0 { grid-column: 8 / 10; grid-row: 1; margin-top: 0; }
-    .works__p1 { grid-column: 11 / 13; grid-row: 1; margin-top: 160px; }
-    .works__row { grid-template-columns: repeat(12, 1fr); margin-top: 160px; }
-    .works__r0 { grid-column: 2 / 5; width: auto; }
-    .works__r1 { grid-column: 6 / 8; margin-top: 140px; }
-    .works__r2 { grid-column: 9 / 12; margin-top: 40px; }
-    .works__all { grid-column: 6 / 13; margin-top: 40px; }
+  /* ======== 3D：空間を歩く */
+  .is-3d .walk { background: var(--fog); }
+  .is-3d .walk__view { position: sticky; top: 0; height: 100svh; overflow: hidden; touch-action: pan-y; }
+  .is-3d .walk__view canvas { display: block; position: absolute; inset: 0; width: 100%; height: 100%; }
+  .is-3d .walk__cam { position: absolute; left: 0; top: 0; transform-style: preserve-3d; pointer-events: none; }
+  .is-3d .walk__cam :is(section, ol, li, .st, .room, .room__works) { transform-style: preserve-3d; position: static; margin: 0; padding: 0; border: 0; min-height: 0; background: none; display: block; width: auto; overflow: visible; }
+  .is-3d [data-plate], .is-3d [data-hit] { position: absolute; left: 0; top: 0; margin: 0; opacity: 0; pointer-events: auto; backface-visibility: hidden; will-change: transform, opacity; transform-origin: 50% 50%; }
+  .is-3d [data-hit] { width: 200px; height: 250px; border-radius: 1px; }
+  .is-3d [data-hit] .frame { display: none; }
+  .is-3d [data-hit]:focus-visible { outline: 2px solid var(--shu); outline-offset: 6px; }
+  .is-3d .en__word { margin: 0; font-size: clamp(52px, 10vh, 112px); line-height: 1.3; justify-self: auto; color: var(--ink); }
+  .is-3d .en__l--2 { padding-top: 2.4em; }
+  .is-3d .en__lead { width: 440px; max-width: none; padding: 18px 20px; margin: 0 !important; background: radial-gradient(closest-side, rgba(217, 212, 202, 0.9), rgba(217, 212, 202, 0.6) 70%, transparent); }
+  .is-3d .cap { width: 370px; margin: 0; }
+  @media (min-width: 768px) { .is-3d .cap__m { font-size: 14px; } .is-3d .cap__no { font-size: 12px; } }
+  .is-3d .pp { width: 380px; }
+  .is-3d .pp__name { font-size: 46px; }
+  .is-3d .ex { width: 560px; }
+  .is-3d .hit--person { width: 200px; }
+  @media (max-width: 767px) {
+    .is-3d .en__word { font-size: clamp(40px, 6.6vh, 64px); }
+    .is-3d .en__lead { gap: 8px; padding: 12px 14px; }
+    .is-3d .en__txt { line-height: 1.85; }
+    .has-ask .wrail__cur { display: none; }
+    .wrail__focus { position: static; grid-column: 1; grid-row: 1; }
+    .is-3d .en__lead { width: calc(100vw - 2 * var(--m) - 8px); }
+    .is-3d .en__txt { font-size: 14px; }
+    .is-3d .cap { width: min(330px, calc(100vw - 2 * var(--m) - 30px)); }
+    .is-3d .cap__t { font-size: 16px; }
+    .is-3d .pp { width: min(340px, calc(100vw - 2 * var(--m))); gap: 6px; }
+    .is-3d .pp__name { font-size: 34px; }
+    .is-3d .pp__tag { font-size: 17px; }
+    .is-3d .ex { width: calc(100vw - 2 * var(--m)); }
   }
+  .is-flying [data-plate] { transition: opacity 0.3s; }
+  .fly-cover { position: fixed; z-index: 70; inset: 0; width: 100vw; height: 100vh; object-fit: cover; pointer-events: none; }
+  .is-dragging [data-hit] { pointer-events: none !important; }
 
-  /* ---------- 注記つき写真 ---------- */
-  .anno { margin-top: 104px; }
-  .anno__in { display: grid; grid-template-columns: 1fr auto; gap: 18px; }
-  .anno__no { grid-column: 1 / -1; }
-  .anno__h { grid-column: 1 / -1; grid-row: 2; font-size: 24px; letter-spacing: 0.08em; }
-  .anno__fig { position: relative; grid-column: 1 / -1; grid-row: 3; margin-left: calc(var(--m) * -1); }
-  .anno__fig img { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; filter: grayscale(1) contrast(1.05); }
-  .anno__fig > :is(img, picture) { display: block; }
-  .anno__pin { position: absolute; translate: -50% -50%; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--shu); color: var(--paper); font-family: var(--caslon); font-size: 12px; line-height: 1; }
-  .anno__fig figcaption { padding: 8px 0 0 var(--m); }
-  .anno__list { grid-column: 1 / -1; counter-reset: a; display: grid; gap: 0; border-top: 1px solid var(--ink); }
-  .anno__list li { display: grid; grid-template-columns: 34px 1fr; padding: 14px 0 16px; border-bottom: 1px solid var(--rule); font-size: 13.5px; line-height: 1.9; }
-  .anno__list li b { display: block; font-weight: 600; font-size: 15px; letter-spacing: 0.1em; }
-  .anno__list .n { grid-row: span 2; font-family: var(--display); color: var(--ink); font-size: 22px; line-height: 1.2; }
+  /* 章（現在地） */
+  .is-3d .wrail { position: fixed; z-index: 50; left: var(--m); right: var(--m); bottom: calc(14px + env(safe-area-inset-bottom)); display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 8px 14px; opacity: 0; transition: transform 0.6s var(--ease); }
+  .is-3d:not(.in-walk) .wrail { transform: translateY(180%); }
+  .wrail__cur { appearance: none; border: 0; background: color-mix(in srgb, var(--fog) 70%, transparent); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); font: inherit; color: var(--ink); display: inline-flex; align-items: baseline; gap: 10px; padding: 8px 14px 8px 12px; border-radius: 99px; box-shadow: 0 0 0 1px var(--rule); cursor: pointer; justify-self: start; min-width: 0; max-width: 100%; }
+  .wrail__cur .lat { font-size: 13px; color: var(--shu); }
+  .wrail__cur [data-rail-t] { font-size: 13px; letter-spacing: 0.08em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .wrail__cur i { width: 7px; height: 7px; border-right: 1px solid; border-top: 1px solid; transform: translateY(-1px) rotate(-45deg); transition: transform 0.4s var(--ease); align-self: center; }
+  .rail-open .wrail__cur i { transform: translateY(2px) rotate(135deg); }
+  .wrail__ch { position: absolute; left: 0; bottom: calc(100% + 10px); display: grid; min-width: 230px; padding: 8px; background: var(--paper); box-shadow: 0 0 0 1px var(--rule), 0 24px 50px -20px rgba(27, 25, 22, 0.4); border-radius: 14px; transform-origin: 0 100%; transform: scale(0.9) translateY(10px); opacity: 0; pointer-events: none; transition: transform 0.5s var(--ease), opacity 0.3s; }
+  .rail-open .wrail__ch { transform: none; opacity: 1; pointer-events: auto; }
+  .wrail__ch button { appearance: none; border: 0; background: none; font: inherit; color: var(--ink-2); width: 100%; display: grid; grid-template-columns: 2.2em 1fr auto; align-items: baseline; gap: 6px; padding: 10px 8px; text-align: left; font-size: 14px; letter-spacing: 0.06em; cursor: pointer; border-radius: 8px; }
+  .wrail__ch button .lat { color: var(--ink-3); font-size: 13px; }
+  .wrail__ch button small { font-size: 11px; color: var(--ink-3); }
+  .wrail__ch button[aria-current] { color: var(--ink); background: color-mix(in srgb, var(--fog) 60%, transparent); }
+  .wrail__ch button[aria-current] .lat { color: var(--shu); }
+  .wrail__bar { grid-column: 1 / -1; grid-row: 2; height: 1px; background: var(--rule); position: relative; }
+  .wrail__bar i { position: absolute; inset: 0; background: var(--ink); transform-origin: 0 50%; transform: scaleX(var(--p, 0)); }
+  .wrail__skip { font-size: 12px; letter-spacing: 0.12em; border-bottom: 1px solid var(--ink); padding: 6px 0 2px; white-space: nowrap; }
+  .wrail__focus[hidden] { display: none; }
+  .wrail__focus { position: absolute; left: 0; right: 0; bottom: calc(100% + 10px); display: flex; align-items: center; gap: 6px; font-size: 12.5px; letter-spacing: 0.06em; color: var(--shu); background: var(--paper); box-shadow: 0 0 0 1px var(--shu), 0 16px 30px -18px rgba(27, 25, 22, 0.5); padding: 6px 6px 6px 14px; border-radius: 99px; justify-self: start; width: max-content; }
+  .rail-open .wrail__focus { opacity: 0; pointer-events: none; }
+  .wrail__focus span { margin-right: 4px; }
+  .wrail__focus button { appearance: none; border: 0; font: inherit; color: var(--ink); background: color-mix(in srgb, var(--fog) 70%, transparent); border-radius: 99px; min-width: 44px; height: 44px; padding: 0 12px; cursor: pointer; font-size: 12px; letter-spacing: 0.04em; }
+  .wrail__focus { padding: 4px 4px 4px 16px; }
+  .wrail__focus .s { display: none; }
+  @media (max-width: 767px) { .wrail__focus { gap: 4px; padding-left: 12px; max-width: calc(100vw - 2 * var(--m)); } .wrail__focus .l { display: none; } .wrail__focus .s { display: inline; } .wrail__focus button { padding: 0 10px; } [data-focus-t] { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; } }
   @media (min-width: 1024px) {
-    .anno { margin-top: 180px; }
-    .anno__in { grid-template-columns: repeat(12, 1fr); gap: 0 var(--gap); }
-    .anno__no { grid-column: 1 / 3; grid-row: 1; }
-    .anno__fig { grid-column: 3 / 8; grid-row: 1 / 3; margin-left: 0; }
-    .anno__fig figcaption { padding-left: 0; }
-    .anno__h { grid-column: 9 / 13; grid-row: 1; font-size: 32px; align-self: end; margin-bottom: 28px; }
-    .anno__list { grid-column: 9 / 13; grid-row: 2; align-self: end; margin-bottom: 30px; }
+    .is-3d .wrail { left: auto; right: var(--m); top: 50%; bottom: auto; transform: translateY(-50%); grid-template-columns: auto; justify-items: end; gap: 14px; width: 230px; }
+    .is-3d:not(.in-walk) .wrail { transform: translate(140%, -50%); }
+    .wrail__cur { display: none; }
+    .wrail__ch { position: static; opacity: 1; transform: none; pointer-events: auto; background: none; box-shadow: none; padding: 0; min-width: 0; gap: 2px; border-left: 1px solid var(--rule); }
+    .wrail__ch button { padding: 6px 0 6px 16px; border-radius: 0; font-size: 12.5px; position: relative; transition: color 0.4s; }
+    .wrail__ch button::before { content: ''; position: absolute; left: -1px; top: 6px; bottom: 6px; width: 1px; background: var(--ink); transform: scaleY(0); transition: transform 0.6s var(--ease); }
+    .wrail__ch button[aria-current] { background: none; }
+    .wrail__ch button[aria-current]::before { transform: scaleY(1); }
+    .wrail__ch button:hover { color: var(--ink); }
+    .wrail__bar { display: none; }
+    .wrail__focus { position: static; justify-self: end; }
   }
+  .wrail__hint { display: none; }
+  .wrail__h-pc { display: none; }
+  @media (min-width: 1024px) { .wrail__h-pc { display: inline; } .wrail__h-sp { display: none; } }
+  .is-3d .wrail__hint { display: flex; position: fixed; left: 50%; bottom: calc(76px + env(safe-area-inset-bottom)); transform: translateX(-50%); align-items: center; gap: 10px; font-size: 11.5px; letter-spacing: 0.1em; color: var(--ink-2); white-space: nowrap; transition: opacity 0.6s; pointer-events: none; }
+  .is-3d:not(.at-start) .wrail__hint, .is-3d:not(.in-walk) .wrail__hint, .seen .wrail__hint { opacity: 0; }
+  .wrail__mouse { width: 1px; height: 26px; background: linear-gradient(var(--ink) 50%, transparent 50%); background-size: 1px 200%; animation: hint 1.8s var(--ease) infinite; }
+  @keyframes hint { from { background-position: 0 100%; } to { background-position: 0 -100%; } }
+  @media (min-width: 1024px) { .is-3d .wrail__hint { bottom: 40px; } }
+  @media (max-width: 767px) { .is-3d.at-start .wrail { opacity: 0 !important; pointer-events: none; } }
+  .no-3d .wrail, .rm .wrail, html:not(.js) .wrail { display: none; }
 
-  /* ---------- 人 ---------- */
-  .people { margin-top: 88px; }
-  .people__hd { display: grid; gap: 10px; }
-  .people__h { font-size: 26px; letter-spacing: 0.1em; }
-  .people__list { margin-top: 36px; display: grid; gap: 0; border-top: 1px solid var(--ink); }
-  .people__i { border-bottom: 1px solid var(--rule); }
-  .people__a { display: grid; grid-template-columns: 30% 1fr; gap: 16px; padding: 16px 0; align-items: end; }
-  .people__i:nth-child(even) .people__a { grid-template-columns: 1fr 30%; }
-  .people__i:nth-child(even) .people__ph { order: 2; }
-  .people__ph { aspect-ratio: 3 / 4; overflow: hidden; }
-  .people__ph img { transition: transform 1s var(--ease), filter 0.6s var(--ease); filter: grayscale(1); }
-  .people__t { display: grid; gap: 2px; }
-  .people__t .num { color: var(--ink-2); }
-  .people__name { font-size: 22px; font-weight: 600; letter-spacing: 0.14em; line-height: 1.5; }
-  .people__ask { margin-top: 8px; font-size: 12.5px; line-height: 1.8; color: var(--ink-2); }
-  @media (hover: hover) {
-    .people__a:hover img { filter: grayscale(0); transform: scale(1.03); }
-    .people__a:hover .people__name { color: var(--shu); }
-  }
-  @media (min-width: 1024px) {
-    .people { margin-top: 180px; }
-    .people__hd { grid-template-columns: repeat(12, 1fr); column-gap: var(--gap); align-items: end; }
-    .people__hd .lbl { grid-column: 1 / 3; }
-    .people__h { grid-column: 3 / 7; font-size: 40px; }
-    .people__hd .small { grid-column: 9 / 13; }
-    .people__list { grid-template-columns: repeat(12, 1fr); column-gap: var(--gap); border-top: 0; margin-top: 56px; align-items: start; }
-    .people__i { border: 0; }
-    .people__a, .people__i:nth-child(even) .people__a { grid-template-columns: 1fr; gap: 14px; padding: 0; }
-    .people__i:nth-child(even) .people__ph { order: 0; }
-    .people__i0 { grid-column: 1 / 4; }
-    .people__i1 { grid-column: 4 / 7; }
-    .people__i2 { grid-column: 7 / 10; }
-    .people__i3 { grid-column: 10 / 13; }
-    .people__t { border-top: 1px solid var(--ink); padding-top: 10px; }
-  }
+  /* 相談から歩く */
+  .en__ask { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 6px; }
+  .en__ask-h { width: 100%; font-size: 11.5px; letter-spacing: 0.18em; color: var(--ink-2); }
+  .ask { appearance: none; font: inherit; font-size: 12.5px; letter-spacing: 0.06em; color: var(--ink); background: color-mix(in srgb, var(--paper) 55%, transparent); border: 1px solid var(--rule); border-radius: 99px; padding: 6px 12px; cursor: pointer; transition: background 0.4s, color 0.4s, border-color 0.4s; }
+  .ask:hover { border-color: var(--ink); }
+  .ask[aria-pressed='true'] { background: var(--shu); border-color: var(--shu); color: var(--paper); }
+  .cap__ask { display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: 11.5px; color: var(--ink-3); }
+  .cap__ask span::before { content: '#'; margin-right: 1px; }
+  .is-match .cap__ask span { color: var(--shu); }
+  .is-match .cap__no .lat { color: var(--shu); }
+  .no-3d .is-unmatch, html:not(.is-3d) .is-unmatch { opacity: 0.35; transition: opacity 0.5s; }
 
-  /* ---------- 料金 ---------- */
-  .price { margin-top: 80px; }
-  .price__in { display: grid; grid-template-columns: 1fr; gap: 10px; }
-  .price__h { font-size: 26px; letter-spacing: 0.08em; }
-  .price__body { display: grid; gap: 18px; }
-  .price__notes li { position: relative; padding-left: 1.1em; }
-  .price__notes li::before { content: '※'; position: absolute; left: 0; }
-  @media (min-width: 1024px) {
-    .price { margin-top: 180px; }
-    .price__in { grid-template-columns: repeat(12, 1fr); gap: 0 var(--gap); }
-    .price__h { grid-column: 2 / 6; font-size: 34px; }
-    .price__body { grid-column: 6 / 12; }
-    .spec { font-size: 15px; }
-  }
+  /* 札の操作：見る・気になる */
+  .cap__act { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-top: 8px; }
+  .cap__go, .keep { white-space: nowrap; }
+  .cap__go { font-size: 12.5px; letter-spacing: 0.08em; border-bottom: 1px solid var(--ink); padding: 4px 0 2px; }
+  .cap__go::after { content: ' →'; }
 
-  /* ---------- 読み物 ---------- */
-  .read { margin-top: 80px; display: grid; gap: 12px; }
-  .read__h { font-size: 22px; letter-spacing: 0.08em; }
-  .read__list { margin-top: 20px; border-top: 1px solid var(--ink); }
-  @media (min-width: 1024px) {
-    .read { margin-top: 180px; grid-template-columns: repeat(12, 1fr); column-gap: var(--gap); }
-    .read > .lbl { grid-column: 1 / 3; }
-    .read__h { grid-column: 3 / 8; font-size: 32px; }
-    .read__list { grid-column: 3 / 13; }
-    .read__list a { grid-template-columns: 6em 1fr 22em; align-items: baseline; padding: 24px 0 22px; }
-    .read__t { font-size: 21px; }
-    .read__m { grid-column: 3; text-align: right; }
-    .read > .arrow-link { grid-column: 3 / 8; }
-  }
+  /* 札＝展示の解説ラベル（3D のとき、床の線や影の上でも読める紙のカード） */
+  .is-3d .cap { padding: 14px 16px 14px; background: rgba(239, 235, 228, 0.9); box-shadow: 0 0 0 1px rgba(27, 25, 22, 0.12), 0 18px 30px -24px rgba(27, 25, 22, 0.5); }
+  .cap__why { margin-top: 6px; }
+  .cap__why span { display: none; font-size: 13.5px; line-height: 1.8; color: var(--ink); padding: 8px 10px; border-left: 2px solid var(--shu); background: color-mix(in srgb, var(--shu) 6%, transparent); }
+  .cap__why b { display: block; font-weight: 500; font-size: 11px; letter-spacing: 0.12em; color: var(--shu); }
+  .is-unmatch .cap__why { display: none; }
+  .measuring .cap__why span:first-child { display: block !important; }
+  @media (max-width: 767px) { .is-3d .cap__ask { display: none; } .is-3d .cap { padding: 12px 14px; } }
 
-  /* ---------- 店と予約 ---------- */
-  .shop { margin-top: 80px; display: grid; gap: 22px; }
-  .shop__fig { margin-inline: calc(var(--m) * -1); }
-  .shop__fig img { width: 100%; aspect-ratio: 5 / 4; object-fit: cover; }
-  .shop__fig figcaption { padding: 8px var(--m) 0; font-size: 10.5px; }
-  .shop__body { display: grid; gap: 14px; }
-  .shop__h { font-size: 26px; letter-spacing: 0.1em; }
-  .shop__dl > div { display: grid; grid-template-columns: 4.5em 1fr; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--rule); font-size: 13.5px; }
-  .shop__dl dt { color: var(--ink-2); letter-spacing: 0.16em; font-size: 12px; }
+  /* 出口：選んだスタイル */
+  .ex__keep { display: none; width: 100%; }
+  .ex__keep.has-keep { display: grid; gap: 10px; justify-items: center; }
+  .ex__kh { font-size: 12.5px; letter-spacing: 0.08em; color: var(--ink-2); }
+  .ex__kl { width: 100%; }
+  .ex .cmp { gap: 8px; }
+  .ex .cmp__c { grid-template-columns: 52px minmax(0, 1fr); column-gap: 10px; padding: 8px; align-items: start; }
+  .ex .cmp__c img { grid-row: span 3; width: 52px; aspect-ratio: 4 / 5; }
+  .ex .cmp__no { margin: 0; }
+  .ex .cmp__t { font-size: 12px; }
+  .ex .cmp__dl { grid-column: 1 / -1; grid-template-columns: repeat(3, auto); gap: 0 10px; }
+  .ex .cmp__dl div { border: 0; padding: 2px 0 0; }
+  .ex .cmp__dl div:last-child { display: none; }
+  .ex .cmp__dl div:nth-last-child(5) { grid-column: 1 / -1; color: var(--ink); }
+  .ex .cmp__dl div:nth-last-child(5) dt { color: var(--shu); }
+  @media (max-width: 767px) { .ex .cmp { grid-template-columns: minmax(0, 1fr); } .ex .cmp__dl { grid-column: 2; } .ex.ex { gap: 12px; } .ex:has(.has-keep) .ex__h { font-size: 24px; } }
+  .ex__keep .memo { justify-self: center; }
+  .pp__role { font-size: 12.5px; color: var(--ink-2); letter-spacing: 0.08em; margin-top: -4px; }
+  .pp__bio { font-size: 13.5px; line-height: 1.95; color: var(--ink-2); }
+
+  /* ======== 歩いたあと */
+  .after { position: relative; z-index: 2; background: var(--fog); }
+  .pr { padding: 120px var(--m) 100px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 34px; }
+  .pr__h { font-size: clamp(30px, 7.4vw, 54px); white-space: nowrap; line-height: 1.4; letter-spacing: 0.06em; }
+  .pr__lead { font-size: 14px; color: var(--ink-2); max-width: 30em; margin-top: 14px; }
+  .pr__list { display: grid; }
+  .pr__row { position: relative; display: grid; grid-template-columns: auto 1fr auto auto; align-items: baseline; gap: 12px; padding: 18px 0 14px; }
+  .pr__row::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 1px; background: var(--ink); transform: scaleX(var(--rule, 1)); transform-origin: 0 50%; opacity: 0.35; }
+  .pr__k { font-family: var(--mincho); font-size: 17px; letter-spacing: 0.06em; }
+  .pr__dots { height: 1px; align-self: center; background-image: linear-gradient(90deg, var(--ink-3) 1px, transparent 1px); background-size: 6px 1px; opacity: 0.6; }
+  .pr__min { font-size: 12px; color: var(--ink-2); }
+  .pr__p { font-size: clamp(24px, 6vw, 34px); line-height: 1; font-variation-settings: 'wght' 500; }
+  .pr__ex { display: grid; gap: 6px; font-size: 12.5px; color: var(--ink-2); }
+  .pr__ex li::before { content: '— '; color: var(--ink-3); }
+  .pr__more { justify-self: start; }
+
+  .qa { padding: 100px var(--m); display: grid; gap: 40px; background: var(--paper); }
+  .qa__h { font-size: clamp(30px, 7.4vw, 54px); white-space: nowrap; line-height: 1.4; letter-spacing: 0.06em; }
+  .qa__list { display: grid; border-top: 1px solid var(--ink); }
+  .qa__a { position: relative; display: grid; grid-template-columns: 3em 1fr; gap: 6px 10px; padding: 24px 0; border-bottom: 1px solid var(--rule); isolation: isolate; }
+  .qa__a::before { content: ''; position: absolute; inset: 0 calc(var(--m) * -1); z-index: -1; background: var(--fog); transform: scaleY(0); transform-origin: 50% 100%; transition: transform 0.6s var(--ease); }
+  .qa__a:hover::before { transform: none; transform-origin: 50% 0; }
+  .qa__n { grid-row: span 3; font-size: 24px; color: var(--shu); line-height: 1.2; }
+  .qa__t { font-family: var(--mincho); font-size: 19px; line-height: 1.6; letter-spacing: 0.04em; }
+  .qa__ans { font-size: 13.5px; color: var(--ink-2); line-height: 1.9; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .qa__by { font-size: 12px; color: var(--ink-3); }
+
+  .vs { position: relative; padding: 110px var(--m) 120px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px; }
+  .vs__fig { overflow: clip; aspect-ratio: 4 / 3; margin-inline: calc(var(--m) * -1); }
+  .vs__fig img { width: 100%; height: 118%; object-fit: cover; }
+  .vs__fig2 { overflow: clip; width: 42%; aspect-ratio: 3 / 4; margin: -90px 0 0 auto; position: relative; z-index: 1; box-shadow: 0 0 0 10px var(--fog); }
+  .vs__fig2 img { width: 100%; height: 100%; object-fit: cover; }
+  .vs__txt { display: grid; gap: 16px; }
+  .vs__h { font-size: clamp(30px, 7.4vw, 54px); white-space: nowrap; line-height: 1.4; letter-spacing: 0.06em; }
+  .vs__dl { display: grid; font-size: 14px; }
+  .vs__dl div { position: relative; display: grid; grid-template-columns: 4em 1fr; padding: 12px 0; }
+  .vs__dl div::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 1px; background: var(--rule); transform: scaleX(var(--rule, 1)); transform-origin: 0 50%; }
+  .vs__dl dt { color: var(--ink-2); font-size: 12.5px; }
+  .vs__a { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 28px; margin-top: 8px; }
+  .after__note { padding: 0 var(--m) 40px; }
   @media (min-width: 1024px) {
-    .shop { margin-top: 180px; grid-template-columns: repeat(12, 1fr); column-gap: var(--gap); align-items: end; }
-    .shop__fig { grid-column: 1 / 8; margin: 0 0 0 calc(var(--m) * -1); }
-    .shop__fig img { aspect-ratio: 4 / 3; }
-    .shop__body { grid-column: 9 / 13; }
-    .shop__h { font-size: 34px; }
+    .pr { grid-template-columns: repeat(12, 1fr); column-gap: 24px; padding: 180px 8vw 160px; }
+    .pr__hd { grid-column: 1 / 6; grid-row: span 3; align-self: start; position: sticky; top: 140px; }
+    .pr__list, .pr__ex, .pr__more { grid-column: 7 / 13; }
+    .qa { grid-template-columns: repeat(12, 1fr); column-gap: 24px; padding: 160px 8vw; }
+    .qa__hd { grid-column: 1 / 5; }
+    .qa__list { grid-column: 5 / 13; }
+    .qa__list + .link-arrow { grid-column: 5 / 13; justify-self: start; }
+    .qa__a { grid-template-columns: 5em 1fr 10em; padding: 34px 0; }
+    .qa__n { font-size: 34px; }
+    .qa__t { font-size: 24px; }
+    .qa__by { grid-column: 3; grid-row: 1; text-align: right; }
+    .vs { grid-template-columns: repeat(12, 1fr); column-gap: 24px; padding: 180px 8vw; align-items: start; }
+    .vs__fig { grid-column: 1 / 8; grid-row: 1 / 3; margin: 0; aspect-ratio: 5 / 4; }
+    .vs__fig2 { grid-column: 6 / 9; grid-row: 2; width: auto; margin: -160px 0 0; }
+    .vs__txt { grid-column: 9 / 13; grid-row: 1 / 3; align-self: center; }
   }
 </style>
-
-<script>
-  // 第5版：GSAP を使わず、スクロール量に合わせて位置と大きさを補間するだけの小さなスクリプト（読み込みを軽く）
-  const root = document.querySelector<HTMLElement>('[data-cv]');
-  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
-  reduce.addEventListener('change', () => location.reload());
-  const roomy = innerHeight >= 560 && (innerWidth >= 768 || innerHeight > innerWidth);
-  if (root && !reduce.matches && roomy) {
-    const html = document.documentElement;
-    html.classList.add('cv-on');
-    try { if (!sessionStorage.getItem('c-intro')) html.classList.add('cv-intro'); sessionStorage.setItem('c-intro', '1'); } catch {}
-    const stage = root.querySelector<HTMLElement>('[data-cv-stage]')!;
-    const figs = ['a', 'b'].map((k) => root.querySelector<HTMLElement>(`[data-cv-fig="${k}"]`)!);
-    const slots = ['a', 'b'].map((k) => root.querySelector<HTMLElement>(`[data-slot="${k}"]`)!);
-    const fades = Array.from(root.querySelectorAll<HTMLElement>('[data-cv-copy], [data-cv-mark], [data-cv-sub], [data-cv-res], [data-cv-cap]'));
-    const lbls = root.querySelector<HTMLElement>('[data-cv-lbls]');
-    type R = { x: number; y: number; w: number; h: number };
-    const rel = (el: HTMLElement): R => { const r = el.getBoundingClientRect(), t = stage.getBoundingClientRect(); return { x: r.left - t.left, y: r.top - t.top, w: r.width, h: r.height }; };
-    let home: R[] = [], dest: R[] = [], span = 1;
-    const measure = () => {
-      figs.forEach((f) => { f.style.left = f.style.top = f.style.width = f.style.height = f.style.right = f.style.bottom = ''; });
-      home = figs.map(rel); dest = slots.map(rel); span = Math.max(1, innerHeight * 0.55);
-    };
-    const clamp = (v: number) => Math.min(1, Math.max(0, v));
-    const ease = (t: number) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
-    const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
-    const setVis = (el: HTMLElement, o: number) => { el.style.opacity = String(o); el.style.visibility = o < 0.02 ? 'hidden' : 'visible'; };
-    let last = -1;
-    const frame = () => {
-      const p = clamp(scrollY / span);
-      if (p === last) return; last = p;
-      if (p === 0) { figs.forEach((f) => { f.style.left = f.style.top = f.style.width = f.style.height = f.style.right = f.style.bottom = f.style.outlineWidth = ''; }); }
-      else {
-        const e = ease(p);
-        figs.forEach((f, i) => {
-          const a = home[i]!, b = dest[i]!;
-          f.style.right = f.style.bottom = 'auto';
-          f.style.left = lerp(a.x, b.x, e) + 'px'; f.style.top = lerp(a.y, b.y, e) + 'px';
-          f.style.width = lerp(a.w, b.w, e) + 'px'; f.style.height = lerp(a.h, b.h, e) + 'px';
-          f.style.outlineWidth = lerp(4, 0, e) + 'px';
-        });
-      }
-      fades.forEach((el) => setVis(el, 1 - clamp(p / 0.3)));
-      if (lbls) setVis(lbls, clamp((p - 0.3) / 0.3));
-    };
-    measure();
-    let ticking = false;
-    addEventListener('scroll', () => { if (!ticking) { ticking = true; requestAnimationFrame(() => { ticking = false; frame(); }); } }, { passive: true });
-    addEventListener('resize', () => { measure(); last = -1; frame(); });
-    frame();
-  }
-</script>

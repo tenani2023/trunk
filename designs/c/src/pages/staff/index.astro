@@ -1,71 +1,91 @@
 ---
+/**
+ * スタッフ：4人の部屋を横に歩く（PC はスクロールで横へ進む。SP は縦に、写真が開いていく）。
+ */
 import Base from '../../layouts/Base.astro';
+import PageHead from '../../components/PageHead.astro';
 import { Image } from 'astro:assets';
 import { staff } from '@/data/staff';
 import { staffPhoto } from '@/data/r5';
 import { getWorksByStaff } from '@/lib/works';
-import { pad } from '../../lib/mono';
+import { pad } from '../../lib/atelier';
 const counts = await Promise.all(staff.map(async (s) => (await getWorksByStaff(s.id)).length));
 ---
 <Base title="スタッフ" description="草津の美容室 TRUNK のスタッフ4人。得意なことと、相談してほしいことを紹介します（デモプロフィール）。" current="/staff">
-  <div class="page">
-    <header class="sx-hd">
-      <p class="lbl">スタッフ</p>
-      <h1 class="jp-h sx-h">4人で、<br />ひとつの店。</h1>
-      <p class="small sx-note">得意なことと、相談してほしいことを一人ずつ。<br />写真はイメージで、実在のスタッフではありません。</p>
-    </header>
-    <ol class="sx-list">
+  <div class="page sx">
+    <PageHead en="People" title="4人で、|ひとつの店。" lead="得意なことと、相談してほしいことを一人ずつ。写真はイメージで、実在のスタッフではありません。" />
+  </div>
+  <section class="sx-h" data-hscroll aria-label="スタッフの一覧">
+    <ol class="sx-track" data-htrack>
       {staff.map((s, i) => {
         const ph = staffPhoto(s)!;
         return (
-          <li class={`sx-i sx-i${i}`}>
-            <a href={`/staff/${s.id}`} data-r5="staff-link" class="sx-a">
-              <span class="plate__frame sx-ph"><Image src={ph.src} alt={ph.alt} widths={[300, 500, 800]} sizes="(min-width: 1024px) 24vw, 80vw" loading={i < 2 ? 'eager' : 'lazy'} style={`object-position:${ph.focus}`} /></span>
+          <li class="sx-i">
+            <a class="sx-a" href={`/staff/${s.id}`} data-r5="staff-link" data-cursor="view">
+              <span class="sx-ph frame hang" data-reveal="clip"><span class="frame__in"><Image src={ph.src} alt={ph.alt} widths={[360, 600, 900]} sizes="(min-width: 1024px) 26vw, 74vw" loading={i < 2 ? 'eager' : 'lazy'} style={`object-position:${ph.focus}`} data-vt-staff /></span></span>
               <span class="sx-name">{s.name}</span>
               <span class="sx-meta">
-                <span class="num">{pad(i + 1)} ／ {s.role}{s.nominatable ? ' ／ 指名可' : ''}</span>
+                <span class="sx-n"><span class="lat">{pad(i + 1)}</span>{s.role}{s.nominatable ? '・指名できます' : ''}</span>
                 <span class="sx-tag">{s.tagline}</span>
-                <span class="small">{s.specialties.join('・')}{counts[i] ? `　担当スタイル ${counts[i]}点` : ''}</span>
+                <span class="sx-ask"><small>こんな相談を</small>{s.askMe}</span>
+                <span class="sx-sp">{s.specialties.join('・')}{counts[i] ? `／スタイル ${counts[i]}点` : ''}</span>
               </span>
             </a>
           </li>
         );
       })}
     </ol>
-  </div>
+  </section>
 </Base>
 
+<script>
+  import { gsap } from '../../scripts/site';
+  const sec = document.querySelector<HTMLElement>('[data-hscroll]')!;
+  const track = sec.querySelector<HTMLElement>('[data-htrack]')!;
+  // 一覧から詳細へ：押した人の写真が、詳細の写真へ形を変える
+  sec.querySelectorAll<HTMLElement>('[data-vt-staff]').forEach((img) => {
+    img.closest('a')!.addEventListener('click', () => { if (!document.documentElement.classList.contains('no-vt')) img.style.viewTransitionName = 'staff-hero'; });
+  });
+  addEventListener('pageshow', () => sec.querySelectorAll<HTMLElement>('[data-vt-staff]').forEach((x) => { x.style.viewTransitionName = ''; }));
+  const mm = gsap.matchMedia();
+  mm.add('(min-width: 1024px) and (prefers-reduced-motion: no-preference)', () => {
+    const dist = () => track.scrollWidth - innerWidth;
+    const tween = gsap.to(track, { x: () => -dist(), ease: 'none', scrollTrigger: { trigger: sec, start: 'top top', end: () => '+=' + dist(), pin: true, scrub: 0.8, invalidateOnRefresh: true } });
+    // 横に進むと、縦書きの名前が写真より遅れてついてくる。写真はわずかに奥から
+    track.querySelectorAll<HTMLElement>('.sx-i').forEach((it) => {
+      gsap.fromTo(it.querySelector('.sx-name'), { xPercent: 120 }, { xPercent: -40, ease: 'none', scrollTrigger: { trigger: it, containerAnimation: tween, start: 'left right', end: 'right left', scrub: true } });
+      gsap.fromTo(it.querySelector('.frame__in img'), { scale: 1.25, xPercent: 6 }, { scale: 1, xPercent: -6, ease: 'none', scrollTrigger: { trigger: it, containerAnimation: tween, start: 'left right', end: 'right left', scrub: true } });
+    });
+  });
+</script>
+
 <style is:global>
-  .sx-hd { display: grid; gap: 14px; padding: 40px 0 30px; border-bottom: 1px solid var(--ink); }
-  .sx-h { font-size: 30px; letter-spacing: 0.08em; line-height: 1.4; }
-  .sx-list { display: grid; gap: 80px; margin-top: 56px; }
-  .sx-a { display: grid; grid-template-columns: 1fr; gap: 12px; align-items: start; }
-  .sx-ph { grid-column: 1; grid-row: 1; aspect-ratio: 3 / 4; overflow: hidden; }
-  .sx-ph img { filter: grayscale(1); transition: filter 0.7s var(--ease), transform 1.2s var(--ease); }
-  .sx-name { font-size: 24px; letter-spacing: 0.1em; line-height: 1.3; }
-  .sx-meta { display: grid; gap: 3px; }
-  .sx-meta .it { color: var(--ink-2); font-size: 14px; }
-  .sx-tag { font-size: 17px; letter-spacing: 0.08em; margin-top: 6px; }
-    .sx-i1 .sx-ph { aspect-ratio: 4 / 5; }
-  .sx-i2 .sx-ph { aspect-ratio: 2 / 3; width: 86%; }
-  .sx-i3 .sx-ph { aspect-ratio: 1 / 1; }
-  @media (hover: hover) {
-    .sx-a:hover img { filter: grayscale(0); transform: scale(1.025); }
-    .sx-a:hover .sx-name { color: var(--shu); }
-    .sx-a:hover .plate__frame::after { opacity: 1; transform: none; }
-  }
+  .sx { padding-bottom: 0; }
+  .sx-track { display: grid; gap: 90px; padding: 0 var(--m) 120px; }
+  .sx-a { position: relative; display: grid; grid-template-columns: 1fr auto; gap: 18px 16px; }
+  .sx-ph { grid-column: 1; --wire: 90px; margin-top: 90px; }
+  .sx-ph .frame__in { aspect-ratio: 4 / 5; }
+  .sx-name { grid-column: 2; grid-row: 1; writing-mode: vertical-rl; font-family: var(--mincho); font-size: clamp(32px, 9vw, 44px); letter-spacing: 0.18em; line-height: 1.2; white-space: nowrap; }
+  .sx-meta { grid-column: 1 / -1; display: grid; gap: 8px; }
+  .sx-n { display: flex; gap: 10px; align-items: baseline; font-size: 12.5px; color: var(--ink-2); letter-spacing: 0.08em; }
+  .sx-n .lat { font-size: 20px; color: var(--shu); }
+  .sx-tag { font-family: var(--mincho); font-size: 19px; line-height: 1.6; letter-spacing: 0.05em; }
+  .sx-ask { font-size: 14px; color: var(--ink-2); line-height: 1.8; }
+  .sx-ask small { display: block; font-size: 11.5px; color: var(--ink-3); letter-spacing: 0.14em; }
+  .sx-sp { font-size: 12.5px; color: var(--ink-3); }
+  .sx-a .frame { transition: transform 0.9s var(--ease); }
+  .sx-a:hover .frame { transform: rotate(-1deg); }
+  .sx-i:nth-child(even) .sx-a { grid-template-columns: auto 1fr; }
+  .sx-i:nth-child(even) .sx-ph { grid-column: 2; }
+  .sx-i:nth-child(even) .sx-name { grid-column: 1; }
   @media (min-width: 1024px) {
-    .sx-hd { grid-template-columns: repeat(12, 1fr); column-gap: var(--gap); padding-top: 72px; align-items: end; }
-    .sx-hd .lbl { grid-column: 1 / 4; }
-    .sx-h { grid-column: 1 / 7; font-size: clamp(36px, 3.4vw, 56px); }
-    .sx-note { grid-column: 9 / 13; }
-    .sx-list { grid-template-columns: repeat(12, 1fr); column-gap: var(--gap); row-gap: 0; margin-top: 96px; }
-    .sx-list { row-gap: 120px; }
-    .sx-i0 { grid-column: 1 / 5; }
-    .sx-i1 { grid-column: 7 / 11; margin-top: 160px; }
-    .sx-i2 { grid-column: 2 / 6; }
-    .sx-i3 { grid-column: 8 / 12; margin-top: 160px; }
-    .sx-ph, .sx-i1 .sx-ph, .sx-i2 .sx-ph, .sx-i3 .sx-ph { aspect-ratio: 3 / 4; width: auto; }
-    .sx-name { font-size: 28px; }
+    .sx-h { height: 100svh; overflow: clip; display: flex; align-items: center; }
+    .sx-track { display: flex; gap: 10vw; width: max-content; padding: 0 12vw 0 8vw; }
+    .sx-i { width: 46vw; flex: none; }
+    .sx-a, .sx-i:nth-child(even) .sx-a { grid-template-columns: 26vw 1fr; grid-template-rows: auto auto; column-gap: 40px; align-items: end; }
+    .sx-ph, .sx-i:nth-child(even) .sx-ph { grid-column: 1; grid-row: 1 / 3; }
+    .sx-name, .sx-i:nth-child(even) .sx-name { grid-column: 2; grid-row: 1; font-size: clamp(44px, 4.6vw, 72px); align-self: start; }
+    .sx-meta { grid-column: 2; grid-row: 2; }
+    .sx-i:nth-child(even) { margin-top: 12vh; }
   }
 </style>
