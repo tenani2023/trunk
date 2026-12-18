@@ -1,0 +1,17 @@
+---
+/**
+ * 数字が回って止まる（オドメーター）。読み上げ・JS なしでは普通の数字。
+ * 各桁は 0–9 の縦の帯（aria-hidden）。JS が画面に入ったときに、その桁まで回す。
+ */
+interface Props { value: string; class?: string }
+const { value, class: cls } = Astro.props;
+const chars = [...value];
+---
+<span class:list={['odo', cls]} data-odo>
+  <span class="odo__txt">{value}</span>
+  <span class="odo__roll" aria-hidden="true">
+    {chars.map((c, i) => (/\d/.test(c)
+      ? <span class="odo__d" style={`--d:${c};--k:${i}`}><span class="odo__s">{[0,1,2,3,4,5,6,7,8,9].map((n) => <span>{n}</span>)}</span></span>
+      : <span class="odo__x">{c}</span>))}
+  </span>
+</span>

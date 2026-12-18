@@ -1,0 +1,16 @@
+---
+/**
+ * 速度に反応するマーキー。スクロールの向きで流れる向きが変わり、速く回すと伸びる。
+ * 中身は一度だけ書き、JS が複製して途切れなくする（読み上げは一回分）。
+ */
+interface Props { items: string[]; href?: string; tone?: 'ink' | 'paper' | 'cut'; class?: string; label?: string; r5?: string }
+const { items, href, tone = 'ink', class: cls, label, r5 } = Astro.props;
+const Tag = href ? 'a' : 'div';
+---
+<Tag class:list={['mq', `mq--${tone}`, cls]} href={href} data-marquee data-r5={r5} aria-label={label} data-cursor={href ? 'go' : undefined}>
+  <span class="mq__track">
+    <span class="mq__set">
+      {items.map((t) => <span class="mq__i">{t}</span><span class="mq__dot" aria-hidden="true"></span>)}
+    </span>
+  </span>
+</Tag>

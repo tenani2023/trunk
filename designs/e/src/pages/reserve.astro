@@ -1,53 +1,98 @@
 ---
 import Base from '~/layouts/Base.astro';
+import Mast from '~/components/Mast.astro';
+import JP from '~/components/JP.astro';
 import { hours, contact, reserveChannels } from '@/data/site';
 import { staff } from '@/data/staff';
+import { hairstyles, concerns } from '@/data/works';
+import { worksOf } from '~/lib/issue';
+const worksJson = JSON.stringify(Object.fromEntries((await worksOf()).map((w) => [w.id, { t: w.title, h: w.href, s: w.styleJa }])));
+const labels = JSON.stringify({ style: { ...Object.fromEntries(hairstyles.map((h) => [h.id, h.label])), undecided: '長さは未定（相談して決めたい）' }, concern: Object.fromEntries(concerns.map((c) => [c.id, c.label])) });
 const nominatable = staff.filter((s) => s.nominatable);
+const steps = [
+  { t: 'メニューを決める', p: '迷ったら「カット」だけで大丈夫です。当日に変えられます。' },
+  { t: '担当を選ぶ', p: `指名できるのは ${nominatable.map((s) => s.name).join('・')}。指名なしでも予約できます。` },
+  { t: '日時を選ぶ', p: `平日 ${hours.weekdays.value}、土日祝 ${hours.weekends.value}。最終受付は ${hours.lastEntry.value}。` },
+  { t: '写真があれば', p: 'なりたい髪型と、避けたい髪型の写真があると相談が早く進みます。' },
+];
 ---
-<Base page="reserve" title="予約について" description="美容室 TRUNK の予約について。">
-  <header class="ph" style="view-transition-name:entry" data-vt-static>
-    <p class="ph__k"><b>予約について</b></p>
-    <h1 class="ph__h">予約の方法を、<br class="sp" />ここにまとめます。</h1>
-    <p class="ph__p">予約の窓口が決まると、このページから予約できるようになります。</p>
-  </header>
-  <div class="rv">
-    <div class="tag" role="note" aria-label="現在の状態">
-      <p class="tag__k mono"><span>STATUS</span><span>準備中</span></p>
-      <p class="tag__t">いまは予約を受け付けていません。</p>
-      <p class="tag__p">予約の窓口（LINE・ホットペッパービューティーなど）が決まると、ここから予約できるようになります。いまは送信や仮押さえは行われません。</p>
-      {reserveChannels.length > 0 && <ul class="tag__ch">{reserveChannels.map((c) => <li><a href={c.href}>{c.label}</a></li>)}</ul>}
+<Base page="reserve" title="予約について" folio="P.08 — RESERVE" description="美容室 TRUNK の予約について。">
+  <header class="pg">
+    <p class="pg__k"><span><b>08</b>　RESERVE / 予約について</span><span>4 STEPS</span></p>
+    <Mast word="RESERVE" as="h1" variant="page" intro label="予約について" />
+    <div class="pg__body">
+      <JP as="p" class="h2 pg__h" text="予約の方法を、|ここに|まとめます。" mode="mask" />
+      <p class="pg__p">予約の窓口が決まると、このページから予約できるようになります。</p>
     </div>
-    <ol class="steps">
-      <li><span class="mono">01</span><p><b>メニューを決める</b>迷ったら「カット」だけで大丈夫です。当日に変えられます。</p></li>
-      <li><span class="mono">02</span><p><b>担当を選ぶ</b>指名できるのは {nominatable.map((s) => s.name).join('・')}。指名なしでも予約できます。</p></li>
-      <li><span class="mono">03</span><p><b>日時を選ぶ</b>平日 {hours.weekdays.value}、土日祝 {hours.weekends.value}。最終受付は {hours.lastEntry.value}。</p></li>
-      <li><span class="mono">04</span><p><b>写真があれば</b>なりたい髪型と、避けたい髪型の写真があると相談が早く進みます。</p></li>
-    </ol>
-    <dl class="spec">
-      <div><dt>定休</dt><dd>{hours.closed.value}</dd></div>
-      <div><dt>電話</dt><dd>{contact.phoneDisplay.value.replace('（デモ表示）', '')}</dd></div>
-    </dl>
+  </header>
+  <section class="memo" data-memo data-labels={labels} data-works={worksJson} aria-labelledby="memo-h">
+    <p class="memo__k">YOUR NOTE</p>
+    <h2 class="memo__t" id="memo-h">相談メモ</h2>
+    <p class="memo__c" data-memo-cond hidden></p>
+    <ul class="memo__w" data-memo-works></ul>
+    <p class="memo__empty" data-memo-empty>事例のページの「相談メモに入れる」や、事例一覧の絞り込みから、気になる髪型と悩みをここに集められます。</p>
+    <label class="memo__f">いちばん困っていること<textarea data-memo-text rows="3" placeholder="例：雨の日に後ろが広がる"></textarea></label>
+    <fieldset class="memo__f"><legend>毎朝、髪に使える時間</legend>
+      <label><input type="radio" name="memo-time" value="5分まで" />5分まで</label>
+      <label><input type="radio" name="memo-time" value="10分ほど" />10分ほど</label>
+      <label><input type="radio" name="memo-time" value="15分以上" />15分以上</label>
+    </fieldset>
+    <div class="memo__chk"><p>来店のときに確認すること</p><ul><li>過去のカラー・縮毛矯正・パーマの時期</li><li>ふだん使っているスタイリング剤</li><li>なりたい髪型と、避けたい髪型の写真</li></ul></div>
+    <p class="memo__act"><button type="button" class="btn" data-memo-copy><span>メモをコピーする</span></button><span data-memo-msg aria-live="polite"></span></p>
+    <p class="note">このメモはこの端末の中だけに保存され、送信されません。</p>
+  </section>
+  <div class="status" role="note" aria-label="現在の状態">
+    <p class="status__k"><i aria-hidden="true"></i>STATUS — 準備中</p>
+    <p class="status__t">いまは予約を受け付けていません。</p>
+    <p>予約の窓口（LINE・ホットペッパービューティーなど）が決まると、ここから予約できるようになります。いまは送信や仮押さえは行われません。</p>
+    {reserveChannels.length > 0 && <ul>{reserveChannels.map((c) => <li><a href={c.href}>{c.label}</a></li>)}</ul>}
   </div>
+  <ol class="steps">
+    {steps.map((s, i) => <li><span class="steps__n" aria-hidden="true">0{i + 1}</span><b>{s.t}</b><p>{s.p}</p></li>)}
+  </ol>
+  <dl class="info">
+    <div><dt>定休</dt><dd>{hours.closed.value}</dd></div>
+    <div><dt>電話</dt><dd>{contact.phoneDisplay.value.replace('（デモ表示）', '')}</dd></div>
+  </dl>
 </Base>
-<style>
-  .sp { display: inline; }
-  @media (min-width: 768px) { .sp { display: none; } }
-  .rv { padding: 32px var(--m) 0; display: grid; gap: 48px; }
-  .tag { background: var(--ink); color: var(--paper); padding: 20px 20px 24px; position: relative; }
-  .tag::before { content: ''; position: absolute; top: 18px; right: 18px; width: 12px; height: 12px; border-radius: 50%; border: 1.5px solid var(--paper); }
-  .tag__k { display: flex; gap: 14px; font-size: 11px; color: #a3a29d; }
-  .tag__k span:last-child { color: var(--paper); }
-  .tag__t { margin-top: 16px; font-size: 20px; font-weight: 500; line-height: 1.6; }
-  .tag__p { margin-top: 10px; font-size: 13px; line-height: 1.9; color: #cfcec9; }
-  .steps { border-top: 1px solid var(--ink); }
-  .steps li { display: grid; grid-template-columns: 40px 1fr; padding: 16px 0 18px; border-bottom: 1px solid var(--rule); }
-  .steps .mono { font-size: 11px; color: var(--ink-2); padding-top: 4px; }
-  .steps p { font-size: 13.5px; line-height: 1.9; color: var(--ink-2); }
-  .steps b { display: block; font-size: 16px; font-weight: 500; color: var(--ink); margin-bottom: 4px; }
-  @media (min-width: 1024px) {
-    .rv { grid-template-columns: 380px 1fr; column-gap: 72px; padding-top: 56px; align-items: start; }
-    .spec { grid-column: 2; }
-    .steps { grid-column: 2; grid-row: 1; }
-    .tag { grid-row: 1 / span 2; grid-column: 1; }
+
+<script>
+  // 相談メモ：URL の条件・事例のページで入れた髪型・書いた内容を、この端末の localStorage にだけ残す（送信しない）
+  const m = document.querySelector<HTMLElement>('[data-memo]');
+  if (m) {
+    const K = 'e-note';
+    const L = JSON.parse(m.dataset.labels || '{}');
+    const W = JSON.parse(m.dataset.works || '{}');
+    let note: { works?: string[]; text?: string; time?: string; style?: string; concern?: string } = {};
+    try { note = JSON.parse(localStorage.getItem(K) || '{}'); } catch {}
+    const q = new URLSearchParams(location.search);
+    if (q.get('style')) note.style = q.get('style')!;
+    if (q.get('concern')) note.concern = q.get('concern')!;
+    const save = () => { try { localStorage.setItem(K, JSON.stringify(note)); } catch {} };
+    save();
+    const cond = m.querySelector<HTMLElement>('[data-memo-cond]')!;
+    const parts = [L.style?.[note.style ?? ''], L.concern?.[note.concern ?? '']].filter(Boolean);
+    if (parts.length) { cond.textContent = `条件：${parts.join('／')}`; cond.hidden = false; }
+    const ul = m.querySelector<HTMLElement>('[data-memo-works]')!;
+    const render = () => {
+      ul.innerHTML = '';
+      (note.works ?? []).filter((id) => W[id]).forEach((id) => {
+        const li = document.createElement('li');
+        const a = document.createElement('a'); a.href = W[id].h; a.textContent = `${W[id].s}｜${W[id].t}`;
+        const x = document.createElement('button'); x.type = 'button'; x.textContent = '外す'; x.addEventListener('click', () => { note.works = (note.works ?? []).filter((v) => v !== id); save(); render(); });
+        li.append(a, x); ul.append(li);
+      });
+      m.querySelector<HTMLElement>('[data-memo-empty]')!.hidden = !!(note.works?.length || parts.length);
+    };
+    render();
+    const ta = m.querySelector<HTMLTextAreaElement>('[data-memo-text]')!;
+    ta.value = note.text ?? '';
+    ta.addEventListener('input', () => { note.text = ta.value; save(); });
+    m.querySelectorAll<HTMLInputElement>('input[name="memo-time"]').forEach((r) => { r.checked = r.value === note.time; r.addEventListener('change', () => { note.time = r.value; save(); }); });
+    m.querySelector('[data-memo-copy]')!.addEventListener('click', async () => {
+      const lines = ['【TRUNK 相談メモ】', parts.length ? `条件：${parts.join('／')}` : '', ...(note.works ?? []).filter((id) => W[id]).map((id) => `気になる髪型：${W[id].t}`), note.text ? `困っていること：${note.text}` : '', note.time ? `毎朝使える時間：${note.time}` : ''].filter(Boolean);
+      const msg = m.querySelector<HTMLElement>('[data-memo-msg]')!;
+      try { await navigator.clipboard.writeText(lines.join('\n')); msg.textContent = 'コピーしました'; } catch { msg.textContent = 'コピーできませんでした'; }
+    });
   }
-</style>
+</script>
