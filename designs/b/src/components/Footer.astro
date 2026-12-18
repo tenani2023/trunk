@@ -1,6 +1,9 @@
 ---
-import { brand, reserveHref, hours, location, area, contact } from '@/data/site';
-const isDemo = true; // 比較用の案は常にデモ表示
+/**
+ * フッター＝来店の案内と予約の終点（どのページもここで終わる）。
+ * 店舗情報は未確定のため、伏せ字は出さず「掲載準備中」と書く。公開前の見本である旨は一か所に控えめに。
+ */
+import { brand, reserveHref, hours, area } from '@/data/site';
 const year = 2026;
 const links = [
   { href: '/works', label: 'ヘアスタイル' },
@@ -12,46 +15,52 @@ const links = [
 ---
 <footer class="ft" id="footer">
   <div class="ft__in grid">
-    <div class="ft__id">
-      <p class="ft__mark">TRUNK</p>
-      <p class="ft__kind t-cap">{area.pref}{area.city}の{brand.kind}<br />スタッフ4人の小さなサロンです。</p>
+    <div class="ft__call">
+      <p class="ft__q">写真を一枚、<br />見せてください。</p>
+      <p class="ft__s t-cap t-sub">このサイトの写真でも、雑誌の切り抜きでも。そこから一緒に、似合う形を探します。</p>
+      <p class="ft__rsv"><a class="go ln" href={reserveHref} data-r5="reserve">予約について</a></p>
     </div>
+    <dl class="ft__info t-cap">
+      <div><dt class="t-label">営業</dt><dd>平日 {hours.weekdays.value}<br />土日祝 {hours.weekends.value}<br /><span class="t-sub">最終受付 {hours.lastEntry.value}</span></dd></div>
+      <div><dt class="t-label">定休日</dt><dd>{hours.closed.value}</dd></div>
+      <div><dt class="t-label">場所</dt><dd>{area.pref}{area.city}<br /><span class="t-sub">詳しい住所・行き方は掲載準備中です</span></dd></div>
+    </dl>
     <nav class="ft__nav t-cap" aria-label="サイトの目次">
       <ul>{links.map((l) => <li><a class="ln" href={l.href}>{l.label}</a></li>)}</ul>
     </nav>
-    <dl class="ft__info t-cap">
-      <div><dt class="t-label">営業</dt><dd>平日 {hours.weekdays.value}<br />土日祝 {hours.weekends.value}</dd></div>
-      <div><dt class="t-label">定休日</dt><dd>{hours.closed.value}</dd></div>
-      <div><dt class="t-label">住所</dt><dd>{location.address.value}<span class="t-mute">（仮）</span></dd></div>
-      <div><dt class="t-label">電話</dt><dd>{contact.phoneDisplay.value}</dd></div>
-    </dl>
-    <p class="ft__rsv"><a class="go ln" href={reserveHref} data-r5="reserve">予約について</a></p>
-    <div class="ft__note t-label">
-      {isDemo && <p>このサイトはデモです。店舗情報・料金・スタッフ・写真は仮のもので、予約は送信されません。</p>}
-      <p>写真はすべてデモ用の素材写真（Pexels）で、TRUNK の施術例・お客様・スタッフではありません。</p>
-      <p class="ft__c">© {year} TRUNK</p>
+    <div class="ft__end">
+      <p class="ft__mark">TRUNK</p>
+      <p class="ft__kind t-label">{area.city}の{brand.kind}</p>
+      <p class="ft__note t-label">公開前の見本です。店舗情報・料金・スタッフ紹介は準備中の内容で、予約は送信されません。写真は素材写真（Pexels）で、TRUNK の施術例・お客様・スタッフではありません。</p>
+      <p class="ft__c t-label">© {year} TRUNK</p>
     </div>
   </div>
 </footer>
 
 <style>
-  .ft { margin-top: var(--v21); padding: var(--v8) var(--m) max(var(--v5), env(safe-area-inset-bottom)); border-top: 1px solid var(--line); }
+  .ft { margin-top: var(--v13); padding: var(--v8) var(--m) max(var(--v5), env(safe-area-inset-bottom)); background: var(--wall-2); }
   .ft__in { row-gap: var(--v5); }
-  .ft__id { grid-column: 1 / -1; display: grid; gap: var(--v2); }
-  .ft__mark { font-family: var(--latin); font-weight: 500; font-size: 12.5px; letter-spacing: 0.42em; }
-  .ft__kind { color: var(--ink-2); }
-  .ft__nav { grid-column: 1 / span 3; }
-  .ft__nav li + li { margin-top: 4px; }
-  .ft__info { grid-column: 4 / span 3; display: grid; gap: var(--v1); color: var(--ink-2); }
+  .ft__call { grid-column: 1 / -1; display: grid; gap: var(--v2); }
+  .ft__q { font-size: 24px; line-height: 1.6; letter-spacing: 0.1em; font-weight: 500; }
+  .ft__s { max-width: 26em; }
+  .ft__rsv { font-size: var(--fs-lead); letter-spacing: 0.08em; margin-top: var(--v1); }
+  .ft__rsv a { display: inline-flex; min-height: 44px; align-items: center; }
+  .ft__info { grid-column: 1 / -1; display: grid; gap: var(--v2); }
   .ft__info dt { line-height: 1.6; }
-  .ft__rsv { grid-column: 1 / -1; font-size: var(--fs-lead); letter-spacing: 0.12em; }
-  .ft__note { grid-column: 1 / -1; display: grid; gap: 4px; color: var(--ink-3); }
-  .ft__c { margin-top: var(--v2); color: var(--ink-2); }
+  .ft__nav { grid-column: 1 / -1; }
+  .ft__nav ul { display: flex; flex-wrap: wrap; gap: 4px var(--v3); }
+  .ft__nav a { display: inline-block; padding: 6px 0; }
+  .ft__end { grid-column: 1 / -1; display: grid; gap: 6px; padding-top: var(--v3); border-top: 1px solid var(--line); }
+  .ft__mark { font-family: var(--latin); font-weight: 500; font-size: 12.5px; letter-spacing: 0.42em; }
+  .ft__kind, .ft__note, .ft__c { color: var(--ink-3); }
+  .ft__note { max-width: 44em; }
   @media (min-width: 768px) {
-    .ft__id { grid-column: 1 / span 4; grid-row: 1; align-content: start; }
-    .ft__nav { grid-column: 5 / span 2; grid-row: 1; }
-    .ft__info { grid-column: 7 / span 3; grid-row: 1; }
-    .ft__rsv { grid-column: 10 / span 3; grid-row: 1; }
-    .ft__note { grid-column: 5 / span 8; }
+    .ft { padding-top: var(--v13); }
+    .ft__call { grid-column: 1 / span 6; }
+    .ft__q { font-size: 30px; }
+    .ft__info { grid-column: 8 / span 3; }
+    .ft__nav { grid-column: 11 / span 2; }
+    .ft__nav ul { display: grid; gap: 2px; }
+    .ft__end { margin-top: var(--v5); }
   }
 </style>

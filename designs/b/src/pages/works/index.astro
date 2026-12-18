@@ -34,7 +34,7 @@ const counts = hairstyles.map((h) => ({ ...h, n: plates.filter((p) => p.hairstyl
     nav.hidden = false;
     const data: { hairstyleId: string }[] = JSON.parse(json.textContent || '[]');
     const items = [...hang.querySelectorAll<HTMLAnchorElement>('a.plate')];
-    const slots: { style: string; sizes: string }[] = JSON.parse(hang.dataset.slots || '[]');
+    const slots: { style: string; sizes: string; r: number }[] = JSON.parse(hang.dataset.slots || '[]');
     const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
     const apply = (f: string) => {
       const shown = items.filter((a) => f === 'all' || data[Number(a.dataset.index)]!.hairstyleId === f);
@@ -43,7 +43,8 @@ const counts = hairstyles.map((h) => ({ ...h, n: plates.filter((p) => p.hairstyl
         // 掛け直し：表示する写真に、型を先頭から割り当て直す（大きさの律動と中心線を保つ）。画像の sizes も合わせる
         shown.forEach((a, i) => {
           const s = slots[i % slots.length]!;
-          a.setAttribute('style', s.style);
+          const row = Math.floor(i / slots.length) * Math.ceil(slots.length / 3) * 2 + Math.floor((i % slots.length) / 3) * 2 + s.r + 1;
+          a.setAttribute('style', `${s.style};--pr:${row}`);
           const im = a.querySelector('img');
           if (im) im.sizes = s.sizes;
           a.classList.remove('is-in');

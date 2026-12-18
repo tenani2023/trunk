@@ -43,7 +43,7 @@ const notes = [
           <Image src={w.data.photos[0]!.src} alt={p.alt} widths={[480, 720, 960, 1280, 1600]} sizes="(min-width: 768px) 46vw, 92vw" loading="eager" fetchpriority="high" style={`object-position:${p.focus}`} />
         </div>
       </a>
-      {p.sample && <p class="t-label wd__sample">{p.sampleLabel}（デモ）</p>}
+      {p.sample && <p class="t-label wd__sample">{p.sampleLabel}</p>}
       <script type="application/json" data-plates="self" set:html={JSON.stringify(viewerData([p]))} />
     </div>
 

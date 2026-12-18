@@ -22,20 +22,21 @@ const fv = plates.find((p) => p.work.data.photos[0]!.src.src.includes(FV)) ?? (a
 const hung = ['bob-window', 'color-face', 'bob-soft', 'medium-profile', 'perm-back', 'mens-short'].map(pick);
 const topGroup = [fv, ...hung];
 
-const journal = (await getJournal()).slice(0, 3);
+const journalList = await getJournal();
+const journal = journalList.slice(0, 1);
+const journalAll = journalList.length;
 const featured = menu.flatMap((c) => c.items.filter((i) => i.featured).map((i) => ({ ...i, cat: c.label })));
 const combo = priceGuide.combos.map((c) => {
   const items = c.items.map((n) => findMenuItem(n)!);
   return { label: c.label, price: items.reduce((n, i) => n + i.price, 0), from: items.some((i) => i.from) };
 });
 const yen = (n: number, from?: boolean) => `¥${n.toLocaleString('ja-JP')}${from ? '〜' : ''}`;
-const visit = mediaR5ByKey['detail-scissors']!;
 // 4 人の肖像は同じ大きさ・同じ高さで一列に（人の間に序列をつけない。作品の掛け方とは分ける）
 const staffSlots = [
   { sp: '1 / span 3', pc: '1 / span 3', mt: '0', pmt: '0' },
   { sp: '4 / span 3', pc: '4 / span 3', mt: '0', pmt: '0' },
-  { sp: '1 / span 3', pc: '7 / span 3', mt: 'var(--v5)', pmt: '0' },
-  { sp: '4 / span 3', pc: '10 / span 3', mt: 'var(--v5)', pmt: '0' },
+  { sp: '1 / span 3', pc: '7 / span 3', mt: '0', pmt: '0' },
+  { sp: '4 / span 3', pc: '10 / span 3', mt: '0', pmt: '0' },
 ];
 ---
 <Base page="top">
@@ -58,7 +59,7 @@ const staffSlots = [
       <nav class="fv__idx t-cap" aria-label="このページの中">
         <a class="ln" href="#r-works">ヘアスタイル {plates.length}点</a>
         <a class="ln" href="#r-price">料金</a>
-        <a class="ln" href="#r-visit">場所と営業時間</a>
+        <a class="ln" href="#footer">場所と営業時間</a>
       </nav>
     </div>
   </section>
@@ -80,7 +81,7 @@ const staffSlots = [
     <header class="rh rh--r grid">
       <h2 class="rh__t" id="r-staff">スタッフ</h2>
       <p class="rh__c t-label">{staff.length} 人</p>
-      <p class="rh__lead t-cap">仕上げたあと、家での乾かし方まで鏡の前で一緒に確かめます。<span class="t-mute">（デモのプロフィールです）</span></p>
+      <p class="rh__lead t-cap">仕上げたあと、家での乾かし方まで鏡の前で一緒に確かめます。<span class="t-mute">（写真は素材写真です）</span></p>
     </header>
     <div class="people grid">
       {staff.map((s, i) => {
@@ -119,7 +120,7 @@ const staffSlots = [
             </li>
           ))}
         </ol>
-        <p class="t-label pl__demo">料金は仮のものです（デモ）</p>
+        <p class="t-label pl__demo">料金は準備中の目安です</p>
       </div>
       <div class="pl__side" data-reveal>
         <p class="t-label pl__k">組み合わせの目安</p>
@@ -131,48 +132,18 @@ const staffSlots = [
     </div>
   </section>
 
-  <!-- 04 コラム：日付と題だけの目次 -->
+  <!-- コラム：代表の一本だけ -->
   <section class="room room--texts wall" aria-labelledby="r-texts">
     <div class="tx grid">
-      <h2 class="tx__h" id="r-texts"><span>コラム</span></h2>
-      <ul class="tx__list">
-        {journal.map((a) => (
-          <li class="tx__i" data-reveal>
-            <a href={journalPath(a.id)}>
-              <span class="t-label tx__d">{formatDate(a.data.date)}</span>
-              <span class="tx__t">{a.data.title}</span>
-              <span class="t-label tx__a">{getStaff(a.data.authorId)?.name}</span>
-            </a>
-          </li>
-        ))}
-      </ul>
-    </div>
-  </section>
-
-  <!-- 05 行き方と予約：写真と営業時間から始める -->
-  <section class="room room--visit wall" aria-labelledby="r-visit">
-    <div class="vi grid">
-      <figure class="vi__fig" data-reveal="photo">
-        <div class="plate__img"><Image src={visit.src} alt={visit.alt} widths={[320, 480, 640, 800]} sizes="(min-width: 768px) 25vw, 50vw" loading="lazy" style={`object-position:${visit.focus}`} /></div>
-        <figcaption class="plate__cap"><span class="t-no">—</span><span class="plate__title">耳まわりにはさみを入れる手元</span><span class="plate__meta"><span>イメージ（施術例ではありません）</span></span></figcaption>
-      </figure>
-      <div class="vi__info" data-reveal>
-        <h2 class="vi__h" id="r-visit"><span>サロンと行き方</span></h2>
-        <dl class="vi__dl t-cap">
-          <div><dt class="t-label">営業</dt><dd>平日 {hours.weekdays.value}<br />土日祝 {hours.weekends.value}<br /><span class="t-sub">最終受付 {hours.lastEntry.value}</span></dd></div>
-          <div><dt class="t-label">定休日</dt><dd>{hours.closed.value}</dd></div>
-          <div><dt class="t-label">場所</dt><dd>{area.pref}{area.city}<br /><span class="t-sub">{location.address.value}（仮）</span></dd></div>
-          <div><dt class="t-label">行き方</dt><dd>{location.access.value}<span class="t-sub">（仮）</span><br /><span class="t-sub">駐車場の有無は確認中です</span></dd></div>
-        </dl>
-      </div>
-      <div class="vi__end" data-reveal>
-        <p class="vi__q">写真を一枚、<br />見せてください。</p>
-        <p class="vi__s t-cap t-sub">このサイトの写真でも、雑誌の切り抜きでも。そこから一緒に、似合う形を探します。</p>
-        <p class="vi__links t-cap">
-          <a class="go ln" href={reserveHref} data-r5="reserve">予約について</a>
-          <a class="go ln" href="/salon">サロンと行き方</a>
-        </p>
-      </div>
+      <h2 class="tx__h" id="r-texts">コラム</h2>
+      {journal[0] && (
+        <a class="tx__one" href={journalPath(journal[0].id)} data-reveal>
+          <span class="tx__t">{journal[0].data.title}</span>
+          <span class="tx__ans t-cap t-sub">{journal[0].data.answer}</span>
+          <span class="tx__by t-cap"><span class="t-sub">{getStaff(journal[0].data.authorId)?.name}</span>　<span class="go">読む</span></span>
+        </a>
+      )}
+      <p class="tx__all t-cap"><a class="ln" href="/journal">コラムの一覧（{journalAll}本）</a></p>
     </div>
   </section>
 </Base>
@@ -270,36 +241,15 @@ const staffSlots = [
     .pl__side { grid-column: 10 / span 3; padding-top: 56px; }
   }
 
-  /* ---- texts */
-  .tx { row-gap: var(--v3); }
+  /* ---- texts：一本だけ */
+  .tx { row-gap: var(--v2); }
   .tx__h { grid-column: 1 / -1; font-size: var(--fs-h); letter-spacing: 0.1em; font-weight: 500; }
-  .tx__list { grid-column: 1 / -1; border-top: 1px solid var(--line); }
-  .tx__i { border-bottom: 1px solid var(--line); }
-  .tx__i a { display: grid; grid-template-columns: 1fr auto; gap: 2px var(--v2); padding: var(--v2) 0 18px; }
-  .tx__d { grid-column: 1; }
-  .tx__t { grid-column: 1 / -1; font-size: var(--fs-lead); letter-spacing: 0.08em; line-height: 1.8; transition: transform var(--t-hover) var(--ease); }
-  .tx__a { grid-column: 2; grid-row: 1; }
-  @media (hover: hover) { .tx__i a:hover .tx__t { transform: translateX(6px); } }
+  .tx__one { grid-column: 1 / -1; display: grid; gap: var(--v1); padding: var(--v3) 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+  .tx__t { font-size: 18px; letter-spacing: 0.06em; line-height: 1.7; font-weight: 500; }
+  .tx__all { grid-column: 1 / -1; }
   @media (min-width: 768px) {
-    .tx__h { grid-column: 7 / span 4; }
-    .tx__list { grid-column: 7 / span 6; }
-    .tx__i a { grid-template-columns: 1fr auto; padding: 20px 0; }
-  }
-
-  /* ---- visit */
-  .vi { row-gap: var(--v5); align-items: end; }
-  .vi__fig { grid-column: 1 / span 4; }
-  .vi__info { grid-column: 1 / -1; display: grid; gap: var(--v3); }
-  .vi__h { font-size: var(--fs-h); letter-spacing: 0.1em; line-height: 1.5; font-weight: 500; }
-  .vi__dl { display: grid; gap: var(--v2); }
-  .vi__dl dt { margin-bottom: 2px; }
-  .vi__end { grid-column: 1 / -1; display: grid; gap: var(--v3); padding-top: var(--v8); }
-  .vi__q { font-size: clamp(22px, 2.4vw, 30px); line-height: 1.7; letter-spacing: 0.14em; font-weight: 400; }
-  .vi__s { max-width: 26em; }
-  .vi__links { display: flex; flex-wrap: wrap; gap: var(--v1) var(--v3); }
-  @media (min-width: 768px) {
-    .vi__fig { grid-column: 2 / span 3; }
-    .vi__info { grid-column: 6 / span 3; }
-    .vi__end { grid-column: 6 / span 6; padding-top: var(--v13); }
+    .tx__h { grid-column: 1 / span 3; grid-row: 1 / span 2; }
+    .tx__one { grid-column: 4 / span 7; }
+    .tx__all { grid-column: 4 / span 7; }
   }
 </style>

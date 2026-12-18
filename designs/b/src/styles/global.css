@@ -90,7 +90,7 @@ h1, h2, h3, h4 { font-weight: 400; font-size: inherit; }
 /* 和文の改行は文節で（対応ブラウザ）。行末に一字だけ残さない */
 h1, h2, h3, p, .plate__title, .plate__src, .t-lead, .t-cap, .t-label, dd, li { word-break: auto-phrase; text-wrap: pretty; }
 /* 長い本文は文節で切らず、行を満たす（右端が不揃いにならないように） */
-.prose p, .prose li, .wd__notes p, .sd__bio p { word-break: normal; text-wrap: wrap; }
+.prose p, .prose li, .wd__notes p, .sd__bio p, .t-lead, .t-lead p { word-break: normal; text-wrap: wrap; }
 ul, ol { list-style: none; }
 img, video { display: block; max-width: 100%; height: auto; }
 a { color: inherit; text-decoration: none; }
@@ -177,19 +177,16 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
   aspect-ratio: 4 / 5;
 }
 .plate__img img { width: 100%; height: 100%; object-fit: cover; transition: opacity var(--t-hover) var(--ease); }
-.plate__cap { display: grid; grid-template-columns: var(--ind) 1fr; margin-top: 12px; }
-.plate__cap .t-no { padding-top: 0.32em; position: relative; }
-.plate__title { font-size: 15px; line-height: 1.65; letter-spacing: 0.04em; font-weight: 500; }
-.plate__meta { grid-column: 2; font-size: 13px; line-height: 1.7; letter-spacing: 0.06em; color: var(--ink-2); margin-top: 2px; }
-.plate__src { grid-column: 2; font-size: 11.5px; line-height: 1.5; letter-spacing: 0.02em; color: var(--ink-3); margin-top: 1px; }
-/* 細い写真（約 220px 以下）では、番号を上の段に置き、題に写真の幅をすべて使う */
-@container (max-width: 220px) {
-  .plate__cap { grid-template-columns: 1fr; row-gap: 2px; }
-  .plate__cap .t-no { padding-top: 0; }
-  .plate__cap > * { grid-column: 1 !important; }
+/* 写真の署名：番号 ／ 髪型名 ／ 担当 の最大 3 行。写真の左端にそろえ、題はしっかり読める濃さで */
+.plate__cap { display: grid; grid-template-columns: 1fr; row-gap: 1px; margin-top: 10px; }
+.plate__cap .t-no { font-size: 11px; color: var(--ink-3); position: relative; justify-self: start; }
+.plate__title { font-size: 13px; line-height: 1.6; letter-spacing: 0.03em; font-weight: 500; color: var(--ink); }
+.plate__meta { font-size: 12px; line-height: 1.6; letter-spacing: 0.04em; color: var(--ink-2); }
+@media (min-width: 768px) {
+  .plate__title { font-size: 14px; }
+  .plate__meta { font-size: 12.5px; }
 }
 .plate__cap--plain { grid-template-columns: 1fr; }
-.plate__cap--plain > * { grid-column: 1 !important; }
 .plate__meta .sep { margin-inline: 0.5em; color: var(--ink-3); }
 .plate__meta > span:not(.sep), .nw { white-space: nowrap; }
 @media (hover: hover) {
