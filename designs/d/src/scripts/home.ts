@@ -207,12 +207,28 @@ function craft(cr: HTMLElement) {
   };
   ScrollTrigger.create({ trigger: cr, start: 'top 250%', onEnter: load });
   let active = -1;
+  let onStep: ((i: number) => void) | null = null;
   const setActive = (i: number) => {
-    if (i === active) return; active = i;
+    if (i === active) return; active = i; onStep?.(i);
     steps.forEach((s, k) => s.classList.toggle('on', k === i));
     words.forEach((w, k) => gsap.to(w, { opacity: k === i ? 1 : 0, yPercent: k === i ? 0 : k < i ? -18 : 18, duration: 0.9, ease: E.out, overwrite: true }));
   };
   setActive(0);
+  // 光は工程ごとに、見るべき所へ（櫛が読む毛束 → はさみの線 → 乾いて現れる面）。カーソルでも動かせる
+  const lights = clips.map((c, k) => {
+    const cv = c.querySelector<HTMLCanvasElement>('[data-cr-gl]');
+    if (!cv || LITE) return null;
+    const fp = (cv.dataset.focus || '50% 50%').split(' ').map((v) => parseFloat(v) / 100) as [number, number];
+    const L = createLight(cv, vids[k]!, { focus: fp, wander: false, target: cr.querySelector<HTMLElement>('.cr-stage') ?? undefined });
+    if (!L) return null;
+    L.state.reveal = 1;
+    L.setActive(false);
+    L.onReady(() => cv.classList.add('on'));
+    return L;
+  });
+  const aimAt = (k: number) => { const L = lights[k]; const cv = clips[k]?.querySelector<HTMLCanvasElement>('[data-cr-gl]'); if (!L || !cv) return; const [x, y] = (cv.dataset.aim || '0.5 0.5').split(' ').map(Number); L.aim(x!, y!, 5000); };
+  onStep = (i) => aimAt(i);
+  aimAt(Math.max(0, active));
   // 工程の映像は自然な速さでループし、スクロールの速さで手が少しだけ速まる（シークしないので手が跳ねない）
   let inView = false, vel = 0, rate = 1;
   ScrollTrigger.create({
@@ -240,8 +256,8 @@ function craft(cr: HTMLElement) {
     rate += (Math.min(2.2, 1 + vel / 1800) - rate) * 0.08;
     vids.forEach((v, k) => {
       const near = Math.abs(k - active) <= 1 && (k === active || clips[k]!.style.clipPath !== 'inset(0 0 0 100%)');
-      if (k === active || near) { if (v.paused && v.readyState >= 2) v.play().catch(() => {}); v.playbackRate = rate; }
-      else if (!v.paused) v.pause();
+      if (k === active || near) { if (v.paused && v.readyState >= 2) v.play().catch(() => {}); v.playbackRate = rate; lights[k]?.setActive(true); }
+      else { if (!v.paused) v.pause(); lights[k]?.setActive(false); }
     });
   });
 }

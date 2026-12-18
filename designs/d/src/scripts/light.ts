@@ -71,7 +71,8 @@ void main(){
 type Src = HTMLVideoElement | HTMLImageElement;
 export interface LightOpts { colour?: boolean; focus?: [number, number]; wander?: boolean; target?: HTMLElement }
 export function createLight(canvas: HTMLCanvasElement, video: Src, opts: LightOpts = {}) {
-  const isVideo = video instanceof HTMLVideoElement;
+  let source: Src = video;
+  let isVideo = video instanceof HTMLVideoElement;
   const wander = opts.wander ?? true;
   const gl = canvas.getContext('webgl', { antialias: false, alpha: false, premultipliedAlpha: false, powerPreference: 'high-performance' });
   if (!gl) return null;
@@ -147,14 +148,14 @@ export function createLight(canvas: HTMLCanvasElement, video: Src, opts: LightOp
     lightPos.y += (target.y - lightPos.y) * 0.06;
     amtT = now - lastInput > 2600 ? (wander ? 0.55 : 0.4) : 1.0;
     amt += (amtT - amt) * 0.04;
-    const ready = isVideo ? (video as HTMLVideoElement).readyState >= 2 : (video as HTMLImageElement).complete && (video as HTMLImageElement).naturalWidth > 0;
+    const ready = isVideo ? (source as HTMLVideoElement).readyState >= 2 : (source as HTMLImageElement).complete && (source as HTMLImageElement).naturalWidth > 0;
     if (ready && (isVideo || !hasFrame)) {
       gl!.bindTexture(gl!.TEXTURE_2D, tex);
-      gl!.texImage2D(gl!.TEXTURE_2D, 0, gl!.RGB, gl!.RGB, gl!.UNSIGNED_BYTE, video);
+      gl!.texImage2D(gl!.TEXTURE_2D, 0, gl!.RGB, gl!.RGB, gl!.UNSIGNED_BYTE, source);
       if (!hasFrame) {
         hasFrame = true;
-        const w = isVideo ? (video as HTMLVideoElement).videoWidth : (video as HTMLImageElement).naturalWidth;
-        const h = isVideo ? (video as HTMLVideoElement).videoHeight : (video as HTMLImageElement).naturalHeight;
+        const w = isVideo ? (source as HTMLVideoElement).videoWidth : (source as HTMLImageElement).naturalWidth;
+        const h = isVideo ? (source as HTMLVideoElement).videoHeight : (source as HTMLImageElement).naturalHeight;
         gl!.uniform2f(u.tres, w, h);
         onFirst?.();
       }
@@ -174,6 +175,10 @@ export function createLight(canvas: HTMLCanvasElement, video: Src, opts: LightOp
     resize,
     setActive(v: boolean) { active = v; },
     onReady(fn: () => void) { if (hasFrame) fn(); else onFirst = fn; },
+    /** 映像を差し替える（工程の切り替え） */
+    setSource(v: Src) { if (v === source) return; source = v; isVideo = v instanceof HTMLVideoElement; hasFrame = false; },
+    /** 光を決まった位置へ（0..1、上が 0） */
+    aim(x: number, y: number, hold = 4000) { target.x = x; target.y = 1 - y; lastInput = performance.now() + hold - 2600; },
     sweep(ms = 2400) { sweepFrom = performance.now(); sweepUntil = sweepFrom + ms; sweepDur = ms; lightPos.x = 0.12; lightPos.y = 0.86; },
   };
 }

@@ -22,9 +22,9 @@ const journal = (await getJournal()).slice(0, 3);
 const pPc = await getImage({ src: heroPc, width: 1280, format: 'webp', quality: 72 });
 const pSp = await getImage({ src: heroSp, width: 540, format: 'webp', quality: 70 });
 const craft = [
-  { no: '01', focus: '30% 50%', en: 'Read', ja: '見る', text: '濡らす前に、乾いた状態で見ます。つむじの向き、生えぐせ、量の偏り。切る位置は、ここでほとんど決まります。', poster: readPc, pc: '/media/read-pc.mp4', sp: '/media/read-sp.mp4' },
-  { no: '02', focus: '50% 40%', en: 'Cut', ja: '切る', text: '指で挟む角度で、乾いたときの形が変わります。多くを削らず、毎朝の手間が減る位置にだけ線を置きます。', poster: cutPc, pc: '/media/cut-pc.mp4', sp: '/media/cut-sp.mp4' },
-  { no: '03', focus: '62% 50%', en: 'Dry', ja: '乾かす', text: '最後は、家と同じドライヤーと手順で。翌朝ひとりで再現できるかを、ここで一緒に確かめます。', poster: dryPc, pc: '/media/dry-pc.mp4', sp: '/media/dry-sp.mp4' },
+  { no: '01', focus: '30% 50%', aim: '0.34 0.42', en: 'Read', ja: '見る', text: '濡らす前に、乾いた状態で見ます。つむじの向き、生えぐせ、量の偏り。切る位置は、ここでほとんど決まります。', poster: readPc, pc: '/media/read-pc.mp4', sp: '/media/read-sp.mp4' },
+  { no: '02', focus: '50% 40%', aim: '0.5 0.32', en: 'Cut', ja: '切る', text: '指で挟む角度で、乾いたときの形が変わります。多くを削らず、毎朝の手間が減る位置にだけ線を置きます。', poster: cutPc, pc: '/media/cut-pc.mp4', sp: '/media/cut-sp.mp4' },
+  { no: '03', focus: '62% 50%', aim: '0.6 0.45', en: 'Dry', ja: '乾かす', text: '最後は、家と同じドライヤーと手順で。翌朝ひとりで再現できるかを、ここで一緒に確かめます。', poster: dryPc, pc: '/media/dry-pc.mp4', sp: '/media/dry-sp.mp4' },
 ];
 const statement = brand.concept;
 const chars = (s: string) => [...s];
@@ -82,6 +82,7 @@ const chars = (s: string) => [...s];
             <div class="cr-clip plate" data-cr-clip={i} style={`--fp:${c.focus}`}>
               <Image src={c.poster} alt="" widths={[640, 960]} sizes="(min-width: 900px) 66vw, 100vw" loading="lazy" class="cr-poster" />
               <video data-cr-v data-pcsrc={c.pc} data-spsrc={c.sp} muted playsinline loop preload="none" aria-hidden="true"></video>
+              <canvas class="cr-gl" data-cr-gl data-aim={c.aim} data-focus={c.focus} aria-hidden="true"></canvas>
             </div>
             <figcaption class="cr-cap">
               <p class="cr-n num">{c.no}<span class="it">{c.en}</span></p>
@@ -121,8 +122,9 @@ const chars = (s: string) => [...s];
               <span class="ix-n num">{pad2(i + 1)}</span>
               <span class="ix-w display">{g.en}</span>
               <span class="ix-c num">{pad2(g.works.length)}</span>
+              <span class="ix-ar" aria-hidden="true">→</span>
               <span class="ix-j">{g.ja}</span>
-              <span class="ix-go">事例を見る →</span>
+              <span class="ix-go">{g.ja}の事例を見る →</span>
             </a>
           </li>
         );
@@ -245,10 +247,15 @@ const chars = (s: string) => [...s];
     </div>
     <div class="rv-in wrap">
       <p class="lbl">08 — Reservation</p>
-      <h2 id="rv-h" class="rv-w display" data-rv-w><span>Reserve</span><span>a chair.</span></h2>
+      <h2 id="rv-h" class="rv-h mc" data-rv-w><span>髪型の名前か、</span><span>担当の名前を添えて。</span></h2>
+      <ol class="rv-steps">
+        <li><span class="num">01</span>メニューを決める（迷ったらカットだけで）</li>
+        <li><span class="num">02</span>担当を選ぶ（指名なしでも大丈夫）</li>
+        <li><span class="num">03</span>なりたい髪型の名前を伝える</li>
+      </ol>
       <div class="rv-row">
         <p class="small rv-t">平日 <span class="num">{hours.weekdays.value}</span>／土日祝 <span class="num">{hours.weekends.value}</span><br />定休 {hours.closed.value}　{location.access.value}</p>
-        <a class="rv-btn" href={reserveHref} data-r5="reserve" data-magnet data-cursor="Book"><span class="mc">予約について</span><span class="it">Reserve</span></a>
+        <a class="rv-btn" href={reserveHref} data-r5="reserve" data-magnet data-cursor="Book"><span class="mc">予約方法を見る</span><span class="it">Reserve →</span></a>
       </div>
     </div>
   </section>
@@ -331,6 +338,8 @@ const chars = (s: string) => [...s];
   .cr-clip img, .cr-clip video { position: absolute; inset: 0; filter: grayscale(1) contrast(1.08) brightness(0.92); object-position: var(--fp, 50% 50%); }
   .cr-clip video { opacity: 0; transition: opacity 0.8s; }
   .cr-clip video.ready { opacity: 1; }
+  .cr-gl { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity 1s; pointer-events: none; }
+  .cr-gl.on { opacity: 1; }
   .cr-cap { padding: 0 var(--pad); display: grid; gap: 6px; }
   .cr-n { font-size: 12px; color: var(--fog); display: flex; gap: 12px; align-items: baseline; }
   .cr-n .it { font-size: 15px; color: var(--paper); }
@@ -376,9 +385,11 @@ const chars = (s: string) => [...s];
   .ix-n, .ix-c { font-size: 11px; color: var(--fog); }
   .ix-c { align-self: start; padding-top: 0.9em; }
   @media (max-width: 899px) { .ix-c { visibility: hidden; } }
+  .ix-ar { display: none; }
+  @media (max-width: 899px) { .ix-ar { display: block; position: absolute; right: 0; top: 50%; transform: translateY(-50%); font-family: var(--serif); font-size: 18px; color: var(--fog); } .ix-row.on .ix-ar { color: var(--ink); } }
   .ix-w { font-size: clamp(52px, 13.5vw, 176px); line-height: 0.92; letter-spacing: -0.025em; transition: color 0.6s, transform 0.9s var(--e-out); transform-origin: 0 80%; }
   .ix-j { position: absolute; right: 0; bottom: 10px; font-size: 12px; letter-spacing: 0.14em; color: var(--fog); }
-  .ix-list.hovering .ix-row:not(.on) .ix-w { color: #b4b3af; }
+  .ix-list.hovering .ix-row:not(.on) .ix-w { color: #9d9c98; }
   .ix-row.on .ix-w { transform: translateX(0.12em); }
   .ix-go { position: absolute; left: 2.6em; bottom: 6px; font-size: 12px; letter-spacing: 0.12em; opacity: 0; transform: translateY(6px); transition: opacity 0.5s, transform 0.8s var(--e-out); display: none; }
   @media (max-width: 899px) { .ix-go { display: block; } .ix-row.on .ix-go { opacity: 1; transform: none; } .ix-row a { padding-bottom: 28px; } }
@@ -393,7 +404,7 @@ const chars = (s: string) => [...s];
   @media (max-width: 899px) {
     .ix-fig { position: sticky; top: calc(50svh - 25vw); margin: -50vw 0 0 auto; width: 34vw; height: auto; transform: translateX(calc(-1 * var(--pad))); }
     .ix-row a { margin-right: 38vw; }
-    .ix-list.touch .ix-row:not(.on) .ix-w { color: #b4b3af; }
+    .ix-list.touch .ix-row:not(.on) .ix-w { color: #9d9c98; }
     .ix-w { font-size: 12.6vw; }
     .ix-j { display: none; }
   }
@@ -517,11 +528,14 @@ const chars = (s: string) => [...s];
   .rv-media { position: absolute; inset: 0; background: var(--slate); }
   .rv-media img, .rv-media video { position: absolute; inset: 0; filter: grayscale(1) contrast(1.05) brightness(0.55); }
   .rv-media video { opacity: 0; transition: opacity 1s; }
+  .rv-media::after { content: ''; position: absolute; inset: 0; z-index: 2; background: linear-gradient(90deg, rgba(27,29,34,0.82), rgba(27,29,34,0.35) 55%, rgba(27,29,34,0.1)), linear-gradient(0deg, rgba(27,29,34,0.7), rgba(27,29,34,0) 40%); }
   .rv-media video.ready { opacity: 1; }
   .rv-in { position: relative; z-index: 3; padding-top: 120px; padding-bottom: calc(44px + env(safe-area-inset-bottom)); display: grid; gap: 22px; }
-  .rv-w { font-size: clamp(56px, 15vw, 196px); line-height: 0.86; display: grid; }
-  .rv-w span { display: block; }
-  .rv-w span:last-child { font-family: var(--serif); font-style: italic; font-size: 0.42em; letter-spacing: 0; margin-left: 0.15em; line-height: 1.2; }
+  .rv-h { font-size: clamp(28px, 7.4vw, 64px); line-height: 1.5; letter-spacing: 0.08em; display: grid; }
+  .rv-h span { display: block; }
+  .rv-steps { display: grid; gap: 6px; font-size: 15px; margin: 6px 0 8px; }
+  .rv-steps li { display: flex; gap: 14px; align-items: baseline; padding: 10px 0; border-bottom: 1px solid rgba(241,240,237,0.18); max-width: 30em; }
+  .rv-steps .num { font-size: 12px; color: var(--fog); }
   .rv-row { display: grid; gap: 26px; align-items: end; }
   .rv-btn { width: 148px; height: 148px; border-radius: 50%; background: var(--paper); color: var(--ink); display: grid; place-content: center; text-align: center; gap: 2px; justify-self: start; transition: transform 0.9s var(--e-out); }
   .rv-btn .mc { font-size: 15px; letter-spacing: 0.12em; }
