@@ -95,14 +95,15 @@ const cut = item('カット');
   <section class="pr wrap sec" aria-labelledby="pr-h">
     <div class="pr__fig">
       <h2 class="pr__h hd" id="pr-h">料金の目安</h2>
-      <p class="pr__cap">税込。カットはシャンプー・ブロー込み。メニューごとに、参考になる LOOK を添えています。</p>
+      <p class="pr__cap">税込。カットはシャンプー・ブロー込み。写真は、そのメニューの参考になるスタイルです。</p>
     </div>
     <dl class="pr__list">
       {[cut, ...priceRows].map((i) => {
         const ls = looks.filter((l) => l.work.data.menu.includes(i.name));
         return (
-          <div>
-            <dt>{i.name}{ls.length > 0 && <span class="pr__lk">{ls.slice(0, 4).map((l) => <a href={`/works/${l.slug}`}>LOOK {l.nn}</a>)}</span>}</dt>
+          <div class="pr__row">
+            {ls[0] ? <a class="pr__th" href={`/works/${ls[0].slug}`} aria-label={`LOOK ${ls[0].nn} ${ls[0].title}`}><Photo src={ls[0].cover.src} alt="" sizes="56px" widths={[160]} focus={ls[0].cover.focus ?? '50% 30%'} /></a> : <span class="pr__th" aria-hidden="true"></span>}
+            <dt>{i.name}{ls[0] && <a class="pr__lk" href={`/works/${ls[0].slug}`}>LOOK {ls[0].nn} を見る</a>}</dt>
             <dd class="num">{formatPrice(i)}</dd>
           </div>
         );
@@ -115,15 +116,20 @@ const cut = item('カット');
   <section class="nt wrap sec" aria-labelledby="nt-h">
     <h2 class="nt__h hd" id="nt-h">相談の前に読む</h2>
     <ol class="nt__list">
-      {journal.map((a) => (
-        <li>
-          <a href={`/journal/${a.id}`}>
-            <span class="lbl faint">{formatDate(a.data.date)}</span>
-            <span class="nt__t">{a.data.title}</span>
-            <span class="nt__by mute">{by(a.data.authorId)?.name}</span>
-          </a>
-        </li>
-      ))}
+      {journal.map((a) => {
+        const l = looks.find((x) => x.slug === a.data.relatedWorks[0]);
+        return (
+          <li>
+            <a href={`/journal/${a.id}`}>
+              {l && <Photo src={l.cover.src} alt="" sizes="72px" widths={[200]} focus={l.cover.focus ?? '50% 30%'} class="nt__ph" />}
+              <span class="nt__w">
+                <span class="nt__t">{a.data.title}</span>
+                <span class="nt__by mute">{by(a.data.authorId)?.name}・{formatDate(a.data.date)}</span>
+              </span>
+            </a>
+          </li>
+        );
+      })}
     </ol>
   </section>
 
@@ -145,7 +151,7 @@ const cut = item('カット');
               <span class="lbl mute">{s.role === 'アシスタント' ? 'Assistant' : 'Hair'}</span>
               <span class="cr__name">{s.name}</span>
               <span class="cr__tag">{s.specialties.slice(0, 2).join('・')}</span>
-              {ls.length > 0 && <span class="lbl faint cr__looks">Look {ls.map((l) => l.nn).join(' · ')}</span>}
+              {ls.length > 0 && <span class="cr__looks">担当したスタイル {ls.length}</span>}
             </span>
           </a>
         </li>
@@ -247,7 +253,7 @@ const cut = item('カット');
   .cr__cap { display: grid; gap: 1px; padding-top: 10px; }
   .cr__name { font-weight: 700; font-size: 16px; letter-spacing: 0.1em; margin-top: 2px; }
   .cr__tag { font-size: 12.5px; color: var(--p60); }
-  .cr__looks { margin-top: 4px; }
+  .cr__looks { margin-top: 4px; font-size: 12px; color: var(--p60); }
   .cr__demo { font-size: 11px; color: var(--p60); margin-top: 24px; }
   @media (hover: hover) { .cr__it a:hover :global(.cr__ph img) { filter: none; } }
 
@@ -256,17 +262,21 @@ const cut = item('カット');
   .pr__h { font-size: 22px; }
   .pr__cap { font-size: 13px; margin-top: 6px; color: var(--p60); }
   .pr__list { border-top: 1px solid var(--rule); }
-  .pr__list div { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--rule); font-size: 14.5px; }
-  .pr__lk { display: flex; flex-wrap: wrap; gap: 2px 10px; margin-top: 4px; font-size: 11px; letter-spacing: 0.08em; }
-  .pr__lk a { color: var(--p60); text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
-  .pr__lk a:hover { color: var(--paper); }
+  .pr__list > div { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--rule); font-size: 14.5px; }
+  .pr__list .pr__row { display: grid; grid-template-columns: 44px 1fr auto; align-items: center; gap: 14px; padding: 10px 0; }
+  .pr__th { display: block; width: 44px; aspect-ratio: 3 / 4; }
+  .pr__th :global(.ph) { width: 100%; height: 100%; }
+  .pr__lk { display: block; margin-top: 2px; font-size: 12px; color: var(--p60); text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+  .pr__lk:hover { color: var(--paper); }
   .pr__list dd { font-size: 14px; }
   .pr__more { font-size: 13px; }
 
   /* ---------- notes ---------- */
   .nt__h { font-size: 22px; margin-bottom: 14px; }
   .nt__list { border-top: 1px solid var(--rule); }
-  .nt__list a { display: grid; gap: 4px; padding: 18px 0; border-bottom: 1px solid var(--rule); }
+  .nt__list a { display: grid; grid-template-columns: 60px 1fr; gap: 14px; align-items: center; padding: 14px 0; border-bottom: 1px solid var(--rule); }
+  .nt__list :global(.nt__ph) { aspect-ratio: 3 / 4; }
+  .nt__w { display: grid; gap: 4px; }
   .nt__t { font-weight: 700; font-size: 16px; line-height: 1.6; letter-spacing: 0.06em; }
   .nt__by { font-size: 12px; }
   @media (hover: hover) { .nt__list a:hover .nt__t { text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; } }
@@ -334,7 +344,7 @@ const cut = item('カット');
     .pr__list { grid-column: 5 / -1; }
     .pr__more { grid-column: 5 / -1; }
     .nt__t { font-size: 19px; }
-    .nt__list a { grid-template-columns: 120px 1fr auto; align-items: baseline; padding: 24px 0; }
+    .nt__list a { grid-template-columns: 72px 1fr; padding: 20px 0; }
     .sl { display: grid; grid-template-columns: repeat(12, 1fr); column-gap: var(--g); padding: 0 0 120px; align-items: end; }
     .sl :global(.sl__ph) { grid-column: 1 / span 5; margin: 0; aspect-ratio: 4 / 5; }
     .sl__txt { grid-column: 7 / span 6; padding: 0; }

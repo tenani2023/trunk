@@ -19,7 +19,7 @@ const combos = priceGuide.combos.map((c) => {
     <header class="mn__head wrap">
       <p class="lbl mute">Price list</p>
       <h1 class="mn__h hd">料金</h1>
-      <p class="mn__cap">税込。カットは {formatPrice(cut)}（カウンセリング・シャンプー・ブロー込み）。品目の下は、参考になる LOOK です。</p>
+      <p class="mn__cap">税込。カットは {formatPrice(cut)}（カウンセリング・シャンプー・ブロー込み）。品目の下に、参考になるスタイルを添えています。</p>
     </header>
 
     <div class="mn__combos wrap">
@@ -40,7 +40,7 @@ const combos = priceGuide.combos.map((c) => {
           <dl class="mn__rows">
             {c.items.map((i) => (
               <div>
-                <dt>{i.name}{i.note && <span class="mn__note mute">{i.note}</span>}{looksFor(i.name).length > 0 && <span class="mn__lk">{looksFor(i.name).map((l) => <a href={`/works/${l.slug}`}>LOOK {l.nn}</a>)}</span>}</dt>
+                <dt>{i.name}{i.note && <span class="mn__note mute">{i.note}</span>}{looksFor(i.name)[0] && <span class="mn__lk"><a href={`/works/${looksFor(i.name)[0]!.slug}`}>参考：LOOK {looksFor(i.name)[0]!.nn}「{looksFor(i.name)[0]!.title}」</a></span>}</dt>
                 <dd><span class="num">{formatPrice(i)}</span>{i.minutes && <span class="mn__min faint num">{i.minutes}分</span>}</dd>
               </div>
             ))}
@@ -59,7 +59,7 @@ const combos = priceGuide.combos.map((c) => {
 <style>
   .mn { padding-top: calc(var(--hh) + 36px); }
   .mn__h { font-size: 30px; letter-spacing: 0.12em; margin: 10px 0 10px; }
-  .mn__lk { display: flex; flex-wrap: wrap; gap: 2px 10px; margin-top: 4px; font-size: 11px; letter-spacing: 0.08em; }
+  .mn__lk { display: flex; flex-wrap: wrap; gap: 2px 10px; margin-top: 4px; font-size: 12px; }
   .mn__lk a { color: var(--p60); text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
   .mn__cap { font-size: 14px; margin-top: 14px; }
   .mn__demo { font-size: 11px; color: var(--p60); margin-top: 6px; }
