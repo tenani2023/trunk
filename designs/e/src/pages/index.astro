@@ -6,7 +6,8 @@ import { staff } from '@/data/staff';
 import { staffPhoto } from '@/data/r5';
 import { mediaR5ByKey } from '@/data/media-r5';
 import { featuredMenu, formatPrice } from '@/data/menu';
-import { SAMPLE_LABEL } from '@/data/works';
+import { SAMPLE_LABEL, getConcern } from '@/data/works';
+import { getWorks } from '@/lib/works';
 import Card from '~/components/Card.astro';
 import { cards, articles, styleGroups } from '~/lib/data';
 import beamsPc from '~/assets/video/beams-pc.mp4';
@@ -21,6 +22,10 @@ import shearsSpPoster from '~/assets/poster/shears-sp.jpg';
 const back = mediaR5ByKey['hero-back-long']!;
 const all = await cards();
 const groups = await styleGroups();
+const featW = (await getWorks()).find((w) => w.data.hairstyle === 'bob') ?? (await getWorks())[0];
+const feat = featW ? all.find((c) => c.id === featW.id) : undefined;
+const featNotes = featW ? featW.data.concerns.map((x) => getConcern(x).short) : [];
+const featJudgment = featW?.data.judgment ?? '';
 const cols = (await articles()).slice(0, 3);
 const tools = ['scissors', 'comb', 'leaf', 'chair'];
 ---
@@ -32,6 +37,7 @@ const tools = ['scissors', 'comb', 'leaf', 'chair'];
     ))}
   </nav>
   <section class="hero" aria-labelledby="hero-h">
+    <div class="hero__left">
     <figure class="hero__chart" data-chart>
       <Image class="hero__img" src={back.src} alt={back.alt} widths={[420, 640, 900, 1200]} sizes="(min-width: 900px) 44vw, 92vw" format="webp" quality={80} loading="eager" fetchpriority="high" style="object-position:50% 40%" />
       <i class="hero__ink" data-ink="hair" data-ink-on="chart" data-ink-cover="0.8" data-ink-pos="50 40" data-ink-clip=".hero__chart"></i>
@@ -40,16 +46,17 @@ const tools = ['scissors', 'comb', 'leaf', 'chair'];
       <figcaption class="cap">イメージ写真</figcaption>
       <button class="hero__see" type="button" aria-expanded="false" aria-controls="why">この髪の、切り方の理由</button>
     </figure>
-    <div class="hero__copy">
-      <div class="why" id="why" hidden>
-        <p class="why__h">この髪の、切り方の理由<button type="button" class="why__x" data-why-close>閉じる</button></p>
-        <ol class="why__list">
-          <li><button type="button" data-why="1" aria-pressed="false"><b>1</b><span><em>流れ</em>つむじから、右から左へ落ちる髪。分け目は流れに合わせます。</span></button></li>
-          <li><button type="button" data-why="2" aria-pressed="false"><b>2</b><span><em>残す</em>内側の重さは残して、乾かすだけでまとまる形に。</span></button></li>
-          <li><button type="button" data-why="3" aria-pressed="false"><b>3</b><span><em>切る</em>毛先は2cm。肩に当たって外へはねない長さで止めます。</span></button></li>
-        </ol>
-        <p class="note">写真と線は、説明のためのイメージです。</p>
+    <div class="why" id="why" hidden>
+      <div class="why__tabs" role="tablist" aria-label="切り方の理由">
+        <button type="button" role="tab" data-why="1" aria-selected="false" data-t="右から左へ落ちる流れを生かし、分け目を無理に変えません。"><b>1</b>流れ</button>
+        <button type="button" role="tab" data-why="2" aria-selected="false" data-t="表面の長さを残して、広がりを抑える重さをつくります。"><b>2</b>残す</button>
+        <button type="button" role="tab" data-why="3" aria-selected="false" data-t="肩に当たる毛先を約2cm整え、外にはねにくくします。"><b>3</b>切る</button>
+        <button type="button" class="why__x" data-why-close>閉じる</button>
       </div>
+      <p class="why__p" role="tabpanel" aria-live="polite"></p>
+    </div>
+    </div>
+    <div class="hero__copy">
       <p class="hero__k">{area.city}の{brand.kind} TRUNK</p>
       <h1 class="hero__h" id="hero-h"><span>髪の流れから、</span><span>似合う形へ。</span></h1>
       <p class="hero__lead">{brand.lead}</p>
@@ -92,6 +99,22 @@ const tools = ['scissors', 'comb', 'leaf', 'chair'];
       <h2 id="wk-h">髪型<i data-ink="underline" data-ink-on="view" data-ink-box="-0.05 0.86 1.1 0.3"></i></h2>
       <p class="sec-p">写真 → 髪型 → 担当 → 料金。気になる一枚から、そのまま予約の相談へ。</p>
     </header>
+    {feat && (
+      <article class="ft-w">
+        <a class="ft-w__ph" href={feat.href} data-r5="work-link" data-vt data-cursor="見る">
+          <Image data-vt-img src={feat.img.src} alt={feat.img.alt} widths={[420, 640, 900]} sizes="(min-width: 900px) 34vw, 92vw" format="webp" quality={76} loading="lazy" style={feat.img.focus ? `object-position:${feat.img.focus}` : undefined} />
+          {feat.sample && <span class="cap">{SAMPLE_LABEL}</span>}
+        </a>
+        <div class="ft-w__b">
+          <p class="ft-w__k">いちばん新しい{feat.styleJa}の見立て</p>
+          <h3><a href={feat.href} data-cursor="見る">{feat.title}</a></h3>
+          <div class="ft-w__chart" aria-hidden="true"><i data-ink="style-chart" data-ink-style={feat.style} data-ink-notes={featNotes.join('|')} data-ink-on="view"></i></div>
+          <p class="ft-w__j"><span class="hand red">切るときの判断</span>{featJudgment}</p>
+          <p class="ft-w__m"><span>担当 {feat.staffName ?? '—'}</span><b>{feat.price}</b></p>
+          <p class="ft-w__go"><a class="btn" href={`/reserve?work=${feat.id}`} data-r5="reserve" data-cursor="相談">この見立てで相談する</a></p>
+        </div>
+      </article>
+    )}
     <div class="wk__chips" role="group" aria-label="髪型で絞る">
       <button type="button" data-style-chip="all" data-ja="すべて" data-n={all.length} aria-pressed="true">すべて<small>{all.length}</small><i data-ink="circle" data-ink-on="manual" data-ink-tone="red" data-ink-box="-0.16 -0.18 1.32 1.36" data-ink-lw="0.8"></i></button>
       {groups.map((g, i) => <button type="button" data-style-chip={g.id} data-ja={g.ja} data-n={g.items.length} aria-pressed="false">{g.ja}<small>{g.items.length}</small><i data-ink="circle" data-ink-on="manual" data-ink-tone="red" data-ink-seed={i + 1} data-ink-box="-0.16 -0.18 1.32 1.36" data-ink-lw="0.8"></i></button>)}

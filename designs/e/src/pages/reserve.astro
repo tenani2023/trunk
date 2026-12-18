@@ -24,7 +24,7 @@ const steps = [
     <dl class="facts" data-memo-facts></dl>
     <p class="memo-w__chg"><a href="/works">髪型を選び直す →</a></p>
     <fieldset class="memo-w__c"><legend>気になっていること（選ぶと、下の見立ての図も変わります）</legend><div data-memo-chips></div></fieldset>
-    <details class="memo-w__d" open><summary>この髪型の見立て（図）</summary><i class="chart__d" data-memo-chart data-ink="style-chart" data-ink-on="first"></i><p class="note">図は説明のためのイメージです。</p></details>
+    <details class="memo-w__d" open><summary>当日、相談したいところ（図）</summary><i class="chart__d" data-memo-chart data-ink="style-chart" data-ink-on="first"></i><p class="note">赤い線は選んだ髪型の参考の線です。選んだことが、相談したいところとして書き込まれます（診断ではありません）。</p></details>
     <label class="memo-w__t">ほかに伝えたいこと<textarea rows="3" placeholder="例：雨の日に後ろが広がる" data-memo-text></textarea></label>
     <p class="note">このメモはお店には送信されません。</p>
     <p class="cta" style="margin-top:10px"><button type="button" class="btn" data-memo-copy>メモをコピーする</button><span class="note" data-memo-msg aria-live="polite"></span></p>
@@ -66,7 +66,8 @@ const steps = [
     const ink = (window as unknown as { __ink?: Ink }).__ink;
     const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
     const redraw = () => {
-      ch.dataset.inkNotes = C.filter(([k]) => picked.includes(k)).slice(0, 2).map(([, v]) => v).join('|');
+      const PH: Record<string, string> = { frizz: '広がりが気になる', damage: '傷みが気になる', time: '朝の手間を減らしたい', length: '長さを相談', volume: 'ボリュームを相談', tone: '色味を相談', gray: '白髪を相談' };
+      ch.dataset.inkNotes = C.filter(([k]) => picked.includes(k)).slice(0, 3).map(([k, v]) => PH[k] ?? v).join('|');
       if (!ink) return;
       ink.drop(m);
       ink.scan(m);

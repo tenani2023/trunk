@@ -388,40 +388,44 @@ export const hairQuiet: Drawing = { w: 1000, h: 1250, s: [hairBack.s[3]!, hairBa
  * 説明用の図であり、実際の施術記録ではない（ページ側で明記する）。
  */
 export function styleChart(style: string, notes: string[] = []): Drawing {
-  const cutY = ({ short: 248, mens: 232, kids: 252, bob: 300, medium: 372, long: 446 } as Record<string, number>)[style] ?? 300;
-  const flare = cutY > 340 ? (cutY - 340) * 0.28 : 0;
-  const L = 98 - flare;
-  const R = 342 + flare;
+  const cutY = ({ short: 250, mens: 236, kids: 254, bob: 304, medium: 372, long: 444 } as Record<string, number>)[style] ?? 304;
+  const fl = cutY > 330 ? (cutY - 330) * 0.3 : cutY < 270 ? -10 : 0;
   const s: StrokeDef[] = [];
-  // 首と肩（髪の下）
-  if (cutY <= 340) {
-    const n0 = Math.min(300, cutY + 2);
+  // 首から肩へ（一筆で、角を作らない）
+  if (cutY <= 330) {
     s.push(
-      { p: [[186, n0], [182, 360], [176, 404]], w: 0.7 },
-      { p: [[254, n0], [258, 360], [264, 404]], w: 0.7 },
-      { p: [[176, 404], [110, 424], [36, 446]], w: 0.7 },
-      { p: [[264, 404], [330, 424], [404, 446]], w: 0.7 },
+      { p: [[188, cutY - 4], [190, cutY + 40], [182, 392], [140, 414], [60, 436]], w: 0.7 },
+      { p: [[252, cutY - 4], [252, cutY + 44], [260, 394], [304, 414], [388, 438]], w: 0.7 },
     );
   } else {
-    s.push({ p: [[L - 2, 418], [80, 430], [30, 446]], w: 0.7 }, { p: [[R + 2, 418], [360, 430], [410, 446]], w: 0.7 });
+    const sy = Math.min(cutY - 24, 408);
+    s.push({ p: [[90 - fl, sy], [50 - fl * 0.5, sy + 18], [14, sy + 34]], w: 0.7 }, { p: [[346 + fl, sy - 2], [390 + fl * 0.4, sy + 16], [430, sy + 34]], w: 0.7 });
   }
-  if (cutY < 280) s.push({ p: ell(104, 214, 10, 22, Math.PI * 0.55, Math.PI * 1.45, 8), w: 0.7 }, { p: ell(336, 214, 10, 22, -Math.PI * 0.45, Math.PI * 0.45, 8), w: 0.7 });
-  // 髪の輪郭
-  s.push({ p: [[L + 4, cutY], [L, cutY - 60 > 170 ? cutY - 70 : 200], [104, 140], [150, 78], [220, 56], [290, 78], [336, 140], [R, cutY - 60 > 170 ? cutY - 70 : 200], [R - 4, cutY]], w: 1.15 });
-  // つむじと毛流れ
+  // 輪郭：左右は一筆ずつ、左のほうが少し重い（意図した非対称）
+  s.push(
+    { p: [[226, 54], [174, 64], [126, 100], [100, 160], [92 - fl * 0.6, 232], [96 - fl, cutY - 6]], w: 1.2 },
+    { p: [[226, 54], [282, 66], [322, 104], [340, 162], [344 + fl * 0.5, 232], [340 + fl, cutY - 10]], w: 1.05 },
+  );
+  // つむじ（小さく）
   const sp: Pt[] = [];
-  for (let i = 0; i <= 12; i++) { const a = i * 0.6; const r = 3 + i * 1.6; sp.push([236 + Math.cos(a) * r, 104 + Math.sin(a) * r * 0.8]); }
-  s.push({ p: sp, w: 0.55 });
-  for (const [x0, x1] of [[200, 150], [232, 236], [262, 314]] as [number, number][]) s.push({ p: [[x0, 92], [(x0 + x1) / 2, (92 + cutY) / 2], [x1, cutY - 10]], w: 0.5 });
-  if (style === 'mens') for (let i = 0; i < 4; i++) s.push({ p: [[178, 258 + i * 12], [262, 258 + i * 12]], w: 0.4, dash: 5 });
-  // 切るライン（赤）
-  s.push({ p: [[L - 8, cutY], [220, cutY + 12], [R + 8, cutY]], w: 1.1, dash: 12, c: 'red' });
-  s.push(...arrow(470, cutY + 42, R + 10, cutY + 6, 0.2).map((a) => ({ ...a, c: 'red' as const })));
-  const txt: NonNullable<Drawing['txt']> = [{ x: 440, y: cutY + 70, s: 'ここで切る', size: 22, at: 0.75, c: 'red' }];
-  notes.slice(0, 2).forEach((n, i) => {
-    const y = 120 + i * 92;
-    s.push(...arrow(430, y - 6, 330 - i * 30, y + 30, -0.2));
-    txt.push({ x: 380, y: y - 16, s: n, size: 21, at: 0.6 + i * 0.08 });
+  for (let i = 0; i <= 10; i++) { const a = i * 0.62; const r = 2.5 + i * 1.5; sp.push([240 + Math.cos(a) * r, 100 + Math.sin(a) * r * 0.8]); }
+  s.push({ p: sp, w: 0.5 });
+  // 毛束：長さをそろえず、毛先は抜く
+  const bundles: [number, number, number][] = [[214, 120, -40], [236, 118, -8], [256, 116, 22], [196, 150, -70], [282, 140, 52]];
+  bundles.forEach(([x0, y0, dx], i) => {
+    const end = cutY - 14 - (i % 3) * 9;
+    s.push({ p: [[x0, y0], [x0 + dx * 0.45, (y0 + end) / 2], [x0 + dx, end]], w: i < 3 ? 0.55 : 0.42 });
+  });
+  if (style === 'mens') for (let i = 0; i < 3; i++) s.push({ p: [[184, cutY + 14 + i * 12], [256, cutY + 12 + i * 12]], w: 0.38, dash: 4 });
+  // 切るライン（赤）と注記
+  s.push({ p: [[90 - fl, cutY - 2], [160, cutY + 10], [230, cutY + 12], [346 + fl, cutY - 6]], w: 1.1, dash: 12, c: 'red' });
+  s.push(...arrow(474, cutY + 44, 352 + fl, cutY + 2, 0.22).map((a) => ({ ...a, c: 'red' as const })));
+  const txt: NonNullable<Drawing['txt']> = [{ x: 438, y: cutY + 72, s: '参考の線', size: 21, at: 0.75, c: 'red' }];
+  notes.slice(0, 3).forEach((n, i) => {
+    const y = 110 + i * 78;
+    const tx = 352 + Math.min(1, i) * 8;
+    s.push(...arrow(tx + 18, y + 4, 300 - i * 34, y + 40 + i * 6, -0.22));
+    txt.push({ x: tx, y: y - 12, s: n, size: 19, at: 0.6 + i * 0.07 });
   });
   return { w: 560, h: 480, s, txt };
 }

@@ -143,7 +143,9 @@ async function opening() {
   }
   const seen = d.classList.contains('seen');
   try { sessionStorage.setItem('e7-seen', '1'); } catch {}
-  gsap.set(chartImg, { opacity: 0, scale: 1.035 });
+  chart.tone = 1;
+  const loaded = (chartImg as HTMLImageElement).complete && (chartImg as HTMLImageElement).naturalWidth > 0;
+  gsap.set(chartImg, { opacity: loaded ? 1 : 0 });
   heroWrites.forEach((el) => el.classList.add('is-w'));
   const ready = Promise.all([
     document.fonts?.ready,
@@ -155,16 +157,15 @@ async function opening() {
     done = true;
     gsap.killTweensOf(chart);
     const tl = gsap.timeline({ onUpdate: dirty });
-    tl.to(chart, { prog: 1, duration: fast ? 0.25 : 0.4, ease: 'power1.out' })
-      .to(chartImg, { opacity: 1, scale: 1, duration: fast ? 0.5 : 0.9, ease: 'power2.out' }, fast ? 0 : 0.15)
-      .to(chart, { tone: 1, duration: 0.45, ease: 'none' }, fast ? 0.1 : 0.35)
-      .call(() => { live.cut = performance.now(); setChart(false, 0.9); }, [], fast ? 0.6 : 1.9);
+    tl.to(chart, { prog: 1, duration: fast ? 0.2 : 0.3, ease: 'power1.out' })
+      .to(chartImg, { opacity: 1, duration: 0.25, ease: 'none' }, 0)
+      .call(() => { live.cut = performance.now(); if (!d.classList.contains('why-open')) setChart(false, 0.7); }, [], fast ? 0.5 : 1.2);
   };
   const skip = () => reveal(true);
   addEventListener('pointerdown', skip, { once: true });
   // 読み込みに合わせて描く（初回 1.5 秒で 85%、準備ができたら残り。最長 2.2 秒）
-  const first = gsap.to(chart, { prog: 0.85, duration: seen ? 0.45 : 1.15, ease: 'power1.inOut', onUpdate: dirty });
-  await Promise.race([Promise.all([ready, first.then()]), new Promise((r) => setTimeout(r, seen ? 700 : 1700))]);
+  const first = gsap.to(chart, { prog: 0.88, duration: seen ? 0.4 : 0.9, ease: 'power1.inOut', onUpdate: dirty });
+  await Promise.race([Promise.all([ready, first.then()]), new Promise((r) => setTimeout(r, seen ? 600 : 1400))]);
   removeEventListener('pointerdown', skip);
   reveal(seen);
 }
@@ -177,25 +178,30 @@ groups.forEach((g) => { if (g) { g.prog = 0; g.tone = 1; } });
 function showWhy(k: number | null) {
   if (!chart || !quiet) return;
   if (chart.alpha > 0) gsap.to(chart, { alpha: 0, duration: 0.3, onUpdate: dirty, overwrite: true });
-  gsap.to(quiet, { alpha: k ? 0.25 : 1, duration: 0.4, onUpdate: dirty, overwrite: true });
+  gsap.to(quiet, { alpha: k ? 0.2 : 1, duration: 0.35, onUpdate: dirty, overwrite: true });
   groups.forEach((g, i) => {
     if (!g) return;
-    if (i + 1 === k) { g.prog = 0; g.alpha = 1; draw(g, 1, 1.1); }
-    else draw(g, 0, 0.25);
+    if (i + 1 === k) { g.prog = 0; g.alpha = 1; draw(g, 1, 0.55); }
+    else draw(g, 0, 0.2);
   });
-  why?.querySelectorAll<HTMLButtonElement>('[data-why]').forEach((b) => b.setAttribute('aria-pressed', String(+b.dataset.why! === k)));
+  why?.querySelectorAll<HTMLButtonElement>('[data-why]').forEach((b) => {
+    const on = +b.dataset.why! === k;
+    b.setAttribute('aria-selected', String(on));
+    if (on) why.querySelector('.why__p')!.textContent = b.dataset.t ?? '';
+  });
 }
-seeBtn?.addEventListener('click', () => {
+function openWhy(open: boolean) {
   if (!why) return;
-  const open = why.hidden;
   why.hidden = !open;
-  seeBtn.setAttribute('aria-expanded', String(open));
-  if (open && motion) gsap.fromTo(why, { opacity: 0, y: -8 }, { opacity: 1, y: 0, duration: 0.45, ease: 'power2.out' });
+  seeBtn?.setAttribute('aria-expanded', String(open));
+  d.classList.toggle('why-open', open);
   showWhy(open ? 1 : null);
   ScrollTrigger.refresh();
-});
+  dirty();
+}
+seeBtn?.addEventListener('click', () => openWhy(!!why?.hidden));
 why?.querySelectorAll<HTMLButtonElement>('[data-why]').forEach((b) => b.addEventListener('click', () => showWhy(+b.dataset.why!)));
-why?.querySelector('[data-why-close]')?.addEventListener('click', () => { why.hidden = true; seeBtn?.setAttribute('aria-expanded', 'false'); showWhy(null); seeBtn?.focus(); });
+why?.querySelector('[data-why-close]')?.addEventListener('click', () => { openWhy(false); seeBtn?.focus(); });
 
 // ---------------------------------------------------------------- 映像の帯：スクロールで映像がわずかに寄る
 if (motion) {
