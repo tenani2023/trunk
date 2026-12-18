@@ -45,7 +45,7 @@ const names = Object.fromEntries(staff.filter((s) => s.nominatable).map((s) => [
     ) : (
       <div class="rv__demo" role="note">
         <p class="rv__demo-k">予約の窓口は準備中です</p>
-        <p class="t-cap">{isDemo ? 'このサイトはデモです。ここから予約は送信されず、どこにもつながりません。' : '現在、オンラインでの予約窓口を準備しています。'}</p>
+        <p class="t-cap">{isDemo ? '公開前の見本のため、ここから予約は送信されず、どこにもつながりません。' : '現在、オンラインでの予約窓口を準備しています。'}</p>
         <p class="t-cap t-sub">公開のときには、店で使う予約方法（LINE・予約サイト・電話のうち、決まったものだけ）がここに並びます。</p>
       </div>
     )}

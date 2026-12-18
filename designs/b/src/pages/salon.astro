@@ -14,7 +14,7 @@ const ph = ['space-shoji', 'space-floor-light', 'detail-tools'].map((k) => media
     <h1 class="lh__t">サロンと行き方</h1>
     <p class="lh__c t-label">{area.cityShort}</p>
     <p class="lh__lead t-cap t-sub">{area.pref}{area.city}にある、スタッフ4人の美容室です。{area.nearby.slice(0, 3).join('・')}からも来ていただいています。</p>
-    <p class="lh__note t-label">店内の写真はイメージです（実際の店舗ではありません）。住所・営業時間は仮のものです。</p>
+    <p class="lh__note t-label">店内の写真はイメージです（実際の店舗ではありません）。営業時間は準備中の内容です。</p>
   </header>
 
   <div class="sg wall grid">
@@ -30,12 +30,12 @@ const ph = ['space-shoji', 'space-floor-light', 'detail-tools'].map((k) => media
     <h2 id="vi-h" class="t-label vi__k">来店の案内</h2>
     <dl class="vi__dl">
       <div><dt class="t-label">店名</dt><dd>{brand.name}（{brand.kind}）</dd></div>
-      <div><dt class="t-label">場所</dt><dd>{location.postal.value}<br />{location.address.value}{tbd(location.address.status) && <span class="tbd t-label">未確定</span>}</dd></div>
-      <div><dt class="t-label">行き方</dt><dd>{location.access.value}{tbd(location.access.status) && <span class="tbd t-label">未確定</span>}</dd></div>
-      <div><dt class="t-label">営業時間</dt><dd>平日 {hours.weekdays.value}<br />土日祝 {hours.weekends.value}<br /><span class="t-sub">最終受付　{hours.lastEntry.value}</span>{tbd(hours.weekdays.status) && <span class="tbd t-label">未確定</span>}</dd></div>
-      <div><dt class="t-label">定休日</dt><dd>{hours.closed.value}{tbd(hours.closed.status) && <span class="tbd t-label">未確定</span>}</dd></div>
-      <div><dt class="t-label">電話</dt><dd>{contact.phoneDisplay.value}<br /><span class="t-sub">施術中は出られないことがあります。</span></dd></div>
-      <div><dt class="t-label">お支払い</dt><dd>{contact.payment.value.join('、')}{tbd(contact.payment.status) && <span class="tbd t-label">未確定</span>}</dd></div>
+      <div><dt class="t-label">場所</dt><dd>{area.pref}{area.city}<br /><span class="t-sub">詳しい住所は掲載準備中です</span></dd></div>
+      <div><dt class="t-label">行き方</dt><dd class="t-sub">最寄り駅・駐車場の案内は掲載準備中です</dd></div>
+      <div><dt class="t-label">営業時間</dt><dd>平日 {hours.weekdays.value}<br />土日祝 {hours.weekends.value}<br /><span class="t-sub">最終受付　{hours.lastEntry.value}</span></dd></div>
+      <div><dt class="t-label">定休日</dt><dd>{hours.closed.value}</dd></div>
+      <div><dt class="t-label">電話</dt><dd class="t-sub">掲載準備中です</dd></div>
+      <div><dt class="t-label">お支払い</dt><dd>{contact.payment.value.join('、')}</dd></div>
       <div><dt class="t-label">地図</dt><dd class="t-sub">住所が決まってから載せます。</dd></div>
     </dl>
     <p class="vi__rsv"><a class="go ln" href={reserveHref} data-r5="reserve">予約について</a></p>

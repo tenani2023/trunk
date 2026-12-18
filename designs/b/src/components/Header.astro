@@ -22,7 +22,7 @@ const latest = (await getPlates())[0]!;
 ---
 {isDemo && (
   <p class="demo t-label" role="note">
-    <span class="demo__k">DEMO</span>情報・写真は仮。予約は送信されません。
+    公開前の見本です。写真はイメージで、予約は送信されません。
   </p>
 )}
 <header class="hd">
@@ -61,7 +61,7 @@ const latest = (await getPlates())[0]!;
     <dl class="mn__info t-cap" style={`--i:${rooms.length}`}>
       <div><dt class="t-label">営業</dt><dd>平日 {hours.weekdays.value}　土日祝 {hours.weekends.value}</dd></div>
       <div><dt class="t-label">定休日</dt><dd>{hours.closed.value}</dd></div>
-      <div><dt class="t-label">場所</dt><dd>{area.pref}{area.city}（住所は仮：{location.address.value}）</dd></div>
+      <div><dt class="t-label">場所</dt><dd>{area.pref}{area.city}</dd></div>
     </dl>
   </nav>
 </div>
