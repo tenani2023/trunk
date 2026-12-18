@@ -143,9 +143,10 @@ let workCount = 0;
     </ol>
     <div class="wrail__bar" aria-hidden="true"><i data-rail-bar></i></div>
     <p class="wrail__focus" data-focus hidden><span data-focus-t></span><button type="button" data-focus-step="-1" aria-label="前の候補"><span class="l">前の候補</span><span class="s" aria-hidden="true">← 前</span></button><button type="button" data-focus-step="1" aria-label="次の候補"><span class="l">次の候補</span><span class="s" aria-hidden="true">次 →</span></button><button type="button" data-focus-clear aria-label="相談を解除">×</button></p>
-    <p class="wrail__hint" data-rail-hint><span class="wrail__mouse" aria-hidden="true"></span><span class="wrail__h-sp">スクロールで奥へ・横になぞって見回す</span><span class="wrail__h-pc">スクロールで奥へ・作品を押すと近づく</span></p>
     <a class="wrail__skip" href="#after">店の情報へ</a>
   </nav>
+
+  <p class="wrail__hint" data-rail-hint><span class="wrail__mouse" aria-hidden="true"></span><span class="wrail__h-sp">スクロールで奥へ・横になぞって見回す</span><span class="wrail__h-pc">スクロールで奥へ・作品を押すと近づく</span></p>
 
   <div class="after" id="after">
     <section class="pr" aria-labelledby="pr-h">
@@ -482,7 +483,7 @@ let workCount = 0;
   .is-3d [data-hit] { width: 200px; height: 250px; border-radius: 1px; }
   .is-3d [data-hit] .frame { display: none; }
   .is-3d [data-hit]:focus-visible { outline: 2px solid var(--shu); outline-offset: 6px; }
-  .is-3d .en__word { margin: 0; font-size: clamp(56px, 11.5vh, 128px); line-height: 1.3; justify-self: auto; color: var(--ink); }
+  .is-3d .en__word { margin: 0; font-size: clamp(52px, 10vh, 112px); line-height: 1.3; justify-self: auto; color: var(--ink); }
   .is-3d .en__l--2 { padding-top: 2.4em; }
   .is-3d .en__lead { width: 440px; max-width: none; padding: 18px 20px; margin: 0 !important; background: radial-gradient(closest-side, rgba(217, 212, 202, 0.9), rgba(217, 212, 202, 0.6) 70%, transparent); }
   .is-3d .cap { width: 370px; margin: 0; }

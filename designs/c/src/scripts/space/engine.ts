@@ -213,7 +213,7 @@ export async function startSpace(opt: SpaceOptions) {
         for (const p of st.plates) {
           // 言葉は上（ヘッダーの下）から、説明は下端から（どちらも画面の比率で置く）
           const hN = (p.h * S) / (visH / 2), wN = (p.w * S) / (visW / 2);
-          if (p.pos === 'word') atScreen(p, sp ? 0.36 : 0.36, sp ? 0.8 - hN / 2 : 0.02, 0);
+          if (p.pos === 'word') atScreen(p, sp ? 0.36 : 0.3, (sp ? 0.8 : 0.7) - hN / 2, 0);
           else if (p.pos === 'lead') atScreen(p, sp ? -0.9 + wN / 2 : -0.86 + wN / 2, sp ? -0.96 + hN / 2 : -0.9 + hN / 2, 1.4);
           else atScreen(p, 0, 0, 0);
         }
