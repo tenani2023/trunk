@@ -51,5 +51,7 @@ if (motion) {
   document.querySelectorAll('[data-split], [data-rules], [data-unveil]').forEach((el) => el.classList.add('is-in'));
 }
 document.documentElement.classList.add('ready');
-// 確認用（録画の台本が、紙の本来の位置へ移るために使う）
-(window as unknown as { __b: unknown }).__b = { get lenis() { return core.lenis; }, naturalTop };
+// 確認用（録画の台本が、紙の本来の位置へ移るために使う）。開発時か ?capture を付けたときだけ公開する
+if (import.meta.env.DEV || new URLSearchParams(location.search).has('capture')) {
+  (window as unknown as { __b: unknown }).__b = { get lenis() { return core.lenis; }, naturalTop };
+}
