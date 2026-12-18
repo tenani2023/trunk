@@ -1,109 +1,124 @@
 ---
+/**
+ * スタッフの詳細：額の写真＋縦書きの名前。紹介文は線を引くように現れ、担当スタイルは横に引ける列。
+ */
 import Base from '../../layouts/Base.astro';
-import Plate from '../../components/Plate.astro';
+import Rail from '../../components/Rail.astro';
 import { Image } from 'astro:assets';
 import { staff } from '@/data/staff';
 import { SAMPLE_LABEL } from '@/data/works';
 import { staffPhoto } from '@/data/r5';
 import { getWorksByStaff, getJournalByAuthor, formatDate } from '@/lib/works';
 import { reserveHref } from '@/data/site';
-import { pad } from '../../lib/mono';
+import { pad, viewOf } from '../../lib/atelier';
 export const getStaticPaths = () => staff.map((s, i) => ({ params: { id: s.id }, props: { member: s, index: i } }));
 const { member: s, index } = Astro.props;
 const ph = staffPhoto(s)!;
-const works = await getWorksByStaff(s.id);
+const works = await Promise.all((await getWorksByStaff(s.id)).map(viewOf));
 const articles = await getJournalByAuthor(s.id);
 const others = staff.filter((x) => x.id !== s.id);
 ---
 <Base title={`${s.name}（${s.role}）`} description={`${s.name}（${s.role}）。${s.tagline}（デモプロフィール）`} current="/staff">
   <article class="page sd">
-    <nav class="wd-crumb lbl" aria-label="現在地"><a href="/staff">担当表</a> / <span>{pad(index + 1)}</span></nav>
+    <nav class="crumb" aria-label="現在地"><a href="/staff">スタッフ</a> / <span>{pad(index + 1)}</span></nav>
     <div class="sd-top">
       <figure class="sd-fig">
-        <span class="plate__frame sd-frame"><Image src={ph.src} alt={ph.alt} widths={[400, 700, 1000]} sizes="(min-width: 1024px) 34vw, 70vw" loading="eager" fetchpriority="high" style={`object-position:${ph.focus}`} /></span>
+        <span class="frame hang" style="--wire: 120px"><span class="frame__in"><Image src={ph.src} alt={ph.alt} widths={[400, 700, 1000]} sizes="(min-width: 1024px) 32vw, 70vw" loading="eager" fetchpriority="high" style={`object-position:${ph.focus};view-transition-name:staff-hero`} /></span></span>
         <figcaption class="sample">写真はイメージです（実在のスタッフではありません）</figcaption>
       </figure>
-      <h1 class="sd-name jp-h">{s.name}</h1>
+      <h1 class="sd-name" data-split data-now>{s.name}</h1>
       <div class="sd-intro">
-        <p class="num">{pad(index + 1)} ／ {s.role}</p>
-        <p class="sd-tag">{s.tagline}</p>
+        <p class="sd-n"><span class="lat">{pad(index + 1)}</span>{s.role}<span class="sd-kana">{s.kana}</span></p>
+        <p class="sd-tag" data-reveal="blur">{s.tagline}</p>
       </div>
     </div>
 
     <div class="sd-body">
-      <div class="sd-bio">{s.bio.map((b) => <p>{b}</p>)}</div>
-      <dl class="sd-dl">
+      <div class="sd-bio">{s.bio.map((b) => <p data-reveal="wipe">{b}</p>)}</div>
+      <dl class="sd-dl" data-reveal="rows">
         <div><dt>得意</dt><dd>{s.specialties.join('・')}</dd></div>
-        <div><dt>相談を</dt><dd>{s.askMe}</dd></div>
+        <div><dt>こんな相談を</dt><dd>{s.askMe}</dd></div>
         <div><dt>指名</dt><dd>{s.nominatable ? '指名できます（指名料 ¥550）' : '指名は受け付けていません'}</dd></div>
-        <div><dt>よみ</dt><dd>{s.kana}</dd></div>
       </dl>
-      <a class="shop__res" href={reserveHref} data-r5="reserve">
-        <span class="t">{s.nominatable ? `${s.name.split(' ')[1]}に相談する` : '予約について'}</span>
-        <span class="small">予約の窓口と、はじめての方へのご案内。</span>
-        <i aria-hidden="true">→</i>
-      </a>
+      <a class="btn-res btn-res--lg" href={reserveHref} data-r5="reserve" data-magnetic="0.25"><span>{s.nominatable ? `${s.name.split(' ')[1]}に相談する` : '予約の方法'}</span><i aria-hidden="true"></i></a>
     </div>
+  </article>
 
-    {works.length > 0 && (
-      <section class="sd-works" aria-labelledby="sd-w-h">
-        <p class="sample" style="margin-bottom:8px">{SAMPLE_LABEL}</p>
-        <h2 class="jp-h sd-sec" id="sd-w-h">担当したスタイル<span class="num">{pad(works.length)}</span></h2>
-        <div class="sd-works__g">
-          {works.slice(0, 6).map((w, i) => <Plate work={w} class={`g${i % 3}`} sizes="(min-width: 1024px) 22vw, 44vw" meta={false} />)}
-        </div>
-      </section>
-    )}
+  {works.length > 0 && (
+    <section class="sd-works" aria-labelledby="sd-w-h">
+      <div class="sd-works__hd">
+        <h2 class="sd-sec" id="sd-w-h" data-split>担当したスタイル</h2>
+        <p class="sample">{SAMPLE_LABEL}・{works.length}点・横に引いて見られます</p>
+      </div>
+      <Rail items={works} label="担当したスタイル" />
+    </section>
+  )}
 
+  <div class="sd-foot">
     {articles.length > 0 && (
       <section class="sd-read" aria-labelledby="sd-r-h">
-        <h2 class="jp-h sd-sec" id="sd-r-h">書いたコラム</h2>
-        <ul class="read__list">
-          {articles.map((a, i) => <li><a href={`/journal/${a.id}`}><span class="num read__no">No.{pad(i + 1)}</span><span class="read__t">{a.data.title}</span><span class="read__m num">{formatDate(a.data.date)}</span></a></li>)}
+        <h2 class="sd-sec" id="sd-r-h">書いたコラム</h2>
+        <ul class="sd-rl" data-reveal="rows">
+          {articles.map((a) => <li><a href={`/journal/${a.id}`}><span class="sd-rl__t">{a.data.title}</span><span class="lat sd-rl__d">{formatDate(a.data.date)}</span></a></li>)}
         </ul>
       </section>
     )}
-
     <nav class="sd-others" aria-label="ほかのスタッフ">
-      {others.map((o) => <a href={`/staff/${o.id}`} data-r5="staff-link"><span class="small">{o.role}</span><span>{o.name}</span></a>)}
+      <p class="lbl">Others</p>
+      <ul>{others.map((o) => { const op = staffPhoto(o)!; return <li><a href={`/staff/${o.id}`} data-r5="staff-link"><span class="sd-o__ph"><Image src={op.src} alt="" widths={[120]} sizes="56px" style={`object-position:${op.focus}`} /></span><span class="sd-o__n">{o.name}</span><small>{o.role}</small></a></li>; })}</ul>
     </nav>
-  </article>
+  </div>
 </Base>
 
 <style is:global>
-  .sd-top { display: grid; grid-template-columns: 1fr; gap: 0; align-items: start; }
-  .sd-fig { width: 78%; }
-  .sd-frame { aspect-ratio: 3 / 4; }
-  .sd-fig figcaption { margin-top: 8px; }
-  .sd-name { margin-top: 24px; font-size: 30px; letter-spacing: 0.1em; line-height: 1.3; }
-  .sd-intro { display: grid; gap: 2px; margin-top: 8px; }
-  .sd-en { font-size: 16px; color: var(--ink-2); }
-  .sd-tag { font-size: 19px; letter-spacing: 0.06em; margin-top: 10px; }
-  .sd-body { display: grid; gap: 28px; margin-top: 40px; }
-  .sd-bio { display: grid; gap: 1em; font-size: 15px; line-height: 2.05; }
-  .sd-works { margin-top: 96px; }
-  .sd-works__g { display: grid; grid-template-columns: 1fr 1fr; gap: 36px 14px; align-items: start; }
-  .sd-works__g .g1 { margin-top: 56px; }
-  .sd-read { margin-top: 88px; }
-  .sd-others { margin-top: 88px; display: grid; grid-template-columns: repeat(3, 1fr); border-top: 1px solid var(--ink); }
-  .sd-others a { display: grid; gap: 2px; padding: 14px 10px 12px 0; font-size: 15px; letter-spacing: 0.1em; }
-  .sd-others a + a { padding-left: 10px; border-left: 1px solid var(--rule); }
-  .sd-others a:hover .jp-h { color: var(--shu); }
+  .sd { padding-bottom: 60px; }
+  .sd-top { display: grid; grid-template-columns: 1fr auto; gap: 20px 16px; margin-top: 26px; }
+  .sd-fig { grid-column: 1; display: grid; gap: 8px; }
+  .sd-name { grid-column: 2; grid-row: 1; writing-mode: vertical-rl; font-family: var(--mincho); font-size: clamp(40px, 11vw, 96px); letter-spacing: 0.2em; line-height: 1.1; white-space: nowrap; }
+  .sd-intro { grid-column: 1 / -1; display: grid; gap: 10px; }
+  .sd-n { display: flex; gap: 12px; align-items: baseline; font-size: 13px; color: var(--ink-2); letter-spacing: 0.08em; }
+  .sd-n .lat { font-size: 22px; color: var(--shu); }
+  .sd-kana { margin-left: auto; font-size: 12px; color: var(--ink-3); }
+  .sd-tag { font-family: var(--mincho); font-size: clamp(22px, 5.6vw, 34px); line-height: 1.6; letter-spacing: 0.06em; }
+  .sd-body { display: grid; gap: 30px; margin-top: 50px; }
+  .sd-bio { display: grid; gap: 14px; font-size: 15.5px; line-height: 2.1; max-width: 34em; }
+  .sd-dl { display: grid; border-top: 1px solid var(--ink); font-size: 14px; }
+  .sd-dl div { position: relative; display: grid; grid-template-columns: 7em 1fr; padding: 14px 0; }
+  .sd-dl div::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 1px; background: var(--rule); transform: scaleX(var(--rule, 1)); transform-origin: 0 50%; }
+  .sd-dl dt { font-size: 12.5px; color: var(--ink-2); }
+  .sd-body .btn-res { justify-self: start; }
+  .sd-works { padding: 80px 0 40px; }
+  .sd-works__hd { padding: 0 var(--m) 26px; display: grid; gap: 6px; }
+  .sd-sec { font-family: var(--mincho); font-size: clamp(26px, 6.6vw, 44px); letter-spacing: 0.08em; }
+  .sd-foot { padding: 60px var(--m) 120px; display: grid; gap: 70px; }
+  .sd-rl { border-top: 1px solid var(--ink); margin-top: 20px; }
+  .sd-rl li { position: relative; }
+  .sd-rl li::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 1px; background: var(--rule); transform: scaleX(var(--rule, 1)); transform-origin: 0 50%; }
+  .sd-rl a { display: grid; grid-template-columns: 1fr auto; gap: 14px; padding: 18px 0; align-items: baseline; }
+  .sd-rl__t { font-family: var(--mincho); font-size: 17px; line-height: 1.6; transition: transform 0.6s var(--ease); }
+  .sd-rl a:hover .sd-rl__t { transform: translateX(10px); }
+  .sd-rl__d { font-size: 14px; color: var(--ink-2); }
+  .sd-others ul { display: grid; gap: 4px; margin-top: 14px; border-top: 1px solid var(--rule); }
+  .sd-others a { display: grid; grid-template-columns: 56px 1fr auto; align-items: center; gap: 16px; padding: 12px 0; border-bottom: 1px solid var(--rule); }
+  .sd-o__ph { width: 56px; height: 56px; border-radius: 50%; overflow: clip; }
+  .sd-o__ph img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.8s var(--ease); }
+  .sd-others a:hover .sd-o__ph img { transform: scale(1.15); }
+  .sd-o__n { font-family: var(--mincho); font-size: 18px; letter-spacing: 0.1em; }
+  .sd-others small { font-size: 12px; color: var(--ink-2); }
   @media (min-width: 1024px) {
-    .sd-top { grid-template-columns: repeat(12, 1fr); gap: 0 var(--gap); }
-    .sd-fig { grid-column: 2 / 6; grid-row: 1 / 3; width: auto; }
-    .sd-name { grid-column: 7 / 12; grid-row: 1; align-self: end; font-size: 44px; }
-    .sd-intro { grid-column: 7 / 12; grid-row: 2; align-self: start; margin: 8px 0 0; }
-    .sd-tag { font-size: 30px; }
-    .sd-body { grid-template-columns: repeat(12, 1fr); column-gap: var(--gap); margin-top: 96px; }
-    .sd-bio { grid-column: 2 / 7; }
-    .sd-dl { grid-column: 8 / 12; }
-    .sd-body .shop__res { grid-column: 8 / 12; }
-    .sd-works__g { grid-template-columns: repeat(12, 1fr); }
-    .sd-works__g .g0 { grid-column: 1 / 5; }
-    .sd-works__g .g1 { grid-column: 6 / 9; margin-top: 140px; }
-    .sd-works__g .g2 { grid-column: 10 / 13; margin-top: 40px; }
-    .sd-read { width: 66%; margin-left: auto; }
-    .sd-others { width: 66%; margin-left: auto; }
+    .sd { padding-inline: 8vw; }
+    .sd-top { grid-template-columns: 32vw auto 1fr; column-gap: 48px; align-items: end; }
+    .sd-fig { grid-column: 1; grid-row: 1 / 3; }
+    .sd-name { grid-column: 2; grid-row: 1 / 3; align-self: start; }
+    .sd-intro { grid-column: 3; grid-row: 2; }
+    .sd-body { grid-template-columns: repeat(12, 1fr); column-gap: 24px; margin-top: 110px; align-items: start; }
+    .sd-bio { grid-column: 1 / 7; font-size: 16.5px; }
+    .sd-dl { grid-column: 8 / 13; }
+    .sd-body .btn-res { grid-column: 8 / 13; }
+    .sd-works { padding: 140px 0 60px; }
+    .sd-works__hd { padding: 0 8vw 40px; }
+    .sd-foot { grid-template-columns: repeat(12, 1fr); column-gap: 24px; padding: 100px 8vw 160px; }
+    .sd-read { grid-column: 1 / 8; }
+    .sd-others { grid-column: 9 / 13; }
   }
 </style>

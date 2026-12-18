@@ -1,0 +1,40 @@
+---
+// 横に引ける作品の列（DRAG。慣性つき）。JS なしでは横スクロール
+import WorkCard from './WorkCard.astro';
+import type { WorkView } from '../lib/atelier';
+interface Props { items: WorkView[]; label: string }
+const { items, label } = Astro.props;
+---
+<div class="rail" data-rail-drag data-cursor="drag" role="region" aria-label={label} tabindex="0">
+  <ul class="rail__track" data-velo>
+    {items.map((v) => <li class="rail__item"><WorkCard v={v} sizes="(min-width: 1024px) 22vw, 58vw" reveal={false} /></li>)}
+  </ul>
+</div>
+<script>
+  import { gsap, reduce } from '../scripts/site';
+  import { Draggable } from 'gsap/Draggable';
+  import { InertiaPlugin } from 'gsap/InertiaPlugin';
+  gsap.registerPlugin(Draggable, InertiaPlugin);
+  document.querySelectorAll<HTMLElement>('[data-rail-drag]').forEach((rail) => {
+    const track = rail.querySelector<HTMLElement>('.rail__track')!;
+    if (reduce) { rail.classList.add('no-drag'); return; }
+    const bounds = () => ({ minX: Math.min(0, rail.clientWidth - track.scrollWidth), maxX: 0 });
+    let moved = false;
+    const [d] = Draggable.create(track, {
+      type: 'x', inertia: true, bounds: bounds(), edgeResistance: 0.8, allowNativeTouchScrolling: true, dragClickables: true, minimumMovement: 6,
+      onPress() { moved = false; },
+      onDrag() { moved = true; gsap.to(track.querySelectorAll('.frame'), { rotate: gsap.utils.clamp(-3, 3, -this.deltaX * 0.25), duration: 0.4, overwrite: true }); },
+      onDragEnd() { gsap.to(track.querySelectorAll('.frame'), { rotate: 0, duration: 1, ease: 'elastic.out(1, 0.4)' }); },
+    });
+    track.addEventListener('click', (e) => { if (moved) { e.preventDefault(); e.stopPropagation(); } }, true);
+    addEventListener('resize', () => d?.applyBounds(bounds()));
+    rail.addEventListener('keydown', (e) => {
+      if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+      const b = bounds();
+      const x = gsap.utils.clamp(b.minX, 0, (gsap.getProperty(track, 'x') as number) + (e.key === 'ArrowRight' ? -320 : 320));
+      gsap.to(track, { x, duration: 0.8, ease: 'expo.out', onUpdate: () => d?.update() });
+    });
+    // 入ってくるとき、列が横から滑り込む
+    gsap.fromTo(track, { x: 120 }, { x: 0, duration: 1.6, ease: 'expo.out', scrollTrigger: { trigger: rail, start: 'top 85%' }, onComplete: () => d?.update() });
+  });
+</script>

@@ -1,132 +1,104 @@
 ---
 /**
- * C — MONOGRAPH の共通レイアウト。
- * - <html lang="ja">、デモ中は noindex, nofollow。判読できるデモ表示。
- * - JS が無くても：本文・ナビ（目次は :target で開く）・予約導線が使える。
- * - 予約の入口は reserveHref。外部への送信はしない。
+ * C — ATELIER の共通レイアウト。
+ * - <html lang="ja">、デモ中は noindex, nofollow。控えめなデモ表示。
+ * - JS が無くても：本文・ナビ（目次は :target で開く）・予約導線が読める。
+ * - 動き：Lenis＋GSAP（site.ts）。ページ間はクロスドキュメントの View Transitions（非対応なら霧の幕）。
  */
-import '@fontsource/libre-caslon-display/400.css';
+import '@fontsource/zen-old-mincho/500.css';
+import '@fontsource-variable/cormorant-garamond/wght.css';
 import '../styles/global.css';
-import { sections, shop } from '../lib/mono';
+import { sections, shop } from '../lib/atelier';
 import { brand, reserveHref, hours, area } from '@/data/site';
 
-interface Props { title?: string; description?: string; cover?: boolean; current?: string }
-const { title, description = brand.description, cover = false, current = '' } = Astro.props;
+interface Props { title?: string; description?: string; current?: string; space?: boolean; tone?: 'fog' | 'ink' }
+const { title, description = brand.description, current = '', space = false } = Astro.props;
 const fullTitle = title ? `${title} — ${brand.name}` : `${brand.name} — ${area.cityShort}の${brand.kind}`;
-
-
 const isCur = (h: string) => current === h || current.startsWith(h + '/');
 ---
 <!doctype html>
-<html lang="ja">
+<html lang="ja" class:list={[{ 'pg-space': space }]}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>{fullTitle}</title>
     <meta name="description" content={description} />
     <meta name="robots" content="noindex, nofollow" />
-    <meta name="theme-color" content="#e9e6df" />
+    <meta name="theme-color" content="#d9d4ca" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-    <link rel="preload" href="/fonts/zen-old-mincho-600.c.woff2" as="font" type="font/woff2" crossorigin />
-    <script is:inline>document.documentElement.classList.add('js');</script>
+    <script is:inline>
+      (function () {
+        var d = document.documentElement, c = d.classList;
+        c.add('js');
+        var rm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+        c.add(rm ? 'rm' : 'motion');
+        if (!('CSSViewTransitionRule' in window)) c.add('no-vt');
+        try { if (sessionStorage.getItem('c-fade') === '1') { c.add('arriving'); sessionStorage.removeItem('c-fade'); } } catch (e) {}
+        if (c.contains('pg-space') && !rm) {
+          var ok = false;
+          try { var cv = document.createElement('canvas'); ok = !!cv.getContext('webgl2'); } catch (e) {}
+          if (ok) { c.add('will-3d'); try { if (sessionStorage.getItem('c-seen') === '1') c.add('seen'); } catch (e) {} }
+        }
+      })();
+    </script>
     <slot name="head" />
   </head>
   <body>
     <a class="sr skip" href="#main">本文へ</a>
-    <p class="demo"><b>DEMO</b>店舗情報・料金・写真はイメージです。<wbr />予約は送信されません。</p>
-    <header class:list={['hd', { 'hd--cover': cover }]} data-hd>
-      <a class="hd__mark" href="/" aria-label="TRUNK トップへ">TRUNK<small>美容室</small></a>
+    <p class="demo"><b>DEMO</b><span>写真・料金・店舗情報はイメージです。予約は送信されません。</span></p>
+
+    <header class="hd" data-hd>
+      <a class="hd__mark" href="/" aria-label="TRUNK トップへ" data-magnetic="0.25"><span class="hd__logo">TRUNK</span><small>美容室・{area.cityShort}</small></a>
       <nav class="hd__nav" data-r5="nav" aria-label="主要なページ">
-        {sections.map((s) => <a href={s.href} aria-current={isCur(s.href) ? 'page' : undefined}><span class="num">{s.n}</span>{s.jp}</a>)}
+        {sections.map((s) => <a href={s.href} aria-current={isCur(s.href) ? 'page' : undefined}><span>{s.jp}</span></a>)}
       </nav>
-      <a class="btn-res" href={reserveHref} data-r5="reserve">予約の方法</a>
-      <a class="btn-menu btn-menu--open" href="#index" data-r5="menu-open" aria-controls="index" aria-expanded="false" data-menu-open>目次<i aria-hidden="true"></i></a>
+      <a class="btn-res" href={reserveHref} data-r5="reserve" data-magnetic="0.35"><span>予約</span><i aria-hidden="true"></i></a>
+      <a class="btn-menu" href="#index" data-r5="menu-open" aria-controls="index" aria-expanded="false" data-menu-open><span class="sr">目次を開く</span><i aria-hidden="true"></i><i aria-hidden="true"></i></a>
     </header>
 
     <div class="idx" id="index" role="dialog" aria-modal="true" aria-label="目次" data-menu>
+      <div class="idx__bg" aria-hidden="true"></div>
       <div class="idx__top">
-        <a class="hd__mark" href="/">TRUNK<small>美容室</small></a>
-        <a class="btn-menu" href="#" data-r5="menu-close" data-menu-close>閉じる</a>
+        <a class="hd__mark" href="/"><span class="hd__logo">TRUNK</span></a>
+        <a class="idx__close" href="#" data-r5="menu-close" data-menu-close>閉じる</a>
       </div>
-      <div class="idx__body">
-        <p class="idx__title" aria-hidden="true">目次</p>
-        <ul class="idx__list" data-r5="nav">
-          <li style="--i:0"><a href="/"><span class="t">表紙<small>トップ</small></span><span class="num">00</span></a></li>
-          {sections.map((s, i) => <li style={`--i:${i + 1}`}><a href={s.href}><span class="t">{s.jp}<small>{s.sub}</small></span><span class="num">{s.n}</span></a></li>)}
-        </ul>
-        <div class="idx__foot">
-          <a class="btn-res" href={reserveHref} data-r5="reserve">予約の方法<span aria-hidden="true">→</span></a>
-          <p class="small">{hours.weekdays.value}（平日）／{hours.weekends.value}（土日祝）<br />定休 {hours.closed.value}<br />{shop.access}</p>
-        </div>
+      <ol class="idx__list" data-r5="nav">
+        <li><a href="/"><span class="idx__n">00</span><span class="idx__t">はじめに</span><span class="idx__en">Atelier</span></a></li>
+        {sections.map((s, i) => <li><a href={s.href}><span class="idx__n">0{i + 1}</span><span class="idx__t">{s.jp}</span><span class="idx__en">{s.en}</span></a></li>)}
+      </ol>
+      <div class="idx__foot">
+        <a class="btn-res btn-res--lg" href={reserveHref} data-r5="reserve"><span>予約の方法</span><i aria-hidden="true"></i></a>
+        <p class="idx__info">平日 {hours.weekdays.value}／土日祝 {hours.weekends.value}<br />定休 {hours.closed.value}</p>
       </div>
     </div>
 
     <main id="main"><slot /></main>
 
-    <footer class="colophon">
-      <div class="colophon__in">
-        <p class="colophon__ttl" aria-hidden="true">奥付</p>
-        <dl>
+    <footer class="ft" data-ft>
+      <div class="ft__in">
+        <p class="ft__copy" data-split>髪のことを、<br />話しに来てください。</p>
+        <a class="btn-res btn-res--lg ft__res" href={reserveHref} data-r5="reserve" data-magnetic="0.3"><span>予約の方法を見る</span><i aria-hidden="true"></i></a>
+        <dl class="ft__dl">
           <div><dt>店名</dt><dd>{brand.kind} TRUNK（トランク）</dd></div>
-          <div><dt>所在</dt><dd>{shop.address}<br />{shop.access}</dd></div>
+          <div><dt>所在</dt><dd>{shop.address}</dd></div>
           <div><dt>営業</dt><dd>平日 {hours.weekdays.value}／土日祝 {hours.weekends.value}<br />定休 {hours.closed.value}</dd></div>
-          <div><dt>予約</dt><dd><a href={reserveHref} data-r5="reserve" style="border-bottom:1px solid currentColor">予約の方法 →</a></dd></div>
         </dl>
-        <nav class="colophon__nav" aria-label="サイト内">
-          <a href="/">表紙</a>
+        <nav class="ft__nav" aria-label="サイト内">
+          <a href="/">はじめに</a>
           {sections.map((s) => <a href={s.href}>{s.jp}</a>)}
           <a href="/reserve">予約</a>
         </nav>
-        <div class="colophon__mark"><span class="big" aria-hidden="true">TRUNK</span></div>
-        <p class="colophon__note">
-          {area.pref}{area.city}の美容室。掲載中の店舗情報・料金・スタッフ・写真はイメージです。写真は TRUNK のお客様・スタッフ・施術例ではありません。
-        </p>
+        <p class="ft__note">{area.pref}{area.city}の美容室。掲載中の店舗情報・料金・スタッフ・写真はイメージです。写真は TRUNK のお客様・スタッフ・施術例ではありません。</p>
       </div>
+      <p class="ft__mark" aria-hidden="true" data-ft-mark>TRUNK</p>
     </footer>
 
+    <div class="cursor" aria-hidden="true" data-cursor-el><span class="cursor__ring"></span><span class="cursor__lbl"></span></div>
+    <div class="veil" aria-hidden="true"></div>
+    <div class="grain" aria-hidden="true"></div>
+
     <script>
-      const hd = document.querySelector<HTMLElement>('[data-hd]');
-      const hdMark = hd?.querySelector<HTMLElement>('.hd__mark');
-      const onScroll = () => { const st = scrollY > 8; hd?.classList.toggle('is-stuck', st); if (hd?.classList.contains('hd--cover') && hdMark) hdMark.tabIndex = st ? 0 : -1; };
-      addEventListener('scroll', onScroll, { passive: true }); onScroll();
-
-      // 目次：JS があれば :target ではなくクラスで開閉し、フォーカスを管理する
-      const menu = document.querySelector<HTMLElement>('[data-menu]');
-      const openers = document.querySelectorAll<HTMLAnchorElement>('[data-menu-open]');
-      const closer = document.querySelector<HTMLAnchorElement>('[data-menu-close]');
-      let last: HTMLElement | null = null;
-      const bg = () => Array.from(document.body.children).filter((el) => el !== menu && el.tagName !== 'SCRIPT') as HTMLElement[];
-      const setOpen = (open: boolean) => {
-        if (!menu) return;
-        bg().forEach((el) => { el.inert = open; });
-        menu.classList.toggle('is-open', open);
-        menu.classList.toggle('is-anim', open);
-        document.documentElement.classList.toggle('menu-open', open);
-        openers.forEach((o) => o.setAttribute('aria-expanded', String(open)));
-        if (open) { last = document.activeElement as HTMLElement; closer?.focus(); } else { last?.focus(); }
-      };
-      openers.forEach((o) => o.addEventListener('click', (e) => { e.preventDefault(); setOpen(true); }));
-      closer?.addEventListener('click', (e) => { e.preventDefault(); setOpen(false); });
-      addEventListener('keydown', (e) => {
-        if (!menu?.classList.contains('is-open')) return;
-        if (e.key === 'Escape') setOpen(false);
-        if (e.key === 'Tab') {
-          const f = Array.from(menu.querySelectorAll<HTMLElement>('a, button')).filter((x) => x.offsetParent !== null);
-          const first = f[0], lastEl = f[f.length - 1];
-          if (e.shiftKey && document.activeElement === first) { e.preventDefault(); lastEl?.focus(); }
-          else if (!e.shiftKey && document.activeElement === lastEl) { e.preventDefault(); first?.focus(); }
-        }
-      });
-      if (location.hash === '#index') { history.replaceState(null, '', location.pathname); }
-
-      // 出現
-      const els = document.querySelectorAll<HTMLElement>('[data-rv]');
-      if (matchMedia('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window)) {
-        els.forEach((e) => e.classList.add('is-in'));
-      } else {
-        const io = new IntersectionObserver((es) => es.forEach((en) => { if (en.isIntersecting) { en.target.classList.add('is-in'); io.unobserve(en.target); } }), { rootMargin: '0px 0px -8% 0px' });
-        els.forEach((e) => io.observe(e));
-      }
+      import '../scripts/site';
     </script>
   </body>
 </html>

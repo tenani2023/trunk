@@ -1,43 +1,68 @@
 ---
+/**
+ * 予約について：窓口（準備中）、予約の前に知っておくこと（3つの段）、営業時間。
+ */
 import Base from '../layouts/Base.astro';
+import PageHead from '../components/PageHead.astro';
 import { hours, reserveChannels } from '@/data/site';
 import { staff } from '@/data/staff';
 import { menuNotes } from '@/data/menu';
+import { keepData } from '../lib/atelier';
+const kd = await keepData();
+const steps = [
+  { t: 'メニューを決めなくても大丈夫です', d: '「短くしたい」「色を明るくしたい」くらいで構いません。時間は長めに見込んでおきます。' },
+  { t: '担当は相談の内容で', d: `指名がなければ、${staff.filter((s) => s.nominatable).length}人のスタイリストから相談に合う担当を決めます。` },
+  { t: 'なりたい髪の写真があれば', d: 'なりたい長さと、避けたい長さの両方があると助かります。' },
+];
 ---
 <Base title="予約について" description="美容室 TRUNK の予約方法・営業時間・最終受付のご案内（デモ表示・予約は送信されません）。" current="/reserve">
   <div class="page rv">
-    <header class="rv-hd">
-      <p class="lbl">予約</p>
-      <h1 class="jp-h rv-h">予約について</h1>
-      <p class="rv-lead">はじめての方も、相談だけの方も。担当を決めていなくても大丈夫です。</p>
-    </header>
+    <PageHead en="Reserve" title="予約について" lead="はじめての方も、相談だけの方も。担当を決めていなくても大丈夫です。" />
 
     <section class="rv-ch" aria-labelledby="rv-ch-h">
-      <h2 class="lbl" id="rv-ch-h">予約の方法</h2>
+      <h2 class="lbl" id="rv-ch-h">Channels</h2>
       {reserveChannels.length > 0 ? (
         <ul class="rv-list">{reserveChannels.map((c) => <li><a href={c.href} rel="noopener">{c.label}<i aria-hidden="true">→</i></a></li>)}</ul>
       ) : (
-        <div class="rv-empty">
-          <p class="rv-empty__t">予約の窓口は準備中です。</p>
+        <div class="rv-empty" data-reveal="clip">
+          <p class="rv-empty__t">予約の窓口は、準備中です。</p>
           <p class="small">LINE・予約サイト・お電話の窓口を、ここにご案内します（このサイトから予約は送信されません）。</p>
         </div>
       )}
     </section>
 
+    <section class="rv-keep" aria-labelledby="rv-k-h" data-keep-wrap>
+      <h2 class="lbl" id="rv-k-h">Your picks</h2>
+      <div class="rv-keep__b">
+        <p class="rv-keep__t">相談のときに見せるスタイル<span class="lat" data-keep-n>0</span></p>
+        <p class="small" data-keep-theme></p>
+        <div class="rv-keep__l" data-keep-list data-keep-mode="compare" hidden></div>
+        <button type="button" class="memo" data-memo>相談メモをコピー</button>
+        <p class="small" data-keep-empty>スタイルの「気になる」を押すと、ここに並びます（3点まで）。予約の窓口で「この髪型」と見せるときに使えます。</p>
+        <p class="sample">この一覧は、この端末の中だけに保存されています。送信はされません。</p>
+      </div>
+      <script type="application/json" id="keep-data" set:html={JSON.stringify(kd)}></script>
+    </section>
+
     <section class="rv-steps" aria-labelledby="rv-s-h">
-      <h2 class="lbl" id="rv-s-h">予約の前に</h2>
+      <h2 class="rv-h" id="rv-s-h" data-split>予約の前に</h2>
       <ol>
-        <li><span class="n">1</span><b>メニューを決めなくても大丈夫です</b>「短くしたい」「色を明るくしたい」くらいで構いません。時間は長めに見込んでおきます。</li>
-        <li><span class="n">2</span><b>担当は相談の内容で</b>指名がなければ、{staff.filter((s) => s.nominatable).length}人のスタイリストから相談に合う担当を決めます。</li>
-        <li><span class="n">3</span><b>なりたい髪の写真があれば</b>なりたい長さと、避けたい長さの両方があると助かります。</li>
+        {steps.map((s, i) => (
+          <li class="rv-step">
+            <span class="rv-step__n lat" aria-hidden="true" data-reveal="blur">{i + 1}</span>
+            <span class="rule" data-reveal="line"></span>
+            <b class="rv-step__t">{s.t}</b>
+            <span class="rv-step__d" data-reveal="wipe">{s.d}</span>
+          </li>
+        ))}
       </ol>
     </section>
 
     <section class="rv-hours" aria-labelledby="rv-h-h">
-      <h2 class="lbl" id="rv-h-h">営業時間</h2>
-      <dl class="sd-dl">
-        <div><dt>平日</dt><dd>{hours.weekdays.value}</dd></div>
-        <div><dt>土日祝</dt><dd>{hours.weekends.value}</dd></div>
+      <h2 class="rv-h" id="rv-h-h" data-split>営業時間</h2>
+      <dl class="rv-dl" data-reveal="rows">
+        <div><dt>平日</dt><dd class="lat">{hours.weekdays.value}</dd></div>
+        <div><dt>土日祝</dt><dd class="lat">{hours.weekends.value}</dd></div>
         <div><dt>最終受付</dt><dd>{hours.lastEntry.value}</dd></div>
         <div><dt>定休</dt><dd>{hours.closed.value}</dd></div>
       </dl>
@@ -46,26 +71,49 @@ import { menuNotes } from '@/data/menu';
   </div>
 </Base>
 
+<script>
+  import '../scripts/site';
+  import { renderKeep, type KeepItem } from '../scripts/keep';
+  const kd = JSON.parse(document.getElementById('keep-data')?.textContent || '{}') as Record<string, KeepItem>;
+  const kl = document.querySelector<HTMLElement>('[data-keep-list]');
+  if (kl) renderKeep(kl, kd, document.querySelector<HTMLElement>('[data-keep-empty]'));
+</script>
+
 <style is:global>
-  .rv-hd { display: grid; gap: 14px; padding: 40px 0 34px; border-bottom: 1px solid var(--ink); }
-  .rv-h { font-size: 40px; letter-spacing: 0.16em; }
-  .rv-lead { font-size: 15px; }
-  .rv-ch, .rv-steps, .rv-hours { margin-top: 56px; display: grid; gap: 14px; }
-  .rv-empty { padding: 22px 20px; border: 1px solid var(--ink); display: grid; gap: 8px; }
-  .rv-empty .jp-h { font-size: 20px; letter-spacing: 0.1em; }
-  .rv-list a { display: flex; justify-content: space-between; padding: 18px 20px; background: var(--ink); color: var(--paper); font-size: 17px; letter-spacing: 0.12em; margin-bottom: 8px; }
-  .rv-steps ol { border-top: 1px solid var(--ink); }
-  .rv-steps li { display: grid; grid-template-columns: 34px 1fr; padding: 14px 0 16px; border-bottom: 1px solid var(--rule); font-size: 13.5px; line-height: 1.9; }
-  .rv-steps li b { display: block; font-weight: 600; font-size: 15px; letter-spacing: 0.08em; }
-  .rv-steps .n { grid-row: span 2; font-family: var(--display); color: var(--ink); font-size: 22px; line-height: 1.2; }
+  .rv-keep { display: grid; gap: 14px; margin-top: 60px; }
+  .rv-keep__b { display: grid; gap: 12px; padding: 24px 0; border-block: 1px solid var(--ink); }
+  .rv-keep__t { font-family: var(--mincho); font-size: 20px; letter-spacing: 0.06em; display: flex; gap: 12px; align-items: baseline; }
+  .rv-keep__t .lat { font-size: 28px; color: var(--shu); }
+  .rv-keep__l { max-width: 640px; }
+  .rv-keep .memo { justify-self: start; }
+  .rv-keep:not(.has-keep) .memo { display: none; }
+  .rv-ch { display: grid; gap: 14px; }
+  .rv-empty { display: grid; gap: 10px; padding: 30px 24px; background: var(--ink); color: var(--paper); }
+  .rv-empty .small { color: rgba(236, 232, 224, 0.75); }
+  .rv-empty__t { font-family: var(--mincho); word-break: auto-phrase; font-size: clamp(20px, 5vw, 32px); letter-spacing: 0.06em; }
+  .rv-list a { display: flex; justify-content: space-between; padding: 18px 0; border-bottom: 1px solid var(--rule); font-family: var(--mincho); font-size: 20px; }
+  .rv-steps { margin-top: 110px; }
+  .rv-h { font-family: var(--mincho); font-size: clamp(28px, 7vw, 48px); letter-spacing: 0.08em; margin-bottom: 34px; }
+  .rv-steps ol { display: grid; gap: 50px; }
+  .rv-step { display: grid; grid-template-columns: 3.2em 1fr; gap: 8px 14px; align-items: baseline; }
+  .rv-step__n { grid-row: span 3; font-size: 64px; line-height: 0.9; font-style: italic; color: var(--shu); }
+  .rv-step__t { font-family: var(--mincho); font-weight: 500; font-size: 20px; line-height: 1.6; letter-spacing: 0.04em; }
+  .rv-step__d { font-size: 14.5px; line-height: 2; color: var(--ink-2); }
+  .rv-hours { margin-top: 110px; display: grid; gap: 14px; }
+  .rv-hours .rv-h { margin-bottom: 14px; }
+  .rv-dl { display: grid; border-top: 1px solid var(--ink); }
+  .rv-dl div { position: relative; display: grid; grid-template-columns: 6em 1fr; padding: 16px 0; align-items: baseline; }
+  .rv-dl div::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 1px; background: var(--rule); transform: scaleX(var(--rule, 1)); transform-origin: 0 50%; }
+  .rv-dl dt { font-size: 12.5px; color: var(--ink-2); }
+  .rv-dl dd.lat { font-size: 26px; }
   @media (min-width: 1024px) {
-    .rv { display: grid; grid-template-columns: repeat(12, 1fr); column-gap: var(--gap); }
-    .rv-hd { grid-column: 1 / -1; grid-template-columns: repeat(12, 1fr); column-gap: var(--gap); padding-top: 72px; align-items: end; }
-    .rv-hd > .lbl { grid-column: 1 / 4; }
-    .rv-h { grid-column: 1 / 7; font-size: clamp(52px, 5vw, 84px); }
-    .rv-lead { grid-column: 8 / 12; }
-    .rv-ch { grid-column: 2 / 7; }
-    .rv-steps { grid-column: 8 / 13; }
-    .rv-hours { grid-column: 2 / 7; }
+    .rv { padding-inline: 8vw; }
+    .rv-ch, .rv-keep { grid-template-columns: 1fr 2fr; column-gap: 40px; }
+    .rv-empty { padding: 50px 56px; }
+    .rv-steps ol { grid-template-columns: repeat(3, 1fr); gap: 40px; }
+    .rv-step { grid-template-columns: 1fr; }
+    .rv-step__n { grid-row: auto; font-size: 96px; }
+    .rv-hours { grid-template-columns: 1fr 2fr; column-gap: 40px; }
+    .rv-hours .rv-h { grid-row: span 2; }
   }
 </style>

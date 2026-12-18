@@ -1,0 +1,25 @@
+---
+// 作品の札：額装した写真＋番号・名前・担当・料金。押すと詳細の写真へ形を変えてつながる（View Transitions）
+import { Image } from 'astro:assets';
+import type { WorkView } from '../lib/atelier';
+interface Props { v: WorkView; sizes?: string; eager?: boolean; class?: string; meta?: boolean; reveal?: boolean }
+const { v, sizes = '(min-width: 1024px) 26vw, 46vw', eager = false, class: cls, meta = true, reveal = true } = Astro.props;
+---
+<a class:list={['wcard', cls]} href={`/works/${v.id}`} data-r5="work-link" data-cursor="view">
+  <span class="frame hang" data-reveal={reveal ? 'clip' : undefined}><span class="frame__in"><Image src={v.img} alt={v.alt} widths={[360, 560, 860]} sizes={sizes} loading={eager ? 'eager' : 'lazy'} style={`object-position:${v.focus}`} data-vt-img /></span></span>
+  <span class="wcard__no"><span class="lat">No.{v.no}</span>{v.length}</span>
+  <span class="wcard__t">{v.title}</span>
+  {meta && <span class="wcard__m">{v.stylist && <span>{v.stylist}</span>}{v.price && <span>{v.price}</span>}</span>}
+</a>
+<style is:global>
+  .wcard { display: grid; gap: 4px; }
+  .wcard .frame { margin-bottom: 12px; transition: transform 0.8s var(--ease); }
+  .wcard .frame__in img { transition: transform 1.2s var(--ease), filter 0.8s; }
+  .wcard .frame { --wire: 40px; margin-top: 40px; }
+  .wcard:hover .frame { transform: rotate(-1.2deg); }
+  .wcard:hover .frame__in img { transform: scale(1.06); }
+  .wcard__no { display: flex; gap: 10px; align-items: baseline; font-size: 12px; color: var(--ink-2); letter-spacing: 0.08em; }
+  .wcard__no .lat { font-size: 14px; color: var(--ink); }
+  .wcard__t { font-family: var(--mincho); font-size: 15.5px; line-height: 1.6; letter-spacing: 0.04em; word-break: auto-phrase; }
+  .wcard__m { display: flex; gap: 12px; font-size: 12px; color: var(--ink-2); }
+</style>
