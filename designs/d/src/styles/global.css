@@ -18,6 +18,7 @@
   --pad: clamp(20px, 5.4vw, 72px);
   --bar: clamp(64px, 8.5svh, 120px); /* シネマスコープの帯 */
   --ink: #07080a;
+  --hdr: 84px; /* DEMO の帯 20px ＋ ヘッダー 64px */
 }
 
 /* 時刻ごとの色の値は lib/film.ts（Base.astro が [data-tone] の規則として書き出す） */
@@ -29,7 +30,8 @@ html.ambient [data-tone] { background: transparent; color: var(--fg); --mute: va
 html.ambient body { background: var(--bg); color: var(--fg); }
 
 *, *::before, *::after { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; scroll-padding-top: 72px; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; scroll-padding-top: 96px; }
+@media (min-width: 1024px) { :root { --hdr: 96px; } }
 body {
   margin: 0; background: #0e1317; color: #dfe4e6;
   font-family: var(--jp); font-size: 15.5px; line-height: 2; letter-spacing: 0.04em;

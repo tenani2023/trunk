@@ -4,6 +4,7 @@ import { chapters } from '~/lib/film';
 const path = Astro.url.pathname.replace(/\/$/, '') || '/';
 ---
 <header class="hdr" data-hdr>
+  <p class="demo-band">DEMO　写真・店舗情報・料金は仮のもので、予約は送信されません。</p>
   <a class="mark" href="/" aria-label="TRUNK トップへ">TRUNK</a>
   <p class="clock" aria-hidden="true"><span class="la" data-clock>06:40</span><span class="clock-w" data-clock-word></span></p>
   <nav class="hnav" aria-label="主要" data-r5="nav">
@@ -17,7 +18,7 @@ const path = Astro.url.pathname.replace(/\/$/, '') || '/';
 
 <style>
   .hdr {
-    position: fixed; inset: 0 0 auto 0; z-index: 40; height: 64px;
+    position: fixed; inset: 0 0 auto 0; z-index: 40; height: var(--hdr); padding-top: 20px !important;
     display: grid; grid-template-columns: auto 1fr auto auto; align-items: center; gap: 18px;
     padding: env(safe-area-inset-top) var(--pad) 0; color: var(--fg);
 
@@ -31,7 +32,9 @@ const path = Astro.url.pathname.replace(/\/$/, '') || '/';
   :global(html:not(.ambient)) .hdr { color: #e9ecee; mix-blend-mode: difference; }
   .hdr.on-media { color: #f2eee7 !important; }
   .hdr.on-light { color: #1d2023 !important; }
-  .mark { font-family: var(--la); font-weight: 500; font-size: 15px; letter-spacing: 0.46em; margin-right: -0.46em; padding: 10px 0; }
+  /* デモ表示はここ一か所（全ページ共通の帯） */
+  .demo-band { position: absolute; inset: 0 0 auto 0; height: 20px; display: flex; align-items: center; justify-content: center; font-size: 10.5px; letter-spacing: 0.06em; background: #16181b; color: #e9e7e2; white-space: nowrap; overflow: hidden; }
+  .mark { font-family: var(--la); font-weight: 600; font-size: 16px; letter-spacing: 0.28em; margin-right: -0.28em; padding: 10px 0; }
   .clock { display: flex; align-items: baseline; gap: 8px; font-size: 12px; line-height: 1; opacity: 0.6; }
   .clock .la { font-size: 13px; letter-spacing: 0.06em; min-width: 3.1em; }
   .clock-w { font-size: 10.5px; letter-spacing: 0.2em; white-space: nowrap; }
@@ -43,7 +46,7 @@ const path = Astro.url.pathname.replace(/\/$/, '') || '/';
   .bars { width: 22px; height: 7px; border-top: 1px solid currentColor; border-bottom: 1px solid currentColor; }
   @media (max-width: 1023px) { .clock { display: none; } .hdr { grid-template-columns: 1fr auto auto; } }
   @media (min-width: 1024px) {
-    .hdr { height: 76px; grid-template-columns: auto auto 1fr auto auto; gap: 34px; }
+    .hdr { grid-template-columns: auto auto 1fr auto auto; gap: 34px; }
     .hnav { display: flex; justify-content: flex-end; gap: 28px; font-size: 13px; letter-spacing: 0.2em; }
     .hnav a { padding: 8px 0; position: relative; opacity: 0.82; transition: opacity var(--t-op) var(--ease); }
     .hnav a:hover, .hnav a[aria-current] { opacity: 1; }
