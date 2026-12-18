@@ -4,28 +4,28 @@ import { hours, contact, reserveChannels } from '@/data/site';
 import { staff } from '@/data/staff';
 const nominatable = staff.filter((s) => s.nominatable);
 ---
-<Base page="reserve" title="予約について" description="美容室 TRUNK の予約について（デモのため予約は送信されません）。">
+<Base page="reserve" title="予約について" description="美容室 TRUNK の予約について。">
   <header class="ph" style="view-transition-name:entry" data-vt-static>
-    <p class="ph__k"><b>予約について</b><span>デモ</span></p>
+    <p class="ph__k"><b>予約について</b></p>
     <h1 class="ph__h">予約の方法を、<br class="sp" />ここにまとめます。</h1>
-    <p class="ph__p">公開時には、このページに予約の窓口（LINE・ホットペッパービューティーなど）のボタンが入ります。</p>
+    <p class="ph__p">予約の窓口が決まると、このページから予約できるようになります。</p>
   </header>
   <div class="rv">
     <div class="tag" role="note" aria-label="現在の状態">
-      <p class="tag__k mono"><span>STATUS</span><span>DEMO</span></p>
+      <p class="tag__k mono"><span>STATUS</span><span>準備中</span></p>
       <p class="tag__t">いまは予約を受け付けていません。</p>
-      <p class="tag__p">このサイトはデモです。予約の窓口がまだ設定されていないため、送信や仮押さえは行われません。</p>
+      <p class="tag__p">予約の窓口（LINE・ホットペッパービューティーなど）が決まると、ここから予約できるようになります。いまは送信や仮押さえは行われません。</p>
       {reserveChannels.length > 0 && <ul class="tag__ch">{reserveChannels.map((c) => <li><a href={c.href}>{c.label}</a></li>)}</ul>}
     </div>
     <ol class="steps">
       <li><span class="mono">01</span><p><b>メニューを決める</b>迷ったら「カット」だけで大丈夫です。当日に変えられます。</p></li>
       <li><span class="mono">02</span><p><b>担当を選ぶ</b>指名できるのは {nominatable.map((s) => s.name).join('・')}。指名なしでも予約できます。</p></li>
-      <li><span class="mono">03</span><p><b>日時を選ぶ</b>平日 {hours.weekdays.value}、土日祝 {hours.weekends.value}（仮）。最終受付は {hours.lastEntry.value}（仮）。</p></li>
+      <li><span class="mono">03</span><p><b>日時を選ぶ</b>平日 {hours.weekdays.value}、土日祝 {hours.weekends.value}。最終受付は {hours.lastEntry.value}。</p></li>
       <li><span class="mono">04</span><p><b>写真があれば</b>なりたい髪型と、避けたい髪型の写真があると相談が早く進みます。</p></li>
     </ol>
     <dl class="spec">
-      <div><dt>定休</dt><dd>{hours.closed.value}<small>仮</small></dd></div>
-      <div><dt>電話</dt><dd>{contact.phoneDisplay.value}</dd></div>
+      <div><dt>定休</dt><dd>{hours.closed.value}</dd></div>
+      <div><dt>電話</dt><dd>{contact.phoneDisplay.value.replace('（デモ表示）', '')}</dd></div>
     </dl>
   </div>
 </Base>
@@ -36,7 +36,7 @@ const nominatable = staff.filter((s) => s.nominatable);
   .tag { background: var(--ink); color: var(--paper); padding: 20px 20px 24px; position: relative; }
   .tag::before { content: ''; position: absolute; top: 18px; right: 18px; width: 12px; height: 12px; border-radius: 50%; border: 1.5px solid var(--paper); }
   .tag__k { display: flex; gap: 14px; font-size: 11px; color: #a3a29d; }
-  .tag__k span:last-child { color: #8d97ff; }
+  .tag__k span:last-child { color: var(--paper); }
   .tag__t { margin-top: 16px; font-size: 20px; font-weight: 500; line-height: 1.6; }
   .tag__p { margin-top: 10px; font-size: 13px; line-height: 1.9; color: #cfcec9; }
   .steps { border-top: 1px solid var(--ink); }

@@ -6,14 +6,13 @@
  * - JS が無くても：本文・ナビ（ヘッダー／下部の帯／フッターの目次）・予約導線が使える
  * - 動き抑制：CSS と JS の両方で止める
  */
-import '@fontsource/ibm-plex-sans-jp/400.css';
 import '@fontsource/zen-kaku-gothic-new/400.css';
 import '@fontsource/zen-kaku-gothic-new/500.css';
 import '@fontsource/ibm-plex-mono/latin-400.css';
 import '@fontsource/ibm-plex-mono/latin-500.css';
 import '~/styles/global.css';
 import Mark from '~/components/Mark.astro';
-import { brand, isDemo, reserveHref, hours, location } from '@/data/site';
+import { brand, reserveHref, hours, location } from '@/data/site';
 import { getEntries } from '~/lib/entries';
 import { staff } from '@/data/staff';
 
@@ -34,9 +33,9 @@ const sections = [
   { href: '/works', label: '施術事例', note: '写真と、工夫したこと', n: nWorks },
   { href: '/journal', label: 'コラム', note: '相談の多い質問から', n: nJournal },
   { href: '/staff', label: 'スタッフ', note: '相談したいことで選べます', n: staff.length },
-  { href: '/menu', label: '料金', note: '税込・仮の料金' },
-  { href: '/salon', label: 'サロン・アクセス', note: '仮の店舗情報' },
-  { href: '/reserve', label: '予約について', note: 'デモのため送信されません' },
+  { href: '/menu', label: '料金', note: '税込' },
+  { href: '/salon', label: 'サロン・アクセス', note: '場所と営業時間' },
+  { href: '/reserve', label: '予約について', note: '予約の流れ' },
 ];
 ---
 <!doctype html>
@@ -56,8 +55,8 @@ const sections = [
   <body>
     <a class="skip" href="#main">本文へ</a>
     <p class="demo" data-demo-note>
-      <span class="demo__tag">DEMO</span>
-      <span>写真・店舗情報・料金は仮のもの。予約は送信されません。</span>
+      <span class="demo__tag">プレビュー</span>
+      <span>写真・店舗情報は仮。予約は送信されません。</span>
     </p>
 
     <div class:list={['frame', split && 'split', cover && 'has-cover']}>
@@ -73,7 +72,7 @@ const sections = [
           <p class="hd__today">
             <span class="hd__todayk" data-today-k>更新</span><time data-today>{todayText}</time><span class="hd__wd" data-today-wd>{wd[today.getDay()]}</span>
           </p>
-          <a class="hd__reserve" href={reserveHref} data-r5="reserve"><span class="sq" aria-hidden="true"></span>予約案内</a>
+          <a class="hd__reserve" href={reserveHref} data-r5="reserve">予約する</a>
           <a class="hd__menu" href="#site-index" data-r5="menu-open" aria-controls="menu" aria-expanded="false">目次<span class="hd__menuicon" aria-hidden="true"></span></a>
         </header>
         <main id="main">
@@ -99,14 +98,14 @@ const sections = [
           </ol>
         </nav>
         <dl class="ft__info">
-          <div><dt class="lbl">所在地</dt><dd>{location.address.value}<small>（仮）</small></dd></div>
-          <div><dt class="lbl">営業</dt><dd>平日 <span class="mono">{hours.weekdays.value}</span>／土日祝 <span class="mono">{hours.weekends.value}</span><small>（仮）</small></dd></div>
-          <div><dt class="lbl">定休</dt><dd>{hours.closed.value}<small>（仮）</small></dd></div>
+          <div><dt class="lbl">所在地</dt><dd>{location.address.value}</dd></div>
+          <div><dt class="lbl">営業</dt><dd>平日 <span class="mono">{hours.weekdays.value}</span>／土日祝 <span class="mono">{hours.weekends.value}</span></dd></div>
+          <div><dt class="lbl">定休</dt><dd>{hours.closed.value}</dd></div>
         </dl>
         <p class="ft__note">
-          このサイトはデモです。写真は素材写真（Pexels）で、TRUNK の施術例・お客様・スタッフではありません。記録（事例・コラム）の番号と日付は、デモ用のサンプルから自動で振っています。
+          写真は素材写真（イメージ）で、実際の施術例・お客様・スタッフではありません。
         </p>
-        <p class="ft__base mono"><span>© TRUNK</span><span>{entries.length} RECORDS — DEMO</span></p>
+        <p class="ft__base mono"><span>© TRUNK</span><span>{entries.length} RECORDS</span></p>
       </div>
     </footer>
 
@@ -128,8 +127,8 @@ const sections = [
         ))}
       </ol>
       <div class="menu__foot">
-        <p class="mono"><span data-today-k>更新</span> <time data-today>{todayText}</time>　平日 {hours.weekdays.value}（仮）</p>
-        <a class="btn-reserve" href={reserveHref} data-r5="reserve"><span class="sq" aria-hidden="true"></span>予約案内</a>
+        <p class="mono"><span data-today-k>更新</span> <time data-today>{todayText}</time>　平日 {hours.weekdays.value}</p>
+        <a class="btn-reserve" href={reserveHref} data-r5="reserve">予約する</a>
       </div>
     </div>
 

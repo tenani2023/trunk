@@ -29,7 +29,7 @@ const otherQs = all.filter((x) => x.kind === 'journal' && x.id !== article.id);
   <article class="jr">
     <header class="jr__head">
       <div class="dhead" style="view-transition-name:entry" data-vt-static>
-        <p class="dhead__k mono"><span class="dhead__no">No.{no(e.no)}</span><span>{ymd(d.date)}</span><span class="jp">コラム</span><span class="jp">{d.topics.map(journalTopicLabel).join('・')}</span></p>
+        <p class="dhead__k mono"><span>{ymd(d.date)}</span><span class="jp">コラム</span><span class="jp">{d.topics.map(journalTopicLabel).join('・')}</span></p>
         <h1 class="dhead__h jr__h">{d.title}</h1>
       </div>
     </header>
@@ -40,7 +40,7 @@ const otherQs = all.filter((x) => x.kind === 'journal' && x.id !== article.id);
       {lead?.img && (
         <figure class="jr__fig">
           <a href={lead.href} data-r5="work-link"><Image src={lead.img.src} alt={lead.img.alt} widths={[360, 540, 720]} sizes="(min-width:1024px) 180px, 36vw" format="webp" quality={74} loading="eager" style={lead.img.focus ? `object-position:${lead.img.focus}` : undefined} /></a>
-          <figcaption class="mono">近い髪型の記録　No.{no(lead.no)}<br /><span class="jp">スタイルイメージ／実際の施術例ではありません</span></figcaption>
+          <figcaption class="mono">近い髪型の記録<br /><span class="jp">スタイルイメージ／実際の施術例ではありません</span></figcaption>
         </figure>
       )}
     </section>
@@ -57,7 +57,6 @@ const otherQs = all.filter((x) => x.kind === 'journal' && x.id !== article.id);
       </aside>
       <div class="body prose">
         <Content />
-        <p class="body__demo">この記事は紙面のサンプル（デモ）です。</p>
       </div>
     </div>
 
@@ -67,7 +66,7 @@ const otherQs = all.filter((x) => x.kind === 'journal' && x.id !== article.id);
         <table class="ptable jr__pt">
           <tbody>{menuRows.map(({ n, i }) => <tr><th scope="row">{n}</th><td class="min">{i!.minutes ? `${i!.minutes}分` : ''}</td><td class="yen">{formatYen({ price: i!.price })}<i>{i!.from ? '〜' : ''}</i></td></tr>)}</tbody>
         </table>
-        <p class="jr__s">仮の料金（税込・デモ）</p>
+        <p class="jr__s">税込</p>
       </section>
     )}
 
@@ -80,7 +79,7 @@ const otherQs = all.filter((x) => x.kind === 'journal' && x.id !== article.id);
 
     <div class="jr__cta">
       <p class="jr__ctat">読んで迷ったことは、そのまま相談してください。</p>
-      <a class="btn-reserve" href={reserveHref} data-r5="reserve"><span class="sq" aria-hidden="true"></span>予約案内</a>
+      <a class="btn-reserve" href={reserveHref} data-r5="reserve">予約する</a>
     </div>
 
     {otherQs.length > 0 && (

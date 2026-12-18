@@ -955,3 +955,67 @@ h1, h2, .rec__t, .row__title, .win__title, .dhead__h, .ph__h, .intro__h, .sec__t
   .win--cover .win__stage > img { scale: 1; object-position: 50% 12% !important; }
   .intro__h { font-size: 24px; }
 }
+
+/* =====================================================================
+   v5（仕上げ）：読む負担を減らし、写真と予約を近づける
+   ===================================================================== */
+:root { --meta: 'IBM Plex Mono', 'Zen Kaku Gothic New', ui-monospace, monospace; --mono: 'IBM Plex Mono', 'Zen Kaku Gothic New', ui-monospace, monospace; }
+.sq { display: none !important; }
+
+/* 予約：はっきりした一つのボタン（ヘッダー・本文とも同じ形） */
+.hd__reserve { display: inline-flex !important; align-items: center; height: 36px; padding: 0 16px !important; background: var(--ink); color: var(--paper) !important; font-size: 13px; font-weight: 500; letter-spacing: 0.08em; transition: opacity var(--t1) linear; }
+.hd__reserve:hover { opacity: 0.85; color: var(--paper) !important; }
+@media (max-width: 1023px) {
+  .hd { gap: 14px; }
+  .hd--cover .hd__reserve { background: var(--paper); color: var(--ink) !important; }
+  .hd-solid .hd--cover .hd__reserve { background: var(--ink); color: var(--paper) !important; }
+}
+.btn-reserve--solid, .go--main { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.btn-reserve { height: 52px; font-size: 14.5px; letter-spacing: 0.1em; }
+@media (hover: hover) { .btn-reserve--solid:hover { background: #2b2b29; color: var(--paper); } }
+
+/* FV：店の言葉は一段に */
+.intro__h { font-size: 26px; line-height: 1.45; }
+.intro__p { margin-top: 12px; font-size: 14px; line-height: 1.9; color: var(--ink-2); max-width: none; }
+@media (max-width: 767px) {
+  .intro { padding-top: 18px; }
+  .intro__k { order: 1; font-size: 13px; }
+  .intro__h { order: 2; font-size: 22px; margin-top: 6px; }
+  .intro__p { order: 3; font-size: 13.5px; margin-top: 6px; }
+  .intro__p br { display: none; }
+  .intro__go { order: 4; margin-top: 14px; }
+  .win--cover .win__stage { height: calc(100svh - var(--demo) - 400px); min-height: 250px; }
+  .win--cover .win__note { margin-top: 2px; font-size: 11px; }
+}
+@media (min-width: 1024px) { .intro__h { font-size: clamp(30px, 2.5vw, 38px); } .intro { padding-top: 64px; } }
+
+/* 最近の髪型（2件）＋新しい記録（3件）＋すべてへ */
+.rec__h--2 { margin-top: 40px; }
+.rec__list { grid-template-columns: 1fr 1fr; }
+.rec__i:first-child { grid-column: auto; }
+.rec__i:first-child .rec__ph { aspect-ratio: 4 / 5; }
+.rec__i:first-child .rec__t, .rec__t { font-size: 16px; }
+.rec .ix { margin: 0 calc(var(--m) * -1); }
+.rec__all { display: flex; flex-wrap: wrap; gap: 6px 28px; margin-top: 22px; }
+.more--sub { border-color: var(--rule-2); color: var(--ink-2); }
+@media (min-width: 1024px) {
+  .rec__list { display: block; }
+  .rec__t, .rec__i:first-child .rec__t { font-size: 19px; }
+}
+
+/* 詳細：題 22px、本文 15px、日付など 12px */
+.dhead__h { font-size: 22px; line-height: 1.55; }
+.dhead__lead { font-size: 15px; }
+.dhead__k { font-size: 12px; gap: 12px; margin-top: 12px; }
+@media (min-width: 1024px) { .dhead { padding: 56px var(--m) 28px; } .dhead__h { font-size: 26px; } }
+.notes__v { font-size: 15px; }
+.spec dd { font-size: 14.5px; }
+
+/* 写真と余白で：罫線を減らす */
+.mon { border-bottom-color: var(--rule); }
+.sec__h { border-top-color: var(--rule-2); }
+.btn-reserve { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+@media (hover: hover) { .btn-reserve:hover { background: #2b2b29; color: var(--paper); } }
+h1, h2, .win__title, .rec__t, .row__title, .sheet__t, .pn__t, .qa__t, .dhead__h, .ph__h { text-wrap: balance; }
+.nw { white-space: nowrap; } .demo__tag { letter-spacing: 0.04em; font-family: var(--jp); font-weight: 500; }
+.demo__tag { white-space: nowrap; flex: none; }

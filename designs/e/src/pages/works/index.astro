@@ -6,7 +6,7 @@ import { area } from '@/data/site';
 const works = (await getEntries()).filter((e) => e.kind === 'work');
 const oldest = works[works.length - 1]!;
 ---
-<Base title="施術事例" page="works" description={`${area.city}の美容室 TRUNK の施術事例（デモ）。写真と、つくり方の判断を記録しています。`}>
+<Base title="施術事例" page="works" description={`${area.city}の美容室 TRUNK の施術事例。写真と、つくり方の判断を記録しています。`}>
   <header class="ph wph">
     <p class="ph__k"><b>施術事例</b><span>{works.length}件</span><span>{ymd(oldest.date)} — {ymd(works[0]!.date)}</span></p>
     <h1 class="ph__h">写真と、そのとき<br class="sp" />何を考えたか。</h1>

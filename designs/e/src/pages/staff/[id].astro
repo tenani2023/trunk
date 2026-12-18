@@ -16,8 +16,8 @@ const nW = mine.filter((e) => e.kind === 'work').length;
 const nJ = mine.length - nW;
 const others = staff.filter((x) => x.id !== s.id);
 ---
-<Base split page="staff-detail" title={`${s.name}（${s.role}）`} description={`${s.tagline} — 美容室 TRUNK の${s.role}（デモのプロフィール）。`}>
-  <Window slot="window" img={{ src: ph.src, alt: ph.alt, focus: ph.focus }} vt="win" mono no={`${String(i + 1).padStart(2, '0')} / ${String(staff.length).padStart(2, '0')}`} date={s.nameEn} note="デモ用プロフィール写真・実際のスタッフではありません" />
+<Base split page="staff-detail" title={`${s.name}（${s.role}）`} description={`${s.tagline} — 美容室 TRUNK の${s.role}。`}>
+  <Window slot="window" img={{ src: ph.src, alt: ph.alt, focus: ph.focus }} vt="win" mono no={`${String(i + 1).padStart(2, '0')} / ${String(staff.length).padStart(2, '0')}`} date={s.nameEn} note="写真はイメージです（実在のスタッフではありません）" />
   <article>
     <header class="dhead" style="view-transition-name:entry">
       <p class="dhead__k mono"><span class="dhead__no">{String(i + 1).padStart(2, '0')}</span><span class="jp">{s.role}</span><span>{s.nameEn}</span></p>
@@ -31,11 +31,10 @@ const others = staff.filter((x) => x.id !== s.id);
       <div><dt>得意</dt><dd>{s.specialties.join('・')}</dd></div>
       <div><dt>相談</dt><dd>{s.askMe}</dd></div>
       <div><dt>記録</dt><dd><span class="mono">{nW}</span> 事例　<span class="mono">{nJ}</span> コラム</dd></div>
-      <div><dt>指名</dt><dd>{s.nominatable ? `できます${nomFee ? `（指名料 ${formatYen(nomFee)}・仮）` : ''}` : 'アシスタントのため指名は受けていません'}</dd></div>
+      <div><dt>指名</dt><dd>{s.nominatable ? `できます${nomFee ? `（指名料 ${formatYen(nomFee)}）` : ''}` : 'アシスタントのため指名は受けていません'}</dd></div>
     </dl>
     <div class="st__cta">
-      <a class="btn-reserve" href={reserveHref} data-r5="reserve"><span class="sq" aria-hidden="true"></span>{s.nominatable ? `${s.name.split(' ')[0]}に相談する（予約案内）` : '予約案内'}</a>
-      <p>デモのため、予約は送信されません。</p>
+      <a class="btn-reserve" href={reserveHref} data-r5="reserve"><span class="sq" aria-hidden="true"></span>{s.nominatable ? `${s.name.split(' ')[0]}を指名して予約する` : '予約する'}</a>
     </div>
     {mine.length > 0 && (
       <section class="st__ix" aria-labelledby="mine-h">

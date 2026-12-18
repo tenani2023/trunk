@@ -7,23 +7,22 @@ import { location, hours, contact, area, reserveHref, brand } from '@/data/site'
 const main = mediaR5ByKey['space-concrete']!;
 const more = ['space-chairs', 'space-light-wall', 'space-mirror'].map((k) => mediaR5ByKey[k]!);
 ---
-<Base split page="salon" title="サロン・アクセス" description={`美容室 TRUNK（${area.pref}${area.city}）の店舗情報（仮）。`}>
-  <Window slot="window" img={{ src: main.src, alt: main.alt, focus: main.focus }} vt="win" no="店" date={`${area.pref}${area.city}`} note="空間イメージ・店舗ではありません" />
+<Base split page="salon" title="サロン・アクセス" description={`美容室 TRUNK（${area.pref}${area.city}）の店舗情報。`}>
+  <Window slot="window" img={{ src: main.src, alt: main.alt, focus: main.focus }} vt="win" no="店" date={`${area.pref}${area.city}`} note="空間イメージ（店舗の写真ではありません）" />
   <header class="ph" style="view-transition-name:entry" data-vt-static>
     <p class="ph__k"><b>サロン・アクセス</b><span>{area.city}</span></p>
     <h1 class="ph__h">{area.city}の、<br class="sp" />光の入る小さな店。</h1>
     <p class="ph__p">{brand.concept[1]}</p>
-    <p class="ph__p dn">店舗の住所・営業時間・写真は、確定後に差し替えます（現在は仮の表示です）。</p>
   </header>
   <div class="sl">
     <dl class="spec">
-      <div><dt>所在地</dt><dd>{location.postal.value}<br />{location.address.value}<small>仮</small></dd></div>
-      <div><dt>アクセス</dt><dd>{location.access.value}<small>仮</small></dd></div>
-      <div><dt>営業</dt><dd>平日 <span class="mono">{hours.weekdays.value}</span><br />土日祝 <span class="mono">{hours.weekends.value}</span><small>仮</small></dd></div>
-      <div><dt>最終受付</dt><dd>{hours.lastEntry.value}<small>仮</small></dd></div>
-      <div><dt>定休</dt><dd>{hours.closed.value}<small>仮</small></dd></div>
-      <div><dt>電話</dt><dd>{contact.phoneDisplay.value}</dd></div>
-      <div><dt>支払い</dt><dd>{contact.payment.value.join('・')}<small>仮</small></dd></div>
+      <div><dt>所在地</dt><dd>{location.postal.value}<br />{location.address.value}</dd></div>
+      <div><dt>アクセス</dt><dd>{location.access.value}</dd></div>
+      <div><dt>営業</dt><dd>平日 <span class="mono">{hours.weekdays.value}</span><br />土日祝 <span class="mono">{hours.weekends.value}</span></dd></div>
+      <div><dt>最終受付</dt><dd>{hours.lastEntry.value}</dd></div>
+      <div><dt>定休</dt><dd>{hours.closed.value}</dd></div>
+      <div><dt>電話</dt><dd>{contact.phoneDisplay.value.replace('（デモ表示）', '')}</dd></div>
+      <div><dt>支払い</dt><dd>{contact.payment.value.join('・')}</dd></div>
       <div><dt>近く</dt><dd>{area.nearby.join('・')}からも</dd></div>
     </dl>
     <p class="map">地図は、住所が確定してから表示します。</p>
@@ -31,7 +30,7 @@ const more = ['space-chairs', 'space-light-wall', 'space-mirror'].map((k) => med
       {more.map((m) => <li><Image src={m.src} alt={m.alt} widths={[320, 480, 640]} sizes="(min-width:1024px) 17vw, 31vw" format="webp" quality={72} style={m.focus ? `object-position:${m.focus}` : undefined} /></li>)}
     </ul>
     <p class="cap">空間イメージ・店舗ではありません</p>
-    <a class="btn-reserve sl__btn" href={reserveHref} data-r5="reserve"><span class="sq" aria-hidden="true"></span>予約案内</a>
+    <a class="btn-reserve sl__btn" href={reserveHref} data-r5="reserve">予約する</a>
   </div>
 </Base>
 <style>
