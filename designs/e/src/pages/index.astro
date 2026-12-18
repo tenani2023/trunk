@@ -85,6 +85,7 @@ const priceRows = [
     <IndexList entries={show} coverNo={cover.no} filters="kind" id="index" spLimit={8} months noSample />
   </section>
 
+  <div slot="after" class="after">
   <section class="sec" id="people" aria-labelledby="people-h" data-peek-section {...people[0]!.peek}>
     <header class="sec__h"><span class="sec__no">02</span><h2 class="sec__t" id="people-h">スタッフ</h2><p class="sec__p">相談したいことから、担当を選べます。指名がなくても大丈夫です。</p></header>
     <div class="sec__body">
@@ -149,6 +150,7 @@ const priceRows = [
       <p class="closing__s">デモのため、予約は送信されません。</p>
     </div>
   </section>
+  </div>
 </Base>
 
 <style>

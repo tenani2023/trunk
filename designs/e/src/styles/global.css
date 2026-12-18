@@ -922,3 +922,22 @@ h1, .rec__t, .row__title, .win__title, .dhead__h, .ph__h, .intro__h { font-featu
   .person__a { font-size: 13px; }
 }
 @media (min-width: 1024px) and (max-width: 1599px) { .people { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; } }
+
+/* v3 (2)：SP の最初の画面に店の紹介とボタン、見出しの字間、PC の分割は目次まで */
+h1, h2, .rec__t, .row__title, .win__title, .dhead__h, .ph__h, .intro__h, .sec__t, .qa__t, .ans__t { letter-spacing: 0.01em; }
+@media (max-width: 1023px) {
+  .win--cover .win__stage { height: calc(100svh - var(--demo) - 340px); min-height: 400px; max-height: 560px; }
+  .win--cover .win__title { font-size: 20px; line-height: 1.5; }
+  .win--cover .win__cap { padding-top: 12px; }
+  .win--cover .win__note { margin-top: 4px; }
+  .intro { display: flex; flex-direction: column; padding-top: 20px; }
+  .intro__k { order: 1; margin-bottom: 0; }
+  .intro__go { order: 2; margin-top: 12px; }
+  .intro__h { order: 3; margin-top: 28px; font-size: 21px; line-height: 1.6; }
+}
+.after { padding-top: 1px; }
+@media (min-width: 1024px) {
+  .after { max-width: 1120px; margin: 0 auto; }
+  .after .sec__body { padding-left: calc(var(--m) + 60px); padding-right: var(--m); }
+  .after .sec { margin-top: 140px; }
+}
