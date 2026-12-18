@@ -1,45 +1,20 @@
 ---
-import PageHead from '../../components/PageHead.astro';
-import { mediaR5ByKey as M } from '@/data/media-r5';
 import Base from '../../layouts/Base.astro';
-import { staff } from '@/data/staff';
-import { journalPath, journalTopicLabel } from '@/data/works';
-import { getJournal, formatDate } from '@/lib/works';
+import Slate from '../../components/Slate.astro';
+import NoteList from '../../components/NoteList.astro';
+import { mediaR5ByKey as M } from '@/data/media-r5';
+import { getJournal } from '@/lib/works';
 const notes = await getJournal();
-const who = (id: string) => staff.find((s) => s.id === id)?.name ?? '';
 ---
-<Base title="コラム" description="草津の美容室 TRUNK のコラム。来店前によく聞かれることに、スタッフが短く答えます。" tone="night">
-  <section class="wrap" data-tone="night" data-time="21:00" data-word="閉店後">
-    <PageHead label="窓の光" media={M['hero-shoji-wide']!} pre="Notes" title="閉店後のノート" focus="50% 50%">
-      <p class="lede">髪の悩みとお手入れ。来店の前によく聞かれることに、スタッフが短く答えます。</p>
-    </PageHead>
-    <ol class="list">
-      {notes.map((a) => (
-        <li><a href={journalPath(a.id)}>
-          <span class="la d">{formatDate(a.data.date)}</span>
-          <span class="t">{a.data.title}</span>
-          <span class="a">{a.data.answer}</span>
-          <span class="m">{a.data.topics.map(journalTopicLabel).join('・')} ／ {who(a.data.authorId)}</span>
-        </a></li>
-      ))}
-    </ol>
+<Base title="コラム" chapter="04 — Notes" description="草津の美容室 TRUNK のコラム。来店前によく聞かれることに、スタッフが短く答えます。">
+  <Slate n="04" en="Notes" jp="コラム" media={M['hero-shoji-wide']!} focus="50% 50%" caption="イメージ写真（店舗ではありません）" short>
+    <p class="lede">髪の悩みとお手入れ。来店の前によく聞かれることに、スタッフが短く答えます。</p>
+  </Slate>
+  <section class="wrap" data-chapter="04 — Notes">
+    <NoteList notes={notes} />
   </section>
 </Base>
 <style>
-  .wrap { padding: 0 0 80px; }
-  .list { margin-left: var(--pad) !important; margin-right: var(--pad) !important; }
-  .h1 { margin: 24px 0 18px; font-weight: 500; font-size: clamp(28px, 8vw, 52px); letter-spacing: 0.2em; line-height: 1.5; }
-  .list { margin-top: 40px; border-top: 1px solid var(--line); }
-  .list a { display: grid; gap: 8px; padding: 30px 0 28px; border-bottom: 1px solid var(--line); }
-  .d { font-size: 15px; color: var(--mute); }
-  .t { font-size: clamp(18px, 4.8vw, 24px); letter-spacing: 0.1em; line-height: 1.7; }
-  .a { font-size: 14px; line-height: 2; color: var(--mute); max-width: 34em; }
-  .m { font-size: 11.5px; letter-spacing: 0.14em; color: var(--mute); }
-  .list a:hover .t { opacity: 0.75; }
-  @media (min-width: 1024px) {
-    .wrap { padding: 0 0 88px; } .list { margin-left: 8vw !important; margin-right: 8vw !important; }
-    .list a { grid-template-columns: 10em 1fr 1fr; column-gap: 3vw; align-items: baseline; }
-    .a, .m { grid-column: 3; }
-    .t { grid-column: 2; grid-row: 1 / 3; }
-  }
+  .wrap { padding: 72px var(--pad) 120px; }
+  @media (min-width: 1024px) { .wrap { padding: 96px 8vw 160px; } }
 </style>

@@ -1,105 +1,112 @@
-/* D — CINEMATIC / 湖の光
-   一日の光をスクロールでたどる映画。色は「時刻」で決まり、画面は「場面（scene）」で区切る。
-   書体: 和文 Shippori Mincho B1（字幕・語り・本文）／欧文 Cormorant Garamond（場面番号・クレジット・時刻、ほぼイタリック）
-   動き: 1 種類のイージング（expo-out）。時間は 3 段（0.3s 操作／0.9s 出現／1.4s 色と光）。 */
-
-@font-face { font-family: 'Shippori D'; font-weight: 400; font-style: normal; font-display: swap; src: url(/type/shippori-400.woff2) format('woff2'); }
-@font-face { font-family: 'Shippori D'; font-weight: 500; font-style: normal; font-display: swap; src: url(/type/shippori-500.woff2) format('woff2'); }
-@font-face { font-family: 'Cormorant D'; font-weight: 300 700; font-style: normal; font-display: swap; src: url(/type/cormorant-garamond-latin-wght-normal.woff2) format('woff2-variations'); }
-@font-face { font-family: 'Cormorant D'; font-weight: 300 700; font-style: italic; font-display: swap; src: url(/type/cormorant-garamond-latin-wght-italic.woff2) format('woff2-variations'); }
+/* D — TITLE SEQUENCE。映写室の黒、タイトルの白、タングステンの琥珀を 1 色だけ。 */
+@font-face { font-family: 'Archivo T'; src: url('/type/archivo-wdth.woff2') format('woff2-variations'); font-weight: 100 900; font-stretch: 62% 125%; font-display: swap; }
+@font-face { font-family: 'Cormorant T'; src: url('/type/cormorant-garamond-latin-wght-italic.woff2') format('woff2-variations'); font-weight: 300 700; font-style: italic; font-display: swap; }
+@font-face { font-family: 'Shippori T'; src: url('/type/shippori-500.woff2') format('woff2'); font-weight: 400 600; font-display: swap; }
 
 :root {
-  --jp: 'Shippori D', 'Hiragino Mincho ProN', 'Yu Mincho', 'YuMincho', serif;
-  --la: 'Cormorant D', 'Cormorant Garamond', 'Times New Roman', serif;
+  --ink: #0b0b0a;
+  --ink-2: #151513;
+  --paper: #ebe6db;
+  --fg: #ece8df;
+  --mute: #b0aca3;
+  --line: rgba(236, 232, 223, 0.16);
+  --amber: #e2a457;
+  --la: 'Archivo T', 'Helvetica Neue', Arial, sans-serif;
+  --it: 'Cormorant T', 'Times New Roman', serif;
+  --jp: 'Shippori T', 'Hiragino Mincho ProN', 'Yu Mincho', serif;
+  --pad: clamp(20px, 5.4vw, 88px);
+  --hdr: 64px;
   --ease: cubic-bezier(0.16, 1, 0.3, 1);
-  --t-op: 0.3s;
-  --t-in: 0.9s;
-  --t-light: 1.4s;
-  --pad: clamp(20px, 5.4vw, 72px);
-  --bar: clamp(64px, 8.5svh, 120px); /* シネマスコープの帯 */
-  --ink: #07080a;
-  --hdr: 84px; /* DEMO の帯 20px ＋ ヘッダー 64px */
+  --cut: cubic-bezier(0.76, 0, 0.24, 1);
+  /* シネスコ（2.39:1）の帯の高さ。画面がシネスコより横長なら 0 */
+  --lb: max(0px, calc((100svh - 100vw / 2.39) / 2));
+  color-scheme: dark;
 }
-
-/* 時刻ごとの色の値は lib/film.ts（Base.astro が [data-tone] の規則として書き出す） */
-
-/* JS なし・動き抑制: 場面ごとの色をそのまま使う（段階的に切り替わる） */
-[data-tone] { background: var(--s-bg); color: var(--s-fg); --mute: var(--s-mute); --line: var(--s-line); --tint: var(--s-tint); }
-/* JS あり: 場面の背景を透明にして、時刻で連続して移る全体の色を見せる */
-html.ambient [data-tone] { background: transparent; color: var(--fg); --mute: var(--g-mute); --line: var(--g-line); --tint: var(--g-tint); }
-html.ambient body { background: var(--bg); color: var(--fg); }
-
 *, *::before, *::after { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; scroll-padding-top: 96px; }
-@media (min-width: 1024px) { :root { --hdr: 96px; } }
+* { margin: 0; padding: 0; }
+html { background: var(--ink); color: var(--fg); -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 body {
-  margin: 0; background: #0e1317; color: #dfe4e6;
-  font-family: var(--jp); font-size: 15.5px; line-height: 2; letter-spacing: 0.04em;
-  font-feature-settings: 'palt' 0; -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility;
-  font-kerning: normal; overflow-x: clip;
+  font-family: var(--jp); font-weight: 500; font-size: 15.5px; line-height: 2; letter-spacing: 0.06em;
+  font-feature-settings: 'palt' 0; -webkit-font-smoothing: antialiased; min-height: 100svh; overflow-x: clip;
+  font-kerning: normal; line-break: strict; word-break: normal; overflow-wrap: anywhere;
 }
-@media (min-width: 1024px) { body { font-size: 16px; } }
-img, video { display: block; max-width: 100%; height: auto; }
-a { color: inherit; text-decoration: none; }
-a:focus-visible, button:focus-visible, summary:focus-visible { outline: 1px solid currentColor; outline-offset: 4px; }
-button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
-h1, h2, h3, p, figure, ul, ol, dl, dd { margin: 0; padding: 0; }
+img, video { display: block; max-width: 100%; }
+a { color: inherit; text-decoration: none; -webkit-tap-highlight-color: transparent; }
+button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
 ul, ol { list-style: none; }
-/* 和文の見出し・短い文は文節で折り返す（対応ブラウザのみ） */
-h1, h2, h3, .lede, .pk-t, .sh-t, .n-t, .cm-tag, .m-tag { word-break: auto-phrase; text-wrap: pretty; }
-::selection { background: rgba(200, 170, 120, 0.4); }
-
-.skip { position: absolute; left: 12px; top: -60px; z-index: 100; background: #fff; color: #000; padding: 8px 12px; font-size: 13px; }
+::selection { background: var(--amber); color: var(--ink); }
+:focus-visible { outline: 2px solid var(--amber); outline-offset: 3px; }
+.vh { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.skip { position: fixed; left: 12px; top: -60px; z-index: 300; padding: 10px 16px; background: var(--fg); color: var(--ink); }
 .skip:focus { top: 12px; }
-.vh { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+main { position: relative; z-index: 1; display: block; }
 
-/* ---- 文字の役割 ---- */
-.la { font-family: var(--la); font-style: italic; letter-spacing: 0.02em; font-feature-settings: 'lnum' 1, 'tnum' 1; }
-.slate { font-family: var(--la); font-style: italic; font-size: 16px; line-height: 1.3; letter-spacing: 0.04em; color: var(--mute); font-feature-settings: 'lnum' 1, 'tnum' 1; }
-.slate b { font-weight: 500; color: var(--fg); font-style: normal; letter-spacing: 0.12em; font-size: 11px; text-transform: uppercase; margin-right: 0.6em; }
-.slate .jp { font-family: var(--jp); font-style: normal; font-size: 11.5px; letter-spacing: 0.2em; margin-left: 0.8em; }
-.label { font-family: var(--jp); font-size: 12px; letter-spacing: 0.2em; color: var(--mute); }
-.tate {
-  writing-mode: vertical-rl; text-orientation: mixed; font-family: var(--jp); font-weight: 500;
-  font-size: clamp(19px, 5.4vw, 30px); line-height: 2.05; letter-spacing: 0.22em; font-feature-settings: 'vpal' 0;
+/* ---------- 書体の役 ---------- */
+.la { font-family: var(--la); font-style: normal; letter-spacing: 0; }
+.it { font-family: var(--it); font-style: italic; font-weight: 400; letter-spacing: 0.01em; }
+.mono { font-family: var(--la); font-stretch: 75%; font-weight: 500; font-variant-numeric: tabular-nums; letter-spacing: 0.08em; text-transform: uppercase; font-size: 11.5px; }
+.big { font-family: var(--la); font-weight: 800; font-stretch: 62%; line-height: 0.82; letter-spacing: -0.01em; text-transform: uppercase; overflow-wrap: normal; word-break: keep-all; white-space: nowrap; }
+.tate { writing-mode: vertical-rl; text-orientation: mixed; letter-spacing: 0.3em; }
+.lede { font-size: clamp(16px, 1.25vw, 19px); line-height: 2.1; letter-spacing: 0.08em; max-width: 30em; }
+.small { font-size: 14px; line-height: 1.9; color: var(--mute); letter-spacing: 0.04em; }
+.demo-tag { display: inline-block; font-size: 12px; letter-spacing: 0.04em; color: var(--mute); line-height: 1.6; }
+.amber { color: var(--amber); }
+
+/* ---------- 写真（Plate） ---------- */
+.plate { position: relative; overflow: hidden; background: #121210; --a: 1; --rv: 1; --z: 1; --sk: 0; }
+.plate picture { display: contents; }
+.plate img { width: 100%; height: 100%; object-fit: cover; object-position: var(--fp, 50% 40%); opacity: var(--a); clip-path: inset(calc((1 - var(--rv)) * 50%) 0); transform: scale(var(--z)) skewX(calc(var(--sk) * 1deg)); }
+.plate.is-gl { background: transparent; }
+.plate.is-gl img { opacity: 0 !important; }
+html.rm .plate img { transform: none; clip-path: none; }
+@media (min-width: 1024px) { .plate img { object-position: var(--fpw, var(--fp, 50% 40%)); } }
+
+/* ---------- 合図（リンク） ---------- */
+.cue { display: inline-flex; align-items: center; gap: 14px; padding: 16px 0 14px; position: relative; font-size: 15px; letter-spacing: 0.14em; }
+.cue::after { content: ''; position: absolute; left: 0; right: 0; bottom: 6px; height: 1px; background: currentColor; transform-origin: right; transition: transform 0.6s var(--ease); }
+.cue:hover::after { transform: scaleX(0); transform-origin: left; }
+.cue .mono { color: var(--mute); }
+.cue .arr { font-family: var(--la); transition: transform 0.5s var(--ease); }
+.cue:hover .arr { transform: translateX(6px); }
+.btn {
+  display: inline-flex; align-items: center; justify-content: space-between; gap: 28px; min-height: 64px; padding: 0 28px;
+  background: var(--fg); color: var(--ink); font-size: 15.5px; letter-spacing: 0.14em; border-radius: 999px; position: relative; overflow: hidden;
 }
-.tate .ws { display: block; }
-.lede { font-size: clamp(16px, 4.2vw, 18px); line-height: 2.05; letter-spacing: 0.05em; max-width: 26em; }
-.small { font-size: 13.5px; line-height: 1.9; letter-spacing: 0.04em; color: var(--mute); }
-.demo-tag { display: inline-block; font-size: 11.5px; letter-spacing: 0.06em; line-height: 1.6; color: var(--mute); }
-.film-toggle { position: absolute; z-index: 4; right: 8px; top: 8px; min-height: 40px; padding: 8px 12px; font-size: 12px; letter-spacing: 0.12em; color: #efece6; background: rgba(7, 8, 10, 0.6); }
-.film-toggle:hover { color: #fff; }
+.btn .mono { color: inherit; opacity: 0.6; }
+.btn::before { content: ''; position: absolute; inset: 0; background: var(--amber); transform: translateY(101%); transition: transform 0.6s var(--ease); border-radius: inherit; }
+.btn:hover::before { transform: none; }
+.btn > * { position: relative; }
 
-/* ---- 写真の「色の調子」（時刻のグレード） ---- */
-.grade { position: relative; overflow: hidden; background: #111; }
-.grade > img, .grade > video, .grade > picture > img { width: 100%; height: 100%; object-fit: cover; }
-.grade::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: var(--tint); mix-blend-mode: soft-light; }
+/* ---------- 分割文字（JS が span に分ける） ---------- */
+.ch { display: inline-block; will-change: transform; }
+.ln { display: block; overflow: hidden; padding: 0.04em 0 0.16em; margin: -0.04em 0 -0.16em; }
+.ln > span { display: block; }
 
-/* ---- 出現（溶明）。JS がある時だけ隠してから出す ---- */
-html.reveal [data-reveal] { opacity: 0; transform: translateY(12px); transition: opacity var(--t-in) var(--ease), transform var(--t-in) var(--ease); transition-delay: calc(var(--d, 0) * 80ms); }
-html.reveal [data-reveal].is-in { opacity: 1; transform: none; }
+/* ---------- 黒帯（レターボックス）とスリット ---------- */
+.lb { position: absolute; left: 0; right: 0; height: var(--lb); background: var(--ink); z-index: 3; pointer-events: none; }
+.lb-t { top: 0; transform-origin: top; }
+.lb-b { bottom: 0; transform-origin: bottom; }
 
-/* ---- 文字リンク ---- */
-.cue { display: inline-flex; align-items: baseline; gap: 0.9em; font-size: 14px; letter-spacing: 0.16em; padding-bottom: 6px; border-bottom: 1px solid var(--line); transition: border-color var(--t-op) var(--ease); }
-.cue .la { font-size: 16px; letter-spacing: 0.02em; color: var(--mute); }
-.cue:hover { border-color: currentColor; }
-.cue .arr { display: inline-block; transition: transform var(--t-op) var(--ease); }
-.cue:hover .arr { transform: translateX(4px); }
+/* ---------- 共通のセクション ---------- */
+.sec { position: relative; padding: clamp(96px, 14vh, 160px) var(--pad); }
+.eyebrow { display: flex; gap: 14px; align-items: baseline; color: var(--mute); }
+.eyebrow b { color: var(--amber); font-weight: 500; }
+.rule { height: 1px; background: var(--line); transform-origin: left; }
 
-/* ---- ページ遷移: 黒へ短く沈んでから次の場面（cross-document View Transitions） ---- */
-@view-transition { navigation: auto; }
-::view-transition { background: var(--ink); }
-/* ページ遷移は「黒みを一瞬はさむカット」: 旧画面 0.12 秒 → 黒 0.1 秒 → 新画面（フェードしない） */
-::view-transition-old(root) { animation: cut-out 0.12s steps(1, end) both; }
-::view-transition-new(root) { animation: cut-in 0.22s steps(1, end) both; }
-::view-transition-group(hdr) { animation: none; }
-::view-transition-old(hdr) { animation: none; opacity: 0; }
-::view-transition-new(hdr) { animation: none; }
-@keyframes cut-out { to { opacity: 0; } }
-@keyframes cut-in { from { opacity: 0; } }
-
+/* ---------- 動き抑制・JS なし ---------- */
 @media (prefers-reduced-motion: reduce) {
-  @view-transition { navigation: none; }
-  *, *::before, *::after { animation-duration: 0.001s !important; animation-delay: 0s !important; transition-duration: 0.001s !important; transition-delay: 0s !important; }
-  html.reveal [data-reveal] { opacity: 1; transform: none; }
+  *, *::before, *::after { animation-duration: 0.001s !important; transition-duration: 0.001s !important; scroll-behavior: auto !important; }
 }
+html.has-af, html.has-af a, html.has-af button { cursor: none; }
+
+/* ---------- クレジット（役の名 ／ 値。映画のクレジットの組み方） ---------- */
+.credits { display: grid; gap: 12px; }
+.credits > div { display: grid; grid-template-columns: minmax(6.5em, 1fr) 1.6fr; gap: 22px; align-items: baseline; }
+.credits dt { text-align: right; font-family: var(--it); font-style: italic; font-size: 19px; color: var(--mute); letter-spacing: 0.01em; line-height: 1.4; }
+.credits dt .jp { font-family: var(--jp); font-style: normal; font-size: 11px; letter-spacing: 0.2em; display: block; }
+.credits dd { font-size: 15.5px; line-height: 1.85; letter-spacing: 0.06em; }
+.credits dd .la { font-size: 20px; font-weight: 600; font-stretch: 80%; }
+.ul { border-bottom: 1px solid currentColor; padding-bottom: 1px; }
+.bullets { display: grid; gap: 8px; font-size: 13px; line-height: 1.9; color: var(--mute); }
+.bullets li { padding-left: 1.4em; position: relative; }
+.bullets li::before { content: '—'; position: absolute; left: 0; }

@@ -1,51 +1,45 @@
 ---
-/** 予約について。受付の窓口（URL・電話）が決まるまでは、案内だけを出す（送信はしない）。 */
-import PageHead from '../components/PageHead.astro';
-import { mediaR5ByKey as M } from '@/data/media-r5';
+/** 予約について。受付の窓口（URL・電話）が決まるまでは案内だけ（送信はしない）。 */
 import Base from '../layouts/Base.astro';
+import Slate from '../components/Slate.astro';
+import { mediaR5ByKey as M } from '@/data/media-r5';
 import { hours, reserveChannels } from '@/data/site';
 import { menuNotes } from '@/data/menu';
 import { staff } from '@/data/staff';
 ---
-<Base title="予約について" description="美容室 TRUNK の予約方法のご案内。" tone="night">
-  <section class="wrap" data-tone="night" data-time="19:30" data-word="予約">
-    <div class="phw"><PageHead label="席" media={M['space-concrete']!} pre="Reserve" title="予約について" caption="空間イメージ（店内ではありません）" focus="50% 60%" /></div>
-    <div class="tx">
-      {reserveChannels.length > 0 ? (
-        <ul class="ch">{reserveChannels.map((c) => <li><a class="cue" href={c.href} rel="noopener">{c.label}<span class="arr" aria-hidden="true">→</span></a></li>)}</ul>
-      ) : (
-        <p class="lede">Web・LINE・お電話での受付方法を、ここでご案内します（準備中）。このページから予約は送信されません。</p>
-      )}
-      <dl class="credits">
-        <div><dt>営業時間</dt><dd>平日 {hours.weekdays.value}<br />土日祝 {hours.weekends.value}</dd></div>
-        <div><dt>最終受付</dt><dd>{hours.lastEntry.value}</dd></div>
-        <div><dt>定休日</dt><dd>{hours.closed.value}</dd></div>
-        <div><dt>指名</dt><dd>{staff.filter((s) => s.nominatable).map((s) => s.name).join('・')}</dd></div>
-      </dl>
-      <ul class="notes">{menuNotes.slice(3).concat(menuNotes.slice(1, 2)).map((n) => <li>{n}</li>)}</ul>
-    </div>
-    <p class="tate h" aria-hidden="true">明日の光の<span class="ws">時間に。</span></p>
+<Base title="予約について" chapter="06 — Reserve" description="美容室 TRUNK の予約方法のご案内。">
+  <Slate n="06" en="Reserve" jp="予約について" media={M['space-concrete']!} focus="50% 60%" caption="空間イメージ（店内ではありません）" short>
+    {reserveChannels.length > 0
+      ? <p class="lede">下の窓口から予約できます。</p>
+      : <p class="lede">Web・LINE・お電話での受付方法を、ここでご案内します（準備中）。このページから予約は送信されません。</p>}
+  </Slate>
+  <section class="rs" data-chapter="06 — Reserve">
+    {reserveChannels.length > 0 && (
+      <ul class="ch">{reserveChannels.map((c) => <li><a class="btn" href={c.href} rel="noopener" data-magnetic><span>{c.label}</span><span class="la">→</span></a></li>)}</ul>
+    )}
+    <ol class="steps">
+      <li><span class="mono amber">01</span><span class="st-t">担当を決める</span><span class="st-d">指名できるのは {staff.filter((s) => s.nominatable).map((s) => s.name).join('・')}。迷ったら、相談したいことから選べます。</span></li>
+      <li><span class="mono amber">02</span><span class="st-t">時間の目安</span><span class="st-d">{menuNotes[3]}</span></li>
+      <li><span class="mono amber">03</span><span class="st-t">料金の目安</span><span class="st-d">{menuNotes[1]}</span></li>
+    </ol>
+    <dl class="credits" data-fx="wipe">
+      <div><dt>Hours<span class="jp">営業時間</span></dt><dd>平日 {hours.weekdays.value}<br />土日祝 {hours.weekends.value}</dd></div>
+      <div><dt>Last entry<span class="jp">最終受付</span></dt><dd>{hours.lastEntry.value}</dd></div>
+      <div><dt>Closed<span class="jp">定休日</span></dt><dd>{hours.closed.value}</dd></div>
+    </dl>
+    <p class="go"><a class="cue" href="/staff" data-r5="staff-link" data-af>スタッフを見る<span class="mono">Cast</span><span class="arr">→</span></a>　<a class="cue" href="/menu" data-af>料金を見る<span class="mono">Programme</span><span class="arr">→</span></a></p>
   </section>
 </Base>
 <style>
-  .wrap { padding: 0 var(--pad) 72px; display: grid; grid-template-columns: 1fr auto; gap: 40px 20px; min-height: 100svh; }
-  .phw { grid-column: 1 / -1; margin: 0 calc(var(--pad) * -1); }
-  .h1 { font-weight: 500; font-size: clamp(24px, 6.8vw, 40px); letter-spacing: 0.18em; line-height: 1.5; }
-  .h { grid-column: 1 / -1; justify-self: end; font-size: clamp(20px, 5.6vw, 32px); color: var(--mute); }
-  .tx { grid-column: 1 / -1; display: grid; gap: 40px; align-content: start; }
-  .credits { display: grid; gap: 14px; border-top: 1px solid var(--line); padding-top: 28px; }
-  .credits div { display: grid; grid-template-columns: 5.5em 1fr; gap: 18px; align-items: baseline; }
-  .credits dt { font-size: 12px; letter-spacing: 0.24em; color: var(--mute); }
-  .credits dd { font-size: 14px; line-height: 1.9; }
-  .notes { display: grid; gap: 8px; font-size: 13px; line-height: 1.9; color: var(--mute); }
-  .notes li { padding-left: 1.3em; position: relative; }
-  .notes li::before { content: '—'; position: absolute; left: 0; }
+  .rs { padding: 72px var(--pad) 120px; display: grid; gap: 64px; max-width: 1100px; margin: 0 auto; }
+  .ch { display: grid; gap: 12px; }
+  .steps { display: grid; gap: 0; border-top: 1px solid var(--line); }
+  .steps li { display: grid; grid-template-columns: 3em 1fr; gap: 4px 12px; padding: 24px 0; border-bottom: 1px solid var(--line); }
+  .st-t { font-size: 19px; letter-spacing: 0.14em; }
+  .st-d { grid-column: 2; font-size: 14.5px; line-height: 2; color: var(--mute); }
+  .go { display: flex; flex-wrap: wrap; gap: 8px 32px; }
   @media (min-width: 1024px) {
-    .wrap { padding: 0 8vw 88px; grid-template-columns: 1fr 34em 1fr; }
-    .phw { margin: 0 -8vw; }
-    .h1 { grid-column: 2; }
-    .tx { grid-column: 2; grid-row: 3; }
-    
-    .h { grid-column: 3; grid-row: 3; justify-self: center; font-size: 36px; }
+    .steps li { grid-template-columns: 4em 14em 1fr; align-items: baseline; }
+    .st-d { grid-column: 3; }
   }
 </style>

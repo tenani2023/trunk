@@ -1,0 +1,51 @@
+---
+/** エンドカード（全ページの最後）。予約の入口・店の情報・章・デモの断り。 */
+import { brand, area, location, hours, contact, reserveHref } from '@/data/site';
+import { reels, isConfirmed } from '~/lib/film';
+---
+<footer class="end" id="footer" data-chapter="END — 予約">
+  <div class="end-top">
+    <p class="mono end-k"><b class="amber">END CARD</b>　{area.pref}{area.city}の{brand.kind}</p>
+    <a class="end-mark" href={reserveHref} data-r5="reserve" data-cursor="book" data-end-mark>
+      <span class="big end-word" aria-hidden="true" data-wdth>Trunk</span>
+      <span class="end-cta"><span>予約について</span><span class="la arr" aria-hidden="true">→</span></span>
+    </a>
+  </div>
+  <div class="end-grid">
+    <dl class="end-info">
+      <div><dt class="mono">Hours</dt><dd>平日 {hours.weekdays.value}<br />土日祝 {hours.weekends.value}</dd></div>
+      <div><dt class="mono">Closed</dt><dd>{hours.closed.value}</dd></div>
+      <div><dt class="mono">Place</dt><dd>{isConfirmed(location.address) ? <>{location.postal.value}<br />{location.address.value}</> : `${area.pref}${area.city}`}</dd></div>
+      {contact.phone && <div><dt class="mono">Tel</dt><dd>{contact.phoneDisplay.value}</dd></div>}
+    </dl>
+    <nav class="end-nav" aria-label="フッター">
+      {reels.map((r) => <a href={r.href} data-af><span class="mono">{r.n}</span>{r.label}</a>)}
+    </nav>
+  </div>
+  <p class="end-demo">公開前の見本です。写真・映像は Pexels のイメージで、写っている人物は TRUNK のスタッフやお客様ではありません。店舗情報・料金は確定前の内容で、予約は送信されません。</p>
+  <p class="mono end-c">© {brand.name} Kusatsu — 2026</p>
+</footer>
+
+<style>
+  .end { position: relative; z-index: 1; padding: 120px var(--pad) calc(40px + env(safe-area-inset-bottom)); background: var(--ink); border-top: 1px solid var(--line); overflow: hidden; }
+  .end-k { color: var(--mute); }
+  .end-mark { display: block; margin-top: 28px; }
+  .end-word { display: block; font-size: clamp(72px, 16.5vw, 290px); line-height: 0.78; letter-spacing: -0.02em; font-stretch: 62%; transition: color 0.5s; }
+  .end-mark:hover .end-word { color: var(--amber); }
+  .end-cta { display: flex; justify-content: space-between; align-items: center; margin-top: 28px; padding: 22px 0; border-top: 1px solid var(--fg); border-bottom: 1px solid var(--line); font-size: clamp(18px, 2vw, 26px); letter-spacing: 0.2em; }
+  .end-cta .arr { font-size: 1.4em; transition: transform 0.5s var(--ease); }
+  .end-mark:hover .arr { transform: translateX(10px); }
+  .end-grid { margin-top: 56px; display: grid; gap: 40px; }
+  .end-info { display: grid; gap: 14px; }
+  .end-info div { display: grid; grid-template-columns: 5.5em 1fr; gap: 16px; align-items: baseline; }
+  .end-info dt { color: var(--mute); }
+  .end-info dd { font-size: 14px; line-height: 1.9; }
+  .end-nav { display: grid; grid-template-columns: 1fr 1fr; gap: 0 20px; }
+  .end-nav a { display: flex; gap: 10px; align-items: baseline; padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 14px; letter-spacing: 0.1em; }
+  .end-nav .mono { color: var(--amber); }
+  .end-demo { margin-top: 48px; max-width: 46em; font-size: 12px; line-height: 1.9; color: var(--mute); }
+  .end-c { margin-top: 24px; color: var(--mute); }
+  @media (min-width: 1024px) {
+    .end-grid { grid-template-columns: 1fr 1fr; gap: 8vw; }
+  }
+</style>

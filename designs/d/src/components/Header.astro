@@ -1,56 +1,49 @@
 ---
+/** 映写中の表示（HUD）。店名・今の章・タイムコード・予約・目次。画面の明暗に合わせて反転（difference）。 */
 import { reserveHref } from '@/data/site';
-import { chapters } from '~/lib/film';
-const path = Astro.url.pathname.replace(/\/$/, '') || '/';
+interface Props { chapter?: string }
+const { chapter = '' } = Astro.props;
 ---
-<header class="hdr" data-hdr>
-  <p class="demo-band">DEMO｜写真はイメージです・予約は送信されません</p>
-  <a class="mark" href="/" aria-label="TRUNK トップへ">TRUNK</a>
-  <p class="clock" aria-hidden="true"><span class="la" data-clock>06:40</span><span class="clock-w" data-clock-word></span></p>
-  <nav class="hnav" aria-label="主要" data-r5="nav">
-    {chapters.filter((c) => c.inHeader).map((c) => (
-      <a href={c.href} aria-current={path.startsWith(c.href) ? 'page' : undefined}>{c.short}</a>
-    ))}
+<header class="hud" data-hud>
+  <a class="hud-mark la" href="/" aria-label="TRUNK トップへ" data-af>TRUNK</a>
+  <p class="hud-ch mono" aria-hidden="true"><span class="rec"></span><span data-hud-ch>{chapter}</span></p>
+  <p class="hud-tc mono" aria-hidden="true" data-tc>00:00:00:00</p>
+  <nav class="hud-r" aria-label="主要">
+    <a class="hud-rsv" href={reserveHref} data-r5="reserve" data-af data-magnetic>予約</a>
+    <a class="hud-idx" href="#index" data-r5="menu-open" data-menu-open aria-controls="index" aria-expanded="false" data-af data-magnetic>
+      <span class="mono">Index</span><span class="bars" aria-hidden="true"><i></i><i></i></span><span class="vh">目次を開く</span>
+    </a>
   </nav>
-  <a class="rsv" href={reserveHref} data-r5="reserve">予約<span class="la">Reserve</span></a>
-  <a class="mbtn" href="#menu" data-r5="menu-open" aria-controls="menu" aria-expanded="false"><span class="mlabel">目次</span><span class="bars" aria-hidden="true"></span></a>
 </header>
 
 <style>
-  .hdr {
-    position: fixed; inset: 0 0 auto 0; z-index: 40; height: var(--hdr); padding-top: 20px !important;
-    display: grid; grid-template-columns: auto 1fr auto auto; align-items: center; gap: 18px;
-    padding: env(safe-area-inset-top) var(--pad) 0; color: var(--fg);
-
-    view-transition-name: hdr;
+  .hud {
+    position: fixed; z-index: 70; left: 0; right: 0; top: 0; height: var(--hdr); padding: 0 var(--pad);
+    display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 18px; color: var(--fg); pointer-events: none;
   }
-  /* 上端の帯：内容が下を通るとき、背景の色へ溶ける（映画の上の黒帯のように） */
-  .hdr::before { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; background: var(--bg); transition: opacity 0.5s var(--ease); }
-  .hdr[data-under='media']::before { opacity: 0; }
-  .hdr[data-under='ink']::before { background: linear-gradient(180deg, var(--ink) 0, var(--ink) calc(100% - 22px), transparent); }
-  :global(html:not(.ambient)) .hdr::before { display: none; }
-  :global(html:not(.ambient)) .hdr { color: #e9ecee; mix-blend-mode: difference; }
-  .hdr.on-media { color: #f2eee7 !important; }
-  .hdr.on-light { color: #1d2023 !important; }
-  /* デモ表示はここ一か所（全ページ共通の帯） */
-  .demo-band { position: absolute; inset: 0 0 auto 0; height: 20px; display: flex; align-items: center; justify-content: center; font-size: 11.5px; letter-spacing: 0.06em; background: #16181b; color: #e9e7e2; white-space: nowrap; overflow: hidden; }
-  .mark { font-family: var(--la); font-weight: 600; font-size: 16px; letter-spacing: 0.28em; margin-right: -0.28em; padding: 10px 0; }
-  .clock { display: flex; align-items: baseline; gap: 8px; font-size: 12px; line-height: 1; opacity: 0.6; }
-  .clock .la { font-size: 13px; letter-spacing: 0.06em; min-width: 3.1em; }
-  .clock-w { font-size: 10.5px; letter-spacing: 0.2em; white-space: nowrap; }
-  .hnav { display: none; }
-  .rsv { display: inline-flex; align-items: baseline; gap: 8px; font-size: 14px; letter-spacing: 0.22em; padding: 12px 2px 8px; min-width: 44px; justify-content: center; border-bottom: 1px solid currentColor; }
-  .rsv .la { display: none; font-size: 14px; letter-spacing: 0.02em; opacity: 0.7; }
-  .mbtn { display: inline-flex; align-items: center; gap: 10px; padding: 12px 0 12px 6px; }
-  .mbtn .mlabel { font-size: 13px; letter-spacing: 0.2em; }
-  .bars { width: 22px; height: 7px; border-top: 1px solid currentColor; border-bottom: 1px solid currentColor; }
-  @media (max-width: 1023px) { .clock { display: none; } .hdr { grid-template-columns: 1fr auto auto; } }
-  @media (min-width: 1024px) {
-    .hdr { grid-template-columns: auto auto 1fr auto auto; gap: 34px; }
-    .hnav { display: flex; justify-content: flex-end; gap: 28px; font-size: 13px; letter-spacing: 0.2em; }
-    .hnav a { padding: 8px 0; position: relative; opacity: 0.82; transition: opacity var(--t-op) var(--ease); }
-    .hnav a:hover, .hnav a[aria-current] { opacity: 1; }
-    .hnav a[aria-current]::after { content: ''; position: absolute; left: 0; right: 0.2em; bottom: 2px; height: 1px; background: currentColor; }
-    .rsv .la { display: inline; }
+  /* スクロールしたら上に細い黒帯（映写の上の帯）を敷き、見出しや写真と文字が重ならないようにする */
+  .hud::before { content: ''; position: absolute; inset: 0; background: var(--ink); transform: translateY(-101%); transition: transform 0.6s var(--cut); z-index: -1; pointer-events: none; }
+  :global(html.scrolled) .hud::before { transform: none; }
+  .hud > * { pointer-events: auto; }
+  .hud-mark { font-weight: 800; font-stretch: 125%; font-size: 17px; letter-spacing: 0.32em; margin-right: -0.32em; padding: 10px 0; }
+  .hud-ch { display: flex; align-items: center; gap: 10px; color: rgba(236,232,223,.78); white-space: nowrap; overflow: hidden; pointer-events: none; }
+  .rec { width: 6px; height: 6px; border-radius: 50%; background: var(--amber); animation: rec 2s steps(1) infinite; }
+  @keyframes rec { 50% { opacity: 0.15; } }
+  .hud-tc { display: none; }
+  .hud-r { display: flex; align-items: center; gap: 6px; }
+  .hud-rsv { padding: 10px 14px; font-size: 14px; letter-spacing: 0.2em; }
+  .hud-idx { display: flex; align-items: center; gap: 10px; padding: 10px 0 10px 12px; }
+  .bars { display: grid; gap: 5px; width: 24px; }
+  .bars i { display: block; height: 1.5px; background: currentColor; transition: transform 0.5s var(--ease); }
+  .hud-idx:hover .bars i:last-child { transform: scaleX(0.55); transform-origin: right; }
+  @media (max-width: 520px) {
+    .hud { gap: 10px; }
+    .hud-mark { font-size: 15px; letter-spacing: 0.22em; margin-right: -0.22em; }
+    .hud-ch { font-size: 9.5px; letter-spacing: 0.04em; gap: 6px; }
+    .hud-rsv { padding: 10px 8px; }
+  }
+  @media (min-width: 900px) {
+    .hud { grid-template-columns: auto 1fr auto auto; gap: 40px; }
+    .hud-tc { display: block; color: rgba(236,232,223,.6); margin-right: 18px; }
   }
 </style>

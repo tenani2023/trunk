@@ -1,15 +1,11 @@
 ---
-/**
- * コラム詳細 = 閉店後のノート。夜の色で、縦組みの問いから始まり、短い答え、本文を読む。
- */
+/** コラム = 脚本の 1 ページ（明るい紙）。問いが題、短い答えが冒頭の字幕、本文はト書きのように読む。 */
 import Base from '../../layouts/Base.astro';
-import Photo from '../../components/Photo.astro';
-import Storyboard from '../../components/Storyboard.astro';
-import { mediaR5ByKey as M } from '@/data/media-r5';
+import Reel from '../../components/Reel.astro';
 import { staff } from '@/data/staff';
 import { reserveHref } from '@/data/site';
-import { journalTopicLabel, workPath, journalPath, SAMPLE_LABEL } from '@/data/works';
-import { getJournal, getWorks, coverOf, formatDate, findMenuItem, formatYen } from '@/lib/works';
+import { journalTopicLabel, journalPath } from '@/data/works';
+import { getJournal, getWorks, formatDate, findMenuItem, formatYen } from '@/lib/works';
 import { render } from 'astro:content';
 import type { GetStaticPaths } from 'astro';
 export const getStaticPaths = (async () => (await getJournal()).map((a) => ({ params: { slug: a.id }, props: { article: a } }))) satisfies GetStaticPaths;
@@ -19,114 +15,76 @@ const d = article.data;
 const author = staff.find((s) => s.id === d.authorId);
 const reviewer = staff.find((s) => s.id === d.reviewerId);
 const all = await getWorks();
-const rel = d.relatedWorks.map((id) => all.find((w) => w.id === id)).filter((w): w is NonNullable<typeof w> => !!w).slice(0, 2);
+const rel = d.relatedWorks.map((id) => all.find((w) => w.id === id)).filter((w): w is NonNullable<typeof w> => !!w);
 const menuRel = d.relatedMenu.map((n) => ({ n, i: findMenuItem(n) })).filter((x) => x.i);
-const others = (await getJournal()).filter((a) => a.id !== article.id).slice(0, 2);
-const no = (id: string) => String(all.findIndex((w) => w.id === id) + 1).padStart(2, '0');
+const list = await getJournal();
+const no = String(list.findIndex((a) => a.id === article.id) + 1).padStart(2, '0');
+const others = list.filter((a) => a.id !== article.id).slice(0, 2);
 ---
-<Base title={d.title} description={d.answer} tone="night">
-  <article>
-    <div class="jfr">
-      <Storyboard class="j-sb" eager caption="イメージ写真" cuts={[
-        { src: M['style-bob-02']!.src, alt: M['style-bob-02']!.alt, focus: '45% 30%', label: '髪の寄り' },
-        { src: M['detail-comb-part']!.src, alt: M['detail-comb-part']!.alt, focus: '50% 48%', label: '手元' },
-        { src: M['space-mirror']!.src, alt: M['space-mirror']!.alt, focus: '50% 58%', label: '店の引き' },
-      ]} />
-    </div>
-    <header class="head" data-tone="night" data-time="21:10" data-word="閉店後">
-      <p class="slate h-slate"><b>Note</b><span class="la">{formatDate(d.date)}</span><span class="jp">{d.topics.map(journalTopicLabel).join('・')}</span></p>
-      <h1 class="h-t">{d.title}</h1>
-      <div class="h-ans">
-        <p class="label">短い答え</p>
-        <p class="ans">{d.answer}</p>
-        <p class="by"><span class="la">Written by</span> {author?.name ?? '—'}{reviewer && reviewer.id !== author?.id ? <><span class="la"> / checked by</span> {reviewer.name}</> : null}</p>
+<Base page="paper" title={d.title} description={d.answer} chapter={`04 — Notes / No. ${no}`}>
+  <article class="page" data-chapter={`04 — Notes / No. ${no}`}>
+    <header class="ph">
+      <p class="mono ph-k"><b>Note No. {no}</b>　{formatDate(d.date)}　{d.topics.map(journalTopicLabel).join('・')}</p>
+      <h1 class="ph-t" data-fx="rise" data-fx-start="top 100%" data-fx-delay="0.4">{d.title}</h1>
+      <div class="ph-a">
+        <p class="mono">Short answer</p>
+        <p class="ans" data-fx="type" data-fx-delay="0.9" data-fx-start="top 100%">{d.answer}</p>
       </div>
+      <p class="mono by">Written by {author?.name ?? '—'}{reviewer && reviewer.id !== author?.id ? ` / checked by ${reviewer.name}` : ''}</p>
     </header>
-
-    <div class="prose" data-tone="night" data-time="21:40" data-word="閉店後">
-      <Content />
-    </div>
-  </article>
-
-  <section class="after" data-tone="night" data-time="22:00" data-word="閉店後" aria-label="関連">
-    {rel.length > 0 && (
-      <div class="rel">
-        <h2 class="slate"><b>Scenes</b>この話に近い場面</h2>
-        <ul class="rw">
-          {rel.map((w) => {
-            const c = coverOf(w);
-            return (
-              <li><a href={workPath(w.id)} data-r5="work-link">
-                <Photo class="rw-ph" src={c.src} alt={c.alt} focus={c.focus ?? '50% 32%'} sizes="(min-width: 1024px) 18vw, 40vw" widths={[360, 600]} />
-                <span><span class="la rw-no">No. {no(w.id)}</span><span class="rw-t">{w.data.title}</span>{w.data.kind === 'sample' && <span class="demo-tag">{SAMPLE_LABEL}</span>}</span>
-              </a></li>
-            );
-          })}
-        </ul>
-      </div>
-    )}
+    <div class="prose"><Content /></div>
     {menuRel.length > 0 && (
       <dl class="mr">
+        <p class="mono">Programme — この話に出てくるメニュー（税込）</p>
         {menuRel.map((x) => <div><dt>{x.n}</dt><dd class="la">{formatYen(x.i!)}</dd></div>)}
-        <p class="small">税込。</p>
       </dl>
     )}
-    <p><a class="cue" href={reserveHref} data-r5="reserve">{author ? `${author.name.split(' ')[0]}さんに相談する` : '予約について'}<span class="la">Reserve</span><span class="arr" aria-hidden="true">→</span></a></p>
-    <div class="others">
-      <h2 class="slate"><b>Notes</b>ほかのノート</h2>
-      <ul>{others.map((a) => <li><a href={journalPath(a.id)}><span class="la">{formatDate(a.data.date)}</span>{a.data.title}</a></li>)}</ul>
-    </div>
+    <p class="go"><a class="btn dark" href={reserveHref} data-r5="reserve" data-magnetic data-cursor="book"><span>{author?.nominatable ? `${author.name.split(' ')[0]}さんに相談する` : '予約について'}</span><span class="la">→</span></a></p>
+  </article>
+
+  {rel.length > 0 && (
+    <section class="rel" aria-labelledby="rel-h">
+      <h2 id="rel-h" class="mono rel-h"><b class="amber">Scenes</b>　この話に近い場面</h2>
+      <Reel works={rel} small label="この話に近い場面" />
+    </section>
+  )}
+  <section class="oth" aria-labelledby="oth-h">
+    <h2 id="oth-h" class="mono"><b class="amber">Notes</b>　ほかのコラム</h2>
+    <ul>{others.map((a) => <li><a href={journalPath(a.id)} data-af><span class="mono">{formatDate(a.data.date)}</span><span>{a.data.title}</span></a></li>)}</ul>
   </section>
 </Base>
 
 <style>
-  .jfr { position: relative; margin: 0; }
-  .jfr :global(.j-sb .sb-frame) { aspect-ratio: 16 / 9; }
-  /* SP・PC とも: 写真 → 題と答え → 3 コマ → 本文（内容に早く着く） */
-  article { display: flex; flex-direction: column; }
-  .jfr, .jfr :global(.j-sb) { display: contents; }
-  .jfr :global(.j-sb .sb-frame) { order: 1; margin-top: var(--hdr); }
-  .head { order: 2; }
-  .jfr :global(.j-sb .sb-strip) { order: 3; padding: 0 var(--pad) 32px; }
-  .prose { order: 4; }
-  .jfr-cap { position: absolute; right: 10px; bottom: 8px; z-index: 3; font-size: 10.5px; color: rgba(255,255,255,.9); text-shadow: 0 0 6px rgba(0,0,0,.4); }
-  .head { padding: 40px var(--pad) 48px; display: grid; gap: 28px; }
-  .h-slate { grid-column: 1 / -1; }
-  .h-slate .la { font-size: 15px; color: var(--fg); margin-right: 0.6em; }
-  .h-t { font-weight: 500; font-size: clamp(24px, 6.8vw, 44px); letter-spacing: 0.12em; line-height: 1.7; max-width: 16em; text-wrap: balance; }
-  .h-ans { display: grid; gap: 14px; padding-left: 18px; border-left: 1px solid var(--line); }
-  .ans { font-size: 16px; line-height: 2.1; letter-spacing: 0.08em; }
-  .by { font-size: 13px; letter-spacing: 0.1em; color: var(--mute); }
-  .by .la { font-size: 15px; }
-  .prose { padding: 32px var(--pad) 72px; }
-  .prose :global(h2) { font-weight: 500; font-size: 19px; letter-spacing: 0.14em; line-height: 1.8; margin: 72px 0 20px; padding-top: 22px; border-top: 1px solid var(--line); }
-  .prose :global(h2:first-child) { margin-top: 0; }
-  .prose :global(p) { font-size: 15.5px; line-height: 2.2; letter-spacing: 0.07em; margin: 0 0 1.4em; max-width: 30em; }
-  .prose :global(ul) { margin: 8px 0 1.6em; display: grid; gap: 8px; max-width: 30em; }
-  .prose :global(li) { font-size: 14.5px; line-height: 1.95; padding-left: 1.4em; position: relative; }
-  .prose :global(li)::before { content: '—'; position: absolute; left: 0; color: var(--mute); }
-  .after { padding: 56px var(--pad) 72px; display: grid; gap: 64px; }
-  .rw { margin-top: 24px; display: grid; gap: 22px; }
-  .rw a { display: grid; grid-template-columns: 34% 1fr; gap: 18px; align-items: end; }
-  :global(.rw-ph) { aspect-ratio: 4 / 5; }
-  .rw a > span { display: grid; gap: 4px; }
-  .rw-no { font-size: 14px; color: var(--mute); }
-  .rw-t { font-size: 14px; line-height: 1.8; }
-  .mr { border-top: 1px solid var(--line); }
-  .mr div { display: flex; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
-  .mr dd { font-size: 19px; font-style: normal; }
-  .mr .small { margin-top: 8px; }
-  .others ul { margin-top: 16px; border-top: 1px solid var(--line); }
-  .others a { display: grid; gap: 2px; padding: 16px 0; border-bottom: 1px solid var(--line); font-size: 15px; letter-spacing: 0.08em; line-height: 1.8; }
-  .others .la { font-size: 14px; color: var(--mute); }
+  .page { position: relative; z-index: 1; background: var(--paper); color: var(--ink); padding: calc(var(--hdr) + 64px) var(--pad) 96px; }
+  .ph { display: grid; gap: 24px; padding-bottom: 48px; border-bottom: 1px solid var(--ink); }
+  .ph-k { color: #6c665b; }
+  .ph-t { font-weight: 500; font-size: clamp(28px, 4.6vw, 64px); line-height: 1.5; letter-spacing: 0.1em; max-width: 18em; }
+  .ph-a { display: grid; gap: 8px; padding: 22px 0 0; border-top: 1px solid rgba(11,11,10,.2); max-width: 36em; }
+  .ph-a .mono { color: #a0612a; }
+  .ans { font-size: clamp(17px, 1.6vw, 21px); line-height: 2; letter-spacing: 0.08em; }
+  .by { color: #6c665b; }
+  .prose { counter-reset: h; padding-top: 40px; max-width: 34em; font-size: 16px; line-height: 2.2; letter-spacing: 0.07em; }
+  .prose :global(h2) { margin: 56px 0 16px; font-weight: 500; font-size: 20px; line-height: 1.7; letter-spacing: 0.1em; padding-left: 1.6em; position: relative; }
+  .prose :global(h2::before) { counter-increment: h; content: counter(h, decimal-leading-zero); position: absolute; left: 0; top: 0.35em; font-family: var(--la); font-stretch: 75%; font-size: 10px; letter-spacing: 0.1em; color: #a0612a; }
+  .prose :global(p) { margin-top: 14px; }
+  .prose :global(ul) { margin-top: 14px; display: grid; gap: 6px; }
+  .prose :global(li) { padding-left: 1.4em; position: relative; }
+  .prose :global(li::before) { content: '—'; position: absolute; left: 0; }
+  .mr { margin-top: 56px; max-width: 34em; display: grid; gap: 4px; }
+  .mr .mono { color: #6c665b; margin-bottom: 6px; }
+  .mr div { display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid rgba(11,11,10,.16); }
+  .mr dd { font-size: 22px; font-weight: 700; font-stretch: 75%; }
+  .go { margin-top: 48px; }
+  .btn.dark { background: var(--ink); color: var(--paper); }
+  .rel { padding: 80px 0 16px; }
+  .rel-h, .oth h2 { padding: 0 var(--pad) 12px; color: var(--mute); }
+  .oth { padding: 56px var(--pad) 96px; }
+  .oth h2 { padding: 0 0 12px; }
+  .oth a { display: grid; gap: 4px; padding: 16px 0; border-bottom: 1px solid var(--line); font-size: 16px; }
+  .oth a .mono { color: var(--mute); }
   @media (min-width: 1024px) {
-    .jfr :global(.j-sb .sb-frame) { aspect-ratio: 2.39; max-height: calc(100svh - var(--hdr) - 220px); }
-    .jfr :global(.j-sb .sb-strip) { padding: 0 8vw 32px; }
-    .head { padding: 56px 8vw 56px; grid-template-columns: repeat(12, 1fr); column-gap: 2vw; }
-    .h-slate, .h-t { grid-column: 2 / 11; }
-    .h-ans { grid-column: 4 / 10; }
-    .prose { padding: 24px 8vw 80px; display: grid; grid-template-columns: repeat(12, 1fr); column-gap: 2vw; }
-    .prose > :global(*) { grid-column: 4 / 10; max-width: none; }
-    .after { padding: 56px 8vw 80px; grid-template-columns: 1fr 1fr; column-gap: 8vw; }
+    .page { padding: calc(var(--hdr) + 96px) 8vw 120px; display: grid; grid-template-columns: 1fr 34em 1fr; }
+    .ph { grid-column: 1 / -1; }
+    .prose, .mr, .go { grid-column: 2; }
   }
 </style>

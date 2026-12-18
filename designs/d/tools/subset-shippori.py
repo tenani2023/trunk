@@ -28,7 +28,7 @@ chars |= rng(0x20, 0x7e) | rng(0x3040, 0x309f) | rng(0x30a0, 0x30ff) | rng(0x300
 codepoints = {ord(c) for c in chars if ord(c) > 0x1f}
 
 os.makedirs(OUT, exist_ok=True)
-for w in sys.argv[1:] or ['400', '500']:
+for w in sys.argv[1:] or ['500']:
     files = sorted(glob.glob(os.path.join(PKG, f'shippori-mincho-b1-*-{w}-normal.woff2')))
     parts = []
     for f in files:
