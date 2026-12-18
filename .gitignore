@@ -24,5 +24,6 @@ src/assets/photos/trial-*.jpg
 .claude/worktrees/
 .claude/settings.local.json
 dist-designs/
+dist-pages/
 dist-preview/
 .astro-designs/

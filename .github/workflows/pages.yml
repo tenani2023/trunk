@@ -19,6 +19,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # R2（99e37fa）を同じリポジトリからビルドするため
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
@@ -29,12 +31,17 @@ jobs:
           python-version: '3.12'
       - run: pip install fonttools brotli
       - run: pnpm install --frozen-lockfile
-      - run: pnpm build
-      - run: pnpm verify:links
-      - run: node scripts/rebase-dist.mjs /${{ github.event.repository.name }}
+      # R5 先方確認：ルート＝R2（改修前の版、タグ r2-live-baseline）、/a/〜/e/＝デザイン案、/designs/＝入口
+      - name: Build R2 (r2-live-baseline = 99e37fa)
+        run: |
+          git worktree add --detach ../r2 99e37fa
+          cd ../r2 && pnpm install --frozen-lockfile && pnpm build && node scripts/verify-links.mjs
+      - run: node scripts/designs.mjs build all
+      - run: for id in a b c d e; do node scripts/verify-links.mjs dist-designs/$id; done
+      - run: node scripts/build-pages.mjs ../r2/dist /${{ github.event.repository.name }} dist-pages
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: dist
+          path: dist-pages
 
   deploy:
     needs: build

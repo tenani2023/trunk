@@ -26,8 +26,8 @@ for (const file of files) {
   const before = readFileSync(file, 'utf8');
   let s = before;
   if (file.endsWith('.html')) {
-    s = s.replace(/(\s(?:href|src|poster|action)=)"([^"]*)"/g, (_, a, u) => `${a}"${fix(u)}"`);
-    s = s.replace(/(\s(?:srcset|imagesrcset)=)"([^"]*)"/g, (_, a, v) => `${a}"${fixSrcset(v)}"`);
+    s = s.replace(/(\s(?:href|src|poster|action|data-[\w-]*(?:href|src|url|poster)))="([^"]*)"/g, (_, a, u) => `${a}="${fix(u)}"`);
+    s = s.replace(/(\s(?:srcset|imagesrcset|data-[\w-]*srcset)=)"([^"]*)"/g, (_, a, v) => `${a}"${fixSrcset(v)}"`);
     // meta refresh of redirect pages: content="0;url=/x"
     s = s.replace(/(content="\d+;\s*url=)(\/[^"]*)"/gi, (_, a, u) => `${a}${fix(u)}"`);
   }
