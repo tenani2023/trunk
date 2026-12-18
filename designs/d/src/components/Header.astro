@@ -4,7 +4,7 @@ import { chapters } from '~/lib/film';
 const path = Astro.url.pathname.replace(/\/$/, '') || '/';
 ---
 <header class="hdr" data-hdr>
-  <p class="demo-band">DEMO　写真・店舗情報・料金は仮のもので、予約は送信されません。</p>
+  <p class="demo-band">DEMO｜掲載内容は仮です・予約は送信されません</p>
   <a class="mark" href="/" aria-label="TRUNK トップへ">TRUNK</a>
   <p class="clock" aria-hidden="true"><span class="la" data-clock>06:40</span><span class="clock-w" data-clock-word></span></p>
   <nav class="hnav" aria-label="主要" data-r5="nav">
@@ -33,7 +33,7 @@ const path = Astro.url.pathname.replace(/\/$/, '') || '/';
   .hdr.on-media { color: #f2eee7 !important; }
   .hdr.on-light { color: #1d2023 !important; }
   /* デモ表示はここ一か所（全ページ共通の帯） */
-  .demo-band { position: absolute; inset: 0 0 auto 0; height: 20px; display: flex; align-items: center; justify-content: center; font-size: 10.5px; letter-spacing: 0.06em; background: #16181b; color: #e9e7e2; white-space: nowrap; overflow: hidden; }
+  .demo-band { position: absolute; inset: 0 0 auto 0; height: 20px; display: flex; align-items: center; justify-content: center; font-size: 11.5px; letter-spacing: 0.06em; background: #16181b; color: #e9e7e2; white-space: nowrap; overflow: hidden; }
   .mark { font-family: var(--la); font-weight: 600; font-size: 16px; letter-spacing: 0.28em; margin-right: -0.28em; padding: 10px 0; }
   .clock { display: flex; align-items: baseline; gap: 8px; font-size: 12px; line-height: 1; opacity: 0.6; }
   .clock .la { font-size: 13px; letter-spacing: 0.06em; min-width: 3.1em; }

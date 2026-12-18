@@ -45,7 +45,7 @@ const single = priceGuide.single.map((n) => menu.flatMap((c) => c.items).find((i
     </figure>
     <div class="s0-card">
       <h1 id="t0" class="s0-mark">TRUNK<span class="vh">（{area.pref}{area.city}の{brand.kind}）</span></h1>
-      <p class="s0-line">{area.cityShort}の{brand.kind}。<br />髪の質感と、普段着に似合う形を。</p>
+      <p class="s0-line"><span class="s0-loc">{area.cityShort}の{brand.kind}。</span>普段の朝から、似合う髪を考える。</p>
       <p class="s0-links">
         <a class="s0-rsv" href={reserveHref} data-r5="reserve">予約する<span aria-hidden="true">→</span></a>
         <a href="#sc1" class="s0-wk">ヘアスタイル（{total}件）</a>
@@ -182,28 +182,29 @@ const single = priceGuide.single.map((n) => menu.flatMap((c) => c.items).find((i
 <style>
   /* ---------- Sc.00 フレームとタイトルカード（ロゴ・一行・導線の 3 段だけ） ---------- */
   .s0 { padding-top: var(--hdr); }
-  .s0-frame { position: relative; margin: 0; height: calc(100svh - var(--hdr) - 236px); min-height: 400px; max-height: 760px; overflow: hidden; background: #cfd2d4; }
+  .s0-frame { position: relative; margin: 0; height: calc(100svh - var(--hdr) - 236px - 56px); min-height: 400px; max-height: 760px; overflow: hidden; background: #cfd2d4; }
   .s0-frame .s0-img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 36%; }
   .s0-cap { position: absolute; right: 10px; bottom: 8px; font-size: 10.5px; letter-spacing: 0.06em; color: rgba(255,255,255,.86); text-shadow: 0 0 6px rgba(0,0,0,.35); }
   .s0-card { height: 236px; display: grid; justify-items: center; align-content: center; gap: 12px; text-align: center; padding: 0 var(--pad); }
   .s0-mark { font-family: var(--la); font-weight: 500; font-size: 46px; line-height: 1; letter-spacing: 0.22em; margin: 0 -0.22em 0 0; }
-  .s0-line { font-size: 14.5px; letter-spacing: 0.06em; line-height: 1.8; }
+  .s0-line { font-size: 15.5px; letter-spacing: 0.06em; line-height: 1.8; }
+  .s0-loc { display: block; font-size: 12.5px; letter-spacing: 0.14em; color: var(--mute); }
   .s0-links { display: flex; gap: 20px; align-items: center; justify-content: center; font-size: 14px; letter-spacing: 0.12em; }
   .s0-rsv { display: inline-flex; gap: 10px; padding: 12px 20px; background: var(--fg); color: var(--bg); }
   .s0-wk { padding: 10px 0 6px; border-bottom: 1px solid currentColor; }
   /* 映画の仕掛けはここ一か所（カット割り）: 引きの画 → 毛先のハイライトへの寄り（カット）→ 引きに戻って止まる。
      フェードもズームもせず、画角だけが切り替わる。初回のみ・合計 4.2 秒・動きを減らす設定では無し */
   @media (prefers-reduced-motion: no-preference) {
-    :global(html:not(.seen)) .s0-frame .s0-img { transform-origin: 58% 30%; animation: cutin 4.2s both; }
+    :global(html:not(.seen)) .s0-frame .s0-img { transform-origin: 52% 48%; animation: cutin 4.2s both; }
   }
   @keyframes cutin {
     0% { transform: scale(1); animation-timing-function: step-end; }
-    38% { transform: scale(1.9); animation-timing-function: step-end; }
+    38% { transform: scale(1.35); animation-timing-function: step-end; }
     76% { transform: scale(1); animation-timing-function: step-end; }
     100% { transform: scale(1); }
   }
   @media (max-width: 1023px) and (max-height: 700px) {
-    .s0-frame { height: calc(100svh - var(--hdr) - 200px); min-height: 340px; }
+    .s0-frame { height: calc(100svh - var(--hdr) - 200px - 40px); min-height: 320px; }
     .s0-card { height: 200px; gap: 8px; }
     .s0-mark { font-size: 40px; }
   }
@@ -214,6 +215,8 @@ const single = priceGuide.single.map((n) => menu.flatMap((c) => c.items).find((i
   .h2 { font-weight: 500; font-size: clamp(22px, 6vw, 34px); letter-spacing: 0.12em; line-height: 1.6; }
   .slate { font-size: 13px; }
   .more { margin-top: 32px; }
+  /* SP: 表紙の下に次の見出しが少しのぞくように */
+  .s1 { padding-top: 20px; }
 
   /* ---------- Sc.01 事例：一枚目は大きく、二・三枚目は並べる ---------- */
   .picks { display: grid; grid-template-columns: 1fr 1fr; gap: 40px 14px; }
@@ -271,7 +274,7 @@ const single = priceGuide.single.map((n) => menu.flatMap((c) => c.items).find((i
   .cm a { display: grid; gap: 6px; }
   :global(.cm-ph) { aspect-ratio: 3 / 4; margin-bottom: 6px; }
   .cm-name { font-size: 16px; letter-spacing: 0.16em; }
-  .cm-role { font-size: 13px; letter-spacing: 0.04em; line-height: 1.6; }
+  .cm-role { font-size: 14px; letter-spacing: 0.04em; line-height: 1.6; }
   .cm-ask { font-size: 13.5px; line-height: 1.8; }
   .cm a:hover .cm-name { opacity: 0.75; }
 
@@ -296,6 +299,7 @@ const single = priceGuide.single.map((n) => menu.flatMap((c) => c.items).find((i
     .s0-line { font-size: 16px; }
 
     .scene { padding: 104px 8vw 88px; }
+    .s1 { padding-top: 104px; }
     .picks { grid-template-columns: 5fr 3fr 3fr; column-gap: 2.4vw; align-items: start; }
     .pk1 { grid-column: auto; margin: 0 0 0 -8vw; }
     .pk1 .pk-cap { padding: 0 0 0 8vw; }
@@ -303,7 +307,7 @@ const single = priceGuide.single.map((n) => menu.flatMap((c) => c.items).find((i
     .pk3 { margin-top: 6vh; }
     .more { text-align: right; margin-top: -40px; }
 
-    .s3-fr { aspect-ratio: 2.39; margin: 0 -8vw 48px; }
+    .s3-fr { aspect-ratio: 2.39; margin: 0 0 48px; }
     .s2 { display: grid; grid-template-columns: 5fr 6fr; column-gap: 6vw; align-items: start; }
     .s2 .head { grid-column: 1 / -1; }
     .s2-pair { grid-template-columns: 46% 1fr; margin: 0; }
