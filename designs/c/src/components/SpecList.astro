@@ -1,0 +1,11 @@
+---
+// 仕様（料金・時間・担当など）。罫は上の細線だけ。値の無いものは出さない
+import type { Work } from '@/lib/works';
+import { spec } from '../lib/mono';
+interface Props { work: Work; keys?: string[]; class?: string }
+const { work, keys = ['料金', '時間', '担当'], class: cls } = Astro.props;
+const rows = spec(work).filter((r) => keys.includes(r.k));
+---
+<dl class:list={['spec-list', cls]}>
+  {rows.map((r) => <div><dt>{r.k}</dt><dd>{r.v}</dd></div>)}
+</dl>

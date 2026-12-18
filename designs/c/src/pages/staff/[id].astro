@@ -3,6 +3,7 @@ import Base from '../../layouts/Base.astro';
 import Plate from '../../components/Plate.astro';
 import { Image } from 'astro:assets';
 import { staff } from '@/data/staff';
+import { SAMPLE_LABEL } from '@/data/works';
 import { staffPhoto } from '@/data/r5';
 import { getWorksByStaff, getJournalByAuthor, formatDate } from '@/lib/works';
 import { reserveHref } from '@/data/site';
@@ -22,10 +23,9 @@ const others = staff.filter((x) => x.id !== s.id);
         <span class="plate__frame sd-frame"><Image src={ph.src} alt={ph.alt} widths={[400, 700, 1000]} sizes="(min-width: 1024px) 34vw, 70vw" loading="eager" fetchpriority="high" style={`object-position:${ph.focus}`} /></span>
         <figcaption class="sample">デモ用プロフィール写真（実在のスタッフではありません）</figcaption>
       </figure>
-      <h1 class="sd-name vert jp-h">{s.name}</h1>
+      <h1 class="sd-name jp-h">{s.name}</h1>
       <div class="sd-intro">
         <p class="num">{pad(index + 1)} ／ {s.role}</p>
-        <p class="it sd-en">{s.nameEn}</p>
         <p class="jp-h sd-tag">{s.tagline}</p>
       </div>
     </div>
@@ -39,7 +39,6 @@ const others = staff.filter((x) => x.id !== s.id);
         <div><dt>よみ</dt><dd>{s.kana}</dd></div>
       </dl>
       <a class="shop__res" href={reserveHref} data-r5="reserve">
-        <span class="lbl">Reservation</span>
         <span class="t jp-h">{s.nominatable ? `${s.name.split(' ')[1]}に相談する` : '予約について'}</span>
         <span class="small">予約の窓口と、はじめての方へのご案内。</span>
         <i aria-hidden="true">→</i>
@@ -48,7 +47,8 @@ const others = staff.filter((x) => x.id !== s.id);
 
     {works.length > 0 && (
       <section class="sd-works" aria-labelledby="sd-w-h">
-        <h2 class="jp-h sd-sec" id="sd-w-h">担当した図版<span class="num">{pad(works.length)}</span></h2>
+        <p class="sample" style="margin-bottom:8px">{SAMPLE_LABEL}</p>
+        <h2 class="jp-h sd-sec" id="sd-w-h">担当したスタイル<span class="num">{pad(works.length)}</span></h2>
         <div class="sd-works__g">
           {works.slice(0, 6).map((w, i) => <Plate work={w} class={`g${i % 3}`} sizes="(min-width: 1024px) 22vw, 44vw" meta={false} />)}
         </div>
@@ -71,14 +71,14 @@ const others = staff.filter((x) => x.id !== s.id);
 </Base>
 
 <style is:global>
-  .sd-top { display: grid; grid-template-columns: 1fr auto; gap: 0 14px; align-items: start; }
-  .sd-fig { grid-column: 1; grid-row: 1 / 3; }
+  .sd-top { display: grid; grid-template-columns: 1fr; gap: 0; align-items: start; }
+  .sd-fig { width: 78%; }
   .sd-frame { aspect-ratio: 3 / 4; }
   .sd-fig figcaption { margin-top: 8px; }
-  .sd-name { grid-column: 2; grid-row: 1; font-size: 40px; letter-spacing: 0.24em; line-height: 1.1; }
-  .sd-intro { grid-column: 1 / -1; display: grid; gap: 2px; margin-top: 26px; padding-top: 14px; border-top: 1px solid var(--ink); }
+  .sd-name { margin-top: 24px; font-size: 30px; letter-spacing: 0.1em; line-height: 1.3; }
+  .sd-intro { display: grid; gap: 2px; margin-top: 8px; }
   .sd-en { font-size: 16px; color: var(--ink-2); }
-  .sd-tag { font-size: 22px; letter-spacing: 0.08em; margin-top: 10px; }
+  .sd-tag { font-size: 19px; letter-spacing: 0.06em; margin-top: 10px; }
   .sd-body { display: grid; gap: 28px; margin-top: 40px; }
   .sd-bio { display: grid; gap: 1em; font-size: 15px; line-height: 2.05; }
   .sd-works { margin-top: 96px; }
@@ -91,9 +91,9 @@ const others = staff.filter((x) => x.id !== s.id);
   .sd-others a:hover .jp-h { color: var(--shu); }
   @media (min-width: 1024px) {
     .sd-top { grid-template-columns: repeat(12, 1fr); gap: 0 var(--gap); }
-    .sd-fig { grid-column: 2 / 6; }
-    .sd-name { grid-column: 6; font-size: 64px; justify-self: center; }
-    .sd-intro { grid-column: 8 / 12; grid-row: 1 / 3; align-self: end; margin: 0; }
+    .sd-fig { grid-column: 2 / 6; grid-row: 1 / 3; width: auto; }
+    .sd-name { grid-column: 7 / 12; grid-row: 1; align-self: end; font-size: 44px; }
+    .sd-intro { grid-column: 7 / 12; grid-row: 2; align-self: start; margin: 8px 0 0; }
     .sd-tag { font-size: 30px; }
     .sd-body { grid-template-columns: repeat(12, 1fr); column-gap: var(--gap); margin-top: 96px; }
     .sd-bio { grid-column: 2 / 7; }
