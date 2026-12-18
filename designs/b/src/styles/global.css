@@ -181,7 +181,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .plate__cap { display: grid; grid-template-columns: 1fr; row-gap: 1px; margin-top: 10px; }
 .plate__cap .t-no { font-size: 11px; color: var(--ink-3); position: relative; justify-self: start; }
 .plate__title { font-size: 13px; line-height: 1.6; letter-spacing: 0.03em; font-weight: 500; color: var(--ink); }
-.plate__meta { font-size: 12px; line-height: 1.6; letter-spacing: 0.04em; color: var(--ink-2); }
+.plate__meta { font-size: 12px; line-height: 1.6; letter-spacing: 0.04em; color: #34342f; }
 @media (min-width: 768px) {
   .plate__title { font-size: 14px; }
   .plate__meta { font-size: 12.5px; }
