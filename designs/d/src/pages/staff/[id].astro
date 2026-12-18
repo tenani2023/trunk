@@ -2,6 +2,8 @@
 /** スタッフ詳細 = キャストの紹介。全面の肖像に縦の名前、紹介と、その人が担当した場面。 */
 import Base from '../../layouts/Base.astro';
 import Photo from '../../components/Photo.astro';
+import Storyboard from '../../components/Storyboard.astro';
+import { mediaR5ByKey as M } from '@/data/media-r5';
 import { staff } from '@/data/staff';
 import { staffPhoto } from '@/data/r5';
 import { reserveHref } from '@/data/site';
@@ -19,17 +21,21 @@ const idx = staff.findIndex((s) => s.id === member.id);
 const next = staff[(idx + 1) % staff.length]!;
 const role = member.role === 'アシスタント' ? 'Assistant' : 'Stylist';
 ---
-<Base title={`${member.name}（${member.role}）`} description={`${member.name} — ${member.tagline}（デモプロフィール）`} tone="dawn">
+<Base title={`${member.name}（${member.role}）`} description={`${member.name} — ${member.tagline}`} tone="dawn">
   <section class="stage" data-tone="dawn" data-time="08:50" data-word="キャスト">
     <div class="st">
-      <Photo class="st-ph" src={p.src} alt={p.alt} focus={p.focus} sizes="(min-width: 1024px) 50vw, 100vw" eager widths={[480, 768, 1080, 1440]} />
+      <Storyboard class="st-sb" eager sizes="(min-width: 1024px) 50vw, 100vw" caption="プロフィール写真はイメージです" cuts={[
+        { src: p.src, alt: p.alt, focus: p.focus, label: '本人' },
+        { src: M['detail-comb-light']!.src, alt: M['detail-comb-light']!.alt, focus: '50% 50%', label: '手元' },
+        { src: M['space-chairs']!.src, alt: M['space-chairs']!.alt, focus: '50% 70%', label: '店の引き' },
+      ]} />
       <div class="st-tx">
         <p class="la st-role">{role}</p>
         <h1 class="st-name">{member.name}</h1>
         <p class="la st-en">{member.nameEn}</p>
         <p class="st-spec">{member.specialties.join('・')}</p>
         <a class="st-rsv" href={reserveHref} data-r5="reserve">{member.nominatable ? `${member.name.split(' ')[0]}さんに予約する` : '予約について'}<span aria-hidden="true">→</span></a>
-        <p class="st-demo">デモプロフィール（写真・名前は仮。実在のスタッフではありません）</p>
+        <p class="st-demo">写真はイメージです（実在のスタッフではありません）</p>
       </div>
     </div>
   </section>
@@ -44,7 +50,7 @@ const role = member.role === 'アシスタント' ? 'Assistant' : 'Stylist';
       <div><dt>よみ</dt><dd>{member.kana}</dd></div>
       <div><dt>得意なこと</dt><dd>{member.specialties.join('・')}</dd></div>
       <div><dt>こんな時に</dt><dd>{member.askMe}</dd></div>
-      <div><dt>指名</dt><dd>{member.nominatable ? `できます（指名料 ¥${fee?.price.toLocaleString('ja-JP') ?? '—'}・仮）` : 'アシスタントのため指名はありません'}</dd></div>
+      <div><dt>指名</dt><dd>{member.nominatable ? `できます（指名料 ¥${fee?.price.toLocaleString('ja-JP') ?? '—'}）` : 'アシスタントのため指名はありません'}</dd></div>
     </dl>
     <p class="rsv" data-reveal><a class="cue" href={reserveHref} data-r5="reserve">{member.nominatable ? `${member.name.split(' ')[0]}さんに予約する` : '予約について'}<span class="la">Reserve</span><span class="arr" aria-hidden="true">→</span></a></p>
   </section>
@@ -81,7 +87,15 @@ const role = member.role === 'アシスタント' ? 'Assistant' : 'Stylist';
 <style>
   /* 肖像は断ち切りのフレーム、名前はタイトルカードのように中央に */
   .st { padding-top: var(--hdr); }
-  :global(.st-ph) { aspect-ratio: 4 / 5; max-height: 60svh; width: 100%; }
+  .st :global(.st-sb .sb-frame) { aspect-ratio: 4 / 5; max-height: 56svh; width: 100%; }
+  .st :global(.st-sb .sb-strip) { padding: 12px var(--pad) 0; justify-content: center; }
+  @media (max-width: 1023px) {
+    .st { display: flex; flex-direction: column; }
+    .st :global(.st-sb) { display: contents; }
+    .st :global(.st-sb .sb-frame) { order: 1; }
+    .st-tx { order: 2; }
+    .st :global(.st-sb .sb-strip) { order: 3; padding-top: 20px; }
+  }
   .st-tx { padding: 26px var(--pad) 8px; display: grid; justify-items: center; text-align: center; gap: 4px; }
   .st-role { font-size: 16px; color: var(--mute); }
   .st-name { font-weight: 500; font-size: clamp(26px, 7.4vw, 40px); letter-spacing: 0.28em; margin-right: -0.28em; line-height: 1.5; }
@@ -113,7 +127,9 @@ const role = member.role === 'アシスタント' ? 'Assistant' : 'Stylist';
   .nc-n { font-size: 24px; letter-spacing: 0.24em; }
   @media (min-width: 1024px) {
     .st { display: grid; grid-template-columns: 1fr 1fr; padding-top: 0; min-height: 100svh; }
-    :global(.st-ph) { grid-column: 1; height: 100svh; max-height: none; aspect-ratio: auto; }
+    .st :global(.st-sb) { grid-column: 1; }
+    .st :global(.st-sb .sb-frame) { height: calc(100svh - var(--hdr) - 130px); max-height: none; aspect-ratio: auto; }
+    .st :global(.st-sb .sb-strip) { padding: 14px 0 0 8vw; justify-content: start; }
     .st-tx { grid-column: 2; align-self: center; padding: 76px 6vw 0; }
     .st-name { font-size: 48px; }
     .about { padding: 104px 8vw; display: grid; grid-template-columns: repeat(12, 1fr); column-gap: 2vw; }

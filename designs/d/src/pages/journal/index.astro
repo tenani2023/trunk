@@ -10,7 +10,7 @@ const who = (id: string) => staff.find((s) => s.id === id)?.name ?? '';
 ---
 <Base title="コラム" description="草津の美容室 TRUNK のコラム。来店前によく聞かれることに、スタッフが短く答えます。" tone="night">
   <section class="wrap" data-tone="night" data-time="21:00" data-word="閉店後">
-    <PageHead media={M['hero-shoji-wide']!} pre="Notes" title="閉店後のノート" focus="50% 50%">
+    <PageHead label="窓の光" media={M['hero-shoji-wide']!} pre="Notes" title="閉店後のノート" focus="50% 50%">
       <p class="lede">髪の悩みとお手入れ。来店の前によく聞かれることに、スタッフが短く答えます。</p>
     </PageHead>
     <ol class="list">
@@ -19,7 +19,7 @@ const who = (id: string) => staff.find((s) => s.id === id)?.name ?? '';
           <span class="la d">{formatDate(a.data.date)}</span>
           <span class="t">{a.data.title}</span>
           <span class="a">{a.data.answer}</span>
-          <span class="m">{a.data.topics.map(journalTopicLabel).join('・')} ／ {who(a.data.authorId)}{a.data.isDemo ? ' ／ 紙面サンプル' : ''}</span>
+          <span class="m">{a.data.topics.map(journalTopicLabel).join('・')} ／ {who(a.data.authorId)}</span>
         </a></li>
       ))}
     </ol>

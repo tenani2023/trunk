@@ -2,16 +2,15 @@
 /** 料金 = エンドクレジットの組み方。品名は右揃え、価格は左揃えで、中央の溝をはさんで読む。 */
 import PageHead from '../components/PageHead.astro';
 import Base from '../layouts/Base.astro';
-import Photo from '../components/Photo.astro';
 import { menu, menuNotes, formatPrice } from '@/data/menu';
 import { reserveHref } from '@/data/site';
 import { mediaR5ByKey as M } from '@/data/media-r5';
 const ph = M['detail-bottles']!;
 ---
-<Base title="メニュー・料金" description="草津の美容室 TRUNK のメニューと料金（税込・仮の料金）。カット・カラー・パーマ・縮毛矯正・トリートメント。" tone="dusk">
+<Base title="メニュー・料金" description="草津の美容室 TRUNK のメニューと料金（税込）。カット・カラー・パーマ・縮毛矯正・トリートメント。" tone="dusk">
   <section class="head" data-tone="dusk" data-time="16:00" data-word="料金">
-    <PageHead media={ph} pre="Price" title="メニューと料金" focus="50% 62%">
-      <p class="small">税込。いまの金額はすべて仮のものです。</p>
+    <PageHead label="道具" media={ph} pre="Price" title="メニューと料金" focus="50% 62%">
+      <p class="small">表示はすべて税込です。</p>
     </PageHead>
   </section>
   <section class="roll" data-tone="dusk" data-time="17:00" data-word="料金">

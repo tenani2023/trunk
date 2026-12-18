@@ -7,25 +7,23 @@
  */
 import Base from '../layouts/Base.astro';
 import Photo from '../components/Photo.astro';
-import { Image, getImage } from 'astro:assets';
+import Storyboard from '../components/Storyboard.astro';
 import { brand, area, reserveHref, hours, location } from '@/data/site';
 import { staff } from '@/data/staff';
 import { treatments, SAMPLE_LABEL, workPath, journalPath } from '@/data/works';
-import { mediaR5ByKey as M, videoR5 } from '@/data/media-r5';
+import { mediaR5ByKey as M } from '@/data/media-r5';
 import { staffPhoto } from '@/data/r5';
 import { getPicks, getJournal, coverOf, formatDate, getWorks, workPrice, formatYen, findMenuItem } from '@/lib/works';
 import { priceGuide, menu, formatPrice, menuNotes } from '@/data/menu';
 
 const hero = M['style-color-01']!;
-// SP と PC で同じ一枚（同じ光・色・距離）。PC は縦のフレームを左に置き、右にタイトルカード
-const spSet = await Promise.all([640, 960, 1280, 1920].map((w) => getImage({ src: hero.src, width: w, format: 'webp', quality: 82 })));
+
 const voice = staff[0]!;
 const all = await getWorks();
 // この案のトップは、明るい光の中で髪の形が読める 3 件（実例が入ったら getPicks に戻す）
 const { mode } = await getPicks(3);
 const picks = mode === 'case' ? (await getPicks(3)).works : ['color-face', 'bob-window', 'straight-long'].map((id) => all.find((w) => w.id === id)!).filter(Boolean);
 const total = all.length;
-const no = (id: string) => String(all.findIndex((x) => x.id === id) + 1).padStart(2, '0');
 const notes = (await getJournal()).slice(0, 3);
 const staffName = (id: string | null) => staff.find((s) => s.id === id)?.name ?? '';
 const craft = (['cut', 'color', 'perm'] as const).map((id) => treatments.find((t) => t.id === id)!);
@@ -34,15 +32,17 @@ const combo = priceGuide.combos.map((c) => {
   return { label: c.label, price: items.reduce((n, i) => n + (i?.price ?? 0), 0), from: items.some((i) => i?.from) };
 });
 const single = priceGuide.single.map((n) => menu.flatMap((c) => c.items).find((i) => i.name === n)!);
+import { isConfirmed } from '~/lib/film';
 ---
 <Base tone="morning" description={brand.description}>
 
   <!-- Sc.00 タイトル：輪郭のはっきりした一枚のフレーム（断ち切り・ぼかしなし）と、映画のタイトルカード -->
   <section class="s0" data-tone="morning" data-time="09:30" data-word="開店前" aria-labelledby="t0">
-    <figure class="s0-frame">
-      <img class="s0-img" src={spSet[1]!.src} srcset={spSet.map((i, k) => `${i.src} ${[640, 960, 1280, 1920][k]}w`).join(', ')} sizes="(min-width: 1024px) 50vw, 100vw" alt={hero.alt} loading="eager" fetchpriority="high" decoding="async" />
-      <figcaption class="s0-cap">イメージ写真</figcaption>
-    </figure>
+    <Storyboard class="s0-sb" auto eager sizes="(min-width: 1024px) 46vw, 100vw" cuts={[
+      { src: hero.src, alt: hero.alt, focus: '50% 36%', label: '髪の寄り' },
+      { src: M['detail-cut']!.src, alt: M['detail-cut']!.alt, focus: '55% 50%', label: '手元' },
+      { src: M['space-mirror']!.src, alt: M['space-mirror']!.alt, focus: '50% 58%', label: '店の引き' },
+    ]} />
     <div class="s0-card">
       <h1 id="t0" class="s0-mark">TRUNK<span class="vh">（{area.pref}{area.city}の{brand.kind}）</span></h1>
       <p class="s0-line"><span class="s0-loc">{area.cityShort}の{brand.kind}。</span>普段の朝から、似合う髪を考える。</p>
@@ -93,7 +93,7 @@ const single = priceGuide.single.map((n) => menu.flatMap((c) => c.items).find((i
     <div class="s2-tx">
       <figure class="voice">
         <blockquote>{voice.bio[1]!.split('。')[0]}。</blockquote>
-        <figcaption><a href={`/staff/${voice.id}`} data-r5="staff-link">{voice.name}（{voice.role}・デモ）</a></figcaption>
+        <figcaption><a href={`/staff/${voice.id}`} data-r5="staff-link">{voice.name}（{voice.role}）</a></figcaption>
       </figure>
       <ul class="craft">
         {craft.map((t) => <li><span class="jp">{t.label}</span><span class="ln">{t.lead}</span></li>)}
@@ -113,7 +113,7 @@ const single = priceGuide.single.map((n) => menu.flatMap((c) => c.items).find((i
       <h2 id="t3" class="h2">光の入る、四人の店。</h2>
       <p class="lede">{brand.concept[1]}</p>
       <dl class="facts">
-        <div><dt>場所</dt><dd>{area.pref}{area.city}（{location.access.value}）</dd></div>
+        <div><dt>場所</dt><dd>{area.pref}{area.city}{isConfirmed(location.access) ? `（${location.access.value}）` : ''}</dd></div>
         <div><dt>営業</dt><dd>平日 {hours.weekdays.value}／土日祝 {hours.weekends.value}</dd></div>
         <div><dt>定休</dt><dd>{hours.closed.value}</dd></div>
       </dl>
@@ -157,7 +157,7 @@ const single = priceGuide.single.map((n) => menu.flatMap((c) => c.items).find((i
         );
       })}
     </ul>
-    <p class="small">名前・紹介は仮、写真はデモ用のプロフィール写真です（実在のスタッフではありません）。</p>
+    <p class="small">写真はイメージです（実在のスタッフではありません）。</p>
   </section>
 
   <!-- Sc.06 閉店後：コラムと予約 -->
@@ -180,32 +180,21 @@ const single = priceGuide.single.map((n) => menu.flatMap((c) => c.items).find((i
 </Base>
 
 <style>
-  /* ---------- Sc.00 フレームとタイトルカード（ロゴ・一行・導線の 3 段だけ） ---------- */
+  /* ---------- Sc.00 フレーム＋絵コンテ＋タイトルカード ----------
+     いま映っているカット（フレーム）、その 3 コマ（01 髪の寄り／02 手元／03 店の引き）、店名。止めても 01 の一枚で成立する */
   .s0 { padding-top: var(--hdr); }
-  .s0-frame { position: relative; margin: 0; height: calc(100svh - var(--hdr) - 236px - 56px); min-height: 400px; max-height: 760px; overflow: hidden; background: #cfd2d4; }
-  .s0-frame .s0-img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 36%; }
-  .s0-cap { position: absolute; right: 10px; bottom: 8px; font-size: 10.5px; letter-spacing: 0.06em; color: rgba(255,255,255,.86); text-shadow: 0 0 6px rgba(0,0,0,.35); }
-  .s0-card { height: 236px; display: grid; justify-items: center; align-content: center; gap: 12px; text-align: center; padding: 0 var(--pad); }
+  .s0 :global(.s0-sb .sb-frame) { height: calc(100svh - var(--hdr) - 214px - 96px - 36px); min-height: 360px; max-height: 720px; }
+  .s0 :global(.s0-sb .sb-strip) { padding: 14px var(--pad) 0; }
+  .s0-card { height: 214px; display: grid; justify-items: center; align-content: center; gap: 12px; text-align: center; padding: 0 var(--pad); }
   .s0-mark { font-family: var(--la); font-weight: 500; font-size: 46px; line-height: 1; letter-spacing: 0.22em; margin: 0 -0.22em 0 0; }
   .s0-line { font-size: 15.5px; letter-spacing: 0.06em; line-height: 1.8; }
   .s0-loc { display: block; font-size: 12.5px; letter-spacing: 0.14em; color: var(--mute); }
   .s0-links { display: flex; gap: 20px; align-items: center; justify-content: center; font-size: 14px; letter-spacing: 0.12em; }
   .s0-rsv { display: inline-flex; gap: 10px; padding: 12px 20px; background: var(--fg); color: var(--bg); }
   .s0-wk { padding: 10px 0 6px; border-bottom: 1px solid currentColor; }
-  /* 映画の仕掛けはここ一か所（カット割り）: 引きの画 → 毛先のハイライトへの寄り（カット）→ 引きに戻って止まる。
-     フェードもズームもせず、画角だけが切り替わる。初回のみ・合計 4.2 秒・動きを減らす設定では無し */
-  @media (prefers-reduced-motion: no-preference) {
-    :global(html:not(.seen)) .s0-frame .s0-img { transform-origin: 52% 48%; animation: cutin 4.2s both; }
-  }
-  @keyframes cutin {
-    0% { transform: scale(1); animation-timing-function: step-end; }
-    38% { transform: scale(1.35); animation-timing-function: step-end; }
-    76% { transform: scale(1); animation-timing-function: step-end; }
-    100% { transform: scale(1); }
-  }
-  @media (max-width: 1023px) and (max-height: 700px) {
-    .s0-frame { height: calc(100svh - var(--hdr) - 200px - 40px); min-height: 320px; }
-    .s0-card { height: 200px; gap: 8px; }
+  @media (max-width: 1023px) and (max-height: 760px) {
+    .s0 :global(.s0-sb .sb-frame) { height: calc(100svh - var(--hdr) - 190px - 112px); min-height: 280px; }
+    .s0-card { height: 190px; gap: 8px; }
     .s0-mark { font-size: 40px; }
   }
 
@@ -291,12 +280,15 @@ const single = priceGuide.single.map((n) => menu.flatMap((c) => c.items).find((i
 
   /* ================= PC ================= */
   @media (min-width: 1024px) {
-    /* PC: 同じ一枚を縦のフレーム（4:5）で左に。右の余白にタイトルカード */
-    .s0 { padding-top: var(--hdr); display: grid; grid-template-columns: auto 1fr; height: 100svh; min-height: 640px; }
-    .s0-frame { height: calc(100svh - var(--hdr)); min-height: 564px; max-height: none; aspect-ratio: 4 / 5; }
-    .s0-card { height: auto; align-self: center; gap: 18px; }
-    .s0-mark { font-size: 76px; }
-    .s0-line { font-size: 16px; }
+    /* PC: フレームを画面幅の 46% で左に。右は幅 340px の列に、店名（大）・一行・導線・絵コンテを左揃えで */
+    .s0 { display: grid; grid-template-columns: 46vw 360px; column-gap: 7vw; grid-template-rows: 1fr auto auto 1fr; height: 100svh; min-height: 660px; }
+    .s0 :global(.s0-sb) { display: contents; }
+    .s0 :global(.s0-sb .sb-frame) { grid-column: 1; grid-row: 1 / 5; height: auto; max-height: none; min-height: 0; }
+    .s0-card { grid-column: 2; grid-row: 2; height: auto; justify-items: start; text-align: left; padding: 0; gap: 18px; }
+    .s0 :global(.s0-sb .sb-strip) { grid-column: 2; grid-row: 3; padding: 44px 0 0; border-top: 1px solid var(--line); margin-top: 40px; }
+    .s0-mark { font-size: 88px; letter-spacing: 0.1em; margin: 0 0 4px -0.04em; }
+    .s0-line { font-size: 17px; }
+    .s0-links { justify-content: flex-start; }
 
     .scene { padding: 104px 8vw 88px; }
     .s1 { padding-top: 104px; }

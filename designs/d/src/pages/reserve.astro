@@ -7,14 +7,14 @@ import { hours, reserveChannels } from '@/data/site';
 import { menuNotes } from '@/data/menu';
 import { staff } from '@/data/staff';
 ---
-<Base title="予約について" description="美容室 TRUNK の予約方法（デモ。予約は送信されません）。" tone="night">
+<Base title="予約について" description="美容室 TRUNK の予約方法のご案内。" tone="night">
   <section class="wrap" data-tone="night" data-time="19:30" data-word="予約">
-    <div class="phw"><PageHead media={M['space-concrete']!} pre="Reserve" title="予約について" caption="空間イメージ（店内ではありません）" focus="50% 60%" /></div>
+    <div class="phw"><PageHead label="席" media={M['space-concrete']!} pre="Reserve" title="予約について" caption="空間イメージ（店内ではありません）" focus="50% 60%" /></div>
     <div class="tx">
       {reserveChannels.length > 0 ? (
         <ul class="ch">{reserveChannels.map((c) => <li><a class="cue" href={c.href} rel="noopener">{c.label}<span class="arr" aria-hidden="true">→</span></a></li>)}</ul>
       ) : (
-        <p class="lede">予約の受付（Web・LINE・お電話）は、公開のときにここでご案内します。いまはデモのため、予約は送信されません。</p>
+        <p class="lede">Web・LINE・お電話での受付方法を、ここでご案内します（準備中）。このページから予約は送信されません。</p>
       )}
       <dl class="credits">
         <div><dt>営業時間</dt><dd>平日 {hours.weekdays.value}<br />土日祝 {hours.weekends.value}</dd></div>
@@ -23,7 +23,6 @@ import { staff } from '@/data/staff';
         <div><dt>指名</dt><dd>{staff.filter((s) => s.nominatable).map((s) => s.name).join('・')}</dd></div>
       </dl>
       <ul class="notes">{menuNotes.slice(3).concat(menuNotes.slice(1, 2)).map((n) => <li>{n}</li>)}</ul>
-      <p class="small">営業時間・料金・スタッフはすべて仮の情報です。</p>
     </div>
     <p class="tate h" aria-hidden="true">明日の光の<span class="ws">時間に。</span></p>
   </section>
