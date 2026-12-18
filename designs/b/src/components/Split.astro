@@ -1,0 +1,46 @@
+---
+/**
+ * 文字の分割（ビルド時）。読み上げ用に元の文を一つ持ち、見た目の分割は aria-hidden。
+ * 日本語は文節（Intl.Segmenter の word）ごとに改行しない塊にし、約物は前の塊に付ける（行頭禁則を保つ）。
+ *  kind="rise"  … マスクの下から字が上がる（見えたら一度）
+ *  kind="ink"   … スクロールに合わせて薄墨から濃墨へ（--p を JS が渡す）
+ *  kind="static"… 分割だけ（親の演出が動かす）
+ */
+interface Props {
+  text: string;
+  as?: 'h1' | 'h2' | 'h3' | 'p' | 'span' | 'div';
+  class?: string;
+  id?: string;
+  kind?: 'rise' | 'ink' | 'static';
+  mode?: 'chars' | 'words';
+  delay?: number;
+  [k: string]: unknown;
+}
+const { text, as: Tag = 'span', class: cls, id, kind = 'rise', mode = 'chars', delay = 0, ...rest } = Astro.props;
+
+type Part = { t: string } | { space: true } | { br: true };
+const parts: Part[] = [];
+const seg = new Intl.Segmenter('ja', { granularity: 'word' });
+const closing = /^[、。，．・」』）〕】！？：；ー〜…\-—]+$/;
+for (const line of text.split('\n')) {
+  if (parts.length) parts.push({ br: true });
+  for (const s of seg.segment(line)) {
+    const t = s.segment;
+    const last = parts[parts.length - 1];
+    if (/^\s+$/.test(t)) { parts.push({ space: true }); continue; }
+    if (last && 't' in last && (closing.test(t) || /[「『（〔【]$/.test(last.t))) { last.t += t; continue; }
+    parts.push({ t });
+  }
+}
+let n = 0;
+const total = parts.reduce((k, p) => k + ('t' in p ? (mode === 'chars' ? [...p.t].length : 1) : 0), 0);
+---
+<Tag class:list={['sx', cls]} id={id} data-split={kind} style={`--n:${total};--d:${delay}s`} {...rest}>
+  <span class="sr">{text}</span>
+  <span class="sx__v" aria-hidden="true">{parts.map((p) =>
+    'br' in p ? <br /> : 'space' in p ? ' ' : (
+      <span class="sx__w">{mode === 'chars'
+        ? [...p.t].map((c) => <span class="sx__m"><span class="sx__c" style={`--i:${n++}`}>{c}</span></span>)
+        : <span class="sx__m"><span class="sx__c" style={`--i:${n++}`}>{p.t}</span></span>}</span>
+    ))}</span>
+</Tag>

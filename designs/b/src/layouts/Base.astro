@@ -1,18 +1,22 @@
 ---
 /**
- * B — MINIMAL / GALLERY の共通レイアウト。
- * - <html lang="ja">、noindex（デモ中は全ページ）、判読できるデモ表示
- * - JS が無くても本文・目次・予約導線が使える（目次は #menu の :target）。prefers-reduced-motion を尊重
- * - 予約の入口は reserveHref（送信はしない）
+ * B — LAYERS の共通レイアウト。
+ * - lang="ja"、noindex（比較用の案は常に）、控えめなデモ表示
+ * - JS が無くても本文・目次（#menu の :target）・予約導線が使える。動きを抑える設定では止まった版
+ * - 初回だけの開幕（読み込みと連動・クリックで飛ばせる）、粒子、カーソル
  */
-import '@fontsource-variable/hanken-grotesk/wght.css';
+import '@fontsource-variable/archivo/wdth.css';
+import '@fontsource/instrument-serif/400.css';
+import '@fontsource/instrument-serif/400-italic.css';
+import '@fontsource/shippori-mincho-b1/500.css';
 import '@fontsource/zen-kaku-gothic-new/400.css';
 import '@fontsource/zen-kaku-gothic-new/500.css';
 import '~/styles/global.css';
 import { brand } from '@/data/site';
 import Header from '~/components/Header.astro';
 import Footer from '~/components/Footer.astro';
-import Viewer from '~/components/Viewer.astro';
+import Loader from '~/components/Loader.astro';
+import Keep from '~/components/Keep.astro';
 interface Props { title?: string; description?: string; page?: string }
 const { title, description = brand.description, page = '' } = Astro.props;
 const fullTitle = title ? `${title} — ${brand.name}（草津の美容室）` : `${brand.name} — 草津の美容室`;
@@ -26,23 +30,31 @@ const fullTitle = title ? `${title} — ${brand.name}（草津の美容室）` :
     <meta name="description" content={description} />
     {/* 比較用の案は、共有データの設定に関係なく常に noindex */}
     <meta name="robots" content="noindex, nofollow" />
-    <meta name="theme-color" content="#f7f7f6" />
+    <meta name="theme-color" content="#eeeae2" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <script is:inline>
-      document.documentElement.classList.add('js');
-      // スクリプトが読めなかったときに、隠れたままにならないように
-      setTimeout(function () { if (!document.documentElement.classList.contains('ready')) document.documentElement.classList.remove('js'); }, 2500);
+      (function () {
+        var d = document.documentElement;
+        d.classList.add('js');
+        var rm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (!rm) d.classList.add('motion');
+        try { if (!rm && !sessionStorage.getItem('b-open')) d.classList.add('is-loading'); } catch (e) {}
+        // スクリプトが読めなかったときに、隠れたままにならないように
+        setTimeout(function () { if (!window.__bReady) d.classList.remove('js', 'motion', 'is-loading'); }, 4000);
+      })();
     </script>
   </head>
   <body data-page={page}>
     <a class="skip" href="#main">本文へ</a>
+    <Loader />
     <Header page={page} />
     <main id="main"><slot /></main>
     <Footer />
-    <Viewer />
+    <Keep />
+    <div class="grain" aria-hidden="true"></div>
+    <div class="cur" aria-hidden="true"><span class="cur__ring"><span data-cur-label>VIEW</span></span><span class="cur__dot"></span></div>
     <script>
-      import '~/scripts/site';
-      import '~/scripts/viewer';
+      import '~/scripts/app';
     </script>
   </body>
 </html>

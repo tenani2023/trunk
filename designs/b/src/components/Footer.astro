@@ -1,66 +1,68 @@
 ---
 /**
- * フッター＝来店の案内と予約の終点（どのページもここで終わる）。
- * 店舗情報は未確定のため、伏せ字は出さず「掲載準備中」と書く。公開前の見本である旨は一か所に控えめに。
+ * フッター＝最後の紙の下に置いてある一枚。本文の紙がめくれ上がると、下から現れる。
+ * 来店の案内と予約の終点。店舗情報は未確定のため伏せ字は出さず「掲載準備中」と書く。
  */
 import { brand, reserveHref, hours, area } from '@/data/site';
-const year = 2026;
+import Btn from '~/components/Btn.astro';
 const links = [
-  { href: '/works', label: 'ヘアスタイル' },
+  { href: '/works', label: '髪型' },
   { href: '/staff', label: 'スタッフ' },
-  { href: '/menu', label: 'メニューと料金' },
+  { href: '/menu', label: '料金' },
   { href: '/journal', label: 'コラム' },
   { href: '/salon', label: 'サロンと行き方' },
+  { href: reserveHref, label: '予約について' },
 ];
 ---
 <footer class="ft" id="footer">
-  <div class="ft__in grid">
+  <div class="ft__in">
     <div class="ft__call">
-      <p class="ft__q">写真を一枚、<br />見せてください。</p>
-      <p class="ft__s t-cap t-sub">このサイトの写真でも、雑誌の切り抜きでも。そこから一緒に、似合う形を探します。</p>
-      <p class="ft__rsv"><a class="go ln" href={reserveHref} data-r5="reserve">予約・相談へ</a></p>
+      <div class="ft__qw"><p class="ft__q" data-keep-call>写真を一枚、<br />見せてください。</p><span class="ft__fan" data-keep-ftfan aria-hidden="true"></span></div>
+      <p class="ft__s t-s t-sub">このサイトの写真でも、雑誌の切り抜きでも。そこから一緒に、似合う形を探します。</p>
+      <Btn href={reserveHref} r5="reserve" data-keep-ftbtn>予約・相談について</Btn>
     </div>
-    <dl class="ft__info t-cap">
-      <div><dt class="t-label">営業</dt><dd>平日 {hours.weekdays.value}<br />土日祝 {hours.weekends.value}<br /><span class="t-sub">最終受付 {hours.lastEntry.value}</span></dd></div>
-      <div><dt class="t-label">定休日</dt><dd>{hours.closed.value}</dd></div>
-      <div><dt class="t-label">場所</dt><dd>{area.pref}{area.city}<br /><span class="t-sub">詳しい住所・行き方は掲載準備中です</span></dd></div>
+    <dl class="ft__info t-s">
+      <div><dt class="t-xs t-mute">営業</dt><dd>平日 {hours.weekdays.value}<br />土日祝 {hours.weekends.value}</dd></div>
+      <div><dt class="t-xs t-mute">定休日</dt><dd>{hours.closed.value}</dd></div>
+      <div><dt class="t-xs t-mute">場所</dt><dd>{area.pref}{area.city}<br /><span class="t-sub">詳しい住所は掲載準備中です</span></dd></div>
     </dl>
-    <nav class="ft__nav t-cap" aria-label="サイトの目次">
+    <nav class="ft__nav t-s" aria-label="サイトの目次">
       <ul>{links.map((l) => <li><a class="ln" href={l.href}>{l.label}</a></li>)}</ul>
     </nav>
-    <div class="ft__end">
-      <p class="ft__mark">TRUNK</p>
-      <p class="ft__kind t-label">{area.city}の{brand.kind}</p>
-      <p class="ft__note t-label">公開前の見本です。店舗情報・料金・スタッフ紹介は準備中の内容で、予約は送信されません。写真は素材写真（Pexels）で、TRUNK の施術例・お客様・スタッフではありません。</p>
-      <p class="ft__c t-label">© {year} TRUNK</p>
-    </div>
+    <p class="ft__note t-xs t-mute">公開前の見本です。店舗情報・料金・スタッフ紹介は準備中の内容で、予約は送信されません。写真は素材写真（Pexels）で、TRUNK の施術例・お客様・スタッフではありません。</p>
   </div>
+  <p class="ft__mk" aria-hidden="true"><span class="ft__mark wordmark" data-ft-mark data-fit>Trunk</span></p>
+  <p class="ft__c t-xs t-mute"><span>{area.city}の{brand.kind}</span><span>© 2026 TRUNK</span></p>
 </footer>
 
 <style>
-  .ft { margin-top: var(--v13); padding: var(--v8) var(--m) max(var(--v5), env(safe-area-inset-bottom)); background: var(--wall-2); }
-  .ft__in { row-gap: var(--v5); }
-  .ft__call { grid-column: 1 / -1; display: grid; gap: var(--v2); }
-  .ft__q { font-size: 24px; line-height: 1.6; letter-spacing: 0.1em; font-weight: 500; }
-  .ft__s { max-width: 26em; }
-  .ft__rsv { font-size: var(--fs-lead); letter-spacing: 0.08em; margin-top: var(--v1); }
-  .ft__rsv a { display: inline-flex; min-height: 44px; align-items: center; }
-  .ft__info { grid-column: 1 / -1; display: grid; gap: var(--v2); }
-  .ft__info dt { line-height: 1.6; }
-  .ft__nav { grid-column: 1 / -1; }
-  .ft__nav ul { display: flex; flex-wrap: wrap; gap: 4px var(--v3); }
-  .ft__nav a { display: inline-block; padding: 6px 0; }
-  .ft__end { grid-column: 1 / -1; display: grid; gap: 6px; padding-top: var(--v3); border-top: 1px solid var(--line); }
-  .ft__mark { font-family: var(--latin); font-weight: 500; font-size: 12.5px; letter-spacing: 0.42em; }
-  .ft__kind, .ft__note, .ft__c { color: var(--ink-3); }
-  .ft__note { max-width: 44em; }
-  @media (min-width: 768px) {
-    .ft { padding-top: var(--v13); }
-    .ft__call { grid-column: 1 / span 6; }
-    .ft__q { font-size: 30px; }
-    .ft__info { grid-column: 8 / span 3; }
-    .ft__nav { grid-column: 11 / span 2; }
-    .ft__nav ul { display: grid; gap: 2px; }
-    .ft__end { margin-top: var(--v5); }
+  .ft {
+    position: sticky; bottom: 0; z-index: 0;
+    background: var(--paper-2); color: var(--ink);
+    padding: calc(var(--hd) + 24px) var(--m) max(16px, env(safe-area-inset-bottom));
+    display: grid; gap: 24px; overflow: clip;
   }
+  .ft__in { display: grid; gap: 28px; }
+  .ft__q { font-family: var(--mincho); font-weight: 500; font-size: clamp(26px, 3.3vw, 52px); line-height: 1.4; letter-spacing: 0.06em; white-space: nowrap; }
+  .ft__call { display: grid; gap: 16px; justify-items: start; }
+  .ft__qw { display: flex; align-items: center; gap: 18px; }
+  .ft__fan { display: flex; }
+  .ft__fan :global(img) { width: clamp(44px, 4.4vw, 70px); aspect-ratio: 4 / 5; object-fit: cover; border: 3px solid #fff; box-shadow: 0 10px 20px -10px rgba(0, 0, 0, 0.5); margin-left: -14px; transform: rotate(calc((var(--k) - 1.5) * 6deg)); }
+  .ft__s { max-width: 26em; }
+  .ft__info { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 20px; }
+  .ft__info div:last-child { grid-column: 1 / -1; }
+  .ft__nav ul { display: flex; flex-wrap: wrap; gap: 4px 20px; }
+  .ft__nav a { display: inline-block; padding: 4px 0; }
+  .ft__note { max-width: 46em; }
+  .ft__mk { line-height: 0; overflow: clip; text-align: center; }
+  .ft__mark { display: inline-block; font-size: 22vw; --wdth: 125; font-weight: 300; line-height: 0.76; white-space: nowrap; }
+  .ft__c { display: flex; justify-content: space-between; }
+  @media (min-width: 900px) {
+    .ft { min-height: 100svh; align-content: space-between; }
+    .ft__in { grid-template-columns: 1.3fr 1fr 0.7fr; column-gap: 5vw; align-items: start; }
+    .ft__info { grid-template-columns: 1fr; }
+    .ft__nav ul { display: grid; gap: 2px; }
+    .ft__note { grid-column: 1 / -1; }
+  }
+  @media (max-height: 760px) and (min-width: 900px) { .ft { min-height: 0; } }
 </style>

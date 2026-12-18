@@ -1,88 +1,85 @@
 ---
 import Base from '~/layouts/Base.astro';
-import Hang from '~/components/Hang.astro';
+import PageHero from '~/components/PageHero.astro';
+import Sheet from '~/components/Sheet.astro';
+import IndexList, { type IndexItem } from '~/components/IndexList.astro';
 import { getPlates } from '~/lib/plates';
 import { hairstyles, SAMPLE_LABEL } from '@/data/works';
 import { area } from '@/data/site';
 
 const plates = await getPlates();
 const counts = hairstyles.map((h) => ({ ...h, n: plates.filter((p) => p.hairstyleId === h.id).length })).filter((h) => h.n > 0);
+const items: IndexItem[] = plates.map((p) => ({
+  href: p.href, no: p.no, title: p.title, meta: [p.hairstyle, p.staffName ?? '', p.minutes ? `約${p.minutes}` : ''].filter(Boolean),
+  price: p.price, tex: p.tex, alt: p.alt, slug: p.slug, filter: p.hairstyleId,
+}));
+const cover = plates.find((p) => p.slug === 'bob-window')!;
 ---
-<Base page="works" title="ヘアスタイル" description={`${area.pref}${area.city}の美容室 TRUNK の施術事例（スタイルイメージ）。ショート・ボブ・ミディアム・ロング・メンズの${plates.length}点を、担当と料金の目安とともに。`}>
-  <header class="lh wall grid">
-    <h1 class="lh__t">ヘアスタイル</h1>
-    <p class="lh__c t-label">{plates.length} 点</p>
-    <p class="lh__lead t-cap t-sub">写真をタップすると、担当と料金の目安が見られます。</p>
-    <p class="lh__note t-label">いまはすべてスタイルイメージです（{SAMPLE_LABEL.split('／')[1]}）。施術事例は、掲載の許可をいただいたものから掛けていきます。</p>
-    <nav class="lh__f t-cap" aria-label="髪型で絞り込む" data-filter hidden>
-      <button type="button" aria-pressed="true" data-f="all">すべて<span class="t-label">{plates.length}</span></button>
-      {counts.map((h) => <button type="button" aria-pressed="false" data-f={h.id}>{h.label}<span class="t-label">{h.n}</span></button>)}
+<Base page="works" title="髪型" description={`${area.pref}${area.city}の美容室 TRUNK のヘアスタイル（スタイルイメージ）。ショート・ボブ・ミディアム・ロング・メンズの${plates.length}点を、担当と料金の目安とともに。`}>
+  <PageHero
+    no="01" kicker="写真から選ぶ" en="Styles" title="髪型"
+    lead={`${plates.length}点の髪型。写真のページで、担当・メニュー・料金・時間が分かり、そのまま相談・予約へ進めます。`}
+    note={`いまはすべてスタイルイメージです（${SAMPLE_LABEL.split('／')[1]}）。施術事例は、掲載の許可をいただいたものから載せていきます。`}
+    img={cover.src} alt={cover.alt} focus={cover.focus}
+  />
+  <Sheet tone={3} stack={false} class="wx" label="髪型の目録">
+    <nav class="wx__f t-s" aria-label="髪型で絞り込む" data-filter hidden>
+      <button type="button" aria-pressed="true" data-f="all">すべて<sup class="t-num">{plates.length}</sup></button>
+      {counts.map((h) => <button type="button" aria-pressed="false" data-f={h.id}>{h.label}<sup class="t-num">{h.n}</sup></button>)}
     </nav>
-  </header>
-
-  <section class="wall" aria-label="ヘアスタイルの一覧">
-    <Hang plates={plates} group="works" pattern="list" eagerFirst={2} />
-  </section>
+    <IndexList items={items} r5="work-link" label="髪型の目録" keep />
+  </Sheet>
 </Base>
 
 <script>
-  // 髪型で絞り込む（JS が無いときは全件を表示。絞り込み UI も出さない）
+  import { ScrollTrigger } from '~/scripts/core';
+  // 髪型で絞り込む（JS が無いときは全件。絞り込みの UI も出さない）
   const nav = document.querySelector<HTMLElement>('[data-filter]');
-  const hang = document.querySelector<HTMLElement>('[data-hang="works"]');
-  const json = document.querySelector('script[data-plates="works"]');
-  if (nav && hang && json) {
+  const list = document.querySelector<HTMLElement>('[data-index-list]');
+  if (nav && list) {
     nav.hidden = false;
-    const data: { hairstyleId: string }[] = JSON.parse(json.textContent || '[]');
-    const items = [...hang.querySelectorAll<HTMLAnchorElement>('a.plate')];
-    const slots: { style: string; sizes: string; r: number }[] = JSON.parse(hang.dataset.slots || '[]');
-    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const lis = Array.from(list.querySelectorAll<HTMLElement>('.il__li'));
+    const reduce = !document.documentElement.classList.contains('motion');
     const apply = (f: string) => {
-      const shown = items.filter((a) => f === 'all' || data[Number(a.dataset.index)]!.hairstyleId === f);
       const run = () => {
-        items.forEach((a) => { a.hidden = !shown.includes(a); });
-        // 掛け直し：表示する写真に、型を先頭から割り当て直す（大きさの律動と中心線を保つ）。画像の sizes も合わせる
-        shown.forEach((a, i) => {
-          const s = slots[i % slots.length]!;
-          const row = Math.floor(i / slots.length) * Math.ceil(slots.length / 3) * 2 + Math.floor((i % slots.length) / 3) * 2 + s.r + 1;
-          a.setAttribute('style', `${s.style};--pr:${row}`);
-          const im = a.querySelector('img');
-          if (im) im.sizes = s.sizes;
-          a.classList.remove('is-in');
-          requestAnimationFrame(() => requestAnimationFrame(() => { a.style.setProperty('--d', `${Math.min(i, 6) * 0.09}s`); a.classList.add('is-in'); }));
+        let k = 0;
+        lis.forEach((li) => {
+          const on = f === 'all' || li.dataset.filterKey === f;
+          li.hidden = !on;
+          if (on && !reduce) li.animate([{ opacity: 0, transform: 'translateY(18px)' }, { opacity: 1, transform: 'none' }], { duration: 700, delay: Math.min(k++, 8) * 50, easing: 'cubic-bezier(0.19,1,0.22,1)', fill: 'backwards' });
         });
+        ScrollTrigger.refresh();
+        list.dispatchEvent(new Event('b:filter'));
       };
-      if (reduce) { run(); return; }
-      hang.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 300, easing: 'cubic-bezier(0.16,1,0.3,1)', fill: 'forwards' }).finished.then((an) => { run(); an.cancel(); });
+      if (reduce) return run();
+      list.querySelector('.il__list')!.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 260, easing: 'ease-in' }).finished.then(run);
+    };
+    const select = (b: HTMLButtonElement, animate = true) => {
+      nav.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+      const f = b.dataset.f!;
+      // 絞り込みを URL に残す（詳細から戻っても同じ一覧に戻れる）
+      const u = new URL(location.href);
+      if (f === 'all') u.searchParams.delete('f'); else u.searchParams.set('f', f);
+      history.replaceState(history.state, '', u.pathname + u.search);
+      if (animate) apply(f);
+      else { lis.forEach((li) => (li.hidden = !(f === 'all' || li.dataset.filterKey === f))); ScrollTrigger.refresh(); list.dispatchEvent(new Event('b:filter')); }
     };
     nav.addEventListener('click', (e) => {
       const b = (e.target as Element).closest('button');
-      if (!b) return;
-      nav.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
-      apply(b.dataset.f!);
+      if (b) select(b);
     });
+    const init = new URLSearchParams(location.search).get('f');
+    const ib = init ? nav.querySelector<HTMLButtonElement>(`button[data-f="${init}"]`) : null;
+    if (ib) select(ib, false);
   }
 </script>
 
 <style>
-  .lh { padding-top: var(--v3); margin-bottom: var(--v5); row-gap: var(--v1); align-items: baseline; }
-  .lh__no { grid-column: 1 / -1; }
-  .lh__t { grid-column: 1 / span 4; font-size: var(--fs-h); letter-spacing: 0.16em; line-height: 1.5; margin-top: 0; }
-  .lh__c { grid-column: 5 / span 2; justify-self: end; }
-  .lh__lead { grid-column: 1 / -1; margin-top: var(--v2); }
-  .lh__note { grid-column: 1 / -1; color: var(--ink-3); }
-  .lh__f { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 0 var(--v3); margin-top: var(--v3); }
-  .lh__f[hidden] { display: none; }
-  .lh__f button { min-height: 44px; font-size: 14px; color: var(--ink-2); display: inline-flex; gap: 0.5em; align-items: center; transition: color var(--t-hover) var(--ease); }
-  .lh__f button .t-label { color: inherit; }
-  .lh__f button:hover { color: var(--ink-2); }
-  .lh__f button[aria-pressed='true'] { color: var(--ink); box-shadow: inset 0 -1px 0 currentColor; }
-  @media (min-width: 768px) {
-    .lh { padding-top: var(--v8); margin-bottom: var(--v8); }
-    .lh__no { grid-column: 1 / span 2; grid-row: 1; padding-top: 0.5em; }
-    .lh__t { grid-column: 1 / span 6; grid-row: 1; margin: 0; }
-    .lh__c { grid-column: 11 / span 2; grid-row: 1; }
-    .lh__lead { grid-column: 1 / span 6; }
-    .lh__note { grid-column: 1 / span 6; }
-    .lh__f { grid-column: 1 / span 12; }
-  }
+  .wx { padding: 12svh var(--m) 14svh; min-height: 100svh; }
+  .wx__f { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 5svh; }
+  .wx__f[hidden] { display: none; }
+  .wx__f button { min-height: 44px; padding: 0 16px; border-radius: 99px; box-shadow: inset 0 0 0 1px var(--line-2); letter-spacing: 0.08em; transition: background-color 0.4s, color 0.4s; }
+  .wx__f sup { font-size: 10px; margin-left: 0.35em; vertical-align: 0.6em; }
+  .wx__f button[aria-pressed='true'] { background: var(--ink); color: var(--paper-3); box-shadow: none; }
+  @media (hover: hover) { .wx__f button:hover { box-shadow: inset 0 0 0 1px var(--ink); } }
 </style>

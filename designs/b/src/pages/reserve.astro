@@ -1,16 +1,14 @@
 ---
 /**
- * 予約について。予約方法は site.ts に設定があるものだけ（デモでは 0 件 → 準備中と明示し、どこにもつながない）。
- * フォームは置かない（個人情報を入力させない）。?work=<slug> / ?staff=<id> で来たときは、その写真・担当を示す。
+ * 予約について。予約の窓口は準備中（比較用の案では、どこにもつながない）。フォームは置かない。
+ * ?work=<slug> で来たときは「見せたい写真」、?staff=<id> で来たときは指名を示す。
  */
 import Base from '~/layouts/Base.astro';
+import PageHero from '~/components/PageHero.astro';
+import Sheet from '~/components/Sheet.astro';
 import { hours, area } from '@/data/site';
-// 比較用の案では、予約の窓口を出さない（どこにもつながない）
-const isDemo = true;
-const reserveChannels: { id: string; label: string; href: string }[] = [];
 import { staff } from '@/data/staff';
-import { getPlates } from '~/lib/plates';
-const plates = await getPlates();
+import { mediaR5ByKey as M } from '@/data/media-r5';
 const nominatable = staff.filter((s) => s.nominatable).map((s) => s.name).join('・');
 const steps = [
   { t: 'メニュー', d: '迷ったら「カット」で大丈夫です。当日、髪を見てからご提案します。' },
@@ -18,89 +16,172 @@ const steps = [
   { t: '日時', d: `最終受付は ${hours.lastEntry.value}。はじめての方は 15分ほど余裕を見てください。` },
   { t: '見せたい写真', d: 'このサイトの写真を見せてもらえると、イメージを合わせやすくなります。' },
 ];
-const lookup = Object.fromEntries(plates.map((p) => [p.slug, { no: p.no, title: p.title, img: p.thumb, href: p.href, sample: p.sample }]));
 const names = Object.fromEntries(staff.filter((s) => s.nominatable).map((s) => [s.id, s.name]));
+const hero = M['space-light-wall']!;
 ---
 <Base page="reserve" title="予約について" description={`${area.cityShort}の美容室 TRUNK の予約方法。`}>
-  <header class="lh wall grid">
-    <h1 class="lh__t">予約について</h1>
-    <p class="lh__lead t-cap t-sub">はじめての方も、髪の相談だけでも、どうぞ。</p>
-  </header>
+  <PageHero
+    no="01" kicker="予約について" en="Reserve" title="予約"
+    lead="はじめての方も、髪の相談だけでも、どうぞ。"
+    img={hero.src} alt={hero.alt} focus={hero.focus} tone={2}
+  >
+    <section class="rv__picks" data-picks hidden aria-labelledby="rv-pk">
+        <h2 class="rv__ph" id="rv-pk">相談の束<span class="rv__pn">・<span data-picks-n></span>枚</span></h2>
+        <ul class="rv__fan" data-picks-list></ul>
+        <div class="rv__memo">
+          <p class="rv__mk">美容師に伝える内容</p><div class="rv__combo" data-picks-combo></div><p class="rv__mt" data-picks-memo-t></p></div>
+        <p class="t-xs t-sub">表示の料金は各写真の目安で、組み合わせたときの料金は相談のときに確かめます。メニューや担当が決まっていなくても、この束だけで相談できます。</p>
+        <details class="rv__det"><summary class="t-s">選んだ髪型の詳細</summary><ul data-picks-detail></ul></details>
+        <p class="t-xs rv__demo1">公開前の見本です。ここから予約は送信されません。</p>
+        <p class="rv__redo" data-picks-redo hidden><button type="button" class="ln t-xs" data-picks-redo-btn>束をひらいて、印やひとことを直す</button></p>
+        <p class="t-xs t-mute">スタイルイメージ（実際の施術例ではありません）。</p>
+      </section>
+    <ol class="rq t-s" data-rules data-rq>
+      <li style="--i:0"><span class="t-no rise">01</span><span class="rise">気になる写真を「相談の束」に重ねる</span><span class="rule"></span></li>
+      <li style="--i:1"><span class="t-no rise">02</span><span class="rise">写真ごとに「どこが好き？」を選ぶ</span><span class="rule"></span></li>
+      <li style="--i:2"><span class="t-no rise">03</span><span class="rise">この束を見せて、予約・相談（窓口は準備中）</span><span class="rule"></span></li>
+    </ol>
+  </PageHero>
+  <Sheet tone={3} stack={false} class="rv" label="予約の窓口と、伝えてほしいこと">
+    <div class="rv__in">
 
-  <div class="rv wall grid">
-    <div class="rv__pick" data-pick hidden>
-      <figure class="rv__fig"><div class="plate__img"><img data-pick-img alt="" width="400" height="500" /></div></figure>
-      <div class="rv__pick-t t-cap">
-        <p class="t-label">見せたい写真</p>
-        <p><span class="t-no" data-pick-no></span>　<a class="ln" data-pick-a data-r5="work-link" href="/works"></a></p>
-        <p class="t-label t-mute" data-pick-sample>スタイルイメージ（実際の施術例ではありません）</p>
-      </div>
-    </div>
-    <p class="rv__nom t-cap" data-nominee hidden></p>
+      <p class="rv__nom" data-nominee hidden data-rv-names={JSON.stringify(names)}></p>
 
-    {reserveChannels.length > 0 ? (
-      <ul class="rv__ways">
-        {reserveChannels.map((c) => <li><a class="go ln" href={c.href} target={c.id === 'tel' ? undefined : '_blank'} rel="noopener">{c.label}で予約</a></li>)}
-      </ul>
-    ) : (
       <div class="rv__demo" role="note">
-        <p class="rv__demo-k">予約の窓口は準備中です</p>
-        <p class="t-cap">{isDemo ? '公開前の見本のため、ここから予約は送信されず、どこにもつながりません。' : '現在、オンラインでの予約窓口を準備しています。'}</p>
-        <p class="t-cap t-sub">公開のときには、店で使う予約方法（LINE・予約サイト・電話のうち、決まったものだけ）がここに並びます。</p>
+        <p class="rv__dk">予約の窓口は準備中です</p>
+        <p class="t-s">公開前の見本のため、ここから予約は送信されず、どこにもつながりません。</p>
+        <p class="t-s t-sub">公開のときには、店で使う予約方法（LINE・予約サイト・電話のうち、決まったものだけ）がここに並びます。</p>
       </div>
-    )}
 
-    <section class="rv__steps" aria-labelledby="rv-h">
-      <h2 id="rv-h" class="t-label">予約のときに伝えてほしいこと</h2>
-      <ol>
-        {steps.map((s, i) => <li><span class="t-no">{String(i + 1).padStart(2, '0')}</span><span class="rv__st">{s.t}</span><span class="t-cap t-sub">{s.d}</span></li>)}
-      </ol>
-    </section>
-  </div>
+      <section class="rv__steps" aria-labelledby="rv-h">
+        <h2 id="rv-h" class="t-kicker"><span class="t-no">+</span><span>予約のときに伝えてほしいこと</span></h2>
+        <ol data-rules>
+          {steps.map((s, i) => (
+            <li style={`--i:${i}`}><span class="t-no rv__no rise">{String(i + 1).padStart(2, '0')}</span><span class="rv__st rise">{s.t}</span><span class="t-s t-sub rise">{s.d}</span><span class="rule"></span></li>
+          ))}
+        </ol>
+      </section>
+    </div>
+  </Sheet>
 </Base>
 
-<script define:vars={{ lookup, names }}>
-  var q = new URLSearchParams(location.search);
-  var w = lookup[q.get('work') || ''];
-  if (w) {
-    var box = document.querySelector('[data-pick]');
-    box.querySelector('[data-pick-img]').src = w.img;
-    box.querySelector('[data-pick-no]').textContent = w.no;
-    var a = box.querySelector('[data-pick-a]'); a.textContent = w.title; a.href = w.href;
-    if (!w.sample) box.querySelector('[data-pick-sample]').hidden = true;
+<script>
+  import { readKeep, memoOf, comboHTML, notesHTML, extrasText, type Item } from '~/scripts/keep';
+  // ?work=（一枚）または ?works=a,b（相談の束）。写真の印・相談の文は、この端末の束から（同じ定型文）
+  const data: Record<string, Item> = JSON.parse(document.getElementById('b-plates')?.textContent || '{}');
+  const names: Record<string, string> = JSON.parse(document.querySelector<HTMLElement>('[data-rv-names]')?.dataset.rvNames || '{}');
+  const q = new URLSearchParams(location.search);
+  const slugs = (q.get('works') || q.get('work') || '').split(',').filter((s) => data[s]);
+  if (slugs.length) {
+    const { kept, tags, extras } = readKeep();
+    const box = document.querySelector<HTMLElement>('[data-picks]')!;
+    box.querySelector('[data-picks-n]')!.textContent = String(slugs.length);
+    const ul = box.querySelector<HTMLElement>('[data-picks-list]')!;
+    slugs.forEach((s, i) => {
+      const w = data[s]!;
+      const li = document.createElement('li');
+      li.style.setProperty('--k', String(i));
+      const a = document.createElement('a'); a.setAttribute('href', w.href); a.setAttribute('data-r5', 'work-link');
+      const ph = document.createElement('span'); ph.className = 'rv__phw';
+      const im = document.createElement('img'); im.alt = ''; im.width = 720; im.height = 900; im.decoding = 'sync'; im.setAttribute('src', w.tex);
+      const nb = document.createElement('span'); nb.className = 'kpn__notes'; nb.innerHTML = notesHTML(tags[s] ?? []);
+      ph.append(im, nb);
+      const cap = document.createElement('span'); cap.className = 'rv__cap';
+      const no = document.createElement('span'); no.className = 't-no'; no.textContent = w.no;
+      const ct = document.createElement('span'); ct.className = 'rv__ct'; ct.textContent = '　' + w.title;
+      const mt = document.createElement('span'); mt.className = 't-s t-sub'; mt.textContent = (w.staff ? '担当 ' + w.staff : '') + (w.price ? '　' + w.price + '（目安）' : '');
+      cap.append(no, ct, document.createElement('br'), mt);
+      a.append(ph, cap); li.appendChild(a); ul.appendChild(li);
+    });
+    box.querySelector('[data-picks-combo]')!.innerHTML = comboHTML(slugs, tags, data, false);
+    // 選んだ髪型の詳細（SP では写真を小さな束にし、詳細はシートの下へ）
+    const det = box.querySelector<HTMLElement>('[data-picks-detail]');
+    if (det) det.innerHTML = slugs.map((s) => { const w = data[s]!; return `<li><span class="t-no">${w.no}</span><a class="ln" href="${w.href}">${w.title.replace(/[<>&]/g, '')}</a><span class="t-s t-sub">担当 ${w.staff ?? '—'}　${w.price ?? ''}（目安）</span></li>`; }).join('');
+    box.querySelector('[data-picks-memo-t]')!.textContent = memoOf(slugs, tags, data) + extrasText(extras);
     box.hidden = false;
+    document.documentElement.classList.add('has-picks');
+    const rq = document.querySelector<HTMLElement>('[data-rq]'); if (rq) rq.hidden = true;
+    if (kept.length) {
+      const rd = box.querySelector<HTMLElement>('[data-picks-redo]')!;
+      rd.hidden = false;
+      rd.querySelector('button')!.addEventListener('click', () => document.dispatchEvent(new Event('b:keep-open')));
+    }
   }
-  var n = names[q.get('staff') || ''];
-  if (n) { var el = document.querySelector('[data-nominee]'); el.textContent = '指名：' + n + '（指名料 ¥550）'; el.hidden = false; }
+  const n = names[q.get('staff') || ''];
+  if (n) { const el = document.querySelector<HTMLElement>('[data-nominee]')!; el.textContent = '指名：' + n + '（指名料 ¥550）'; el.hidden = false; }
 </script>
 
 <style>
-  .lh { padding-top: var(--v3); margin-bottom: var(--v5); row-gap: var(--v1); align-items: baseline; }
-  .lh__no { grid-column: 1 / -1; }
-  .lh__t { grid-column: 1 / -1; font-size: var(--fs-h); letter-spacing: 0.16em; line-height: 1.5; margin-top: var(--v2); }
-  .lh__lead { grid-column: 1 / -1; margin-top: var(--v2); }
-  @media (min-width: 768px) {
-    .lh { padding-top: var(--v8); margin-bottom: var(--v8); }
-    .lh__no { grid-column: 1 / span 2; grid-row: 1; padding-top: 0.5em; }
-    .lh__t { grid-column: 1 / span 6; grid-row: 1; margin: 0; }
-    .lh__lead { grid-column: 1 / span 6; }
+  .rq { display: grid; margin-top: 6px; }
+  .rq[hidden] { display: none; }
+  .rq li { position: relative; display: grid; grid-template-columns: 2.4em 1fr; padding: 9px 0; }
+  .rq .rule { position: absolute; left: 0; right: 0; bottom: 0; }
+  .rv__in { min-height: 100svh; padding: 14svh var(--m) 14svh; display: grid; gap: 7svh; align-content: start; max-width: 1100px; }
+  .rv__picks { display: grid; gap: 18px; }
+  .rv__picks[hidden] { display: none; }
+  .rv__fan { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 18px; }
+  .rv__fan :global(a) { display: grid; gap: 10px; }
+  .rv__fan :global(a) { position: relative; }
+  .rv__fan :global(img) { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; padding: 6px; background: #fff; box-shadow: 0 20px 40px -24px rgba(30, 25, 15, 0.5); transform: rotate(calc((var(--k) - 1) * 1.6deg)); }
+  .rv__fan :global(li) { animation: rv-in 0.85s var(--ease) both; animation-delay: calc(var(--k) * 0.08s); }
+  @keyframes rv-in { from { transform: translateY(-36px) rotate(-6deg); } }
+  @media (prefers-reduced-motion: reduce) { .rv__fan :global(li) { animation: none; } }
+  .rv__fan :global(.rv__notes) { position: absolute; left: -4px; top: 12px; display: grid; gap: 4px; justify-items: start; z-index: 2; }
+  .rv__fan :global(.rv__note) { background: #f2d36b; color: #2a2410; font-size: 11px; letter-spacing: 0.06em; padding: 3px 8px; box-shadow: 0 3px 6px -2px rgba(0, 0, 0, 0.3); transform: rotate(calc(-3deg + var(--n) * 2deg)); }
+  .rv__ph { font-family: var(--mincho); font-weight: 500; font-size: clamp(24px, 2.4vw, 34px); letter-spacing: 0.08em; }
+  .rv__pn { font-size: 0.7em; }
+  /* 束を持って来たときは、束が最初の画面の主役（部屋の写真は出さない） */
+  :global(.has-picks) :global(.ph__fig), :global(.has-picks) :global(.kp) { display: none; }
+  :global(.has-picks .ph__in .ph__t) { font-size: clamp(38px, 7.4vw, 104px) !important; }
+  :global(.has-picks) :global(.ph__lead) { display: none; }
+  .rv__mk { font-family: var(--mincho); font-size: 13px; letter-spacing: 0.12em; color: var(--accent); }
+  .rv__det summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; }
+  .rv__det ul { display: grid; gap: 8px; padding-bottom: 8px; }
+  .rv__det :global(li) { display: grid; grid-template-columns: 2.4em 1fr; column-gap: 8px; }
+  .rv__det :global(li .t-s) { grid-column: 2; }
+  /* SP：写真は小さな束、相談の文を最初の画面に */
+  @media (max-width: 899px) {
+    :global(.has-picks) :global(.ph__in) { padding-top: calc(var(--hd) + 8px); gap: 10px; min-height: 0; }
+    .rv__picks { gap: 12px; }
+    .rv__fan { display: flex !important; gap: 12px; }
+    .rv__fan :global(li) { flex: none; }
+    .rv__fan :global(img) { width: auto !important; height: 132px; }
+    .rv__fan :global(.rv__cap) { display: none; }
+    .rv__mt { font-size: 16px !important; --lh: 30px; }
   }
-  .rv { row-gap: var(--v8); align-items: start; }
-  .rv > * { grid-column: 1 / -1; }
-  .rv__pick:not([hidden]) { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); column-gap: var(--g); align-items: end; }
-  .rv__fig { grid-column: 1 / span 2; }
-  .rv__pick-t { grid-column: 3 / span 4; display: grid; gap: 4px; }
-  .rv__nom { padding-left: var(--v2); border-left: 1px solid var(--ink); }
-  .rv__demo { display: grid; gap: var(--v1); padding: var(--v3) 0; border-top: 1px solid var(--ink); border-bottom: 1px solid var(--line); }
-  .rv__demo-k { font-size: var(--fs-lead); letter-spacing: 0.12em; }
-  .rv__ways { display: grid; gap: var(--v2); font-size: var(--fs-lead); }
-  .rv__steps { display: grid; gap: var(--v2); }
-  .rv__steps ol { border-top: 1px solid var(--line); }
-  .rv__steps li { display: grid; grid-template-columns: var(--ind) 1fr; padding: 14px 0; border-bottom: 1px solid var(--line); }
-  .rv__steps li .t-cap { grid-column: 2; }
-  .rv__st { letter-spacing: 0.1em; }
-  @media (min-width: 768px) {
-    .rv > * { grid-column: 3 / span 6; }
-    .rv__pick:not([hidden]) { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  /* PC：左に束、右に相談メモと次の行動 */
+  @media (min-width: 900px) {
+    :global(.has-picks) :global(.ph__in) { grid-template-columns: minmax(0, 1fr); padding-top: calc(var(--hd) + 1svh); align-content: start; gap: 12px; }
+    :global(.has-picks) :global(.ph__body) { max-width: none; grid-column: 1 / -1; }
+    .rv__picks { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); column-gap: 40px; align-items: start; max-width: 1180px; }
+    .rv__memo { max-width: none; padding: 24px 28px; }
+    .rv__mt { font-size: 19px !important; --lh: 36px; }
+    .rv__det { display: none; }
+    .rv__picks > :not(.rv__fan):not(.rv__ph) { grid-column: 2; }
+    .rv__ph { grid-column: 1 / -1; }
+    .rv__fan { grid-row: 2 / span 6; grid-column: 1; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 20px; }
   }
+  .rv__fan :global(.rv__ct) { font-family: var(--mincho); font-size: 15px; }
+  .rv__fan :global(.rv__tg) { color: var(--accent); }
+  .rv__memo { padding: 16px 18px 18px; background: #fffdf7; display: grid; gap: 10px; max-width: 40em; box-shadow: 0 1px 0 var(--line), 0 18px 30px -24px rgba(20, 18, 14, 0.5); }
+  .rv__mt { --lh: 32px; line-height: var(--lh) !important; background-image: repeating-linear-gradient(transparent 0 calc(var(--lh) - 1px), rgba(156, 74, 43, 0.16) calc(var(--lh) - 1px) var(--lh)); }
+  .rv__combo { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .rv__combo :global(.kpn__cb) { display: inline-flex; align-items: center; gap: 8px; padding: 4px 12px 4px 4px; border-radius: 4px; background: #fff; box-shadow: 0 2px 6px -2px rgba(0, 0, 0, 0.25); font-size: 13px; }
+  .rv__combo :global(img) { width: 28px !important; height: 35px; object-fit: cover; padding: 0 !important; box-shadow: none !important; transform: none !important; }
+  .rv__combo :global(.t-no) { color: var(--accent); }
+  .rv__combo :global(.kpn__plus) { color: var(--accent); font-family: var(--display); font-size: 18px; }
+  .rv__phw { position: relative; display: block; }
+  .rv__fan :global(.kpn__notes) { position: absolute; left: -6px; top: 12px; display: grid; gap: 4px; justify-items: start; z-index: 2; }
+  .rv__fan :global(.kpn__note) { background: #f2d36b; color: #2a2410; font-size: 11.5px; letter-spacing: 0.06em; padding: 3px 8px; box-shadow: 0 3px 6px -2px rgba(0, 0, 0, 0.3); transform: rotate(calc(-3deg + var(--n) * 2deg)); }
+  .rv__mt { font-family: var(--mincho); font-size: 17px; line-height: 1.8; }
+  .rv__nom { font-family: var(--mincho); font-size: 20px; }
+  .rv__nom[hidden] { display: none; }
+  .rv__demo { display: grid; gap: 10px; padding: 28px; border: 1px solid var(--line-2); border-radius: 4px; max-width: 40em; }
+  .rv__dk { font-family: var(--mincho); font-size: clamp(22px, 2.4vw, 32px); letter-spacing: 0.06em; }
+  .rv__steps { display: grid; gap: 20px; }
+  .rv__steps li { position: relative; display: grid; grid-template-columns: 2.6em 8em 1fr; gap: 12px; align-items: baseline; padding: 16px 0; }
+  .rv__steps .rule { position: absolute; left: 0; right: 0; bottom: 0; }
+  .rv__no { font-size: 18px; }
+  .rv__st { font-family: var(--mincho); font-size: 18px; letter-spacing: 0.06em; }
+  @media (max-width: 599px) { .rv__steps li { grid-template-columns: 2.6em 1fr; } .rv__steps li > :nth-child(3) { grid-column: 2; } }
 </style>

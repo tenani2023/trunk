@@ -1,0 +1,159 @@
+---
+/**
+ * 相談の束（「写真を一枚、見せてください。」をサイトの操作にする）。
+ * 気になる写真を「束へ」加えると、写真が紙焼きになって画面の隅の束へ飛んでいく。束はページを移っても残る（この端末の中だけ・localStorage）。
+ * 束をひらくと、上で写真を並べて見比べ（SP 2列）、選んだ一枚の「どこが好き？」を下の全幅で選ぶ。
+ * 選んだ印は写真に付箋として貼られ、写真の縮小と印が並ぶ「相談シート」と相談の文（定型文）ができる。文字の入力欄は置かない。
+ * 「この束で相談・予約について」で、予約ページに同じ相談シートが届く（予約は送信されない見本）。
+ */
+import { getPlates } from '~/lib/plates';
+import { reserveHref } from '@/data/site';
+const plates = await getPlates();
+const data = Object.fromEntries(plates.map((p) => [p.slug, { no: p.no, title: p.title, tex: p.tex, href: p.href, staff: p.staffName, price: p.price, hs: p.hairstyle }]));
+---
+<script type="application/json" id="b-plates" set:html={JSON.stringify(data)} />
+<div class="kp" data-keep-fab hidden>
+  <button type="button" class="kp__open" data-keep-open aria-haspopup="dialog" aria-controls="keep-panel" data-cursor="open">
+    <span class="kp__cards" data-keep-cards aria-hidden="true"></span>
+    <span class="kp__t"><span class="kp__k t-xs" data-keep-k>相談の束</span><span class="kp__n"><span class="t-num" data-keep-count>0</span>枚</span></span>
+  </button>
+  <button type="button" class="kp__undo t-xs" data-keep-undo hidden>取り消す</button>
+  <span class="sr" role="status" aria-live="polite" data-keep-live></span>
+</div>
+<div class="kpn" id="keep-panel" role="dialog" aria-modal="true" aria-labelledby="kpn-h" data-keep-panel hidden>
+  <div class="kpn__sheet">
+    <div class="kpn__bar">
+      <h2 id="kpn-h" class="kpn__h">相談の束<span class="kpn__c">・<span data-keep-count2>0</span>枚</span></h2>
+      <button type="button" class="kpn__x t-xs" data-keep-close>閉じる</button>
+    </div>
+    <p class="kpn__how">写真を選ぶ → 好きなところに印 → 相談の文</p>
+    <ol class="kpn__list" data-keep-list aria-label="束の写真（押すと、その写真の好きなところを選べます）"></ol>
+    <section class="kpn__ed" data-keep-editor aria-live="polite"></section>
+    <section class="kpn__sh" aria-labelledby="kpn-sh">
+      <h3 id="kpn-sh" class="kpn__shh">美容師に伝える内容</h3>
+      <div class="kpn__combo" data-keep-combo></div>
+      <p class="kpn__mt" data-keep-memo></p>
+      <div class="kpn__extra">
+        <p class="t-xs t-sub">伝えておきたいこと（押すと上の文に加わります）</p>
+        <div class="kpn__ex" data-keep-extras></div>
+      </div>
+    </section>
+
+    <div class="kpn__go">
+      <a class="btn" href={reserveHref} data-keep-reserve data-r5="reserve"><span class="btn__t">この束で相談・予約について</span><span class="btn__arrow" aria-hidden="true"></span></a>
+      <button type="button" class="ln t-xs kpn__see" data-keep-see>↓ 美容師に伝える内容へ</button>
+      <button type="button" class="ln t-xs kpn__clear" data-keep-clear>束を空にする</button>
+    </div>
+    <p class="t-s t-sub">担当が違う写真も一緒に選べます。表示の料金は各写真の目安で、組み合わせたときの料金は相談のときに確かめます（合算ではありません）。メニューや担当が決まっていなくても、この束だけで相談できます。</p>
+    <p class="t-xs t-mute">束はこの端末の中だけに保存します。公開前の見本のため、予約は送信されません。</p>
+  </div>
+</div>
+
+<style>
+  .kp { position: fixed; right: max(14px, var(--m)); bottom: calc(max(14px, env(safe-area-inset-bottom)) + var(--kp-lift, 0px)); z-index: 90;
+    display: flex; align-items: center; gap: 4px; padding: 6px; border-radius: 999px; background: var(--ink); color: var(--paper-3);
+    box-shadow: 0 18px 36px -16px rgba(20, 18, 14, 0.6); transition: bottom 0.8s var(--ease); max-width: calc(100vw - 28px); }
+  .kp[hidden] { display: none; }
+  .kp__open { display: flex; align-items: center; gap: 14px; padding: 4px 14px 4px 6px; border-radius: 999px; color: inherit; min-height: 48px; }
+  .kp:global(.is-bump) .kp__open { animation: kp-bump 0.8s var(--ease); }
+  @keyframes kp-bump { 25% { transform: scale(1.1) rotate(-3deg); } 60% { transform: scale(0.97); } }
+  .kp__cards { position: relative; width: 40px; height: 50px; flex: none; }
+  .kp__cards :global(img) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border: 2px solid var(--paper-3); box-shadow: 0 4px 10px -4px rgba(0, 0, 0, 0.5); }
+  .kp__cards :global(img:nth-child(1)) { transform: rotate(-10deg) translateX(-5px); }
+  .kp__cards :global(img:nth-child(2)) { transform: rotate(4deg); }
+  .kp__cards :global(img:nth-child(3)) { transform: rotate(12deg) translateX(5px); }
+  .kp__t { display: grid; line-height: 1.3; text-align: left; }
+  .kp__k { white-space: nowrap; }
+  .kp__n { font-family: var(--mincho); font-size: 15px; }
+  .kp__n .t-num { font-size: 20px; margin-right: 2px; }
+  /* 加えた直後：束そのものが「加えました・取り消す」に広がる（別の知らせで本文を覆わない） */
+  .kp__undo { min-height: 44px; padding: 0 16px; border-radius: 99px; background: rgba(255, 255, 255, 0.14); letter-spacing: 0.1em; color: inherit; }
+  .kp__undo[hidden] { display: none; }
+  .kp:global(.is-mini) .kp__t { display: none; }
+  .kp:global(.is-notice) .kp__cards { display: none; }
+  .kp:global(.is-notice) .kp__k { font-size: 13px; }
+  .kpn__mt :global(.kpn__s) { transition: background-color 1.6s var(--ease); }
+  .kpn__mt :global(.kpn__s.is-new) { animation: kpn-new 2.4s var(--ease); }
+  @keyframes kpn-new { 0% { background: rgba(242, 211, 107, 0.95); } 100% { background: rgba(242, 211, 107, 0); } }
+  :global(.kpn__note.is-new) { animation: kpn-note 0.7s var(--ease) both; }
+  @keyframes kpn-note { from { transform: translate(-6px, -10px) rotate(-18deg) scale(0.6); opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) { .kpn__mt :global(.kpn__s.is-new), :global(.kpn__note.is-new) { animation: none; } }
+  .kp:global(.is-mini) .kp__open { padding-right: 6px; }
+
+  .kpn { position: fixed; inset: 0; z-index: 140; background: rgba(12, 11, 9, 0.5); display: grid; align-items: end; }
+  .kpn[hidden] { display: none; }
+  .kpn__sheet { background: var(--paper-3); border-radius: 8px 8px 0 0; max-height: 92svh; overflow: auto; overscroll-behavior: contain; padding: 16px var(--m) max(20px, env(safe-area-inset-bottom)); display: grid; gap: 18px; animation: kpn-up 0.8s var(--ease-io); }
+  @keyframes kpn-up { from { transform: translateY(100%); } }
+  @media (prefers-reduced-motion: reduce) { .kpn__sheet { animation: none; } }
+  .kpn__bar { display: flex; justify-content: space-between; align-items: baseline; }
+  .kpn__h { font-family: var(--mincho); font-size: 26px; letter-spacing: 0.08em; }
+  .kpn__c { font-size: 18px; }
+  .kpn__x { min-height: 44px; padding: 0 4px; letter-spacing: 0.2em; }
+  /* 上：見比べる（写真が主役） */
+  .kpn__list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 14px; }
+  .kpn__list :global(li) { position: relative; }
+  .kpn__list :global(.kpn__pick) { display: grid; gap: 6px; text-align: left; width: 100%; }
+  .kpn__list :global(.kpn__ph) { position: relative; display: block; aspect-ratio: 4 / 5; padding: 5px; background: #fff; box-shadow: 0 16px 30px -18px rgba(20, 18, 14, 0.55); transform: rotate(var(--r, 0deg)); transition: box-shadow 0.4s, transform 0.6s var(--ease); }
+  .kpn__list :global(.kpn__ph img) { width: 100%; height: 100%; object-fit: cover; }
+  .kpn__list :global(.kpn__pick[aria-pressed='true'] .kpn__ph) { box-shadow: 0 0 0 2px var(--accent), 0 16px 30px -18px rgba(20, 18, 14, 0.55); transform: rotate(0deg) translateY(-3px); }
+  .kpn__list :global(.kpn__cap) { font-size: 13px; line-height: 1.5; }
+  .kpn__list :global(.kpn__editing) { display: none; font-size: 11.5px; color: var(--accent); letter-spacing: 0.06em; }
+  .kpn__list :global(.kpn__pick[aria-pressed='true'] .kpn__editing) { display: block; }
+  .kpn__list :global(.kpn__cap .t-no) { color: var(--accent); font-size: 15px; margin-right: 6px; }
+  .kpn__list :global(.kpn__rm) { position: absolute; right: -16px; top: -16px; width: 44px; height: 44px; display: grid; place-items: center; font-size: 13px; z-index: 3; background: none; }
+  .kpn__list :global(.kpn__rm)::before { content: ''; position: absolute; width: 24px; height: 24px; border-radius: 50%; background: var(--paper-3); box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25); z-index: -1; }
+  @media (max-width: 899px) {
+    .kpn__list { grid-template-columns: repeat(auto-fill, 128px); gap: 16px 18px; }
+    .kpn__list :global(.kpn__ph) { width: 128px; }
+  }
+  :global(.kpn__notes) { position: absolute; left: -6px; top: 10px; display: grid; gap: 4px; justify-items: start; z-index: 2; }
+  :global(.kpn__note) { background: #f2d36b; color: #2a2410; font-size: 11.5px; letter-spacing: 0.06em; padding: 3px 8px 3px 7px; box-shadow: 0 3px 6px -2px rgba(0, 0, 0, 0.3); transform: rotate(calc(-3deg + var(--n) * 2deg)); }
+  /* 下：選んだ一枚を全幅で編集 */
+  .kpn__ed { display: grid; gap: 10px; padding: 14px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+  .kpn__ed:empty { display: none; }
+  .kpn__ed :global(.kpn__et) { display: flex; gap: 12px; align-items: center; font-family: var(--mincho); font-size: 16px; line-height: 1.6; }
+  .kpn__ed :global(.kpn__emini) { width: 36px; height: 45px; object-fit: cover; border: 3px solid #fff; box-shadow: 0 0 0 1px var(--accent); flex: none; }
+  .kpn__how { font-size: 13px; color: var(--ink-2); display: flex; flex-wrap: wrap; gap: 2px 4px; align-items: center; }
+
+  .kpn__ex :global(.kpn__sub) { display: grid; gap: 0; padding: 0 0 4px 26px; }
+  .kpn__ed :global(.kpn__et .t-no) { color: var(--accent); margin-right: 8px; }
+  .kpn__ed :global(.kpn__em) { font-size: 13.5px; color: var(--ink-2); }
+  .kpn__ed :global(.kpn__tags) { display: flex; flex-wrap: wrap; gap: 8px; }
+  .kpn__ed :global(.kpn__tag) { min-height: 44px; padding: 0 16px; border-radius: 99px; box-shadow: inset 0 0 0 1px var(--line-2); font-size: 14px; letter-spacing: 0.06em; }
+  .kpn__ed :global(.kpn__tag[aria-pressed='true']) { background: var(--accent); color: #fff; box-shadow: none; }
+  .kpn__ed :global(.kpn__tag--u) { color: var(--ink-2); }
+  .kpn__ed :global(.kpn__tag--u[aria-pressed='true']) { background: var(--ink-2); color: #fff; }
+  /* 相談シート：写真の縮小と印、その下に相談の文 */
+  .kpn__sh { position: relative; display: grid; gap: 10px; padding: 16px 18px 18px; background: #fffdf7; box-shadow: 0 1px 0 var(--line), 0 18px 30px -24px rgba(20, 18, 14, 0.5);
+  }
+  .kpn__shh { font-family: var(--mincho); font-weight: 500; font-size: 13px; letter-spacing: 0.12em; color: var(--accent); }
+  .kpn__combo { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .kpn__combo:empty { display: none; }
+  .kpn__combo :global(button) { display: inline-flex; align-items: center; gap: 8px; padding: 4px 12px 4px 4px; border-radius: 4px; background: #fff; box-shadow: 0 2px 6px -2px rgba(0, 0, 0, 0.25); min-height: 44px; font-size: 13px; }
+  .kpn__combo :global(img) { width: 28px; height: 35px; object-fit: cover; }
+  .kpn__combo :global(.t-no) { color: var(--accent); }
+  .kpn__combo :global(.kpn__plus) { color: var(--accent); font-family: var(--display); font-size: 18px; }
+  .kpn__mt { --lh: 32px; font-family: var(--mincho); font-size: 17px; line-height: var(--lh); background-image: repeating-linear-gradient(transparent 0 calc(var(--lh) - 1px), rgba(156, 74, 43, 0.16) calc(var(--lh) - 1px) var(--lh)); }
+  .kpn__extra { display: grid; gap: 6px; padding-top: 8px; border-top: 1px dashed var(--line-2); }
+  .kpn__go { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; position: sticky; bottom: calc(-1 * max(20px, env(safe-area-inset-bottom))); z-index: 4; margin: 0 calc(-1 * var(--m)); padding: 12px var(--m) max(14px, env(safe-area-inset-bottom)); background: linear-gradient(rgba(248, 246, 241, 0.9), var(--paper-3) 30%); box-shadow: 0 -1px 0 var(--line); }
+  .kpn__go :global(.btn) { min-height: 48px; }
+  .kpn__ed :global(.kpn__fb .is-new) { animation: kpn-new 2.4s var(--ease); }
+  .kpn__ed :global(.kpn__fb) { font-family: var(--mincho); font-size: 15px; color: var(--accent); min-height: 1.6em; }
+  .kpn__ex { display: flex; flex-wrap: wrap; gap: 8px; }
+  .kpn__ex { display: grid; gap: 0; }
+  .kpn__ex :global(button) { display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 0; background: none; font-family: var(--mincho); font-size: 14.5px; text-align: left; }
+  .kpn__ex :global(button)::before { content: ''; width: 16px; height: 16px; border: 1px solid var(--ink-2); flex: none; }
+  .kpn__ex :global(button[aria-pressed='true'])::before { background: var(--ink) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.5 8.5l3 3 6-7' fill='none' stroke='%23f8f6f1' stroke-width='1.6'/%3E%3C/svg%3E") center/100% no-repeat; border-color: var(--ink); }
+  .kpn__extra { display: grid; gap: 8px; }
+  @media (min-width: 900px) {
+    .kpn { align-items: stretch; justify-items: end; }
+    .kpn__sheet { width: min(1000px, 66vw); max-height: none; border-radius: 0; padding: 30px 40px; align-content: start; animation-name: kpn-side; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 32px; }
+    .kpn__sheet > * { grid-column: 1 / -1; }
+    .kpn__sheet > .kpn__ed { grid-column: 1; align-self: start; }
+    .kpn__sheet > .kpn__sh { grid-column: 2; grid-row: span 2; align-self: start; }
+
+    .kpn__go { margin: 0 -40px; padding: 14px 40px 18px; bottom: -30px; }
+    .kpn__list { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    @keyframes kpn-side { from { transform: translateX(100%); } }
+  }
+</style>

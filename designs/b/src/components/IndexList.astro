@@ -1,0 +1,139 @@
+---
+/**
+ * 大きな文字の目録。
+ * PC：各行の頭に小さな紙焼き。行に触れると、写真がカーソルに浮かんでついてくる（WebGL：動きの速さで紙がたわみ、写真の切り替えは紙の繊維のようなノイズで溶ける）。
+ * SP：上に小さな舞台（額）が止まり、画面の読み線を通る行の写真が、下から紙を差し込むように入れ替わる。
+ * 髪型の行には「相談の束に加える」（＋）。一覧→詳細は、浮かんでいた写真（SP は舞台の写真）がそのまま詳細の主写真へ変形する。
+ */
+export interface IndexItem {
+  href: string; no: string; title: string; meta: string[]; price?: string | null;
+  tex: string; alt: string; slug?: string; filter?: string;
+}
+interface Props { items: IndexItem[]; size?: 'l' | 'm'; stage?: boolean; r5?: string; label?: string; cursor?: string; keep?: boolean }
+const { items, size = 'l', stage = true, r5, label, cursor = 'VIEW', keep = false } = Astro.props;
+---
+<div class:list={['il', `il--${size}`, stage && 'il--stage', keep && 'il--keep']} data-index-list data-cursor-label={cursor}>
+  {stage && (
+    <div class="il__stage" aria-hidden="true" data-il-stage>
+      <div class="il__frame">
+        <img data-il-a alt="" src={items[0]?.tex} width="720" height="900" loading="lazy" decoding="async" />
+        <img data-il-b alt="" width="720" height="900" decoding="async" />
+      </div>
+      <p class="il__scap"><span class="t-no" data-il-no>{items[0]?.no}</span><span data-il-title>{items[0]?.title}</span><span class="t-xs" data-il-cap>{items[0]?.meta[0]}</span></p>
+    </div>
+  )}
+  <ol class="il__list" data-rules aria-label={label}>
+    {items.map((it, i) => (
+      <li class="il__li" style={`--i:${Math.min(i, 12)}`} data-filter-key={it.filter} data-keep-src>
+        <a class="il__row" href={it.href} data-tex={it.tex} data-slug={it.slug} data-cursor="view" {...(r5 ? { 'data-r5': r5 } : {})} data-cap={it.meta.join(' / ')} data-no={it.no} data-title={it.title}>
+          <span class="il__th rise" data-keep-img={it.slug}><img class="il__thumb" src={it.tex} alt="" width="720" height="900" loading="lazy" decoding="async" /></span>
+          <span class="il__no t-no rise">{it.no}</span>
+          <span class="il__t rise"><span class="il__tt">{it.title}</span></span>
+          <span class="il__meta t-xs rise">{it.meta.map((m) => <span>{m}</span>)}{it.slug && <span class="il__liked" data-keep-liked={it.slug}></span>}</span>
+          {it.price && <span class="il__p t-num rise">{it.price}</span>}
+          <span class="sr">（{it.alt}）</span>
+        </a>
+        {keep && it.slug && (
+          <button type="button" class="il__keep" data-keep={it.slug} aria-pressed="false" data-off={`${it.no}を相談の束に加える`} data-on={`${it.no}を束から外す`} data-cursor="link">
+            <span aria-hidden="true" class="il__plus"></span><span class="il__kl" aria-hidden="true"></span><span class="sr" data-keep-label>相談の束に加える</span>
+          </button>
+        )}
+        <span class="rule" style={`--i:${Math.min(i, 12)}`}></span>
+      </li>
+    ))}
+  </ol>
+  <div class="il__fl" data-il-follow aria-hidden="true"><img alt="" decoding="async" /></div>
+</div>
+
+<style>
+  .il { position: relative; }
+  :global(.has-keep) .il { padding-bottom: 72px; }
+  .il__list { position: relative; z-index: 2; border-top: 1px solid var(--line-2); }
+  :global(.js.motion) .il__list { border-top-color: transparent; }
+  .il__li { position: relative; }
+  .il__row {
+    position: relative;
+    display: grid; grid-template-columns: 2.4em minmax(0, 1fr) auto; grid-template-areas: 'no t t' '. m p';
+    column-gap: 10px; row-gap: 4px; align-items: baseline; padding: 15px 0 14px;
+    transition: opacity 0.5s var(--ease);
+  }
+  .il--keep .il__row { padding-right: 76px; }
+  .il__th { grid-area: th; display: none; }
+  .il__thumb { width: 100%; height: 100%; object-fit: cover; }
+  .il__no { grid-area: no; font-size: 16px; color: var(--ink-2); }
+  .il__t { grid-area: t; display: block; font-family: var(--mincho); font-weight: 500; font-size: 18px; line-height: 1.55; letter-spacing: 0.05em; }
+  .il__tt { display: inline-block; transition: transform 0.7s var(--ease); }
+  .il__meta { grid-area: m; display: flex; flex-wrap: wrap; gap: 0 1em; color: var(--ink); font-size: 12.5px; }
+  .il__meta :global(.il__liked:not(:empty)) { background: #f2d36b; color: #2a2410; padding: 0 7px; transform: rotate(-2deg); }
+  .il__p { grid-area: p; font-size: 15px; font-weight: 500; text-align: right; }
+  .il__keep { position: absolute; right: 0; top: 50%; translate: 0 -50%; z-index: 3; height: 44px; padding: 0 12px; border-radius: 99px; box-shadow: inset 0 0 0 1px var(--line-2); display: inline-flex; align-items: center; gap: 6px; font-size: 12px; letter-spacing: 0.08em; transition: background-color 0.4s, box-shadow 0.4s, transform 0.5s var(--ease), opacity 0.4s; }
+  .il__plus { position: relative; width: 12px; height: 12px; transition: transform 0.5s var(--ease); }
+  .il__plus::before, .il__plus::after { content: ''; position: absolute; left: 0; top: 50%; width: 12px; height: 1px; background: currentColor; transition: transform 0.5s var(--ease); }
+  .il__plus::after { transform: rotate(90deg); }
+  .il__kl::before { content: '束へ'; }
+  .il__keep[aria-pressed='true'] .il__kl::before { content: '束に'; }
+  .il__keep[aria-pressed='true'] { background: var(--ink); color: var(--paper-3); box-shadow: none; }
+  .il__keep[aria-pressed='true'] .il__plus::before { transform: rotate(45deg) scaleX(0.55) translate(-4px, 4px); }
+  .il__keep[aria-pressed='true'] .il__plus::after { transform: rotate(-45deg) scaleX(1.05) translate(1px, 1px); }
+  :global(html:not(.js)) .il__keep { display: none; }
+  .il__fl { position: absolute; left: 0; top: 0; z-index: 1; width: var(--fw, 300px); aspect-ratio: 4 / 5; pointer-events: none; opacity: 0; display: none; }
+  .il__fl img { width: 100%; height: 100%; object-fit: cover; }
+  .il__fl:global(.is-freeze) img { visibility: visible !important; }
+  .il__fl:global(.is-freeze) canvas { visibility: hidden; }
+  .il__li:last-child .rule { display: none; }
+  :global(html:not(.js)) .il__li:last-child .rule, :global(html:not(.motion)) .il__li:last-child .rule { display: block; }
+  .il__row::before { content: ''; position: absolute; left: -12px; top: 1.45em; width: 5px; height: 5px; border-radius: 50%; background: var(--accent); transform: scale(0); transition: transform 0.5s var(--ease); }
+  .il__row:global(.is-active)::before { transform: scale(1); }
+
+  /* JS なし：行に小さな写真 */
+  :global(html:not(.js)) .il__th { display: block; grid-row: 1 / span 2; grid-column: 1; width: 52px; aspect-ratio: 4 / 5; }
+  :global(html:not(.js)) .il__row { grid-template-columns: 52px 2.4em minmax(0, 1fr) auto; grid-template-areas: 'th no t t' 'th . m p'; }
+
+  /* SP の舞台：画面上部に止まる小さな額 */
+  .il__stage { display: none; }
+  @media (max-width: 899px) {
+    :global(.js) .il--stage .il__stage { display: grid; grid-template-columns: auto 1fr; align-items: end; gap: 14px; position: sticky; top: calc(var(--hd) + 4px); z-index: 3; padding: 6px 10px 10px; margin: 0 -10px 4px; background: var(--paper-3); box-shadow: 0 1px 0 var(--line-2), 0 12px 18px -14px rgba(20, 18, 14, 0.35); border-radius: 0 0 4px 4px; }
+    :global(.js) .il--stage .il__stage::after { content: ''; position: absolute; left: 0; right: 0; top: 100%; height: 18px; background: linear-gradient(var(--paper-3), rgba(248, 246, 241, 0)); pointer-events: none; }
+    .il__frame { position: relative; width: min(24vw, 96px); aspect-ratio: 4 / 5; overflow: hidden; background: var(--paper-2); }
+    .il__frame img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+    .il__frame img[data-il-b] { clip-path: inset(100% 0 0 0); }
+    .il__scap { display: grid; gap: 4px; color: var(--ink-2); padding-bottom: 2px; }
+    .il__scap .t-no { font-size: 30px; line-height: 1; color: var(--ink); }
+    .il__scap [data-il-title] { font-family: var(--mincho); font-size: 14px; line-height: 1.55; color: var(--ink); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    :global(.js) .il--stage .il__row:not(:global(.is-active)) { opacity: 0.8; }
+    /* 札の写真がどの行か：行に薄い紙の色と左の朱の線 */
+    :global(.js) .il--stage .il__row { transition: opacity 0.5s var(--ease), background-color 0.5s var(--ease); }
+    /* 自動で追う行は墨（朱は自分で選んだもの＝束・印にだけ使う） */
+    :global(.js) .il--stage .il__row:global(.is-active) { background: rgba(255, 253, 248, 0.85); box-shadow: inset 2px 0 0 var(--ink); padding-left: 12px; margin-left: -12px; }
+    :global(.js) .il--stage .il__row:global(.is-active) .il__no { color: var(--ink); font-weight: 500; }
+    .il__stage { transition: padding 0.5s var(--ease); }
+    .il__frame { transition: width 0.5s var(--ease); }
+    .il__stage:global(.is-compact) .il__frame { width: 58px; }
+    .il__stage:global(.is-compact) [data-il-cap] { display: none; }
+    .il__stage:global(.is-compact) [data-il-title] { display: none; }
+    .il__stage:global(.is-compact) .t-no { font-size: 22px; }
+    :global(.js) .il--stage .il__row::before { display: none; }
+    .il__scap .t-no { color: var(--ink); }
+  }
+
+  @media (min-width: 900px) {
+    .il__row { grid-template-columns: 46px 3.4em minmax(0, 1fr) 14em 7em; grid-template-areas: 'th no t m p'; column-gap: 22px; padding: 14px 0 13px; align-items: center; }
+    .il--keep .il__row { padding-right: 96px; }
+    .il__th { display: block; width: 46px; aspect-ratio: 4 / 5; overflow: hidden; background: var(--paper-2); }
+    .il__thumb { filter: grayscale(1) contrast(0.92); opacity: 0.85; transition: filter 0.6s var(--ease), opacity 0.6s, transform 0.9s var(--ease); }
+    .il__row:hover .il__thumb, .il__row:focus-visible .il__thumb { filter: none; opacity: 1; transform: scale(1.08); }
+    .il--l .il__t { font-size: clamp(22px, 2.4vw, 40px); line-height: 1.4; }
+    .il--m .il__t { font-size: clamp(19px, 1.7vw, 28px); }
+    .il__no { font-size: 19px; }
+    .il__p { font-size: 15px; }
+    .il__keep { opacity: 0.55; }
+    .il__li:hover .il__keep, .il__keep:focus-visible, .il__keep[aria-pressed='true'] { opacity: 1; }
+    :global(.has-cursor) .il__fl { display: block; }
+    @media (hover: hover) {
+      .il__list:hover .il__row:not(:hover) { opacity: 0.38; }
+      .il__row:hover .il__tt { transform: translateX(0.5em); }
+      .il__keep:hover { background: var(--accent); color: var(--paper-3); box-shadow: none; }
+      .il__keep:hover .il__plus { transform: rotate(90deg); }
+    }
+  }
+</style>
