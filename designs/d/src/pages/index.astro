@@ -117,7 +117,7 @@ const chars = (s: string) => [...s];
         const first = g.works[0];
         return (
           <li class="ix-row" data-ix-row={i}>
-            <a href={`/works#${g.id}`} data-ix-link data-vt={first ? vtName(first) : ''} data-cursor="View">
+            <a href={`/works#${g.id}`} data-ix-link data-vt={first ? vtName(first) : ''}>
               <span class="ix-n num">{pad2(i + 1)}</span>
               <span class="ix-w display">{g.en}</span>
               <span class="ix-c num">{pad2(g.works.length)}</span>
@@ -132,6 +132,7 @@ const chars = (s: string) => [...s];
       {groups.map((g, i) => g.works[0] && (
         <div class={`ix-img ${g.id === 'color' ? 'hue' : ''}`} data-ix-img={i}>
           <Image src={g.works[0].data.photos[0]!.src} alt="" widths={[360, 560]} sizes="(min-width: 900px) 24vw, 56vw" loading="lazy" style={`object-position:${focusOf(g.works[0])}`} />
+          <span class="ix-cap"><span class="num">{pad2(i + 1)}</span> {g.en}<span class="num"> — {pad2(g.works.length)}</span></span>
         </div>
       ))}
     </div>
@@ -176,18 +177,20 @@ const chars = (s: string) => [...s];
       <div class="sec-h"><p class="no">05 — People</p><h2 id="pp-h">四人のスタッフ</h2></div>
       <p class="small mute pp-lead">指名がなくても、得意なスタッフが担当します。<br />写真はデモ用（実際のスタッフではありません）。</p>
     </div>
+    <p class="wrap pp-jump" data-pp-jump>{staff.map((s) => <a href={`#pp-${s.id}`} data-pp-to={s.id}>{s.name.split(' ')[1] ?? s.name}</a>)}</p>
     <ul class="pp-list" data-pp-list>
       {staff.map((s, i) => {
         const ph = staffPhoto(s);
         return (
-          <li class="pp-item" data-pp-item>
+          <li class="pp-item" data-pp-item id={`pp-${s.id}`}>
             <a href={`/staff/${s.id}`} data-r5="staff-link" data-cursor="Profile">
               <span class="pp-ph plate mono">{ph && <Image src={ph.src} alt={ph.alt} widths={[360, 560]} sizes="(min-width: 900px) 22vw, 72vw" loading="lazy" style={`object-position:${ph.focus}`} />}<i class="lit"></i></span>
-              <span class="pp-n num">{pad2(i + 1)}</span>
+              <span class="pp-n num">{pad2(i + 1)} / {pad2(staff.length)}</span>
               <span class="pp-en display">{s.nameEn}</span>
               <span class="pp-ja mc">{s.name}<small class="mute">{s.role}</small></span>
-              <span class="pp-ask"><span class="it">Ask me when</span><span class="mc">{s.askMe}</span></span>
+              <span class="pp-ask"><span class="pp-ask-h">こんなときに相談を</span><span class="mc">{s.askMe}</span></span>
             </a>
+            <p class="pp-cta small">{s.nominatable ? <a class="tl" href={`${reserveHref}?staff=${s.id}`} data-r5="reserve"><span>{s.name.split(' ')[1] ?? s.name}に相談・予約</span><span class="it">Reserve</span></a> : <span class="mute">指名は受けていません</span>}</p>
           </li>
         );
       })}
@@ -220,7 +223,7 @@ const chars = (s: string) => [...s];
       <ol class="jr-list">
         {journal.map((a) => (
           <li class="jr-item">
-            <a href={journalPath(a.id)} data-cursor="Read">
+            <a href={journalPath(a.id)}>
               <span class="num mute jr-d">{formatDate(a.data.date)}</span>
               <span class="mc jr-t"><Ph t={a.data.title} /></span>
               <span class="small mute jr-a">{a.data.answer}</span>
@@ -287,6 +290,8 @@ const chars = (s: string) => [...s];
   html:not(.js) :is(.hero-after, .hero-word, .hero-foot), html.rm :is(.hero-after, .hero-word, .hero-foot) { position: relative; left: auto; right: auto; bottom: auto; }
   html:not(.js) .hero-after-en, html.rm .hero-after-en { font-size: clamp(40px, 10vw, 120px); }
   html:not(.js) .hero-note, html.rm .hero-note { bottom: 18px; }
+  html:not(.js) .hero-scroll, html.rm .hero-scroll { display: none; }
+  html:not(.js) .hero-stage::before, html.rm .hero-stage::before { content: ''; position: absolute; inset: 0; z-index: 1; background: linear-gradient(rgba(27,29,34,0.7), rgba(27,29,34,0.1) 30%, rgba(27,29,34,0.2) 60%, rgba(27,29,34,0.75)); }
   .hero-load { position: absolute; z-index: 5; left: 0; right: 0; bottom: calc(26px + env(safe-area-inset-bottom)); padding: 0 var(--pad); display: none; justify-content: space-between; color: var(--fog); pointer-events: none; }
   html.boot .hero-load { display: flex; }
   .hero-load.done { opacity: 0; transition: opacity 0.6s; }
@@ -335,7 +340,7 @@ const chars = (s: string) => [...s];
   .cr-note { margin-top: 36px; }
   @media (min-width: 900px) {
     .cr { padding: 0; }
-    html.js:not(.rm) .cr { height: 400svh; }
+    html.js:not(.rm) .cr { height: 320svh; }
     .cr-pin { padding: 140px var(--pad) 120px; }
     html.js:not(.rm) .cr-pin { position: sticky; top: 0; height: 100svh; padding: calc(var(--hh) + 10px) var(--pad) 26px; display: grid; grid-template-columns: repeat(12, 1fr); grid-template-rows: auto 1fr auto; column-gap: var(--gap); overflow: hidden; }
     .cr-head { grid-column: 1 / -1; padding: 0; margin: 0; }
@@ -382,6 +387,7 @@ const chars = (s: string) => [...s];
   .ix-img { position: absolute; inset: 0; overflow: hidden; clip-path: inset(50% 50% 50% 50%); transition: clip-path 0.9s var(--e-out); }
   .ix-img img { width: 100%; height: 100%; object-fit: cover; filter: grayscale(1) contrast(1.05); transform: scale(1.18); transition: transform 1.4s var(--e-out); }
   .ix-img.on { clip-path: inset(0 0 0 0); }
+  .ix-cap { position: absolute; left: 0; right: 0; bottom: 0; padding: 18px 10px 8px; font-family: var(--serif); font-style: italic; font-size: 13px; color: #fff; background: linear-gradient(rgba(0,0,0,0), rgba(0,0,0,0.55)); }
   .ix-img.hue img { filter: none; }
   .ix-img.on img { transform: none; }
   @media (max-width: 899px) {
@@ -437,7 +443,12 @@ const chars = (s: string) => [...s];
   .pp-list::-webkit-scrollbar { display: none; }
   .pp-item { flex: 0 0 72vw; scroll-snap-align: start; scroll-margin-left: var(--pad); }
   .pp-item a { display: grid; gap: 6px; }
-  .pp-ph { aspect-ratio: 3 / 4; display: block; margin-bottom: 10px; }
+  .pp-ph { aspect-ratio: 4 / 5; display: block; margin-bottom: 10px; }
+  .pp-cta { margin-top: 4px; }
+  .pp-jump { display: flex; gap: 8px; margin: -16px 0 22px; flex-wrap: wrap; }
+  .pp-jump a { min-height: 40px; display: inline-flex; align-items: center; padding: 0 16px; border: 1px solid var(--rule-d); border-radius: 999px; font-size: 13.5px; letter-spacing: 0.1em; }
+  .pp-jump a.on { background: var(--paper); color: var(--ink); border-color: var(--paper); }
+  @media (min-width: 900px) { .pp-jump { display: none; } }
   .pp-ph img { transition: transform 1.4s var(--e-out); }
   .pp-item a:hover .pp-ph img { transform: scale(1.04); }
   .pp-n { font-size: 11px; color: var(--fog); }
@@ -445,7 +456,7 @@ const chars = (s: string) => [...s];
   .pp-ja { font-size: 15px; display: flex; gap: 12px; align-items: baseline; }
   .pp-ja small { font-family: var(--sans); font-size: 11.5px; letter-spacing: 0.1em; }
   .pp-ask { display: grid; gap: 2px; margin-top: 6px; padding-top: 10px; border-top: 1px solid var(--rule-d); }
-  .pp-ask .it { font-size: 12px; color: var(--fog); }
+  .pp-ask-h { font-size: 12.5px; letter-spacing: 0.12em; color: var(--fog); }
   .pp-ask .mc { font-size: 15px; line-height: 1.7; }
   .pp-swipe { margin-top: 18px; display: flex; align-items: center; gap: 10px; }
   .pp-swipe i { width: 40px; height: 1px; background: currentColor; }

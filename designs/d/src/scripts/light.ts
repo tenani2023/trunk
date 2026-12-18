@@ -41,8 +41,8 @@ void main(){
   vec2 l2 = normalize(lpx - fp + vec2(0.0001));
   float tl = dot(T, l2);
   float kk = sqrt(max(0.0, 1.0 - tl * tl));
-  float ridge = smoothstep(-0.03, 0.05, L - avgL);
-  float spec = pow(kk, 6.0) * ridge * smoothstep(0.004, 0.03, gm);
+  float ridge = smoothstep(-0.05, 0.07, L - avgL);
+  float spec = pow(kk, 5.0) * ridge * smoothstep(0.004, 0.03, gm);
   float g = smoothstep(0.03, 0.97, L);
   float base = g * (0.74 + 0.05 * sin(time * 0.3));
   float lit = base + amt * fall * (g * 0.42 * diff + spec * 0.22) - amt * (1.0 - fall) * g * 0.1;
@@ -59,11 +59,11 @@ void main(){
     vec3 src = texture2D(t, uv).rgb;
     float hair = smoothstep(0.62, 0.18, L) * smoothstep(0.008, 0.045, gm);
     float f2 = fall;
-    vec3 sheen = vec3(1.0, 0.985, 0.96) * spec * hair * f2 * amt * 0.5;
+    vec3 sheen = vec3(1.0, 0.985, 0.96) * spec * hair * f2 * amt * 0.42;
     float lift = hair * f2 * amt * diff * 0.16;
     // キーライト: 光から離れた所はわずかに沈み、光の側に寄った所だけが起きる
-    col = src * (1.0 - amt * 0.16 * (1.0 - f2)) + sheen + src * lift;
-    col = min(col, src + 0.26);
+    col = src * (1.0 - amt * 0.2 * (1.0 - f2)) + sheen + src * lift;
+    col = min(col, src + 0.3);
   }
   gl_FragColor = vec4(col, 1.0);
 }`;

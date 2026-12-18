@@ -277,7 +277,7 @@ function index(list: HTMLElement, fig: HTMLElement) {
       const lr = list.getBoundingClientRect();
       const fh = fig.offsetHeight;
       ty = Math.max(lr.top - r.top - fh * 0.15, Math.min(lr.bottom - r.top - fh * 0.85, pointer.y - r.top - fh / 2));
-      const ny = y + (ty - y) * 0.14;
+      const ny = y + (ty - y) * 0.2;
       vy = vy * 0.82 + (ny - y) * 0.18;
       y = ny;
       if (on || imgs.some((im) => im.classList.contains('on'))) fig.style.transform = `translate3d(0, ${y}px, 0) rotate(${Math.max(-3, Math.min(3, vy * 0.12))}deg)`;
@@ -286,9 +286,13 @@ function index(list: HTMLElement, fig: HTMLElement) {
     // SP: 画面の中央の行が選ばれ、写真が右に留まる
     list.classList.add('touch');
     // 中央の帯（45〜55%）に入った行だけを、少し待ってから選ぶ（読んでいる途中で選択が揺れないように）
-    let pend = 0;
-    rows.forEach((r, i) => ScrollTrigger.create({ trigger: r, start: 'top 56%', end: 'bottom 44%', onToggle: (s) => { clearTimeout(pend); if (s.isActive) pend = window.setTimeout(() => show(i), 140); } }));
-    rows.forEach((r, i) => r.addEventListener('touchstart', () => { clearTimeout(pend); show(i); }, { passive: true }));
+    let pend = 0, lockUntil = 0;
+    rows.forEach((r, i) => ScrollTrigger.create({ trigger: r, start: 'top 56%', end: 'bottom 44%', onToggle: (s) => { clearTimeout(pend); if (s.isActive && performance.now() > lockUntil) pend = window.setTimeout(() => show(i), 160); } }));
+    rows.forEach((r, i) => {
+      r.addEventListener('touchstart', () => { clearTimeout(pend); lockUntil = Infinity; show(i); }, { passive: true });
+      r.addEventListener('touchend', () => { lockUntil = performance.now() + 1200; }, { passive: true });
+      r.addEventListener('touchcancel', () => { lockUntil = performance.now() + 1200; }, { passive: true });
+    });
     ScrollTrigger.create({ trigger: list, start: 'top 60%', end: 'bottom 40%', onLeave: () => show(-1), onLeaveBack: () => show(-1) });
   }
   // 語が順に組まれる
@@ -315,4 +319,19 @@ if (!RM) {
 const rvw = document.querySelector<HTMLElement>('[data-rv-w]');
 if (rvw && !RM) {
   gsap.fromTo(rvw.children, { yPercent: 100, clipPath: 'inset(0 0 100% 0)' }, { yPercent: 0, clipPath: 'inset(0 0 -20% 0)', duration: 1.6, ease: E.out, stagger: 0.1, scrollTrigger: { trigger: rvw, start: 'top 85%', once: true } });
+}
+
+/* =============== ⑥' 人（SP）: 名前で直接選ぶ。横送りの位置と名前の選択を同期 =============== */
+const ppList = document.querySelector<HTMLElement>('[data-pp-list]');
+const jumps = [...document.querySelectorAll<HTMLAnchorElement>('[data-pp-to]')];
+if (ppList && jumps.length) {
+  const mark = (id: string) => jumps.forEach((j) => j.classList.toggle('on', j.dataset.ppTo === id));
+  jumps.forEach((j) => j.addEventListener('click', (e) => {
+    e.preventDefault();
+    const it = document.getElementById(`pp-${j.dataset.ppTo}`);
+    if (it) ppList.scrollTo({ left: it.offsetLeft - ppList.offsetLeft - parseFloat(getComputedStyle(ppList).paddingLeft || '0'), behavior: RM ? 'auto' : 'smooth' });
+    mark(j.dataset.ppTo!);
+  }));
+  const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) mark((e.target as HTMLElement).id.replace('pp-', '')); }), { root: ppList, threshold: 0.6 });
+  ppList.querySelectorAll('[data-pp-item]').forEach((it) => io.observe(it));
 }

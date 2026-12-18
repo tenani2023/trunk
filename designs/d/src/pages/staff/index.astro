@@ -30,7 +30,7 @@ const counts = await Promise.all(staff.map((s) => getWorksByStaff(s.id).then((w)
           </a>
           <p class="sl-cta small">
             <a class="tl" href={`/staff/${s.id}`} data-r5="staff-link"><span>プロフィールと事例</span><span class="it">Profile</span></a>
-            {s.nominatable ? <a class="tl" href={`${reserveHref}?staff=${s.id}`} data-r5="reserve"><span>この担当で予約</span><span class="it">Reserve</span></a> : <span class="mute">指名は受けていません</span>}
+            {s.nominatable ? <a class="tl" href={`${reserveHref}?staff=${s.id}`} data-r5="reserve"><span>{s.name.split(" ")[1] ?? s.name}に相談・予約</span><span class="it">Reserve</span></a> : <span class="mute">指名は受けていません</span>}
           </p>
         </li>
       );

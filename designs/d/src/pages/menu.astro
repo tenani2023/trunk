@@ -37,7 +37,7 @@ const combos = priceGuide.combos.map((c) => { const items = c.items.map(findMenu
   ))}
   <section class="mn-notes wrap">
     <ul class="small mute">{menuNotes.map((n) => <li>{n}</li>)}{priceGuide.extras.map((n) => <li>{n}</li>)}</ul>
-    <a class="btn" href={reserveHref} data-r5="reserve" data-magnet><span>予約について</span><span class="ar">Reserve</span></a>
+    <a class="btn" href={reserveHref} data-r5="reserve"><span>予約について</span><span class="ar">Reserve</span></a>
   </section>
 </Base>
 <style>

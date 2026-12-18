@@ -39,7 +39,7 @@ const h2 = headings.filter((h) => h.depth === 2);
         {works.length > 0 && <ul class="ar-wl">{works.map((w) => { const f = workFacts(w); return (
           <li data-vt-href={workPath(w.id)}><a href={workPath(w.id)} data-r5="work-link" data-vt="1" data-cursor="Open"><span class={`plate mono ar-wph ${isColour(w) ? 'hue' : ''}`}><Image src={f.cover.src} alt={f.cover.alt} width={360} loading="lazy" style={`object-position:${focusOf(w)}`} /><i class="lit"></i></span><span class="mc small">{w.data.title}</span></a></li>); })}</ul>}
         {menuItems.length > 0 && <ul class="ar-ml">{menuItems.map((m) => <li><span>{m.n}</span><span class="num">{formatYen(m.it!)}</span></li>)}</ul>}
-        <a class="btn" href={reserveHref} data-r5="reserve" data-magnet><span>予約について</span><span class="ar">Reserve</span></a>
+        <a class="btn" href={reserveHref} data-r5="reserve"><span>予約について</span><span class="ar">Reserve</span></a>
       </aside>
     )}
     <nav class="ar-next wrap" aria-label="次のコラム"><a href={journalPath(next.id)}><span class="lbl">Next question</span><span class="mc">{next.data.title}</span></a></nav>

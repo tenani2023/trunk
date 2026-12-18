@@ -16,11 +16,13 @@ const usedConcerns = concerns.map((c) => ({ ...c, n: works.filter((w) => w.data.
     <a class="wf-a on" id="all" href="#all" data-f="all"><span class="display">All</span><span class="num">{pad2(works.length)}</span></a>
     {groups.map((g) => <a class="wf-a" id={g.id} href={`#${g.id}`} data-f={g.id}><span class="display">{g.en}</span><span class="num">{pad2(g.works.length)}</span><span class="wf-j">{g.ja}</span></a>)}
   </nav>
-  <nav class="wc wrap" aria-label="悩みから絞り込む" data-wf>
-    <span class="lbl">Concern — 悩みから</span>
+  <details class="wc-d wrap" data-wc-d>
+  <summary class="wc-s"><span>悩みで絞る</span><span class="lbl">Concern</span></summary>
+  <nav class="wc" aria-label="悩みから絞り込む" data-wf>
     {usedConcerns.map((c) => <a class="wc-a" id={`c-${c.id}`} href={`#c-${c.id}`} data-f={`c-${c.id}`}>{c.short}<span class="num">{c.n}</span></a>)}
-    <a class="tl wf-clear" href="#all" data-f="all" data-clear hidden>条件を外す<span class="it">Clear</span></a>
   </nav>
+  </details>
+  <p class="wrap wf-now"><a class="wf-clear" href="#all" data-f="all" data-clear hidden>条件を外す ×</a></p>
   <p class="wrap wf-state lbl" aria-live="polite" data-wf-state>{works.length} works</p>
   <ol class="wl wrap" data-wl>
     {works.map((w, i) => {
@@ -55,14 +57,19 @@ const usedConcerns = concerns.map((c) => ({ ...c, n: works.filter((w) => w.data.
   .wf-j { display: none; }
   .wf-a:hover, .wf-a.on { color: var(--paper); }
   .wf-a.on .display { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.16em; }
-  .wc { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 4px 0 10px; }
-  .wc .lbl { margin-right: 6px; }
+  .wc-d { margin: 2px 0 6px; }
+  .wc-s { list-style: none; display: inline-flex; gap: 12px; align-items: baseline; min-height: 44px; padding-top: 10px; cursor: pointer; font-size: 14px; letter-spacing: 0.1em; }
+  .wc-s::-webkit-details-marker { display: none; }
+  .wc-s::before { content: '+'; font-family: var(--serif); font-size: 16px; }
+  .wc-d[open] .wc-s::before { content: '−'; }
+  .wc { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 6px 0 10px; }
   .wc-a { display: inline-flex; gap: 6px; align-items: baseline; min-height: 36px; padding: 6px 14px; border: 1px solid var(--rule-d); border-radius: 999px; font-size: 13px; color: var(--fog); transition: color 0.4s, border-color 0.4s, background 0.4s; }
   .wc-a .num { font-size: 10px; }
   .wc-a:hover { color: var(--paper); border-color: var(--paper); }
   .wc-a.on { color: var(--ink); background: var(--paper); border-color: var(--paper); }
   .wf-state { margin: 4px 0 22px; }
-  .wf-clear { font-size: 13px; margin-left: 8px; }
+  .wf-now { min-height: 0; }
+  .wf-clear { display: inline-flex; align-items: center; min-height: 44px; padding: 0 18px; border: 1px solid var(--rule-d); border-radius: 999px; font-size: 13.5px; letter-spacing: 0.08em; }
   .wf-clear[hidden] { display: none; }
   .wl { display: grid; grid-template-columns: repeat(2, 1fr); column-gap: var(--gap); row-gap: 44px; padding-bottom: 80px; }
   .wl-i a { display: grid; gap: 8px; }
@@ -92,7 +99,7 @@ const usedConcerns = concerns.map((c) => ({ ...c, n: works.filter((w) => w.data.
 <script>
   import { gsap, RM, E, ScrollTrigger, lenis } from '../../scripts/main';
   const items = [...document.querySelectorAll<HTMLElement>('[data-wl-i]')];
-  const links = [...document.querySelectorAll<HTMLAnchorElement>('[data-wf] a')];
+  const links = [...document.querySelectorAll<HTMLAnchorElement>('[data-wf] a, [data-clear]')];
   const labelOf = (a?: HTMLAnchorElement) => a?.querySelector('.display')?.textContent ?? a?.childNodes[0]?.textContent ?? '';
   const state = document.querySelector<HTMLElement>('[data-wf-state]');
   // 段組みのずれ（表示中の並びで付け直す）
@@ -127,6 +134,8 @@ const usedConcerns = concerns.map((c) => ({ ...c, n: works.filter((w) => w.data.
     const y = list.getBoundingClientRect().top + scrollY - 200;
     if (scrollY > y) { if (lenis) lenis.scrollTo(y, { duration: 1.2 }); else scrollTo(0, y); }
   }));
+  const det = document.querySelector<HTMLDetailsElement>('[data-wc-d]');
+  if (det && (innerWidth >= 900 || location.hash.startsWith('#c-'))) det.open = true;
   const h = location.hash.slice(1);
   apply(links.some((a) => a.dataset.f === h) ? h : 'all', false);
   if (h) requestAnimationFrame(() => window.scrollTo(0, 0));

@@ -33,15 +33,15 @@ const rows = [
 <Base title={w.data.title} description={w.data.lead} page="work" crumb={`Works — ${pad2(idx + 1)}`}>
   <article class="wd">
     <div class="wd-hero">
-      <figure class="wd-ph" data-vt-self style="view-transition-name: photo" data-cursor="Light">
+      <figure class="wd-ph" data-vt-self style="view-transition-name: photo" >
         <Image src={f.cover.src} alt={f.cover.alt} widths={[600, 900, 1400]} sizes="(min-width: 900px) 58vw, 100vw" loading="eager" fetchpriority="high" style={`object-position:${focusOf(w)}`} />
         <canvas class="wd-gl" aria-hidden="true" data-wd-gl></canvas>
         <i class="wd-lit" aria-hidden="true"></i>
-        <p class="wd-hint" aria-hidden="true" data-wd-hint><span class="it">Light</span><span class="wd-hint-j">触れた所から、毛流れに光を当てる</span></p>
+        <button class="wd-hint" type="button" aria-pressed="true" data-wd-hint hidden><i class="wd-dot" aria-hidden="true"></i><span class="wd-hint-j">光 <b data-lt-state>オン</b></span><span class="wd-hint-t" data-lt-tip>写真の上で<span class="pc-only">カーソル</span><span class="sp-only">指</span>を動かす</span><span class="sr">（オフで元の写真）</span></button>
       </figure>
       <p class="wd-word display" aria-hidden="true" data-wd-word>{word}.</p>
       <div class="wd-head wrap">
-        <p class="lbl"><a href={`/works#${key}`}>Works</a> — <span class="num">{pad2(idx + 1)}</span> / <span class="num">{pad2(works.length)}</span></p>
+        <p class="lbl"><a href={`/works#${key}`}>Works</a> — <span class="num">{pad2(idx + 1)}</span> / <span class="num">{pad2(works.length)}</span><span class="wd-cls"> · {word}</span></p>
         <h1 class="mc wd-t"><Ph t={w.data.title} /></h1>
         <p class="wd-quick small"><span>{f.style.label}・{f.treatment.label}</span>{w.data.concerns.length > 0 && <span>{w.data.concerns.map((c) => getConcern(c).short).join('・')}に</span>}{f.staff && <span>担当 {f.staff.name}</span>}{f.price && <span class="num">{f.price}{f.minutes ? `／約${f.minutes}分` : ''}</span>}</p>
         <p><a class="btn wd-btn" href={`${reserveHref}?work=${w.id}`} data-r5="reserve"><span>この髪型で予約する</span><span class="ar">Reserve</span></a></p>
@@ -61,7 +61,7 @@ const rows = [
         <div><dt class="lbl">Date</dt><dd class="num">{formatMonth(w.data.date)}</dd></div>
       </dl>
       <div class="wd-cta">
-        <a class="btn" href={`${reserveHref}?work=${w.id}`} data-r5="reserve" data-magnet><span>この髪型で予約する</span><span class="ar">Reserve</span></a>
+        <a class="btn" href={`${reserveHref}?work=${w.id}`} data-r5="reserve"><span>この髪型で予約する</span><span class="ar">Reserve</span></a>
         <p class="small mute">予約のときに「{w.data.title}」とお伝えください。</p>
       </div>
     </section>
@@ -105,6 +105,7 @@ const rows = [
       </section>
     )}
 
+    <a class="wd-bar" href={`${reserveHref}?work=${w.id}`} data-r5="reserve" data-wd-bar aria-hidden="true" tabindex="-1"><span class="mc">この髪型で予約</span><span class="num">{f.price ?? ''}</span><span class="it">Reserve →</span></a>
     <nav class="wd-pn wrap" aria-label="前後の事例">
       <a href={workPath(prev.id)} data-r5="work-link"><span class="it mute">Previous</span><span class="mc">{prev.data.title}</span></a>
       <a href={workPath(next.id)} data-r5="work-link"><span class="it mute">Next</span><span class="mc">{next.data.title}</span></a>
@@ -117,16 +118,25 @@ const rows = [
   .wd-ph img { width: 100%; height: 100%; object-fit: cover; }
   .wd-gl { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity 0.8s; }
   .wd-gl.on { opacity: 1; }
-  .wd-hint { position: absolute; z-index: 3; right: 14px; top: calc(var(--hh) + 4px); display: inline-flex; gap: 10px; align-items: baseline; padding: 7px 14px; border-radius: 999px; background: rgba(27,29,34,0.72); backdrop-filter: blur(6px); font-size: 12.5px; letter-spacing: 0.1em; color: var(--paper); opacity: 0; transition: opacity 0.8s; pointer-events: none; }
-  .wd-hint .it { font-size: 13px; letter-spacing: 0.01em; }
-  .wd-hint-j { max-width: 20em; overflow: hidden; white-space: nowrap; transition: max-width 0.9s var(--e-out), opacity 0.5s; }
-  .wd-hint.fold .wd-hint-j { max-width: 0; opacity: 0; }
-  .wd-hint.fold { gap: 0; }
-  .wd-hint.on { opacity: 0.9; }
+  .wd-hint { position: absolute; z-index: 3; right: 14px; top: calc(var(--hh) + 4px); display: inline-flex; gap: 10px; align-items: center; min-height: 44px; padding: 0 16px; border-radius: 999px; background: rgba(27,29,34,0.78); backdrop-filter: blur(6px); font-size: 13px; letter-spacing: 0.1em; color: var(--paper); opacity: 0; transition: opacity 0.8s; }
+  .wd-hint[hidden] { display: none; }
+  .wd-hint b { font-weight: 400; }
+  .wd-hint-t { font-size: 12px; color: var(--fog); max-width: 16em; overflow: hidden; white-space: nowrap; transition: max-width 0.9s var(--e-out), opacity 0.5s; }
+  .wd-hint-t.off { max-width: 0; opacity: 0; }
+  .pc-only { display: none; }
+  @media (hover: hover) and (pointer: fine) { .pc-only { display: inline; } .sp-only { display: none; } }
+  .wd-hint.on { opacity: 1; }
+  .wd-dot { width: 22px; height: 12px; border-radius: 99px; border: 1px solid currentColor; position: relative; }
+  .wd-dot::after { content: ''; position: absolute; top: 2px; left: 2px; width: 6px; height: 6px; border-radius: 50%; background: currentColor; transform: translateX(10px); transition: transform 0.5s var(--e-out); }
+  .wd-hint[aria-pressed='false'] .wd-dot::after { transform: none; }
   .wd-quick { display: flex; flex-wrap: wrap; gap: 4px 16px; padding: 12px 0; border-top: 1px solid var(--rule-d); border-bottom: 1px solid var(--rule-d); }
   .wd-btn { margin-top: 4px; }
+  .wd-bar { position: fixed; z-index: 50; left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 54px; padding: 0 20px; border-radius: 999px; background: var(--paper); color: var(--ink); font-size: 14px; transform: translateY(160%); transition: transform 0.9s var(--e-out); }
+  .wd-bar.on { transform: none; }
+  .wd-bar .it { font-size: 13px; }
+  @media (min-width: 900px) { .wd-bar { display: none; } }
   .wd-lit { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(27,29,34,0) 50%, rgba(27,29,34,0.9)); }
-  .wd-word { position: relative; z-index: 2; padding: 20px var(--pad) 0; font-size: 44px; line-height: 0.9; color: var(--paper); pointer-events: none; white-space: nowrap; }
+  .wd-word { display: none; position: relative; z-index: 2; padding: 20px var(--pad) 0; font-size: 44px; line-height: 0.9; color: var(--paper); pointer-events: none; white-space: nowrap; }
   .wd-head { position: relative; z-index: 3; padding-top: 28px; display: grid; gap: 14px; }
   .wd-t { font-size: clamp(24px, 6.4vw, 44px); line-height: 1.55; letter-spacing: 0.06em; }
   .wd-lead { font-size: 15px; max-width: 34em; }
@@ -162,7 +172,7 @@ const rows = [
     .wd-ph { grid-column: 6 / -1; grid-row: 1; height: 100svh; }
     .wd-hint { top: auto; bottom: 22px; right: 22px; }
     .wd-lit { background: linear-gradient(90deg, rgba(27,29,34,0.55), rgba(27,29,34,0) 30%); }
-    .wd-word { position: absolute; top: auto; bottom: -0.08em; left: 0; padding: 0 var(--pad); font-size: 10vw; }
+    .wd-word { display: none; position: absolute; top: auto; bottom: -0.08em; left: 0; padding: 0 var(--pad); font-size: 10vw; }
     .wd-head { grid-column: 1 / span 5; grid-row: 1; align-self: start; padding-top: calc(var(--hh) + 96px); padding-right: 0; }
     .wd-facts { margin-top: 120px; }
     .wd-dl { grid-column: 1 / span 7; }
@@ -181,6 +191,16 @@ const rows = [
   import { gsap, RM, E, LITE } from '../../scripts/main';
   import { createLight } from '../../scripts/light';
   // 光を当てて質感を見る: 写真の上で指・カーソルを動かすと、その位置から柔らかな光が当たる
+  // SP: 冒頭の予約ボタンが画面外にある間だけ、下端に予約
+  const bar = document.querySelector<HTMLElement>('[data-wd-bar]');
+  const btn = document.querySelector('.wd-btn');
+  const nextNav = document.querySelector('.wd-pn');
+  if (bar && btn) {
+    let past = false, atEnd = false;
+    const upd = () => bar.classList.toggle('on', past && !atEnd);
+    new IntersectionObserver(([e]) => { past = !e!.isIntersecting && e!.boundingClientRect.top < 0; upd(); }).observe(btn);
+    if (nextNav) new IntersectionObserver(([e]) => { atEnd = !!e?.isIntersecting; upd(); }).observe(nextNav);
+  }
   const fig = document.querySelector<HTMLElement>('.wd-ph');
   const img = fig?.querySelector('img');
   const cv = document.querySelector<HTMLCanvasElement>('[data-wd-gl]');
@@ -192,10 +212,21 @@ const rows = [
       if (!L) return;
       L.onReady(() => {
         cv.classList.add('on'); L.sweep(2600);
-        setTimeout(() => hint?.classList.add('on'), 2400);
-        // 一度触れたら、案内は小さく畳む
-        const fold = () => hint?.classList.add('fold');
-        fig.addEventListener('pointermove', fold, { once: true }); fig.addEventListener('touchend', fold, { once: true });
+        if (hint) {
+          hint.hidden = false;
+          setTimeout(() => hint.classList.add('on'), 600);
+          const tip = hint.querySelector('[data-lt-tip]');
+          const hideTip = () => tip?.classList.add('off');
+          setTimeout(hideTip, 5200); fig.addEventListener('pointermove', () => setTimeout(hideTip, 1200), { once: true });
+          // 光のオン・オフ（元の写真と見比べる）
+          hint.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const on = hint.getAttribute('aria-pressed') !== 'true';
+            hint.setAttribute('aria-pressed', String(on));
+            cv.classList.toggle('on', on);
+            const st = hint.querySelector('[data-lt-state]'); if (st) st.textContent = on ? 'オン' : 'オフ';
+          });
+        }
       });
       const io = new IntersectionObserver(([e]) => L.setActive(!!e?.isIntersecting));
       io.observe(fig);

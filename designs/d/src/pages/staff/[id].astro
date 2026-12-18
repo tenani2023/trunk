@@ -33,7 +33,7 @@ const next = staff[(i + 1) % staff.length]!;
             <div><dt class="lbl">Ask me</dt><dd>{s.askMe}</dd></div>
             <div><dt class="lbl">Booking</dt><dd>{s.nominatable ? '指名できます（指名料 ¥550）' : '指名は受けていません'}</dd></div>
           </dl>
-          {s.nominatable && <a class="btn" href={`${reserveHref}?staff=${s.id}`} data-r5="reserve" data-magnet><span>{s.name.split(' ')[1] ?? s.name}を指名して予約</span><span class="ar">Reserve</span></a>}
+          {s.nominatable && <a class="btn" href={`${reserveHref}?staff=${s.id}`} data-r5="reserve"><span>{s.name.split(' ')[1] ?? s.name}を指名して予約</span><span class="ar">Reserve</span></a>}
         </div>
       </div>
     </div>
