@@ -43,6 +43,7 @@ const notes = [
           <Image src={w.data.photos[0]!.src} alt={p.alt} widths={[480, 720, 960, 1280, 1600]} sizes="(min-width: 768px) 46vw, 92vw" loading="eager" fetchpriority="high" style={`object-position:${p.focus}`} />
         </div>
       </a>
+      {p.sample && <p class="t-label wd__sample">{p.sampleLabel}（デモ）</p>}
       <script type="application/json" data-plates="self" set:html={JSON.stringify(viewerData([p]))} />
     </div>
 
@@ -51,32 +52,26 @@ const notes = [
         <p class="t-no">{p.no}</p>
         <div>
           <h1 class="wd__t">{p.title}</h1>
-          {p.sample && <p class="t-label wd__sample">{p.sampleLabel}</p>}
         </div>
       </header>
       <p class="wd__lead t-lead">{w.data.lead}</p>
 
-      <dl class="wd__dl t-cap">
-        <div><dt class="t-label">担当</dt><dd>{s ? <a class="ln" href={`/staff/${s.id}`} data-r5="staff-link">{s.name}</a> : '—'}{s && <span class="t-mute">　{s.role}</span>}</dd></div>
-        <div><dt class="t-label">髪型</dt><dd>{p.hairstyle}{w.data.design.length > 0 && <span class="t-sub">　{w.data.design.join('・')}</span>}</dd></div>
+      <!-- 予約に要ることを3行で。そのすぐ下に相談の入口 -->
+      <dl class="wd__sum">
+        <div><dt class="t-label">担当</dt><dd>{s ? <a class="ln" href={`/staff/${s.id}`} data-r5="staff-link">{s.name}</a> : '—'}{s && <span class="t-sub">　{s.role}</span>}</dd></div>
         <div><dt class="t-label">メニュー</dt><dd>{p.menu || '—'}</dd></div>
-        <div><dt class="t-label">料金の目安</dt><dd class="num">{p.price ?? '—'}{p.minutes && <span class="t-sub">　約{p.minutes}</span>}</dd></div>
-        <div><dt class="t-label">掲載</dt><dd>{formatDate(w.data.date)}</dd></div>
+        <div><dt class="t-label">料金・時間</dt><dd class="num">{p.price ?? '—'}{p.minutes && <span>　約{p.minutes}</span>}<span class="t-sub wd__tax">　税込</span></dd></div>
       </dl>
+      <p class="wd__rsv-a"><a class="go ln" href={p.reserve} data-r5="reserve">この髪型で相談・予約</a></p>
 
       <ol class="wd__notes">
-        {notes.map((n, i) => (
+        {notes.map((n) => (
           <li>
-            <h2 class="t-label wd__k"><span class="t-no">{String(i + 1).padStart(2, '0')}</span>　{n.k}</h2>
+            <h2 class="wd__k">{n.k}</h2>
             <p>{n.v}</p>
           </li>
         ))}
       </ol>
-
-      <div class="wd__rsv">
-        <p class="t-cap t-sub">この写真を見せて、相談できます。</p>
-        <p class="wd__rsv-a"><a class="go ln" href={p.reserve} data-r5="reserve">この髪型で相談・予約</a></p>
-      </div>
     </div>
   </article>
 
@@ -89,7 +84,6 @@ const notes = [
         <p class="t-label">担当</p>
         <p class="wb__n"><a class="ln" href={`/staff/${s.id}`}>{s.name}</a><span class="t-label">　{s.nameEn}</span></p>
         <p class="t-cap t-sub">「{s.askMe}」に、よく相談をもらいます。</p>
-        <p class="t-label wb__demo">デモのプロフィールです（実際のスタッフではありません）</p>
       </div>
     </section>
   )}
@@ -112,20 +106,21 @@ const notes = [
   .wd { margin-top: var(--v5); row-gap: var(--v5); align-items: start; }
   .wd__fig { grid-column: 1 / -1; }
   .wd__plate { display: block; cursor: zoom-in; }
-  .wd__label { grid-column: 1 / -1; display: grid; gap: var(--v5); }
+  .wd__label { grid-column: 1 / -1; display: grid; gap: var(--v3); }
   .wd__head { display: grid; grid-template-columns: var(--ind) 1fr; }
   .wd__head .t-no { padding-top: 0.55em; }
   .wd__t { font-size: var(--fs-h); line-height: 1.7; letter-spacing: 0.1em; }
-  .wd__sample { margin-top: var(--v1); }
-  @media (min-width: 768px) { .wd__lead, .wd__dl, .wd__notes, .wd__rsv { margin-left: var(--ind); } }
-  .wd__dl { display: grid; gap: 0; border-top: 1px solid var(--line); }
-  .wd__dl div { display: grid; grid-template-columns: 6.5em 1fr; padding: 10px 0 9px; border-bottom: 1px solid var(--line); align-items: baseline; }
-  .wd__dl .num { font-family: var(--latin), var(--jp); font-variant-numeric: tabular-nums; }
-  .wd__notes { display: grid; gap: var(--v3); }
-  .wd__k { color: var(--ink); margin-bottom: 4px; }
+  .wd__sample { margin-top: var(--v1); color: var(--ink-3); }
+  @media (min-width: 768px) { .wd__lead, .wd__sum, .wd__notes, .wd__rsv-a { margin-left: var(--ind); } }
+  .wd__sum { display: grid; gap: 2px; border-top: 1px solid var(--ink); padding-top: var(--v2); }
+  .wd__sum div { display: grid; grid-template-columns: 6.5em 1fr; align-items: baseline; font-size: 15px; line-height: 1.8; }
+  .wd__sum .num { font-variant-numeric: tabular-nums; }
+  .wd__tax { font-size: 12px; }
+  .wd__rsv-a { font-size: var(--fs-lead); letter-spacing: 0.08em; margin-top: calc(var(--v2) * -1); }
+  .wd__rsv-a a { display: inline-flex; min-height: 44px; align-items: center; }
+  .wd__notes { display: grid; gap: var(--v3); padding-top: var(--v2); }
+  .wd__k { font-size: 14px; font-weight: 500; margin-bottom: 2px; letter-spacing: 0.06em; }
   .wd__notes p { font-size: var(--fs-body); }
-  .wd__rsv { display: grid; gap: var(--v1); padding-top: var(--v2); }
-  .wd__rsv-a { font-size: var(--fs-lead); letter-spacing: 0.12em; }
   @media (min-width: 768px) {
     .wd { margin-top: var(--v8); }
     .wd__fig { grid-column: 1 / span 6; position: sticky; top: calc(64px + var(--v3)); }
@@ -136,7 +131,7 @@ const notes = [
     .wd__label { grid-column: 8 / span 4; }
   }
 
-  .wb { margin-top: var(--v21); align-items: end; }
+  .wb { margin-top: var(--v8); align-items: end; }
   .wb__ph { grid-column: 1 / span 2; }
   .wb__tx { grid-column: 3 / span 4; display: grid; gap: 4px; }
   .wb__n { font-size: var(--fs-lead); letter-spacing: 0.12em; }
@@ -145,10 +140,10 @@ const notes = [
     .wb__ph { grid-column: 8 / span 2; }
     .wb__tx { grid-column: 10 / span 3; }
   }
-  .rel { margin-top: var(--v21); }
+  .rel { margin-top: var(--v13); }
   .rel__h { margin-bottom: var(--v5); }
   @media (min-width: 768px) { .rel__h { margin-bottom: var(--v8); } }
-  .pn { margin-top: var(--v21); display: grid; grid-template-columns: 1fr 1fr; gap: var(--g); border-top: 1px solid var(--line); padding-top: var(--v2); }
+  .pn { margin-top: var(--v13); display: grid; grid-template-columns: 1fr 1fr; gap: var(--g); border-top: 1px solid var(--line); padding-top: var(--v2); }
   .pn__a { display: grid; gap: 4px; align-content: start; }
   .pn__a--n { text-align: right; }
   .pn__a span:last-child { transition: color var(--t-hover) var(--ease); }

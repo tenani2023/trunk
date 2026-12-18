@@ -3,7 +3,6 @@ import Base from '~/layouts/Base.astro';
 import Plate from '~/components/Plate.astro';
 import Hang from '~/components/Hang.astro';
 import { Image, getImage } from 'astro:assets';
-import windowStill from '~/assets/light-window-poster.jpg';
 import { getPlates, viewerData, imagePlate } from '~/lib/plates';
 import { brand, area, hours, location, reserveHref } from '@/data/site';
 import { staff } from '@/data/staff';
@@ -30,8 +29,6 @@ const combo = priceGuide.combos.map((c) => {
   return { label: c.label, price: items.reduce((n, i) => n + i.price, 0), from: items.some((i) => i.from) };
 });
 const yen = (n: number, from?: boolean) => `¥${n.toLocaleString('ja-JP')}${from ? '〜' : ''}`;
-const lightVideo = videoR5.find((v) => v.key === 'light-window')!;
-const poster = await getImage({ src: windowStill, width: 640, format: 'webp', quality: 72 });
 const visit = mediaR5ByKey['detail-scissors']!;
 // 4 人の肖像は同じ大きさ・同じ高さで一列に（人の間に序列をつけない。作品の掛け方とは分ける）
 const staffSlots = [
@@ -52,12 +49,12 @@ const staffSlots = [
       <Plate plate={fv} group="top" index={0} sizes="(min-width: 1024px) 42vw, 86vw" eager />
     </div>
     <div class="fv__words">
-      <p class="fv__kind t-cap">{area.city}の美容室<span class="t-mute">・</span>スタッフ4人</p>
       <p class="fv__rsv t-cap"><a class="go ln" href={reserveHref} data-r5="reserve">予約について</a></p>
     </div>
     <div class="fv__body">
       <p class="t-lead">{brand.lead}</p>
-      <p class="fv__sub t-sub">{brand.concept[0]}</p>
+      <p class="fv__sub t-sub">切る前に、いつもの朝の乾かし方を見せてもらいます。形はそこから決めます。</p>
+      <p class="fv__rsv2 t-cap"><a class="go ln" href={reserveHref} data-r5="reserve">予約について</a></p>
       <nav class="fv__idx t-cap" aria-label="このページの中">
         <a class="ln" href="#r-works">ヘアスタイル {plates.length}点</a>
         <a class="ln" href="#r-price">料金</a>
@@ -69,7 +66,6 @@ const staffSlots = [
   <!-- 01 施術事例：測って掛けた 6 枚 -->
   <section class="room room--works wall" aria-labelledby="r-works">
     <header class="rh grid">
-      <p class="rh__no t-no">01</p>
       <h2 class="rh__t" id="r-works">ヘアスタイル</h2>
       <p class="rh__c t-label">{plates.length} 点</p>
       <p class="rh__note t-label">写真をタップすると、担当と料金の目安が出ます。いまはスタイルイメージです（実際の施術例ではありません）。</p>
@@ -79,33 +75,12 @@ const staffSlots = [
   </section>
   <script type="application/json" data-plates="top" set:html={JSON.stringify(viewerData(topGroup))} />
 
-  <!-- 休符：動く写真一枚と、短い二文 -->
-  <section class="ip wall grid">
-    <figure class="ip__fig" data-reveal="photo">
-      <div class="ip__media">
-        <video class="ip__video" muted playsinline loop preload="none" poster={poster.src} aria-label={lightVideo.alt} data-autoplay>
-          <source src={lightVideo.src} type="video/mp4" />
-        </video>
-      </div>
-      <figcaption class="plate__cap">
-        <span class="t-no">—</span>
-        <span class="plate__title">暗い壁に落ちる、窓の光</span>
-        <span class="plate__meta"><span>映像</span><span class="sep">/</span><span>イメージ（店舗ではありません）</span></span>
-      </figcaption>
-    </figure>
-    <div class="ip__text" data-reveal>
-      <p class="t-lead">仕上げたあと、家での乾かし方まで<br />鏡の前で一緒に確かめます。</p>
-      <p class="t-sub ip__sub">はじめての方は、希望を伺う時間として15分ほど長めにご予約ください。</p>
-    </div>
-  </section>
-
   <!-- 02 スタッフ：同じ大きさの肖像を、少しずつ高さを変えて -->
   <section class="room room--staff wall" aria-labelledby="r-staff">
     <header class="rh rh--r grid">
-      <p class="rh__no t-no">02</p>
       <h2 class="rh__t" id="r-staff">スタッフ</h2>
       <p class="rh__c t-label">{staff.length} 人</p>
-      <p class="rh__note t-label">プロフィールと写真はデモです（実際のスタッフではありません）</p>
+      <p class="rh__lead t-cap">仕上げたあと、家での乾かし方まで鏡の前で一緒に確かめます。<span class="t-mute">（デモのプロフィールです）</span></p>
     </header>
     <div class="people grid">
       {staff.map((s, i) => {
@@ -116,8 +91,7 @@ const staffSlots = [
             <div class="plate__img" style={`view-transition-name: staff-${s.id}`}>
               <Image src={ph.src} alt={ph.alt} widths={[240, 360, 480, 640]} sizes="(min-width: 768px) 24vw, 48vw" loading="lazy" style={`object-position:${ph.focus}`} />
             </div>
-            <span class="plate__cap">
-              <span class="t-no">{String(i + 1).padStart(2, '0')}</span>
+            <span class="plate__cap plate__cap--plain">
               <span class="plate__title">{s.name}</span>
               <span class="plate__meta"><span>{s.role}</span><span class="sep">/</span><span>{s.specialties.slice(0, 2).join('・')}</span></span>
             </span>
@@ -132,7 +106,6 @@ const staffSlots = [
     <div class="pl grid">
       <div class="pl__table" data-reveal>
         <div class="pl__head">
-          <span class="t-no">03</span>
           <h2 class="pl__t" id="r-price">メニューと料金</h2>
           <span class="t-label">時間</span>
           <span class="t-label pl__tax">税込</span>
@@ -140,7 +113,6 @@ const staffSlots = [
         <ol class="pl__list">
           {featured.map((it) => (
             <li>
-              <span class="t-no">{String(featured.indexOf(it) + 1).padStart(2, '0')}</span>
               <span class="pl__n">{it.name}</span>
               <span class="pl__m t-label">{it.minutes ? `${it.minutes}分` : ''}</span>
               <span class="pl__p">{yen(it.price, it.from)}</span>
@@ -162,7 +134,7 @@ const staffSlots = [
   <!-- 04 コラム：日付と題だけの目次 -->
   <section class="room room--texts wall" aria-labelledby="r-texts">
     <div class="tx grid">
-      <h2 class="tx__h" id="r-texts"><span class="t-no">04</span><span>コラム</span></h2>
+      <h2 class="tx__h" id="r-texts"><span>コラム</span></h2>
       <ul class="tx__list">
         {journal.map((a) => (
           <li class="tx__i" data-reveal>
@@ -185,7 +157,7 @@ const staffSlots = [
         <figcaption class="plate__cap"><span class="t-no">—</span><span class="plate__title">耳まわりにはさみを入れる手元</span><span class="plate__meta"><span>イメージ（施術例ではありません）</span></span></figcaption>
       </figure>
       <div class="vi__info" data-reveal>
-        <h2 class="vi__h" id="r-visit"><span class="t-no">05</span><span>サロンと行き方</span></h2>
+        <h2 class="vi__h" id="r-visit"><span>サロンと行き方</span></h2>
         <dl class="vi__dl t-cap">
           <div><dt class="t-label">営業</dt><dd>平日 {hours.weekdays.value}<br />土日祝 {hours.weekends.value}<br /><span class="t-sub">最終受付 {hours.lastEntry.value}</span></dd></div>
           <div><dt class="t-label">定休日</dt><dd>{hours.closed.value}</dd></div>
@@ -205,19 +177,6 @@ const staffSlots = [
   </section>
 </Base>
 
-<script>
-  // 映像は見えている間だけ再生。動き抑制のときは止めてポスターで見せる
-  const v = document.querySelector<HTMLVideoElement>('[data-autoplay]');
-  if (v) {
-    const rm = matchMedia('(prefers-reduced-motion: reduce)');
-    const io = new IntersectionObserver(([e]) => {
-      if (rm.matches) { v.pause(); return; }
-      if (e!.isIntersecting) { v.preload = 'auto'; v.play().catch(() => {}); } else v.pause();
-    });
-    io.observe(v);
-    rm.addEventListener?.('change', () => { if (rm.matches) v.pause(); });
-  }
-</script>
 
 <style>
   /* ---- FV
@@ -225,32 +184,38 @@ const staffSlots = [
      一行と写真がひとつの構図になる（離れた見出しにしない）。 */
   .fv {
     display: grid;
-    grid-template-columns: calc(var(--m) + 44px) minmax(0, 1fr);
+    grid-template-columns: calc(var(--m) + 32px) minmax(0, 1fr);
     grid-template-rows: auto auto auto;
     padding-top: var(--v2);
   }
   .fv > * { min-width: 0; }
-  .fv__plate { grid-column: 2; grid-row: 1; width: min(100%, calc((100svh - 250px) * 0.8)); justify-self: end; }
+  .fv__plate { grid-column: 2; grid-row: 1; width: min(100%, calc((100svh - 300px) * 0.75)); justify-self: end; }
+  /* SP の表紙だけ 3:4 に（縦に高く、髪の長さを見せる） */
+  .fv__plate :global(.plate__img) { aspect-ratio: 3 / 4; }
   .fv__plate :global(.plate__cap) { padding-right: var(--m); }
   .fv__h {
     grid-column: 1; grid-row: 1; align-self: start; justify-self: center;
     /* 写真の高さ（幅 × 1.25）の下端に、文字の終わりをそろえる */
-    margin-top: calc(min(100vw - var(--m) - 44px, (100svh - 250px) * 0.8) * 1.25 - 9 * 1em * 1.16 + 0.86em);
+    margin-top: calc(min(100vw - var(--m) - 32px, (100svh - 300px) * 0.75) * 4 / 3 - 9 * 1em * 1.16 + 0.86em);
   }
-  .fv__words { grid-column: 1 / -1; grid-row: 2; display: flex; justify-content: space-between; align-items: baseline; padding: var(--v3) var(--m) 0; }
+  .fv__words { grid-column: 2; grid-row: 2; display: flex; align-items: baseline; padding: var(--v2) var(--m) 0 0; }
   .fv__kind { letter-spacing: 0.08em; }
   .fv__rsv { white-space: nowrap; }
-  .fv__body { grid-column: 1 / -1; grid-row: 3; display: grid; gap: var(--v3); margin-top: var(--v8); padding: 0 var(--m) 0 calc(var(--m) + 44px); }
+  .fv__body { grid-column: 1 / -1; grid-row: 3; display: grid; gap: var(--v3); margin-top: var(--v8); padding: 0 var(--m) 0 calc(var(--m) + 32px); }
   .fv__idx { display: flex; flex-wrap: wrap; gap: 4px var(--v3); color: var(--ink-2); }
   .fv__idx a { padding: 8px 0; }
   .fv__sub { font-size: var(--fs-body); }
+  .fv__rsv2 { display: none; }
   @media (min-width: 768px) {
+    .fv__plate :global(.plate__img) { aspect-ratio: 4 / 5; }
+    .fv__words { grid-column: 1; }
     .fv { grid-template-columns: minmax(0, 1fr) auto auto; column-gap: var(--v3); padding-left: var(--m); }
     .fv__plate { grid-column: 3; width: min(46vw, calc((100svh - 170px) * 0.8)); }
     .fv__h { grid-column: 2; margin-top: calc(min(46vw, (100svh - 170px) * 0.8) * 1.25 - 9 * 1em * 1.16 + 0.86em); }
     /* 左の文字はひと群に：紹介 → 店の情報 → 予約。写真の下端にそろえる */
-    .fv__body { grid-column: 1; grid-row: 1; align-self: end; padding: 0 0 168px 0; max-width: 400px; margin: 0; gap: var(--v3); }
-    .fv__words { grid-column: 1; grid-row: 1; align-self: end; flex-direction: column; justify-content: flex-start; gap: var(--v2); padding: 0 0 76px; max-width: 400px; }
+    .fv__body { grid-column: 1; grid-row: 1; align-self: end; padding: 0 0 76px 0; max-width: 400px; margin: 0; gap: var(--v3); }
+    .fv__words { display: none; }
+    .fv__rsv2 { display: block; }
     .fv__idx { display: none; }
   }
   @media (min-width: 1024px) {
@@ -262,38 +227,23 @@ const staffSlots = [
   /* ---- rooms：前の部屋から遠く、自分の中身に近く */
   .room { margin-top: var(--v13); }
   @media (min-width: 768px) { .room { margin-top: 180px; } .room--price, .room--texts { margin-top: 120px; } }
-  .rh { align-items: baseline; margin-bottom: var(--v5); row-gap: 2px; }
-  .rh__no { grid-column: 1; position: relative; padding-top: var(--v2); }
-  .rh__no::before { content: ''; position: absolute; left: 0; top: 0; width: 24px; height: 1px; background: var(--ink); }
-  .rh__t { grid-column: 2 / span 3; font-size: var(--fs-h); letter-spacing: 0.14em; line-height: 1.5; }
+  /* 部屋の札：題と点数だけ。番号・罫は付けない（小さな文字の種類を減らす） */
+  .rh { align-items: baseline; margin-bottom: var(--v5); row-gap: 4px; }
+  .rh__t { grid-column: 1 / span 4; font-size: var(--fs-h); letter-spacing: 0.1em; line-height: 1.5; font-weight: 500; }
   .rh__c { grid-column: 5 / span 2; justify-self: end; }
-  .rh__note { grid-column: 2 / -1; color: var(--ink-3); }
+  .rh__note { grid-column: 1 / -1; color: var(--ink-2); }
+  .rh__lead { grid-column: 1 / -1; margin-top: var(--v1); max-width: 30em; }
   @media (min-width: 768px) {
     .rh { margin-bottom: var(--v8); }
-    .rh__no { grid-column: 1 / span 2; }
-    .rh__t { grid-column: 3 / span 4; }
+    .rh__t { grid-column: 1 / span 6; }
     .rh__c { grid-column: 7 / span 2; justify-self: start; }
-    .rh__note { grid-column: 3 / span 6; }
-    .rh--r .rh__no { grid-column: 7 / span 1; }
-    .rh--r .rh__t { grid-column: 8 / span 3; }
+    .rh__note { grid-column: 1 / span 8; }
+    .rh--r .rh__t { grid-column: 7 / span 4; }
     .rh--r .rh__c { grid-column: 11 / span 2; justify-self: end; }
-    .rh--r .rh__note { grid-column: 8 / span 5; }
+    .rh--r .rh__note, .rh--r .rh__lead { grid-column: 7 / span 6; }
   }
   .room__more { margin-top: var(--v5); text-align: right; }
   @media (min-width: 768px) { .room__more { margin-top: var(--v8); } }
-
-  /* ---- 休符 */
-  .ip { margin-top: var(--v13); row-gap: var(--v5); align-items: end; }
-  .ip__fig { grid-column: 3 / span 4; }
-  .ip__media { aspect-ratio: 4 / 5; background: #1d1d1b; overflow: hidden; }
-  .ip__video { width: 100%; height: 100%; object-fit: cover; }
-  .ip__text { grid-column: 1 / span 6; display: grid; gap: var(--v2); }
-  .ip__sub { font-size: var(--fs-body); }
-  @media (min-width: 768px) {
-    .ip { margin-top: 180px; }
-    .ip__fig { grid-column: 8 / span 3; grid-row: 1; }
-    .ip__text { grid-column: 3 / span 4; grid-row: 1; padding-bottom: calc(var(--v8) + 44px); }
-  }
 
   /* ---- people */
   .people { align-items: start; row-gap: var(--v5); }
@@ -303,7 +253,7 @@ const staffSlots = [
   /* ---- price list */
   .pl { row-gap: var(--v8); }
   .pl__table { grid-column: 1 / -1; }
-  .pl__head, .pl__list li { display: grid; grid-template-columns: var(--ind) 1fr auto 5.6em; align-items: baseline; }
+  .pl__head, .pl__list li { display: grid; grid-template-columns: 1fr auto 5.6em; column-gap: var(--v3); align-items: baseline; }
   .pl__head { padding-bottom: 12px; border-bottom: 1px solid var(--ink); }
   .pl__head .t-label { color: var(--ink-3); }
   .pl__tax { text-align: right; }
@@ -322,7 +272,7 @@ const staffSlots = [
 
   /* ---- texts */
   .tx { row-gap: var(--v3); }
-  .tx__h { grid-column: 1 / -1; display: grid; grid-template-columns: var(--ind) 1fr; align-items: baseline; font-size: var(--fs-h); letter-spacing: 0.14em; }
+  .tx__h { grid-column: 1 / -1; font-size: var(--fs-h); letter-spacing: 0.1em; font-weight: 500; }
   .tx__list { grid-column: 1 / -1; border-top: 1px solid var(--line); }
   .tx__i { border-bottom: 1px solid var(--line); }
   .tx__i a { display: grid; grid-template-columns: 1fr auto; gap: 2px var(--v2); padding: var(--v2) 0 18px; }
@@ -331,7 +281,7 @@ const staffSlots = [
   .tx__a { grid-column: 2; grid-row: 1; }
   @media (hover: hover) { .tx__i a:hover .tx__t { transform: translateX(6px); } }
   @media (min-width: 768px) {
-    .tx__h { grid-column: 7 / span 4; grid-template-columns: calc(var(--col) + var(--g)) 1fr; }
+    .tx__h { grid-column: 7 / span 4; }
     .tx__list { grid-column: 7 / span 6; }
     .tx__i a { grid-template-columns: 1fr auto; padding: 20px 0; }
   }
@@ -340,7 +290,7 @@ const staffSlots = [
   .vi { row-gap: var(--v5); align-items: end; }
   .vi__fig { grid-column: 1 / span 4; }
   .vi__info { grid-column: 1 / -1; display: grid; gap: var(--v3); }
-  .vi__h { display: grid; gap: 2px; font-size: var(--fs-h); letter-spacing: 0.14em; line-height: 1.5; }
+  .vi__h { font-size: var(--fs-h); letter-spacing: 0.1em; line-height: 1.5; font-weight: 500; }
   .vi__dl { display: grid; gap: var(--v2); }
   .vi__dl dt { margin-bottom: 2px; }
   .vi__end { grid-column: 1 / -1; display: grid; gap: var(--v3); padding-top: var(--v8); }

@@ -17,6 +17,9 @@ const EASE = 'cubic-bezier(0.16, 1, 0.3, 1)';
 const T_HOVER = 300;
 const T_REVEAL = 800;
 const T_PHOTO = 1200;
+// ビューアは写真を確かめる道具なので、開閉は短く（240ms／200ms）。ページの演出の時間とは分ける
+const T_OPEN = 240;
+const T_CLOSE = 200;
 
 const root = document.getElementById('viewer') as HTMLElement | null;
 if (root) init(root);
@@ -161,7 +164,7 @@ function init(root: HTMLElement) {
     hideThumb(a);
     state = 'opening';
     if (!still() && inView(r0)) {
-      const an = flip(r0, 'in', T_PHOTO);
+      const an = flip(r0, 'in', T_OPEN);
       an.finished.then(() => { if (gen === my) { an.cancel(); state = 'open'; } }, () => {});
     } else state = 'open';
     requestAnimationFrame(() => root.classList.add('is-open'));
@@ -200,7 +203,7 @@ function init(root: HTMLElement) {
       const start = img.style.transform || 'none';
       img.style.transform = '';
       img.style.opacity = '';
-      (toWall ? flip(r0, 'out', T_REVEAL, start) : img.animate([{ transform: start, opacity: 1 }, { transform: start, opacity: 0 }], { duration: T_HOVER, easing: EASE, fill: 'forwards' })).finished.then(done, done);
+      (toWall ? flip(r0, 'out', T_CLOSE, start) : img.animate([{ transform: start, opacity: 1 }, { transform: start, opacity: 0 }], { duration: T_HOVER, easing: EASE, fill: 'forwards' })).finished.then(done, done);
     }
     if (!fromHistory && history.state?.viewer) history.back();
   }
@@ -224,7 +227,7 @@ function init(root: HTMLElement) {
     if (state !== 'open') return;
     const next = pos + delta;
     if (next < 0 || next >= anchors.length) {
-      if (fromX && !still()) img.animate([{ transform: `translateX(${fromX}px)` }, { transform: 'none' }], { duration: T_REVEAL, easing: EASE });
+      if (fromX && !still()) img.animate([{ transform: `translateX(${fromX}px)` }, { transform: 'none' }], { duration: T_OPEN, easing: EASE });
       return;
     }
     pos = next;
@@ -238,7 +241,7 @@ function init(root: HTMLElement) {
     info.classList.add('is-swap');
     const out = img.animate(
       [{ transform: `translateX(${fromX}px)`, opacity: 1 }, { transform: `translateX(${-delta * 48 + fromX * 0.2}px)`, opacity: 0 }],
-      { duration: T_HOVER, easing: EASE, fill: 'forwards' },
+      { duration: 160, easing: EASE, fill: 'forwards' },
     );
     out.finished.then(() => {
       if (gen !== my) return;
@@ -247,7 +250,7 @@ function init(root: HTMLElement) {
       out.cancel();
       info.classList.remove('is-swap');
       if (still()) { state = 'open'; return; }
-      img.animate([{ transform: `translateX(${delta * 48}px)`, opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: T_REVEAL, easing: EASE })
+      img.animate([{ transform: `translateX(${delta * 48}px)`, opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: T_OPEN, easing: EASE })
         .finished.then(() => { if (gen === my) state = 'open'; }, () => {});
     }, () => {});
   }
@@ -310,7 +313,7 @@ function init(root: HTMLElement) {
   const restore = () => {
     const t = img.style.transform;
     img.style.transform = '';
-    if (t && !still()) img.animate([{ transform: t }, { transform: 'none' }], { duration: T_REVEAL, easing: EASE });
+    if (t && !still()) img.animate([{ transform: t }, { transform: 'none' }], { duration: T_OPEN, easing: EASE });
   };
   stage.addEventListener('pointerup', (e) => {
     if (!dragging || e.pointerId !== pid) return;
