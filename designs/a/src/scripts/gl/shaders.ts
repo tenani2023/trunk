@@ -120,12 +120,16 @@ void main() {
   hang *= mix(1.0, 0.12, face * (1.0 - melt));
   // 細かい質感（髪の束）がある所ほど動かす。肌・背景・壁のような平らな所は止める
   vec2 cuv = cover(uv, uImg);
-  vec2 px = 3.0 / uSize;
-  float l0 = dot(texture2D(tMap, cuv).rgb, vec3(0.333));
-  float lx = dot(texture2D(tMap, cuv + vec2(px.x, 0.0)).rgb, vec3(0.333));
-  float ly = dot(texture2D(tMap, cuv + vec2(0.0, px.y)).rgb, vec3(0.333));
-  float tex = smoothstep(0.012, 0.07, abs(lx - l0) + abs(ly - l0));
-  hang *= mix(0.18, 1.0, tex);
+  // 広めの範囲（約 18px）で測ってなめらかにする（重みが急に変わると、境目で写真が裂ける）
+  vec2 px = 18.0 / uSize;
+  vec3 W3 = vec3(0.333);
+  float a0 = dot(texture2D(tMap, cuv + vec2(px.x, 0.0)).rgb, W3);
+  float a1 = dot(texture2D(tMap, cuv - vec2(px.x, 0.0)).rgb, W3);
+  float a2 = dot(texture2D(tMap, cuv + vec2(0.0, px.y)).rgb, W3);
+  float a3 = dot(texture2D(tMap, cuv - vec2(0.0, px.y)).rgb, W3);
+  float avg = (a0 + a1 + a2 + a3) * 0.25;
+  float tex = smoothstep(0.015, 0.16, abs(a0 - avg) + abs(a1 - avg) + abs(a2 - avg) + abs(a3 - avg));
+  hang *= mix(0.3, 1.0, tex);
   float amp = uFlowAmt * (1.0 + uHover * 0.6 + melt * 5.0 + uWind * 2.2);
   vec2 d = vec2(n1, n2 * 0.55) * 0.010 * amp * hang;
   // 細い筋のゆらぎ（髪の束）
