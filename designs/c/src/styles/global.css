@@ -27,7 +27,7 @@
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-io: cubic-bezier(0.65, 0, 0.35, 1);
 }
-@media (max-width: 389px) { :root { --demo-h: 46px; } }
+@media (max-width: 369px) { :root { --demo-h: 46px; } }
 @media (max-width: 379px) { :root { --m: 16px; } .btn-res .lbl { display: none; } }
 @media (min-width: 768px) { :root { --m: 32px; --cols: 12; --gap: 16px; --hd: 60px; } }
 @media (min-width: 1440px) { :root { --m: 48px; --gap: 20px; } }
