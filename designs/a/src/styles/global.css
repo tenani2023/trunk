@@ -1,174 +1,146 @@
-/* A — FASHION / LOOKBOOK
- * 色: 墨の地 + 生成りの文字。有彩色は写真だけ。
- * 書体の役割（崩さない）:
- *   display … Archivo 幅62%・800・大文字。1画面に1回だけ（ワードマーク、LOOK番号、料金の大きな数字）
- *   label   … Archivo 幅112%・500・10〜12px・字間 .16em・大文字（LOOK 01、HAIR、日付）
- *   body    … Zen Kaku Gothic New 400・14〜15px・行送り 1.9
- *   head    … Zen Kaku Gothic New 700・17〜28px（和文の見出し）
- * 動き: 切り替えは「カット」。イージングは1種類（--cut）、時間は 0.2 / 0.5 / 0.9s の3段。
+/* A — LIQUID「髪は流れる」
+ * 世界観: 夜の水面のような墨の地に、写真だけが光る。写真はすべて WebGL の板で、毛先が風に流れるように揺れ続ける。
+ * 色: 墨 #0a0908（わずかに暖色）／骨色の文字 #efe9df（100・72・46%）／光 #f4dcb4（光の筋・カーソルの芯だけ）。
+ * 書体:
+ *   mincho  … しっぽり明朝 B1 500（見出し・問い・名前。サイトで使う字だけ）
+ *   jp      … Zen Kaku Gothic New 400（本文）
+ *   display … Archivo Variable（LOOK 番号・ラベル・巨大な TRUNK はパス）
+ * 動き: 減速 --out（.16,1,.3,1）と 液体 --liq（.7,0,.2,1）。時間 .35 / .9 / 1.6s。
  */
-/* 欧文: Archivo（OFL・可変。幅 62〜125%・太さ 100〜900）を ASCII と記号だけに */
 @font-face { font-family: 'Archivo Variable'; font-style: normal; font-weight: 100 900; font-stretch: 62% 125%; font-display: swap; src: url('/fonts/archivo-v.woff2') format('woff2-variations'), url('/fonts/archivo-v.woff2') format('woff2'); }
-/* 和文: このサイトで使う字だけに削った Zen Kaku Gothic New（OFL。tools/subset-jp.py で生成）。含まれない字は端末のゴシック */
-@font-face { font-family: 'Zen Kaku Gothic New'; font-style: normal; font-weight: 400; font-display: swap; src: url('/fonts/zkg-400.woff2') format('woff2'); }
-@font-face { font-family: 'Zen Kaku Gothic New'; font-style: normal; font-weight: 700; font-display: swap; src: url('/fonts/zkg-700.woff2') format('woff2'); }
+@font-face { font-family: 'TRUNK Mincho'; font-style: normal; font-weight: 500; font-display: swap; src: url('/fonts/mincho-500.woff2') format('woff2'); }
+@font-face { font-family: 'TRUNK Gothic'; font-style: normal; font-weight: 400; font-display: swap; src: url('/fonts/zkg-400.woff2') format('woff2'); }
+
 :root {
-  --ink: #0d0d0c;
-  --ink-2: #171715;
-  --ink-3: #22221f;
-  --paper: #ece7de;
-  --paper-2: #e2dcd1;
-  --p60: rgba(236, 231, 222, 0.7);
-  --p40: rgba(236, 231, 222, 0.46);
-  --rule: rgba(236, 231, 222, 0.16);
-  --i60: rgba(13, 13, 12, 0.62);
-  --irule: rgba(13, 13, 12, 0.18);
-  --cut: cubic-bezier(0.76, 0, 0.24, 1);
+  --ink: #0a0908;
+  --ink-2: #131210;
+  --ink-3: #1d1b18;
+  --bone: #efe9df;
+  --b72: rgba(239, 233, 223, 0.72);
+  --b46: rgba(239, 233, 223, 0.58);
+  --b20: rgba(239, 233, 223, 0.2);
+  --rule: rgba(239, 233, 223, 0.14);
+  --light: #f4dcb4;
   --out: cubic-bezier(0.16, 1, 0.3, 1);
-  --t1: 0.2s;
-  --t2: 0.5s;
-  --t3: 0.9s;
-  --m: 20px; /* 外側の余白 */
-  --g: 12px; /* 溝 */
-  --hh: 56px; /* ヘッダーの高さ */
+  --liq: cubic-bezier(0.7, 0, 0.2, 1);
+  --m: 20px;
+  --g: 12px;
+  --hh: 60px;
   --display: 'Archivo Variable', 'Arial Narrow', sans-serif;
-  --jp: 'Zen Kaku Gothic New', 'Hiragino Sans', 'Yu Gothic', sans-serif;
+  --mincho: 'TRUNK Mincho', 'Hiragino Mincho ProN', 'Yu Mincho', serif;
+  --jp: 'TRUNK Gothic', 'Hiragino Sans', 'Yu Gothic', sans-serif;
   color-scheme: dark;
 }
-@media (min-width: 768px) {
-  :root { --m: 32px; --g: 16px; --hh: 64px; }
-}
-@media (min-width: 1200px) {
-  :root { --m: 40px; --g: 20px; }
-}
-
-@view-transition { navigation: auto; }
+@media (min-width: 768px) { :root { --m: 36px; --g: 18px; --hh: 72px; } }
+@media (min-width: 1280px) { :root { --m: 56px; --g: 24px; } }
 
 *, *::before, *::after { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; background: var(--ink); }
+html.lenis, html.lenis body { height: auto; }
+.lenis.lenis-smooth { scroll-behavior: auto !important; }
+.lenis.lenis-stopped { overflow: clip; }
 body {
-  margin: 0;
-  background: var(--ink);
-  color: var(--paper);
-  font-family: var(--jp);
-  font-size: 15px;
-  line-height: 1.9;
-  letter-spacing: 0.025em;
-  -webkit-font-smoothing: antialiased;
-  overflow-x: clip;
+  margin: 0; background: var(--ink); color: var(--bone);
+  font-family: var(--jp); font-size: 15px; line-height: 1.95; letter-spacing: 0.04em;
+  font-synthesis: none;
+  -webkit-font-smoothing: antialiased; overflow-x: clip;
 }
-img { display: block; max-width: 100%; }
-a { color: inherit; text-decoration: none; }
-button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
-h1, h2, h3, h4, p, ul, ol, dl, dd, figure { margin: 0; }
-ul, ol { padding: 0; list-style: none; }
-::selection { background: var(--paper); color: var(--ink); }
-:focus-visible { outline: 1px solid var(--paper); outline-offset: 3px; }
-.skip { position: absolute; left: -999px; top: 0; z-index: 100; background: var(--paper); color: var(--ink); padding: 8px 12px; }
-.skip:focus { left: 8px; top: 8px; }
-.vh { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+img, video, svg { display: block; max-width: 100%; }
+a { color: inherit; text-decoration: none; -webkit-tap-highlight-color: transparent; }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+h1, h2, h3, h4, p, ul, ol, dl, dd, figure { margin: 0; padding: 0; }
+ul, ol { list-style: none; }
+h1, h2, h3 { font-weight: 500; }
+:focus-visible { outline: 1px solid var(--light); outline-offset: 4px; }
+::selection { background: var(--light); color: var(--ink); }
 
-/* ---------- type roles ---------- */
-.lbl {
-  font-family: var(--display);
-  font-stretch: 112%;
-  font-weight: 500;
-  font-size: 11px;
-  line-height: 1.4;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  font-variant-numeric: tabular-nums;
-}
-.lbl--s { font-size: 10px; }
-.lbl--m { font-size: 11.5px; }
-.dsp {
-  font-family: var(--display);
-  font-stretch: 62%;
-  font-weight: 800;
-  line-height: 0.8;
-  letter-spacing: -0.005em;
-  text-transform: uppercase;
-  font-variant-numeric: tabular-nums;
-}
-.hd { font-weight: 700; letter-spacing: 0.06em; line-height: 1.55; }
-h1, h2, h3, .hd { word-break: auto-phrase; text-wrap: balance; }
-p, dd, li { text-wrap: pretty; }
-.mute { color: var(--p60); }
-.faint { color: var(--p40); }
-.num { font-family: var(--display); font-stretch: 100%; font-variant-numeric: tabular-nums; letter-spacing: 0.02em; }
-
-/* text link: 下線が左から引かれる */
-.tl {
-  background: linear-gradient(currentColor, currentColor) 0 100% / 100% 1px no-repeat;
-  padding-bottom: 2px;
-  transition: background-size var(--t2) var(--cut);
-}
-@media (hover: hover) {
-  .tl:hover { background-size: 0 1px; background-position: 100% 100%; }
-}
-.arrow::after { content: '→'; font-family: var(--display); font-stretch: 100%; margin-left: 0.5em; display: inline-block; transition: transform var(--t1) var(--cut); }
-@media (hover: hover) { a:hover > .arrow::after, .arrow:hover::after { transform: translateX(4px); } }
-
-/* square reserve button (角丸なし) */
-.btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 24px;
-  min-height: 52px;
-  padding: 0 20px;
-  background: var(--paper);
-  color: var(--ink);
-  font-weight: 700;
-  font-size: 14px;
-  letter-spacing: 0.08em;
-  transition: background-color var(--t1) linear, color var(--t1) linear;
-}
-.btn .lbl { font-weight: 600; }
-.btn--line { background: transparent; color: var(--paper); box-shadow: inset 0 0 0 1px var(--p40); }
-@media (hover: hover) {
-  .btn:hover { background: #fff; }
-  .btn--line:hover { background: var(--paper); color: var(--ink); }
-}
-
-/* ---------- photo ---------- */
-.ph { position: relative; overflow: hidden; background: var(--ink-2); }
-.ph img { width: 100%; height: 100%; object-fit: cover; object-position: var(--f, 50% 35%); }
-.sample {
-  position: absolute; left: 10px; top: 10px; z-index: 2;
-  font-size: 10px; line-height: 1.4; letter-spacing: 0.06em;
-  padding: 3px 6px; background: rgba(13, 13, 12, 0.72); color: var(--paper);
-  pointer-events: none;
-}
-
-/* reveal（JS があり、動き抑制でないときだけ隠す） */
-.js .rv { opacity: 0; }
-/* 後続の JS が読めなかったときの保険: 3秒で見せる */
-.js:not(.ready) .rv { animation: rv-safe 0s linear 3s forwards; }
-@keyframes rv-safe { to { opacity: 1; } }
-.js .rv.in { opacity: 1; transition: opacity 0.45s linear; }
-
-/* 紙の節（黒の連続を切る）。中の色の変数を墨に入れ替える */
-.paper { background: var(--paper); color: var(--ink); --p60: var(--i60); --p40: rgba(13, 13, 12, 0.46); --rule: var(--irule); --ink-3: var(--paper-2); }
-.paper .btn { background: var(--ink); color: var(--paper); }
-.paper :focus-visible { outline-color: var(--ink); }
-/* ---------- layout helpers ---------- */
 .wrap { padding-inline: var(--m); }
-.rule { border: 0; border-top: 1px solid var(--rule); margin: 0; }
+.vh { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.skip { position: fixed; left: 12px; top: -60px; z-index: 200; padding: 8px 14px; background: var(--bone); color: var(--ink); }
+.skip:focus { top: 12px; }
 
-/* ---------- view transitions ---------- */
-/* ページ全体はすばやく消してから出す（重ならない）。写真だけが位置を移る */
-::view-transition-old(root) { animation: vt-out 0.16s linear both; }
-::view-transition-new(root) { animation: vt-in 0.3s linear 0.3s both; }
-@keyframes vt-out { to { opacity: 0; } }
-@keyframes vt-in { from { opacity: 0; } }
-::view-transition-group(*) { animation-duration: 0.55s; animation-timing-function: var(--cut); }
-::view-transition-old(*):not(:only-child),
-::view-transition-new(*):not(:only-child) { height: 100%; object-fit: cover; overflow: clip; }
-::view-transition-image-pair(*) { isolation: auto; }
+/* 書体の役割 */
+.mc { font-family: var(--mincho); font-weight: 500; letter-spacing: 0.05em; word-break: auto-phrase; text-wrap: balance; }
+.lbl { font-family: var(--display); font-stretch: 110%; font-weight: 500; font-size: 11px; letter-spacing: 0.18em; text-transform: uppercase; line-height: 1.4; }
+.num { font-family: var(--display); font-stretch: 100%; font-variant-numeric: tabular-nums; letter-spacing: 0.04em; }
+.mute { color: var(--b72); }
+.faint { color: var(--b46); }
+.tate { writing-mode: vertical-rl; text-orientation: mixed; }
+.nw { display: inline-block; }
 
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation-duration: 0.001s !important; animation-delay: 0s !important; transition-duration: 0.001s !important; scroll-behavior: auto !important; }
-  .js .rv { opacity: 1; }
-  @view-transition { navigation: none; }
+/* 写真の箱。JS と WebGL が使えるときは、板（canvas）が同じ場所に描き、DOM の画像は透明になる */
+.ph { position: relative; overflow: hidden; background: var(--ink-2); }
+.ph img, .ph video { width: 100%; height: 100%; object-fit: cover; object-position: var(--f, 50% 35%); }
+.gl-on .ph.is-gl { background: transparent; }
+.gl-on .ph.is-gl > img, .gl-on .ph.is-gl > video { opacity: 0; }
+.ph-note { font-size: 11px; color: var(--b46); letter-spacing: 0.04em; }
+
+/* 全画面の WebGL（本文の後ろ）と、遷移の墨（最前面） */
+#gl, #ink { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+#gl { z-index: 0; }
+#ink { z-index: 90; }
+main, .ft, .hd-bar { position: relative; z-index: 1; }
+
+/* 質感: 静かなグレイン（固定・低不透明度） */
+.grain {
+  position: fixed; inset: -50%; z-index: 80; pointer-events: none; opacity: 0.07;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  animation: grain 1.2s steps(6) infinite;
 }
+@keyframes grain { 0% { transform: translate(0, 0); } 20% { transform: translate(-3%, 2%); } 40% { transform: translate(2%, -4%); } 60% { transform: translate(-4%, -1%); } 80% { transform: translate(3%, 3%); } 100% { transform: translate(0, 0); } }
+
+/* 遷移の前後: 墨の幕（JS の墨が引き継ぐまでの白い瞬き防止） */
+html.ink-in body::before { content: ''; position: fixed; inset: 0; z-index: 95; background: var(--ink); pointer-events: none; }
+html.ink-ready body::before { display: none; }
+
+/* ボタン: 光る縁が流れる四角 */
+.btn {
+  position: relative; display: inline-flex; align-items: center; justify-content: space-between; gap: 28px;
+  min-height: 56px; padding: 0 22px 0 24px; isolation: isolate; overflow: hidden;
+  font-family: var(--mincho); font-weight: 500; font-size: 15px; letter-spacing: 0.14em;
+  color: var(--ink); background: var(--bone);
+}
+.btn::before { content: ''; position: absolute; inset: 0; z-index: -1; background: var(--light); transform: translateY(101%); transition: transform 0.6s var(--liq); border-radius: 50% 50% 0 0 / 30% 30% 0 0; }
+.btn .ar { font-family: var(--display); font-size: 13px; transition: transform 0.5s var(--out); }
+.btn--line { color: var(--bone); background: transparent; box-shadow: inset 0 0 0 1px var(--b46); }
+.btn--line::before { background: var(--bone); }
+@media (hover: hover) {
+  .btn:hover::before { transform: translateY(0); border-radius: 0; }
+  .btn--line:hover { color: var(--ink); }
+  .btn:hover .ar { transform: translateX(5px); }
+}
+.tl { position: relative; display: inline-block; padding-bottom: 3px; background: linear-gradient(currentColor, currentColor) 0 100% / 100% 1px no-repeat; transition: background-size 0.6s var(--liq); }
+@media (hover: hover) { .tl:hover { background-size: 0 1px; background-position: 100% 100%; } }
+
+/* 見出しの決まり */
+.sec-h { display: flex; align-items: baseline; gap: 14px; }
+.sec-h .lbl { color: var(--b46); }
+
+/* カスタムカーソル（PC） */
+.cur { position: fixed; left: 0; top: 0; z-index: 99; pointer-events: none; display: none; }
+.has-cursor .cur { display: block; }
+.cur__dot { position: absolute; width: 8px; height: 8px; margin: -4px 0 0 -4px; border-radius: 50%; background: var(--light); mix-blend-mode: difference; }
+.cur__ring { position: absolute; width: 84px; height: 84px; margin: -42px 0 0 -42px; border-radius: 50%; display: grid; place-items: center;
+  background: rgba(239, 233, 223, 0.92); color: var(--ink); transform: scale(0); transition: transform 0.5s var(--out);
+  font-family: var(--display); font-stretch: 110%; font-weight: 600; font-size: 10.5px; letter-spacing: 0.2em; }
+.cur.is-label .cur__ring { transform: scale(1); }
+.cur.is-label .cur__dot { opacity: 0; }
+.cur.is-link .cur__dot { transform: scale(3.2); transition: transform 0.4s var(--out); }
+.has-cursor, .has-cursor a, .has-cursor button { cursor: none; }
+
+/* 分割した字（SplitText） */
+.ch-w { display: inline-block; overflow: clip; overflow-clip-margin: 0.1em; vertical-align: top; }
+
+/* 動き抑制・JS なし: 動きのための初期状態を作らない */
+.rm .grain { animation: none; }
+@media (prefers-reduced-motion: reduce) { .grain { animation: none; } }
+
+/* TRUNK の字（SVG）: 外の g は出入り、内の g は速度・ポインタで伸び縮み */
+.tm-c, .tm-i { transform-box: fill-box; transform-origin: 50% 100%; }
+
+/* ホバーで追従する写真（PC、WebGL の板の位置だけを決める箱） */
+.follow { position: fixed; left: 0; top: 0; z-index: 5; width: 22vw; max-width: 320px; aspect-ratio: 4 / 5; pointer-events: none; }
+
+/* 離れるとき（写真が広がる間）は文字を消す */
+.is-leaving main > *, .is-leaving .ft, .is-leaving .hd-bar { opacity: 0; transition: opacity 0.45s linear; }
+.is-leaving [data-carousel] { opacity: 1 !important; }

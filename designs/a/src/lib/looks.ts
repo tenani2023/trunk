@@ -5,6 +5,7 @@
 import { getWorks, coverOf, workPrice, workMinutes, formatYen, type Work } from '@/lib/works';
 import { getHairstyle, getTreatment, SAMPLE_LABEL } from '@/data/works';
 import { getStaff } from '@/data/staff';
+import { texUrl } from './img';
 
 export interface Look {
   work: Work;
@@ -20,6 +21,8 @@ export interface Look {
   price: string | null;
   minutes: number | null;
   sample: boolean;
+  /** 詳細ページの全画面写真（広がる遷移の先読み用。Ph の srcset と同じ変換） */
+  hero: { w900: string; w1200: string; w1600: string };
 }
 
 export const pad = (n: number) => String(n).padStart(2, '0');
@@ -28,7 +31,7 @@ let cache: Look[] | null = null;
 export async function getLooks(): Promise<Look[]> {
   if (cache) return cache;
   const works = await getWorks();
-  cache = works.map((w, i) => {
+  cache = await Promise.all(works.map(async (w, i) => {
     const s = w.data.staffId ? getStaff(w.data.staffId) : undefined;
     const p = workPrice(w);
     return {
@@ -45,8 +48,9 @@ export async function getLooks(): Promise<Look[]> {
       price: p ? formatYen(p) : null,
       minutes: workMinutes(w),
       sample: w.data.kind === 'sample',
+      hero: { w900: await texUrl(coverOf(w).src, 900, 74), w1200: await texUrl(coverOf(w).src, 1200, 74), w1600: await texUrl(coverOf(w).src, 1600, 74) },
     };
-  });
+  }));
   return cache;
 }
 

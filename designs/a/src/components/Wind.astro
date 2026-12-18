@@ -1,0 +1,35 @@
+---
+/**
+ * 「風を当てる」: 長押しのあいだ、写真の髪に風が当たり、毛先がどう流れるかを見られる（WebGL の uWind）。
+ * WebGL が無い・動き抑制では出さない（hidden のまま）。キーボードは Space / Enter の長押し。
+ */
+interface Props { target: string; class?: string }
+const { target, class: cls } = Astro.props;
+---
+<button type="button" class:list={['wind', cls]} data-wind={target} hidden aria-pressed="false" aria-label="長押しで髪に風を当てる（画像の演出）">
+  <svg viewBox="0 0 80 80" aria-hidden="true">
+    <circle cx="40" cy="40" r="38" pathLength="1" class="wind__bg" />
+    <circle cx="40" cy="40" r="38" pathLength="1" class="wind__rg" data-wind-ring />
+  </svg>
+  <span class="wind__t mc">風を<br />当てる</span>
+  <span class="wind__s lbl">Hold</span>
+  <span class="wind__n">長押しで風のイメージ（画像の演出）</span>
+</button>
+
+<style>
+  .wind { position: relative; width: 78px; height: 78px; border-radius: 50%; display: grid; place-items: center; align-content: center; gap: 2px;
+    color: var(--bone); background: rgba(10, 9, 8, 0.32); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+    touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; transition: transform 0.6s var(--out), background-color 0.4s; }
+  .wind[hidden] { display: none; }
+  .wind svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
+  .wind circle { fill: none; stroke-width: 1; }
+  .wind__bg { stroke: var(--b46); }
+  .wind__rg { stroke: var(--light); stroke-width: 2; stroke-dasharray: 1; stroke-dashoffset: 1; }
+  .wind__t { font-size: 11.5px; line-height: 1.35; letter-spacing: 0.1em; text-align: center; }
+  .wind__s { font-size: 9px; color: var(--b72); }
+  /* 押している間だけ「画像の演出」と明示する */
+  .wind__n { position: absolute; right: 0; bottom: calc(100% + 10px); width: 13em; text-align: right; font-size: 11px; line-height: 1.5; color: var(--bone); pointer-events: none; opacity: 0; transform: translateY(6px); transition: opacity 0.4s, transform 0.6s var(--out); text-shadow: 0 1px 8px rgba(0,0,0,.6); }
+  .wind:global(.is-on) .wind__n { opacity: 1; transform: none; }
+  .wind:global(.is-on) { transform: scale(0.92); background: rgba(10, 9, 8, 0.5); }
+  @media (hover: hover) { .wind:hover { transform: scale(1.06); } }
+</style>

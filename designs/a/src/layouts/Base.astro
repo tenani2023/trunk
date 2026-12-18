@@ -1,9 +1,9 @@
 ---
 /**
- * A 案の共通レイアウト。
- * - <html lang="ja">、デモ中は noindex, nofollow、判読できるデモ表示（上端の帯・フッター）
- * - JS が無くても本文・ナビ（#menu の :target とフッター）・予約導線が使える
- * - 動き抑制では入場・切り抜き・ページ遷移を止める
+ * A 案「LIQUID」の共通レイアウト。
+ * - <html lang="ja">、デモ中は noindex, nofollow。上端の控えめなデモ表示とフッターの注記
+ * - 背面の canvas#gl に写真の板を描く（scripts/gl）。最前面の canvas#ink は遷移の墨
+ * - JS なし: 本文・目次（#menu の :target）・予約導線がそのまま使える。動き抑制: 静的な版
  */
 import '~/styles/global.css';
 import { brand, isDemo } from '@/data/site';
@@ -11,8 +11,8 @@ import Header from '~/components/Header.astro';
 import Menu from '~/components/Menu.astro';
 import Footer from '~/components/Footer.astro';
 
-interface Props { title?: string; description?: string; page?: string; cover?: boolean }
-const { title, description = brand.description, page = 'sub', cover = false } = Astro.props;
+interface Props { title?: string; description?: string; page?: string; footer?: boolean }
+const { title, description = brand.description, page = 'sub', footer = true } = Astro.props;
 const fullTitle = title ? `${title}｜${brand.name}` : `${brand.name}｜滋賀・草津の美容室`;
 ---
 <!doctype html>
@@ -23,43 +23,48 @@ const fullTitle = title ? `${title}｜${brand.name}` : `${brand.name}｜滋賀�
     <title>{fullTitle}</title>
     <meta name="description" content={description} />
     {isDemo && <meta name="robots" content="noindex, nofollow" />}
-    <meta name="theme-color" content="#0d0d0c" />
+    <meta name="theme-color" content="#0a0908" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-    <link rel="preload" href="/fonts/archivo-v.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/mincho-500.woff2" as="font" type="font/woff2" crossorigin />
     <script is:inline>
       (function () {
         var d = document.documentElement; d.classList.add('js');
+        var rm = false;
+        try { rm = matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
+        if (rm) d.classList.add('rm');
         try {
-          var rm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-          if (rm) d.classList.add('rm');
+          var s = sessionStorage, nav = s.getItem('trunk:nav');
+          s.removeItem('trunk:nav');
+          if (!rm && nav) d.classList.add(nav === 'expand' ? 'from-expand' : 'ink-in');
+          if (!rm && d.getAttribute('data-page') === 'home') d.classList.add(s.getItem('trunk:seen') ? 'intro-short' : 'intro');
         } catch (e) {}
+        // 保険: スクリプトが動かなくても、幕は 2.6 秒で必ず上がる
+        setTimeout(function () { d.classList.add('ink-ready', 'intro-done'); }, 2600);
       })();
     </script>
   </head>
-  <body class:list={[cover && 'has-cover']}>
+  <body>
     <a class="skip" href="#main">本文へ移動</a>
-    {isDemo && (
-      <p class="demo" data-demo-note>
-        <span>試作サイトです。情報・料金・写真は仮で、予約は送信されません。</span>
-      </p>
-    )}
-    <Header cover={cover} />
+    {isDemo && <p class="demo" data-demo-note>試作サイトです。情報・料金・写真は仮で、予約は送信されません。</p>}
+    <canvas id="gl" aria-hidden="true"></canvas>
+    <Header />
     <main id="main"><slot /></main>
-    <Footer />
+    {footer && <Footer />}
     <Menu />
+    <div class="grain" aria-hidden="true"></div>
+    <canvas id="ink" aria-hidden="true"></canvas>
+    <div class="cur" aria-hidden="true"><span class="cur__dot"></span><span class="cur__ring"><span data-cur-label>VIEW</span></span></div>
     <script>
-      import '~/scripts/site.ts';
+      import '~/scripts/app.ts';
     </script>
   </body>
 </html>
 
 <style is:global>
   .demo {
-    position: relative; z-index: 31;
-    display: flex; gap: 10px; align-items: baseline;
-    min-height: 26px; padding: 5px var(--m) 4px;
-    font-size: 10.5px; line-height: 1.5; letter-spacing: 0.04em;
-    color: var(--p60); background: var(--ink);
+    position: relative; z-index: 2;
+    padding: 6px var(--m) 5px; font-size: 10.5px; line-height: 1.5; letter-spacing: 0.04em;
+    color: var(--b46); background: var(--ink);
   }
-  @media (max-width: 400px) { .demo { font-size: 10px; letter-spacing: 0; } }
+  [data-page='home'] .demo { position: absolute; left: 0; right: 0; top: 0; background: transparent; z-index: 31; }
 </style>

@@ -1,0 +1,78 @@
+---
+/**
+ * LOOKBOOK の無限カルーセル（シグネチャー）。
+ * JS あり: ドラッグ／スワイプ／横ホイールで回る。速度で板が湾曲し RGB がずれる。タップで写真が全画面に広がって詳細へ。
+ * JS なし・動き抑制: 横スクロール（scroll-snap）。各カードは普通のリンク。
+ */
+import Ph from './Ph.astro';
+import type { Look } from '~/lib/looks';
+interface Props { looks: Look[]; id: string; big?: boolean }
+const { looks, id, big = false } = Astro.props;
+const first = looks[0]!;
+---
+<div class:list={['lc', big && 'lc--big']} id={id} data-carousel data-cursor="DRAG" role="region" aria-roledescription="カルーセル" aria-label="LOOKBOOK（ドラッグまたは横スワイプで送る）">
+  <div class="lc__track" data-track>
+    {looks.map((l, i) => (
+      <a class="lc__it" href={`/works/${l.slug}`} data-item data-expand data-hero900={l.hero.w900} data-hero1200={l.hero.w1200} data-hero1600={l.hero.w1600} data-r5="work-link"
+        data-nn={l.nn} data-title={l.title} data-who={l.stylist?.name ?? ''} data-price={l.price ?? ''} data-len={l.length}
+        aria-label={`LOOK ${l.nn} ${l.title}${l.stylist ? `（担当 ${l.stylist.name}）` : ''}`}>
+        <Ph src={l.cover.src} alt={l.cover.alt} sizes={big ? '(min-width: 768px) 30vw, 72vw' : '(min-width: 768px) 24vw, 62vw'} widths={[400, 600, 800, 1000]}
+          focus={l.cover.focus ?? '50% 30%'} flow={0.75} pointer={0.9} class="lc__ph" data-vel-amt="1" loading={i < 4 ? 'eager' : 'lazy'} />
+        <span class="lc__no num" aria-hidden="true">{l.nn}</span>
+      </a>
+    ))}
+  </div>
+  <div class="lc__nav">
+    <button type="button" class="lc__b" data-prev aria-label="前の LOOK"><span aria-hidden="true">←</span></button>
+    <button type="button" class="lc__b" data-next aria-label="次の LOOK"><span aria-hidden="true">→</span></button>
+  </div>
+</div>
+<div class="lc-cap wrap" data-cap={id} aria-live="polite">
+  <div class="lc-cap__in" data-k-wrap>
+    <p class="lc-cap__nn"><span class="lbl faint">Look</span> <span class="num" data-k="nn">{first.nn}</span><span class="faint num">／{String(looks.length).padStart(2, '0')}</span><span class="lc-cap__len faint" data-k="len">{first.length}</span></p>
+    <p class="lc-cap__t mc" data-k="title">{first.title}</p>
+    <p class="lc-cap__m"><span class="faint">Hair</span> <span data-k="who">{first.stylist?.name}</span>　<span class="num faint" data-k="price">{first.price}</span></p>
+  </div>
+  <a class="lc-cap__go tl" href={`/works/${first.slug}`} data-k="link">この LOOK を見る</a>
+  <span class="lc-cap__bar" aria-hidden="true"><i data-k="bar" style={`transform:scaleX(${1 / looks.length})`}></i></span>
+</div>
+
+<style>
+  .lc { --w: 62vw; --gap: 14px; --align: center; position: relative; }
+  .lc--big { --w: 72vw; }
+  .lc__track { display: flex; gap: var(--gap); overflow-x: auto; scroll-snap-type: x mandatory; padding-inline: var(--m); scrollbar-width: none; }
+  .lc__track::-webkit-scrollbar { display: none; }
+  .lc__it { position: relative; flex: 0 0 var(--w); scroll-snap-align: center; display: block; }
+  .lc__it :global(.lc__ph) { aspect-ratio: 4 / 5; }
+  .lc__no { position: absolute; left: 10px; top: 8px; font-size: 11px; letter-spacing: 0.14em; color: var(--bone); mix-blend-mode: difference; }
+  .lc__nav { display: none; }
+  /* JS: 絶対配置で並べ、transform で回す */
+  .lc:global(.is-js) { overflow: hidden; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+  .lc:global(.is-js) .lc__track { display: block; overflow: visible; height: calc(var(--w) * 1.25); padding: 0; position: relative; }
+  .lc:global(.is-js) .lc__it { position: absolute; left: 0; top: 0; width: var(--w); will-change: transform; -webkit-user-drag: none; }
+  .lc:global(.is-js) .lc__it :global(img) { -webkit-user-drag: none; pointer-events: none; }
+  .lc:global(.is-js) .lc__no { transition: opacity 0.4s linear; opacity: 0; }
+  .lc:global(.is-js) .lc__it:global(.is-active) .lc__no { opacity: 1; }
+  .lc__it::after { content: ''; position: absolute; left: 0; right: 0; bottom: -12px; height: 2px; background: var(--light); transform: scaleX(0); transform-origin: 0 50%; transition: transform 0.8s var(--out); }
+  .lc:global(.is-js) .lc__it:global(.is-active)::after { transform: scaleX(1); }
+  .lc:global(.is-js) .lc__nav { display: flex; justify-content: space-between; position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-50%); pointer-events: none; padding-inline: 4px; }
+  .lc__b { pointer-events: auto; width: 44px; height: 44px; display: grid; place-items: center; font-family: var(--display); font-size: 15px; color: var(--bone); mix-blend-mode: difference; }
+  .lc-cap__bar { position: absolute; left: var(--m); right: var(--m); top: -12px; height: 1px; background: var(--b20); }
+  .lc-cap__bar i { display: block; height: 100%; background: var(--bone); transform-origin: 0 50%; }
+  .lc-cap { position: relative; display: flex; justify-content: space-between; align-items: end; gap: 16px; margin-top: 44px; min-height: 120px; }
+  .lc-cap__in { display: grid; gap: 4px; min-width: 0; }
+  .lc-cap__nn { display: flex; align-items: baseline; gap: 6px; font-size: 13px; }
+  .lc-cap__nn .num { font-size: 22px; letter-spacing: 0.02em; }
+  .lc-cap__nn .faint.num { font-size: 12px; }
+  .lc-cap__len { margin-left: 10px; font-size: 12px; }
+  .lc-cap__t { font-size: 19px; line-height: 1.55; }
+  .lc-cap__m { font-size: 14px; }
+  .lc-cap__go { flex: none; font-size: 13px; white-space: nowrap; }
+  @media (min-width: 768px) {
+    .lc { --w: 24vw; --gap: 28px; --align: start; }
+    .lc--big { --w: 28vw; --align: center; }
+    .lc:global(.is-js) .lc__nav { padding-inline: var(--m); }
+    .lc-cap { margin-top: 32px; }
+    .lc-cap__t { font-size: 24px; }
+  }
+</style>

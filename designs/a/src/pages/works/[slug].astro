@@ -1,11 +1,12 @@
 ---
 /**
- * LOOK の詳細（施術事例詳細＝第二のトップ）。
- * SP: 全面の写真 → 番号と題 → 担当のクレジット（指名・予約への橋）→ つくり方の3項目 → 前後の LOOK と18本の目盛り。
- * PC: 左に写真を固定、右の欄が流れる。施術前後の比較は作らない（スタイルイメージのため）。
+ * LOOK の詳細。一覧のカルーセルで広がった写真が、そのままこのページの全画面の写真になる（共有要素）。
+ * 写真 → 題・担当・料金と時間・予約 → 仕上がり／お手入れ／つくり方 → 次の LOOK（広がって移る）→ 近いスタイル。
  */
 import Base from '~/layouts/Base.astro';
-import Photo from '~/components/Photo.astro';
+import Ph from '~/components/Ph.astro';
+import Wind from '~/components/Wind.astro';
+import { hairPoints } from '~/lib/hair-points';
 import { getLooks, sampleLabel } from '~/lib/looks';
 import { getRelatedWorks } from '@/lib/works';
 import { getStaff } from '@/data/staff';
@@ -30,56 +31,90 @@ const notes = [
   d.care ? { k: '毎日のお手入れ', v: d.care } : null,
   { k: '担当のつくり方', v: d.judgment },
 ].filter(Boolean) as { k: string; v: string }[];
+const total = String(looks.length).padStart(2, '0');
+// 拡大して読む部分（写真の質感の地図から: 全体の流れ・毛先・顔まわり。lib/hair-points.ts）
+const pts = await hairPoints(look.cover.src, look.cover.focus ?? '50% 30%');
+const pc = (p: { x: number; y: number }) => `${Math.round(p.x * 100)}% ${Math.round(p.y * 100)}%`;
+const crops = [
+  { z: 1.7, c: pc(pts[0]!), label: '全体の流れ' },
+  { z: 2.3, c: pc(pts[1]!), label: '毛先' },
+  { z: 2.3, c: pc(pts[2]!), label: '顔まわり' },
+];
 ---
 <Base title={`LOOK ${look.nn} ${look.title}`} description={d.lead}>
   <article class="lk">
-    <div class="lk__media">
-      <Photo src={look.cover.src} alt={look.cover.alt} sizes="(min-width: 1024px) 50vw, 100vw" widths={[640, 960, 1280, 1600]}
-        focus={look.cover.focus ?? '50% 30%'} vt={`look-${look.slug}`} priority class="lk__ph" />
+    <div class="lk__hero">
+      <!-- 一覧で先読みした URL と同じ組（広がる遷移で、この写真がすぐ出る） -->
+      <div class="ph lk__ph" id="lk-ph" style={`--f:${look.cover.focus ?? '50% 28%'}`} data-gl data-flow="1" data-pointer="1.4" data-reveal="line" data-focus={look.cover.focus ?? '50% 28%'} data-page-hero data-wait="1" data-vel-amt="0">
+        <img src={look.hero.w1200} srcset={`${look.hero.w900} 900w, ${look.hero.w1200} 1200w, ${look.hero.w1600} 1600w`} sizes="100vw" alt={look.cover.alt}
+          width={look.cover.src.width} height={look.cover.src.height} loading="eager" decoding="sync" fetchpriority="high" />
+      </div>
+      <div class="lk__shade" aria-hidden="true"></div>
+      <p class="lk__no" data-hero-in><span class="lbl faint">Look</span> <span class="num">{look.nn}</span><span class="num faint">／{total}</span></p>
+      <div class="lk__over">
+        <h1 class="lk__t mc" data-hero-in>{look.title}</h1>
+        {look.sample && <p class="ph-note" data-hero-in>{sampleLabel}</p>}
+      </div>
+      <Wind target="#lk-ph" class="lk__wind lk__wind--pc" />
+      <!-- 「髪を読む」の位置の印（下の 01〜03 と対応。写真の座標から JS で置く） -->
+      <div class="lk__marks" data-marks data-aspect={look.cover.src.width / look.cover.src.height} data-focus={look.cover.focus ?? '50% 28%'} aria-hidden="true" hidden>
+        {crops.map((c, k) => <span class="lk__mk" data-mk={k} data-at={c.c}><i></i>{String(k + 1).padStart(2, '0')}<em>{c.label}</em></span>)}
+      </div>
     </div>
 
-    <div class="lk__body">
-      {look.sample && <p class="lk__demo">{sampleLabel}</p>}
-      <!-- 写真直下は 4 つだけ：題・担当・料金と時間・予約 -->
-      <h1 class="lk__t hd">{look.title}</h1>
-      <p class="lk__facts">
-        {member && <a class="lk__who" href={`/staff/${member.id}`} data-r5="staff-link">担当　<span>{member.name}</span></a>}
-        {(look.price || look.minutes) && <span class="lk__pm">{look.price && <span class="num">{look.price}</span>}{look.minutes && <span class="num">{look.minutes}分</span>}</span>}
-      </p>
-      <a class="btn lk__btn" href={reserveHref} data-r5="reserve"><span>このスタイルで相談・予約</span><span class="arrow lbl" aria-hidden="true"></span></a>
+    <div class="lk__body wrap">
+      <dl class="lk__facts">
+        {member && <div><dt class="lbl faint">Hair</dt><dd><a class="tl" href={`/staff/${member.id}`} data-r5="staff-link">{member.name}</a></dd></div>}
+        {look.price && <div><dt class="lbl faint">Price</dt><dd class="num">{look.price}</dd></div>}
+        {look.minutes && <div><dt class="lbl faint">Time</dt><dd class="num">{look.minutes}分</dd></div>}
+        <div><dt class="lbl faint">Length</dt><dd>{look.length}</dd></div>
+      </dl>
+      <a class="btn lk__btn" href={reserveHref === '/reserve' ? `/reserve?look=${look.nn}` : reserveHref} data-r5="reserve" data-magnet="0.25"><span>このスタイルで相談・予約</span><span class="ar" aria-hidden="true">→</span></a>
+      <div class="lk__wsp"><Wind target="#lk-ph" class="lk__wind--sp" /><p class="faint">長押しで、写真の髪に風のイメージ（画像の演出）</p></div>
+      {d.care && <p class="lk__care"><span class="lbl faint">Morning</span>{d.care}</p>}
+      <p class="lk__tip faint">予約のときに「LOOK {look.nn}」と伝えていただければ伝わります。料金は税込の目安です。</p>
 
-      <div class="lk__text">
-        <p class="lk__lead">{d.lead}</p>
-        {notes.map((n) => <section class="lk__note"><h2 class="hd">{n.k}</h2><p>{n.v}</p></section>)}
-        <p class="lk__sub">LOOK {look.nn}／{look.length}{d.design.length > 0 && <>（{d.design.join('・')}）</>}／{look.treatments.join('・')}／料金は税込の目安。予約のときに「LOOK {look.nn}」と伝えていただければ伝わります。</p>
+      <p class="lk__lead mc" data-split="light">{d.lead}</p>
+      <!-- 髪を読む: 同じ写真の部分を拡大した板と、担当の言葉（仕上がり・お手入れ・つくり方）を並べる -->
+      <div class="lk__notes">
+        {notes.map((n, k) => (
+          <section class="lk__note" data-note={k % crops.length}>
+            <Ph src={look.cover.src} alt="" sizes="(min-width: 768px) 16vw, 34vw" widths={[480, 720, 960]} focus="50% 50%" flow={0.7} pointer={1.2}
+              class="lk__crop" data-zoom={String(crops[k % crops.length]!.z - 1)} data-center={crops[k % crops.length]!.c}
+              style={`--z:${crops[k % crops.length]!.z};--c:${crops[k % crops.length]!.c}`} />
+            <div>
+              <h2 class="lbl faint"><span class="num">{String(k + 1).padStart(2, '0')}</span>　{n.k}<span class="lk__cl">{crops[k % crops.length]!.label}</span></h2>
+              <p>{n.v}</p>
+            </div>
+          </section>
+        ))}
+        <p class="ph-note lk__cn">左の小さな写真は、上の写真の一部を拡大したものです。</p>
       </div>
+      <p class="lk__sub faint">{look.treatments.join('・')}{d.design.length > 0 && <>／{d.design.join('・')}</>}</p>
     </div>
   </article>
 
-  <nav class="pn wrap" aria-label="前後の LOOK">
-    <a class="pn__a pn__prev" href={`/works/${prev.slug}`} data-r5="work-link">
-      <span class="lbl mute">← 前</span><span class="pn__n">LOOK {prev.nn}</span><span class="pn__t">{prev.title}</span>
+  <nav class="nx" aria-label="次の LOOK">
+    <a class="nx__a" href={`/works/${next.slug}`} data-hero900={next.hero.w900} data-hero1200={next.hero.w1200} data-hero1600={next.hero.w1600} data-expand data-r5="work-link" data-cursor="NEXT">
+      <span class="nx__lb wrap"><span class="lbl faint">Next look</span> <span class="num">{next.nn}</span></span>
+      <Ph src={next.cover.src} alt={next.cover.alt} sizes="100vw" widths={[640, 960, 1280, 1600]} focus={next.cover.focus ?? '50% 30%'} flow={0.9} pointer={1.2} par={1} class="nx__ph" data-vel-amt="0.6" />
+      <span class="nx__t mc wrap">{next.title}</span>
     </a>
-    <a class="pn__a pn__next" href={`/works/${next.slug}`} data-r5="work-link">
-      <span class="lbl mute">次 →</span><span class="pn__n">LOOK {next.nn}</span><span class="pn__t">{next.title}</span>
-    </a>
-    <ol class="pn__ticks" aria-label="LOOK へ移動">
-      {looks.map((l) => (
-        <li><a href={`/works/${l.slug}`} aria-label={`LOOK ${l.nn}`} aria-current={l.slug === look.slug ? 'page' : undefined}><i></i></a></li>
-      ))}
-    </ol>
-    <p class="pn__all"><a class="tl" href="/works">一覧に戻る</a></p>
+    <p class="nx__row wrap">
+      <a class="tl" href={`/works/${prev.slug}`} data-r5="work-link">← LOOK {prev.nn}</a>
+      <a class="tl" href="/works">一覧へ</a>
+    </p>
   </nav>
 
   {related.length > 0 && (
     <section class="rel wrap" aria-labelledby="rel-h">
-      <h2 class="rel__h hd" id="rel-h">近いスタイル</h2>
+      <h2 class="rel__h mc" id="rel-h">近いスタイル</h2>
       <ul class="rel__list">
         {related.map((l) => (
           <li>
-            <a href={`/works/${l.slug}`}>
-              <Photo src={l.cover.src} alt={l.cover.alt} sizes="(min-width: 1024px) 20vw, 33vw" widths={[320, 480, 640]} focus={l.cover.focus ?? '50% 30%'} class="rel__ph" />
-              <span class="lbl">Look {l.nn}</span>
+            <a href={`/works/${l.slug}`} data-hero900={l.hero.w900} data-hero1200={l.hero.w1200} data-hero1600={l.hero.w1600} data-expand data-r5="work-link" data-cursor="VIEW">
+              <Ph src={l.cover.src} alt={l.cover.alt} sizes="(min-width: 768px) 22vw, 31vw" widths={[320, 480, 640]} focus={l.cover.focus ?? '50% 30%'} flow={0.5} class="rel__ph" />
+              <span class="lbl faint">Look {l.nn}</span>
               <span class="rel__t">{l.title}</span>
             </a>
           </li>
@@ -90,57 +125,72 @@ const notes = [
 </Base>
 
 <style>
-  .lk__media { position: relative; height: 58svh; min-height: 420px; }
-  .lk__media :global(.lk__ph) { position: absolute; inset: 0; }
-  .lk__count { font-size: 11px; }
-  .lk__demo { font-size: 11px; color: var(--p60); margin-bottom: 16px; }
-        @keyframes lk-in { from { clip-path: inset(100% 0 0 0); transform: translateY(20px); } to { clip-path: inset(0); transform: none; } }
-
-  .lk__body { padding: 16px var(--m) 0; }
-  .lk__demo { font-size: 11px; color: var(--p60); margin-bottom: 14px; }
-  .lk__t { font-size: 24px; line-height: 1.45; letter-spacing: 0.06em; }
-  .lk__facts { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 6px 16px; margin: 12px 0 16px; font-size: 14px; }
-  .lk__who { color: var(--p60); }
-  .lk__who span { color: var(--paper); font-weight: 700; letter-spacing: 0.08em; text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; }
-  .lk__pm { display: flex; gap: 14px; font-size: 15px; }
+  /* SP は写真全体（4:5）を見せる＝頭頂から毛先・肩まで。PC は全画面 */
+  .lk__hero { position: relative; height: min(100svh, 125vw); }
+  .lk__hero :global(.lk__ph) { position: absolute; inset: 0; background: transparent; }
+  .lk__shade { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(180deg, rgba(10, 9, 8, 0.4) 0, rgba(10, 9, 8, 0) 20%, rgba(10, 9, 8, 0) 55%, rgba(10, 9, 8, 0.78) 100%); }
+  .lk__no { position: absolute; left: var(--m); top: calc(var(--hh) + 36px); display: flex; align-items: baseline; gap: 6px; }
+  .lk__no .num:not(.faint) { font-size: 30px; font-weight: 300; }
+  .lk__over { position: absolute; left: var(--m); right: var(--m); bottom: 30px; display: grid; gap: 10px; }
+  .lk__t { font-size: clamp(26px, 7.4vw, 64px); line-height: 1.45; letter-spacing: 0.06em; max-width: 14em; }
+  .lk__hero :global(.lk__wind) { position: absolute; right: var(--m); bottom: 30px; }
+  .lk__over { padding-right: 92px; }
+  .lk__hero :global(.lk__wind) { bottom: 48px; }
+  .lk__wsp { display: flex; align-items: center; gap: 14px; margin-top: 18px; font-size: 12.5px; }
+  .lk__wsp:has(:global(.wind[hidden])) { display: none; }
+  @media (max-width: 767px) { .lk__hero :global(.lk__wind--pc) { display: none; } .lk__mk em { display: none; } }
+  @media (min-width: 768px) { .lk__wsp { display: none; } }
+  @media (min-width: 768px) { .lk__hero { height: 100svh; min-height: 560px; } }
+  .lk__body { padding-top: 40px; }
+  .lk__facts { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 12px; margin-bottom: 26px; }
+  .lk__facts dd { font-size: 17px; margin-top: 2px; }
   .lk__btn { width: 100%; }
-  .lk__text { margin-top: 48px; display: grid; gap: 28px; max-width: 34em; }
-  .lk__lead { font-size: 15px; line-height: 2; }
-  .lk__note h2 { font-size: 15px; margin-bottom: 4px; }
-  .lk__note p { font-size: 15px; line-height: 2; color: var(--p60); }
-  .lk__sub { font-size: 12px; line-height: 1.8; color: var(--p60); }
-
-  .pn { margin-top: 96px; display: grid; grid-template-columns: 1fr 1fr; gap: 0 var(--g); border-top: 1px solid var(--rule); padding-top: 18px; }
-  .pn__a { display: grid; gap: 4px; align-content: start; }
-  .pn__next { text-align: right; justify-items: end; }
-  .pn__n { font-family: var(--display); font-stretch: 112%; font-size: 11px; letter-spacing: 0.14em; font-weight: 500; }
-  .pn__t { font-size: 12px; line-height: 1.6; color: var(--p60); }
-  .pn__ticks { grid-column: 1 / -1; display: flex; justify-content: space-between; height: 32px; align-items: end; margin-top: 28px; }
-  .pn__ticks a { display: flex; align-items: flex-end; justify-content: center; width: 16px; height: 32px; }
-  .pn__ticks i { display: block; width: 1px; height: 10px; background: var(--p40); transition: height var(--t1) var(--cut); }
-  .pn__ticks a[aria-current='page'] i { height: 30px; background: var(--paper); }
-  .pn__all { grid-column: 1 / -1; margin-top: 18px; font-size: 13px; }
-  @media (hover: hover) { .pn__ticks a:hover i { height: 20px; background: var(--paper); } .pn__a:hover .pn__t { color: var(--paper); } }
-
-  .rel { margin-top: 96px; }
-  .rel__h { font-size: 18px; margin-bottom: 16px; }
+  .lk__tip { font-size: 12.5px; margin-top: 10px; }
+  .lk__care { display: grid; gap: 4px; margin-top: 22px; padding-top: 14px; border-top: 1px solid var(--rule); font-size: 14px; line-height: 1.85; }
+  .lk__lead { margin-top: 72px; font-size: clamp(21px, 5.6vw, 40px); line-height: 1.75; max-width: 20em; }
+  .lk__marks { position: absolute; inset: 0; pointer-events: none; }
+  .lk__marks[hidden] { display: none; }
+  .lk__mk { position: absolute; left: 0; top: 0; display: flex; align-items: center; gap: 6px; font-family: var(--display); font-size: 11px; letter-spacing: 0.1em; color: var(--bone);
+    opacity: 0; transition: opacity 0.6s; text-shadow: 0 1px 6px rgba(0, 0, 0, 0.6); }
+  .lk__mk i { width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; box-shadow: inset 0 0 0 1px var(--bone); transition: transform 0.6s var(--out), background-color 0.4s; }
+  .lk__mk em { font-style: normal; font-family: var(--mincho); font-size: 12px; opacity: 0.85; }
+  .lk__marks:global(.is-in) .lk__mk { opacity: 0.8; }
+  .lk__marks:global(.is-in) .lk__mk:global(.is-on) { opacity: 1; }
+  .lk__mk:global(.is-on) i { transform: scale(1.5); background: rgba(244, 220, 180, 0.35); }
+  .lk__mk:global(.is-on) em { opacity: 1; }
+  .lk__notes { display: grid; gap: 28px; margin-top: 56px; }
+  .lk__note { display: grid; grid-template-columns: 28vw 1fr; gap: 16px; align-items: start; }
+  .lk__note :global(.lk__crop) { aspect-ratio: 4 / 5; background: transparent; }
+  .lk__note :global(.lk__crop img) { transform: scale(var(--z)); transform-origin: var(--c); }
+  :global(.gl-on) .lk__note :global(.lk__crop.is-gl img) { transform: none; }
+  .lk__cl { display: block; margin-top: 4px; font-family: var(--mincho); font-size: 15px; letter-spacing: 0.06em; text-transform: none; color: var(--bone); }
+  .lk__cn { margin-top: -6px; }
+  .lk__note h2 { margin-bottom: 8px; }
+  .lk__note p { font-size: 15px; line-height: 2; max-width: 32em; }
+  .lk__sub { margin-top: 34px; font-size: 12px; }
+  .nx { margin-top: 140px; }
+  .nx__a { display: grid; gap: 14px; }
+  .nx__lb { display: flex; gap: 10px; align-items: baseline; }
+  .nx__a :global(.nx__ph) { height: 70svh; background: transparent; }
+  .nx__t { font-size: clamp(21px, 5.6vw, 44px); line-height: 1.5; }
+  .nx__row { display: flex; justify-content: space-between; margin-top: 24px; font-size: 13px; }
+  .rel { margin-top: 120px; }
+  .rel__h { font-size: 24px; margin-bottom: 18px; }
   .rel__list { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--g); }
   .rel__list a { display: grid; gap: 4px; }
-  .rel__list :global(.rel__ph) { aspect-ratio: 3 / 4; margin-bottom: 6px; }
-  .rel__t { font-size: 12px; line-height: 1.6; color: var(--p60); }
-
-  @media (min-width: 1024px) {
-    .lk { display: grid; grid-template-columns: 1fr 1fr; }
-    .lk__media { position: sticky; top: 0; height: 100vh; }
-    .lk__body { padding: calc(var(--hh) + 64px) 7vw 0 5vw; max-width: 760px; }
-    .lk__t { font-size: 26px; }
-    .lk__btn { width: auto; min-width: 340px; }
-    .pn { grid-template-columns: 1fr 2fr 1fr; align-items: end; }
-    .pn__prev { grid-column: 1; grid-row: 1; }
-    .pn__ticks { grid-column: 2; grid-row: 1; margin: 0 40px; }
-    .pn__next { grid-column: 3; grid-row: 1; }
-    .rel__list { grid-template-columns: repeat(6, 1fr); }
-    .rel { display: grid; grid-template-columns: 1fr 3fr; gap: var(--g); }
-    .rel__list { grid-template-columns: repeat(3, minmax(0, 260px)); }
+  .rel__list :global(.rel__ph) { aspect-ratio: 3 / 4; margin-bottom: 6px; background: transparent; }
+  .rel__t { font-size: 12px; line-height: 1.6; color: var(--b72); }
+  @media (min-width: 768px) {
+    .lk__over { right: auto; max-width: 62vw; bottom: 48px; }
+    .lk__body { display: grid; grid-template-columns: 4fr 1fr 7fr; column-gap: var(--g); padding-top: 72px; }
+    .lk__facts, .lk__btn, .lk__tip, .lk__care, .lk__wsp { grid-column: 1; }
+    .lk__btn { width: 100%; }
+    .lk__lead { grid-column: 3; grid-row: 1 / span 3; margin-top: 0; }
+    .lk__notes { grid-column: 3; }
+    .lk__note { grid-template-columns: 15vw 1fr; gap: 28px; }
+    .lk__sub { grid-column: 3; }
+    .nx__a :global(.nx__ph) { height: 86svh; margin-inline: var(--m); }
+    .rel { display: grid; grid-template-columns: 3fr 9fr; column-gap: var(--g); }
+    .rel__list { grid-template-columns: repeat(3, minmax(0, 280px)); }
   }
 </style>

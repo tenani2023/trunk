@@ -1,109 +1,183 @@
 ---
+/**
+ * トップ「LIQUID — 髪は流れる」
+ * 00 オープニング: 黒 → 一筋の光 → 写真（実際の読み込みと連動、クリックで飛ばせる、2回目以降は短く）
+ * 01 ヒーロー: 全画面の WebGL。毛先が流れ続け、LOOK が液体のように溶けて替わる。巨大な TRUNK は一字ずつ
+ * 02 流れ: ヒーローにかぶさって上がる文。スクロールで字に光が灯る。髪が振れる映像の板
+ * 03 LOOKBOOK: ドラッグで回る無限のカルーセル → タップで全画面に広がって詳細へ
+ * 04 長さで選ぶ: 行にホバーで写真が追従（PC）／中央の行の写真へ溶ける（SP）
+ * 05 人: ピン留めして横に流れる 4 人
+ * 06 料金: 左から拭うように現れる行
+ * 07 コラム: 問いの一覧（追従する写真）
+ * 08 サロン: 光の筋が上下に開いて、窓の光の映像
+ */
 import Base from '~/layouts/Base.astro';
-import Photo from '~/components/Photo.astro';
-import ArtPhoto from '~/components/ArtPhoto.astro';
+import Ph from '~/components/Ph.astro';
 import TrunkMark from '~/components/TrunkMark.astro';
-import LookStrip from '~/components/LookStrip.astro';
-import { mediaR5ByKey as M } from '@/data/media-r5';
-import { area, hours, location, reserveHref } from '@/data/site';
+import LookCarousel from '~/components/LookCarousel.astro';
+import Wind from '~/components/Wind.astro';
+import { mediaR5ByKey as M, videoR5 } from '@/data/media-r5';
+import { area, brand, hours, location, reserveHref } from '@/data/site';
 import { staff } from '@/data/staff';
 import { staffPhoto } from '@/data/r5';
 import { menu, formatPrice } from '@/data/menu';
 import { hairstyles } from '@/data/works';
 import { getJournal, formatDate } from '@/lib/works';
 import { getLooks } from '~/lib/looks';
-import { COLLECTION } from '~/lib/nav';
+import { texUrl } from '~/lib/img';
 
-// 表紙の写真。SP と PC で焦点を別に決める。hero-mens も試したが髪の訴求が弱く（独立レビュー）、風になびくロングに戻した。
-// ワードマークは顔と主な毛流れにかけない: SP は写真の下端（黒い服）に掛け、PC は写真の手前の黒い欄に収める。
-const COVER = 'hero-long-wind';
-const COVER_SP = 'hero-long-wind-tall';
-const COVER_F = '54% 20%';
-const COVER_FPC = '50% 24%';
 const looks = await getLooks();
 const journal = await getJournal();
 const by = (id: string) => staff.find((s) => s.id === id);
-const lens = hairstyles
+// ヒーローで溶けて替わる LOOK（暗い背景で髪が流れる写真だけ）
+const heroSlugs = ['long-light', 'perm-back', 'mens-wave', 'straight-long', 'long-wave'];
+const heroLooks = heroSlugs.map((s) => looks.find((l) => l.slug === s)!).filter(Boolean);
+const heroData = await Promise.all(heroLooks.map(async (l) => ({ src: await texUrl(l.cover.src, 1200, 70), nn: l.nn, title: l.title, who: l.stylist?.name ?? '', href: `/works/${l.slug}` })));
+const h0 = heroLooks[0]!;
+
+const lens = await Promise.all(hairstyles
   .map((h) => ({ ...h, looks: looks.filter((l) => l.lengthId === h.id) }))
-  .filter((h) => h.looks.length);
-const credits = staff.map((s) => ({ s, ph: staffPhoto(s)!, looks: looks.filter((l) => l.stylist?.id === s.id) }));
+  .filter((h) => h.looks.length)
+  .map(async (h) => ({ ...h, img: await texUrl(h.looks[0]!.cover.src, 720) })));
+const people = staff.map((s) => ({ s, ph: staffPhoto(s)!, ls: looks.filter((l) => l.stylist?.id === s.id) }));
 const item = (name: string) => menu.flatMap((c) => c.items).find((i) => i.name === name)!;
-const priceRows = ['メンズカット', 'カラー（全体）', 'パーマ', '縮毛矯正', 'トリートメント'].map(item);
-const cut = item('カット');
+const priceRows = ['カット', 'メンズカット', 'カラー（全体）', 'パーマ', '縮毛矯正', 'トリートメント'].map(item);
+const notes = await Promise.all(journal.map(async (a) => {
+  const l = looks.find((x) => x.slug === a.data.relatedWorks[0]);
+  return { a, l, img: l ? await texUrl(l.cover.src, 720) : null };
+}));
+const flip = videoR5.find((v) => v.key === 'hair-flip')!;
+const win = videoR5.find((v) => v.key === 'light-window')!;
+const winPoster = await texUrl(M['space-light-wall']!.src, 900);
+const flipPoster = await texUrl(M['hero-long-wind']!.src, 900);
 ---
-<Base page="home" cover>
-  <!-- 00 COVER -->
-  <section class="cover" aria-label="表紙">
-    <ArtPhoto sp={M[COVER_SP]!.src} pc={M[COVER]!.src} alt={M[COVER]!.alt} priority
-      spSizes="100vw" pcSizes="(min-width: 1024px) 52vw, 60vw" focus={COVER_F} focusPc={COVER_FPC} class="cover__ph" />
-    <div class="cover__top">
-      <p class="lbl">Lookbook {COLLECTION.season}</p>
-    </div>
-    <ul class="cover__lines" aria-label="この号の内容">
-      <li><a href="#looks-h"><span class="lbl faint">Looks</span><span>普段着に似合う髪を、{looks.length}スタイル</span></a></li>
-      <li><a href="#cr-h"><span class="lbl faint">Credits</span><span>担当で選ぶ。{staff.length}人のスタッフ</span></a></li>
-    </ul>
-    <div class="mast" aria-hidden="true"><TrunkMark /></div>
-    <div class="cover__line">
-      <p class="cover__meta">{area.pref}・{area.cityShort}の美容室</p>
-      <div class="cover__row">
-        <h1 class="cover__title"><span class="vh">TRUNK　</span>{COLLECTION.title}。</h1>
-        <a class="cover__go" href="#looks-h">{looks.length}のスタイルを見る<span aria-hidden="true">↓</span></a>
-      </div>
-    </div>
-    <span class="cover__end" data-cover-end></span>
-  </section>
-
-  <!-- 01 STATEMENT（写真は置かず、すぐ LOOK へ） -->
-  <section class="st wrap" aria-labelledby="st-h">
-    <h2 class="st__h hd" id="st-h">髪は、毎日着るもの。</h2>
-    <p class="st__p">服は季節で替えても、髪は毎朝同じものを着て出かけます。草津にある4人の美容室 TRUNK の、この春夏の{looks.length}スタイル。乾かすだけで形が決まる長さと、光で分かる質感を集めました。相談は、写真より先に「どんな日の自分に合わせたいか」を聞くところから始めます。</p>
-  </section>
-
-  <!-- 02 LOOKS（署名のストリップ） -->
-  <div class="st__next">
-    <LookStrip looks={looks} total={looks.length} heading={`Lookbook ${COLLECTION.season}`} />
+<Base page="home">
+  <!-- 00 オープニング -->
+  <div class="intro" data-intro aria-hidden="true">
+    <span class="intro__line" data-intro-line></span>
+    <p class="intro__meta" data-intro-meta><span class="lbl">TRUNK — {area.pref}{area.city}</span><span class="num" data-intro-count>000</span></p>
   </div>
 
-  <!-- 03 明るい場面＋長さから（黒い節の連続を一度切る） -->
-  <section class="lt sec" aria-labelledby="len-h">
-    <figure class="lt__fig">
-      <Photo src={M['style-medium-02']!.src} alt={M['style-medium-02']!.alt} sizes="(min-width: 1024px) 50vw, 100vw" widths={[640, 960, 1280]} focus="45% 40%" class="lt__ph rv" />
-      <figcaption class="lt__cap">首を振ったときの広がりまで、長さで決まります。</figcaption>
-    </figure>
-  <div class="len">
-    <h2 class="len__h hd" id="len-h">長さから選ぶ</h2>
-    <ul class="len__list">
-      {lens.map((h) => (
-        <li>
-          <a href={`/works?len=${h.id}`}>
-            <span class="len__ja">{h.label}</span>
-            <span class="len__lead mute">{h.lead}</span>
-            <span class="len__th" aria-hidden="true">
-              {h.looks.slice(0, 1).map((l) => <Photo src={l.cover.src} alt="" sizes="72px" widths={[160]} focus={l.cover.focus ?? '50% 30%'} />)}
-            </span>
-            <span class="len__n num">{String(h.looks.length).padStart(2, '0')}</span>
+  <!-- 01 ヒーロー -->
+  <div class="hero-w">
+    <section class="hero" data-hero data-looks={JSON.stringify(heroData)} aria-label="はじめに">
+      <Ph src={h0.cover.src} alt={h0.cover.alt} sizes="100vw" widths={[640, 900, 1200, 1600, 1920]} priority focus="50% 26%"
+        flow={1.15} pointer={1.6} reveal="line" class="hero__ph" quality={70} id="hero-ph" data-hero-ph="" data-wait="1" data-vel-amt="0" />
+      <div class="hero__shade" aria-hidden="true"></div>
+      <h1 class="hero__copy mc tate" data-hero-txt><span class="vh">TRUNK　</span>髪は、流れる。</h1>
+      <p class="hero__where" data-hero-txt><span class="mc">滋賀・{area.cityShort}の美容室</span></p>
+      <div class="hero__cap" data-hero-txt>
+        <div class="hero__ci" data-hero-cap>
+          <a href={`/works/${h0.slug}`} data-r5="work-link">
+            <span class="lbl faint">Look</span> <span class="num hero__nn" data-c="nn">{h0.nn}</span>
+            <span class="hero__t mc" data-c="title">{h0.title}</span>
+            <span class="hero__who"><span class="faint">Hair</span> <span data-c="who">{h0.stylist?.name}</span><span class="hero__ar" aria-hidden="true">→</span></span>
           </a>
-        </li>
-      ))}
-    </ul>
+        </div>
+        <div class="hero__dots">
+          {heroLooks.map((l, k) => <button type="button" class:list={['hero__dot', k === 0 && 'is-on']} data-hero-dot aria-label={`LOOK ${l.nn} を表示`}><i></i></button>)}
+          <span class="hero__bar" aria-hidden="true"><i data-hero-bar></i></span>
+        </div>
+        <Wind target="#hero-ph" class="hero__wind" />
+      </div>
+      <div class="hero__mark" data-hero-mark aria-hidden="true"><TrunkMark /></div>
+    </section>
   </div>
+
+  <!-- 02 流れ -->
+  <section class="flow wrap" aria-labelledby="flow-h">
+    <p class="lbl faint flow__lb">Flow</p>
+    <h2 class="flow__h mc" id="flow-h" data-split="light"><span class="nw">風で、</span><span class="nw">首の動きで、</span><span class="nw">乾かす手で。</span><span class="nw">髪はいつも、</span><span class="nw">流れのなかにある。</span><span class="nw">その流れごと、</span><span class="nw">似合う形に。</span></h2>
+    <div class="flow__row">
+      <div class="flow__v ph" data-gl data-slit data-reveal="line" data-flow="0.5" data-pointer="1.2" data-focus="50% 45%">
+        <video muted loop playsinline preload="none" poster={flipPoster} aria-label={flip.alt}><source src={flip.src} type="video/mp4" /></video>
+      </div>
+      <p class="flow__p mute" data-drift="14">{brand.lead}<br /><span class="ph-note">映像・写真はイメージです。</span></p>
+    </div>
   </section>
 
-
-  <!-- 05 PRICE -->
-  <section class="pr wrap sec" aria-labelledby="pr-h">
-    <div class="pr__fig">
-      <h2 class="pr__h hd" id="pr-h">料金の目安</h2>
-      <p class="pr__cap">税込。カットはシャンプー・ブロー込み。写真は、そのメニューの参考になるスタイルです。</p>
+  <!-- 03 LOOKBOOK -->
+  <section class="lb" id="looks" aria-labelledby="lb-h">
+    <div class="lb__head wrap">
+      <h2 class="lb__h" id="lb-h"><span class="lbl faint">Lookbook</span><span class="lb__ja mc" data-split="rise">{looks.length}のスタイル</span></h2>
+      <p class="lb__hint lbl faint"><span class="lb__hl" aria-hidden="true"></span><span class="lb__sp">Swipe</span><span class="lb__pc">Drag</span></p>
     </div>
-    <dl class="pr__list">
-      {[cut, ...priceRows].map((i) => {
-        const ls = looks.filter((l) => l.work.data.menu.includes(i.name));
+    <LookCarousel looks={looks} id="lb-home" />
+    <p class="lb__all wrap"><a class="btn btn--line" href="/works#ix-h" data-magnet="0.25"><span>{looks.length}のスタイルを一覧で比べる</span><span class="ar" aria-hidden="true">→</span></a></p>
+  </section>
+
+  <!-- 04 人（誰に任せるか） -->
+  <section class="pp" data-gl data-color="#ebe5da" data-flow="0" data-pointer="0" data-reveal="ink" data-vel-amt="0" aria-labelledby="pp-h">
+    <div class="pp__in" data-htrack>
+      <header class="pp__head">
+        <p class="lbl faint">People</p>
+        <h2 class="pp__h mc" id="pp-h" data-split="rise"><span class="nw">誰に切ってもらうか。</span><span class="nw">そこから選ぶ。</span></h2>
+        <p class="pp__p mute">4人の得意なことと、相談してほしいこと。LOOK の写真には担当の名前があるので、気になった髪の担当をそのまま指名できます。</p>
+      </header>
+      {people.map(({ s, ph, ls }, i) => (
+        <article class="pp__it">
+          <a class="pp__ph-a" href={`/staff/${s.id}`} data-r5="staff-link" data-cursor="VIEW" aria-label={`${s.name}のプロフィール`}>
+            <Ph src={ph.src} alt={ph.alt} sizes="(min-width: 768px) 20vw, 40vw" widths={[320, 480, 720]} focus={ph.focus} gray flow={0.2} pointer={0.6} class="pp__ph" data-vel-amt="0" />
+          </a>
+          <div class="pp__cap" data-hlag>
+            <p class="lbl faint">{String(i + 1).padStart(2, '0')} — {s.role === 'アシスタント' ? 'Assistant' : 'Stylist'}</p>
+            <h3 class="pp__name mc"><a href={`/staff/${s.id}`} data-r5="staff-link">{s.name}</a></h3>
+            <p class="pp__ask mc"><span class="faint pp__ak">こんなときに</span>{s.askMe}</p>
+            <p class="pp__sp mute">{s.specialties.join('・')}</p>
+            {ls.length > 0 ? (
+              <ul class="pp__looks" aria-label={`${s.name}の担当スタイル`}>
+                {ls.slice(0, 3).map((l) => (
+                  <li><a href={`/works/${l.slug}`} data-expand data-hero900={l.hero.w900} data-hero1200={l.hero.w1200} data-hero1600={l.hero.w1600} data-r5="work-link" aria-label={`LOOK ${l.nn} ${l.title}`}>
+                    <Ph src={l.cover.src} alt="" sizes="72px" widths={[160, 240]} focus={l.cover.focus ?? '50% 30%'} flow={0.4} pointer={0.6} class="pp__lk" />
+                    <span class="num faint">{l.nn}</span>
+                  </a></li>
+                ))}
+              </ul>
+            ) : <p class="pp__sp faint">シャンプー・トリートメント・カラーの補助を担当</p>}
+            <p class="pp__act">{s.nominatable ? <a class="tl" href={reserveHref} data-r5="reserve">指名して予約</a> : <span class="faint">指名予約はありません</span>}<a class="tl faint" href={`/staff/${s.id}`}>プロフィール</a></p>
+          </div>
+        </article>
+      ))}
+      <p class="pp__demo ph-note">人物写真・氏名・紹介はデモ用で、実在のスタッフではありません。</p>
+    </div>
+  </section>
+
+  <!-- 05 長さで選ぶ -->
+  <section class="len" aria-labelledby="len-h">
+    <div class="len__head wrap">
+      <p class="lbl faint">Length</p>
+      <h2 class="len__h mc" id="len-h" data-split="rise">長さで選ぶ</h2>
+    </div>
+    <div class="len__body wrap" data-follow>
+      <div class="len__stick ph" data-gl data-follow-stick data-always="1" data-src={lens[0]!.img} data-flow="0.9" data-pointer="1.2" data-focus="50% 30%"></div>
+      <ul class="len__list">
+        {lens.map((h) => (
+          <li data-img={h.img}>
+            <a href={`/works?len=${h.id}`} data-cursor="VIEW">
+              <span class="len__ja mc">{h.label}</span>
+              <span class="len__lead mute">{h.lead}</span>
+              <span class="len__n num">{String(h.looks.length).padStart(2, '0')}</span>
+            </a>
+            <span class="len__rule" data-rule aria-hidden="true"></span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  </section>
+
+  <!-- 06 料金 -->
+  <section class="pr wrap" aria-labelledby="pr-h">
+    <div class="pr__head">
+      <p class="lbl faint">Price</p>
+      <h2 class="pr__h mc" id="pr-h" data-split="rise">料金の目安</h2>
+      <p class="pr__cap mute">税込。カットはシャンプー・ブロー込み。</p>
+    </div>
+    <dl class="pr__list" data-wipe>
+      {priceRows.map((i) => {
+        const l = looks.find((x) => x.work.data.menu.includes(i.name));
         return (
           <div class="pr__row">
-            {ls[0] ? <a class="pr__th" href={`/works/${ls[0].slug}`} aria-label={`LOOK ${ls[0].nn} ${ls[0].title}`}><Photo src={ls[0].cover.src} alt="" sizes="56px" widths={[160]} focus={ls[0].cover.focus ?? '50% 30%'} /></a> : <span class="pr__th" aria-hidden="true"></span>}
-            <dt>{i.name}{ls[0] && <a class="pr__lk" href={`/works/${ls[0].slug}`}>LOOK {ls[0].nn} を見る</a>}</dt>
+            <dt><span class="mc">{i.name}</span>{l && <a class="pr__lk faint" href={`/works/${l.slug}`}>LOOK {l.nn}</a>}</dt>
             <dd class="num">{formatPrice(i)}</dd>
           </div>
         );
@@ -112,58 +186,32 @@ const cut = item('カット');
     <p class="pr__more"><a class="tl" href="/menu">料金表をすべて見る</a></p>
   </section>
 
-  <!-- 06 NOTES -->
-  <section class="nt wrap sec" aria-labelledby="nt-h">
-    <h2 class="nt__h hd" id="nt-h">相談の前に読む</h2>
-    <ol class="nt__list">
-      {journal.map((a) => {
-        const l = looks.find((x) => x.slug === a.data.relatedWorks[0]);
-        return (
-          <li>
-            <a href={`/journal/${a.id}`}>
-              {l && <Photo src={l.cover.src} alt="" sizes="72px" widths={[200]} focus={l.cover.focus ?? '50% 30%'} class="nt__ph" />}
-              <span class="nt__w">
-                <span class="nt__t">{a.data.title}</span>
-                <span class="nt__by mute">{by(a.data.authorId)?.name}・{formatDate(a.data.date)}</span>
-              </span>
-            </a>
-          </li>
-        );
-      })}
-    </ol>
-  </section>
-
-  <!-- 06 生成りの章：クレジット（4人）とサロン -->
-  <div class="paper back">
-  <!-- 04 CREDITS -->
-  <section class="cr" aria-labelledby="cr-h">
-    <div class="wrap cr__head">
-      <p class="lbl mute">Credits</p>
-      <h2 class="cr__h hd" id="cr-h">担当で選ぶ。<br />指名はひと言で。</h2>
-      <p class="cr__p mute">各スタイルには担当の名前が入っています。気になった髪の担当を、そのまま指名できます。</p>
-    </div>
-    <ol class="cr__list">
-      {credits.map(({ s, ph, looks: ls }, i) => (
-        <li class:list={['cr__it', `cr__it--${i}`]}>
-          <a href={`/staff/${s.id}`} data-r5="staff-link">
-            <Photo src={ph.src} alt={ph.alt} sizes="(min-width: 1024px) 22vw, 42vw" widths={[360, 540, 720]} focus={ph.focus} class="cr__ph rv" />
-            <span class="cr__cap">
-              <span class="lbl mute">{s.role === 'アシスタント' ? 'Assistant' : 'Hair'}</span>
-              <span class="cr__name">{s.name}</span>
-              <span class="cr__tag">{s.specialties.slice(0, 2).join('・')}</span>
-              {ls.length > 0 && <span class="cr__looks">担当したスタイル {ls.length}</span>}
-            </span>
+  <!-- 07 コラム -->
+  <section class="nt wrap" aria-labelledby="nt-h">
+    <p class="lbl faint">Notes</p>
+    <h2 class="nt__h mc" id="nt-h" data-split="rise">相談の前に読む</h2>
+    <ol class="nt__list" data-follow>
+      {notes.map(({ a, img }, k) => (
+        <li data-img={img ?? undefined}>
+          <a href={`/journal/${a.id}`} data-cursor="READ">
+            <span class="num faint nt__k">{String(k + 1).padStart(2, '0')}</span>
+            <span class="nt__t mc">{a.data.title}</span>
+            <span class="nt__by faint">{by(a.data.authorId)?.name}・<span class="num">{formatDate(a.data.date)}</span></span>
           </a>
+          <span class="len__rule" data-rule aria-hidden="true"></span>
         </li>
       ))}
     </ol>
-    <p class="wrap cr__demo">写真はイメージです（実在のスタッフではありません）。</p>
   </section>
-  <!-- 07 SALON -->
+
+  <!-- 08 サロン（光の筋から開く窓の光 → 席と鏡の空間を大きく） -->
   <section class="sl" aria-labelledby="sl-h">
-    <Photo src={M['space-concrete']!.src} alt={M['space-concrete']!.alt} sizes="(min-width: 1024px) 40vw, 100vw" widths={[640, 960, 1280]} focus="50% 60%" class="sl__ph rv" />
+    <div class="sl__v ph" data-gl data-slit data-reveal="line" data-flow="0.35" data-pointer="1" data-focus="50% 40%">
+      <video muted loop playsinline preload="none" poster={winPoster} aria-label={win.alt}><source src={win.src} type="video/mp4" /></video>
+    </div>
     <div class="sl__txt wrap">
-      <h2 class="sl__h hd" id="sl-h">{area.cityShort}の、4人の美容室。</h2>
+      <p class="lbl faint">Salon</p>
+      <h2 class="sl__h mc" id="sl-h" data-split="rise">{area.cityShort}の、<br />4人の美容室。</h2>
       <dl class="sl__dl">
         <div><dt>平日</dt><dd class="num">{hours.weekdays.value}</dd></div>
         <div><dt>土日祝</dt><dd class="num">{hours.weekends.value}</dd></div>
@@ -171,183 +219,194 @@ const cut = item('カット');
         <div><dt>定休日</dt><dd>{hours.closed.value}</dd></div>
         <div><dt>場所</dt><dd>{location.address.value}<br /><span class="mute">{location.access.value}</span></dd></div>
       </dl>
-      <p class="sl__note mute">空間の写真はイメージで、店舗ではありません。</p>
+      <p class="ph-note">映像・空間の写真はイメージで、店舗ではありません。</p>
       <div class="sl__act">
-        <a class="btn" href={reserveHref} data-r5="reserve"><span>予約について</span><span class="arrow lbl" aria-hidden="true"></span></a>
+        <a class="btn" href={reserveHref} data-r5="reserve" data-magnet="0.3"><span>予約について</span><span class="ar" aria-hidden="true">→</span></a>
         <a class="tl" href="/salon">サロン・アクセス</a>
       </div>
     </div>
+    <div class="sl__ph">
+      <Ph src={M['space-chairs']!.src} alt={M['space-chairs']!.alt} sizes="(min-width: 768px) 56vw, 100vw" widths={[640, 960, 1280]} focus={M['space-chairs']!.focus} flow={0.25} par={1.2} class="sl__p1" />
+      <Ph src={M['space-mirror']!.src} alt={M['space-mirror']!.alt} sizes="(min-width: 768px) 28vw, 56vw" widths={[480, 720]} focus={M['space-mirror']!.focus} flow={0.25} par={1.8} class="sl__p2" />
+      <p class="sl__cap ph-note">席と、窓の光の入る鏡のイメージ（店舗ではありません）。仕上がりは自然光の下で一緒に確かめます。</p>
+    </div>
   </section>
-  </div>
 </Base>
 
 <style>
-  /* ---------- cover ---------- */
-  .cover {
-    /* ワードマーク（SVG）の幅と高さ。幅/字の高さ = 3.565（tools/make-mark.py の計測値） */
-    --MW: calc((100vw - 32px) * 0.8); --H: calc(var(--MW) / 3.565);
-    position: relative; height: calc(100svh - 26px); min-height: 560px; overflow: hidden; background: var(--ink);
-  }
-  /* SP: 写真の下端にワードマークを「掛ける」。字の下 6 割は墨の帯に乗り、セーターの上でも読める */
-  .cover :global(.cover__ph) { position: absolute; inset: 0 0 calc(var(--H) * 0.55 + 20px) 0; }
-  .cover__top { display: none; }
-  .cover__note { font-size: 11px; color: var(--p60); padding-top: 10px; }
-  .cover__where { font-size: 11px; letter-spacing: 0.1em; color: var(--p60); }
-  .cover__line { position: absolute; z-index: 5; left: 0; right: 0; bottom: calc(var(--H) + 20px); display: grid; gap: 2px; padding: 0 16px 14px; }
-  .cover__row { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
-  .cover__title { font-weight: 700; font-size: 17px; letter-spacing: 0.12em; line-height: 1.4; }
-  .cover__meta { font-size: 12px; letter-spacing: 0.12em; color: var(--p60); }
-  .cover__go { display: inline-flex; align-items: center; min-height: 44px; font-size: 12.5px; font-weight: 700; letter-spacing: 0.08em; white-space: nowrap; text-decoration: underline; text-underline-offset: 5px; text-decoration-thickness: 1px; }
-  .cover__go span { margin-left: 6px; font-family: var(--display); }
-  .mast { position: absolute; z-index: 3; left: 16px; bottom: 20px; width: var(--MW); color: var(--paper); line-height: 0; }
-  .mast :global(svg) { display: block; width: 100%; height: auto; }
-  .cover__lines { display: none; }
-  .cover__alt { position: absolute; z-index: 3; right: var(--m); top: calc(var(--hh) + 6px); font-size: 10px; color: var(--p60); writing-mode: vertical-rl; letter-spacing: 0.2em; }
-  .cover__end { position: absolute; bottom: 30%; left: 0; width: 1px; height: 1px; }
+  /* ---------- オープニング ---------- */
+  .intro { display: none; }
+  :global(.js.intro:not(.intro-done)) .intro { display: block; position: fixed; inset: 0; z-index: 70; background: var(--ink); cursor: pointer; }
+  .intro__line { position: absolute; left: 0; right: 0; top: 50%; height: 1px; margin-top: -0.5px; background: var(--light); box-shadow: 0 0 18px 2px rgba(244, 220, 180, 0.55); transform: scaleX(0); }
+  .intro__meta { position: absolute; left: var(--m); right: var(--m); bottom: 28px; display: flex; justify-content: space-between; color: var(--b46); font-size: 11px; }
+  /* JS 前（初回）: 写真を黒のまま待たせる */
+  :global(.js.intro:not(.intro-done)) .hero__mark, :global(.js.intro:not(.intro-done)) [data-hero-txt] { visibility: hidden; }
 
+  /* ---------- ヒーロー ---------- */
+  .hero-w { position: relative; height: 180svh; }
+  .hero { position: sticky; top: 0; height: 100svh; min-height: 560px; overflow: hidden; }
+  .hero :global(.hero__ph) { position: absolute; inset: 0; background: transparent; }
+  .hero__shade { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(10, 9, 8, 0.45) 0%, rgba(10, 9, 8, 0) 22%, rgba(10, 9, 8, 0) 48%, rgba(10, 9, 8, 0.7) 100%); pointer-events: none; }
+  .hero__copy { position: absolute; right: calc(var(--m) - 4px); top: calc(var(--hh) + 52px); font-size: 22px; letter-spacing: 0.04em; line-height: 1.5; }
+  .hero__where { position: absolute; left: var(--m); top: calc(var(--hh) + 40px); color: var(--b72); }
+  .hero__cap { position: absolute; left: var(--m); right: var(--m); bottom: calc((100vw - var(--m) * 2) * 0.2805 + 34px); display: flex; align-items: end; justify-content: space-between; gap: 16px; }
+  .hero__ci a { display: grid; gap: 2px; }
+  .hero__nn { font-size: 13px; }
+  .hero__t { font-size: 16px; line-height: 1.55; max-width: 15em; }
+  .hero__who { font-size: 13.5px; }
+  .hero__ar { margin-left: 8px; display: inline-block; transition: transform 0.5s var(--out); }
+  .hero__ci a:hover .hero__ar { transform: translateX(6px); }
+  .hero__cap :global(.hero__wind) { position: absolute; right: 0; bottom: calc(100% + 18px); }
+  .hero__dots { display: flex; align-items: center; gap: 2px; flex: none; position: relative; padding-bottom: 6px; }
+  .hero__dot { width: 22px; height: 30px; display: grid; place-items: center; }
+  .hero__dot i { width: 5px; height: 5px; border-radius: 50%; background: var(--b46); transition: background 0.4s, transform 0.4s var(--out); }
+  .hero__dot:global(.is-on) i { background: var(--bone); transform: scale(1.5); }
+  .hero__bar { position: absolute; left: 6px; right: 6px; bottom: 0; height: 1px; background: var(--b20); }
+  .hero__bar i { display: block; height: 100%; background: var(--light); transform: scaleX(0); transform-origin: 0 50%; }
+  .hero__mark { position: absolute; left: var(--m); right: var(--m); bottom: 18px; color: var(--bone); line-height: 0; }
+  .hero__mark :global(svg) { width: 100%; height: auto; overflow: visible; }
 
-  @keyframes rise { from { transform: translateY(70%); } to { transform: none; } }
+  /* ---------- 流れ（ヒーローにかぶさる） ---------- */
+  .flow { position: relative; margin-top: -80svh; padding-top: 34svh; padding-bottom: 12vh; background: linear-gradient(180deg, rgba(10, 9, 8, 0) 0, var(--ink) 34svh); }
+  .flow__lb { margin-bottom: 18px; }
+  .flow__h { font-size: clamp(26px, 7.2vw, 72px); line-height: 1.6; letter-spacing: 0.06em; max-width: 17em; }
+  .flow__row { display: grid; gap: 28px; margin-top: 56px; }
+  .flow__v { aspect-ratio: 16 / 10; background: transparent; }
+  .flow__p { font-size: 14.5px; max-width: 26em; }
 
-  /* ---------- statement ---------- */
-  .sec { margin-top: 96px; }
-  .st { padding-top: 88px; }
-  .st__h { font-size: 26px; line-height: 1.45; letter-spacing: 0.1em; margin-bottom: 14px; }
-  .st__p { font-size: 15px; line-height: 2; max-width: 30em; color: var(--p60); }
-  .st__next { margin-top: 40px; }
+  /* ---------- LOOKBOOK ---------- */
+  .lb { padding-top: 12vh; }
+  .lb__head { display: flex; justify-content: space-between; align-items: end; margin-bottom: 28px; }
+  .lb__h { display: grid; gap: 8px; }
+  .lb__ja { font-size: clamp(28px, 8vw, 80px); line-height: 1.2; }
+  .lb__hint { display: flex; align-items: center; gap: 10px; }
+  .lb__hl { width: 40px; height: 1px; background: currentColor; transform-origin: right; animation: hint 2.4s var(--liq) infinite; }
+  @keyframes hint { 0% { transform: scaleX(0); transform-origin: right; } 50% { transform: scaleX(1); transform-origin: right; } 50.1% { transform-origin: left; } 100% { transform: scaleX(0); transform-origin: left; } }
+  .lb__pc { display: none; }
+  @media (hover: hover) and (pointer: fine) { .lb__pc { display: inline; } .lb__sp { display: none; } }
+  .lb__all { margin-top: 36px; }
+  .lb__all .btn { width: 100%; }
 
-  /* ---------- bright scene (紙色の地に墨) ---------- */
-  .lt { background: var(--paper); color: var(--ink); padding: 0 0 56px; --p60: var(--i60); --rule: var(--irule); }
-  /* 明るい場面は長さ → クレジットまで続け、4人の顔を紙の上で見せる */
-  .back { margin-top: 96px; }
-  .cr { padding: 72px 0 56px; }
-  .lt__fig { margin: 0; }
-  .lt :global(.lt__ph) { aspect-ratio: 4 / 5; background: var(--paper-2); }
-  .lt__cap { padding: 10px var(--m) 0; font-size: 13px; font-weight: 700; letter-spacing: 0.06em; }
-    .lt .len { padding: 48px var(--m) 0; }
-  /* ---------- lengths ---------- */
-  .len__h { font-size: 22px; margin-bottom: 18px; }
-  .len__list { border-top: 1px solid var(--rule); }
-  .len__list a {
-    display: grid; grid-template-columns: 1fr auto auto; grid-template-rows: auto auto; column-gap: 14px; align-items: center;
-    padding: 16px 0; border-bottom: 1px solid var(--rule);
-  }
-  .len__ja { font-weight: 700; font-size: 18px; letter-spacing: 0.1em; }
-  .len__lead { grid-column: 1; grid-row: 2; font-size: 12.5px; line-height: 1.6; }
-  .len__th { grid-column: 2; grid-row: 1 / 3; display: flex; }
-  .len__th :global(.ph) { width: 52px; aspect-ratio: 3 / 4; }
-  .len__n { grid-column: 3; grid-row: 1 / 3; font-size: 13px; color: var(--p60); width: 22px; text-align: right; }
-  @media (hover: hover) {
-    .len__list a { transition: padding var(--t1) var(--cut); }
-    .len__list a:hover { padding-left: 10px; }
-  }
+  /* ---------- 長さ ---------- */
+  .len { padding-top: 22vh; }
+  .len__h { font-size: clamp(30px, 9vw, 96px); line-height: 1.2; margin-top: 8px; }
+  .len__body { position: relative; display: grid; grid-template-columns: 1fr; margin-top: 36px; }
+  .len__stick { position: sticky; top: calc(var(--hh) + 16px); z-index: -1; width: 46%; aspect-ratio: 4 / 5; margin-left: auto; background: transparent; }
+  .len__list { margin-top: -38vw; }
+  .len__list li { position: relative; }
+  .len__list a { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 4px 14px; padding: 22px 0 18px; }
+  .len__ja { font-size: clamp(24px, 6.6vw, 56px); line-height: 1.25; letter-spacing: 0; transition: transform 0.7s var(--out), color 0.4s; }
+  .len__lead { grid-column: 1; font-size: 13.5px; line-height: 1.7; max-width: 52vw; transition: color 0.4s; }
+  .len__n { grid-column: 2; grid-row: 1 / span 2; align-self: center; font-size: 13px; color: var(--b46); }
+  .len__rule { position: absolute; left: 0; right: 0; bottom: 0; height: 1px; background: var(--rule); }
+  .len__list li:global(.is-on) .len__ja { color: var(--light); }
+  @media (hover: hover) { .len__list a:hover .len__ja { transform: translateX(18px); color: var(--light); } }
 
-  /* ---------- credits ---------- */
-  .cr__head { margin-bottom: 28px; }
-  .cr__h { font-size: 26px; line-height: 1.5; letter-spacing: 0.1em; margin: 10px 0 14px; }
-  .cr__p { font-size: 13.5px; max-width: 26em; }
-  .cr__list { display: grid; grid-template-columns: 1fr 1fr; gap: 36px var(--g); padding-inline: var(--m); }
-  .cr__it:nth-child(even) { margin-top: 0; }
-  .cr__it a { display: block; }
-  .cr__it :global(.cr__ph) { aspect-ratio: 3 / 4; }
-  .cr__it :global(.cr__ph img) { filter: grayscale(1) contrast(1.04); transition: filter var(--t2) linear; }
-  .cr__cap { display: grid; gap: 1px; padding-top: 10px; }
-  .cr__name { font-weight: 700; font-size: 16px; letter-spacing: 0.1em; margin-top: 2px; }
-  .cr__tag { font-size: 12.5px; color: var(--p60); }
-  .cr__looks { margin-top: 4px; font-size: 12px; color: var(--p60); }
-  .cr__demo { font-size: 11px; color: var(--p60); margin-top: 24px; }
-  @media (hover: hover) { .cr__it a:hover :global(.cr__ph img) { filter: none; } }
+  /* ---------- 人（横に流れる） ---------- */
+  .pp { margin-top: 16vh; padding-block: 72px; color: var(--ink); --bone: #0a0908; --b72: rgba(10, 9, 8, 0.74); --b46: rgba(10, 9, 8, 0.6); --b20: rgba(10, 9, 8, 0.2); --rule: rgba(10, 9, 8, 0.16); --light: #7a5a2e; }
+  :global(html:not(.gl-on)) .pp { background: #ebe5da; }
+  .pp :global(.ph) { background: transparent; }
+  .pp__in { display: grid; gap: 64px; padding-inline: var(--m); }
+  .pp__h { font-size: clamp(30px, 8.6vw, 84px); line-height: 1.4; margin: 10px 0 16px; letter-spacing: 0.04em; }
+  .pp__p { font-size: 14px; max-width: 26em; }
+  .pp__it { display: grid; grid-template-columns: 40vw 1fr; gap: 16px; align-items: start; }
+  .pp__it :global(.pp__ph) { aspect-ratio: 4 / 5; background: transparent; }
+  .pp__cap { display: grid; gap: 6px; align-content: start; }
+  .pp__name { font-size: 21px; letter-spacing: 0.1em; word-break: keep-all; }
+  .pp__ask { font-size: 15px; line-height: 1.75; letter-spacing: 0.04em; }
+  .pp__ak { display: block; font-family: var(--jp); font-size: 12px; letter-spacing: 0.1em; }
+  .pp__sp { font-size: 13.5px; line-height: 1.7; }
+  .pp__looks { display: flex; gap: 6px; margin-top: 6px; }
+  .pp__looks a { display: grid; gap: 2px; width: 52px; font-size: 10.5px; }
+  .pp__looks :global(.pp__lk) { aspect-ratio: 3 / 4; background: transparent; }
+  .pp__act { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 13px; margin-top: 6px; white-space: nowrap; }
+  .pp__demo { margin-top: -30px; }
 
-  /* ---------- price ---------- */
-  .pr { display: grid; gap: 28px; }
-  .pr__h { font-size: 22px; }
-  .pr__cap { font-size: 13px; margin-top: 6px; color: var(--p60); }
-  .pr__list { border-top: 1px solid var(--rule); }
-  .pr__list > div { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--rule); font-size: 14.5px; }
-  .pr__list .pr__row { display: grid; grid-template-columns: 44px 1fr auto; align-items: center; gap: 14px; padding: 10px 0; }
-  .pr__th { display: block; width: 44px; aspect-ratio: 3 / 4; }
-  .pr__th :global(.ph) { width: 100%; height: 100%; }
-  .pr__lk { display: block; margin-top: 2px; font-size: 12px; color: var(--p60); text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
-  .pr__lk:hover { color: var(--paper); }
-  .pr__list dd { font-size: 14px; }
-  .pr__more { font-size: 13px; }
+  /* ---------- 料金 ---------- */
+  .pr { margin-top: 22vh; }
+  .pr__h { font-size: clamp(30px, 9vw, 96px); line-height: 1.2; margin: 8px 0 10px; }
+  .pr__cap { font-size: 14px; }
+  .pr__list { margin-top: 32px; border-top: 1px solid var(--rule); }
+  .pr__row { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; padding: 18px 0 16px; border-bottom: 1px solid var(--rule); }
+  .pr__row dt { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; font-size: 17px; }
+  .pr__lk { font-family: var(--display); font-size: 11px; letter-spacing: 0.14em; }
+  .pr__lk:hover { color: var(--light); }
+  .pr__row dd { font-size: clamp(20px, 5.6vw, 40px); letter-spacing: 0.01em; font-weight: 300; }
+  .pr__more { margin-top: 22px; font-size: 13px; }
 
-  /* ---------- notes ---------- */
-  .nt__h { font-size: 22px; margin-bottom: 14px; }
-  .nt__list { border-top: 1px solid var(--rule); }
-  .nt__list a { display: grid; grid-template-columns: 60px 1fr; gap: 14px; align-items: center; padding: 14px 0; border-bottom: 1px solid var(--rule); }
-  .nt__list :global(.nt__ph) { aspect-ratio: 3 / 4; }
-  .nt__w { display: grid; gap: 4px; }
-  .nt__t { font-weight: 700; font-size: 16px; line-height: 1.6; letter-spacing: 0.06em; }
-  .nt__by { font-size: 12px; }
-  @media (hover: hover) { .nt__list a:hover .nt__t { text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; } }
+  /* ---------- コラム ---------- */
+  .nt { margin-top: 22vh; }
+  .nt__h { font-size: clamp(30px, 9vw, 96px); line-height: 1.2; margin: 8px 0 28px; }
+  .nt__list li { position: relative; }
+  .nt__list a { display: grid; grid-template-columns: 30px 1fr; gap: 6px 10px; padding: 22px 0 20px; }
+  .nt__k { font-size: 12px; padding-top: 8px; }
+  .nt__t { font-size: clamp(19px, 5.2vw, 36px); line-height: 1.6; transition: color 0.4s, transform 0.7s var(--out); }
+  .nt__by { grid-column: 2; font-size: 13px; }
+  @media (hover: hover) { .nt__list a:hover .nt__t { color: var(--light); transform: translateX(14px); } }
 
-  /* ---------- salon ---------- */
-  .sl { padding: 24px 0 72px; border-top: 1px solid var(--rule); margin: 0 var(--m); }
-  .sl :global(.sl__ph) { margin: 40px 0 0 !important; }
-  .sl .wrap { padding-inline: 0; }
-  .sl :global(.sl__ph) { aspect-ratio: 4 / 3; margin: 0 var(--m); }
-  .sl__txt { padding-top: 28px; }
-  .sl__h { font-size: 22px; margin-bottom: 18px; }
-  .sl__dl { display: grid; border-top: 1px solid var(--rule); font-size: 13.5px; }
-  .sl__dl div { display: grid; grid-template-columns: 80px 1fr; padding: 10px 0; border-bottom: 1px solid var(--rule); }
-  .sl__dl dt { color: var(--p60); }
-  .sl__note { font-size: 11.5px; margin-top: 12px; }
-  .sl__act { display: flex; flex-wrap: wrap; align-items: center; gap: 20px 28px; margin-top: 28px; font-size: 14px; }
-  .sl__act .btn { flex: 1 1 220px; max-width: 360px; }
+  /* ---------- サロン ---------- */
+  .sl { margin-top: 22vh; display: grid; }
+  .sl__v { height: 72svh; background: transparent; }
+  .sl__txt { margin-top: -18svh; position: relative; }
+  .sl__h { font-size: clamp(30px, 8.6vw, 88px); line-height: 1.35; margin: 8px 0 26px; }
+  .sl__dl { display: grid; gap: 0; font-size: 15px; border-top: 1px solid var(--rule); }
+  .sl__dl div { display: grid; grid-template-columns: 5.5em 1fr; padding: 11px 0; border-bottom: 1px solid var(--rule); }
+  .sl__dl dt { color: var(--b46); }
+  .sl .ph-note { margin-top: 10px; }
+  .sl__ph { position: relative; margin-top: 80px; height: 150vw; }
+  .sl__cap { position: absolute; left: var(--m); bottom: 0; width: 38vw; }
+  .sl__ph :global(.sl__p1) { position: absolute; left: 0; top: 0; width: 86vw; aspect-ratio: 4 / 5; background: transparent; }
+  .sl__ph :global(.sl__p2) { position: absolute; right: var(--m); bottom: 0; width: 50vw; aspect-ratio: 3 / 4; background: transparent; }
+  .sl__act { display: grid; gap: 18px; margin-top: 28px; justify-items: start; font-size: 13px; }
+  .sl__act .btn { width: 100%; }
 
-  /* ================= tablet / PC ================= */
   @media (min-width: 768px) {
-    .cover { height: calc(100vh - 26px); min-height: 640px; }
-    /* PC: ワードマークは写真の手前の黒い欄に収め、K の端だけ写真の縁に掛ける */
-    /* PC: ワードマークは左の黒い欄の中で完結させ、写真との境に余白を取る */
-    .cover { --MW: calc(44vw - var(--m) * 2.5); }
-    .cover__go { display: none; }
-    .cover :global(.cover__ph) { left: auto; width: 56vw; bottom: 0; }
-    .cover__where { font-size: 11px; }
-    .mast { left: var(--m); bottom: 14px; }
-    .cover__line { padding: 0 var(--m) 18px; right: auto; }
-    .cover__top { display: block; position: absolute; z-index: 3; left: var(--m); top: calc(var(--hh) + 64px); }
-    .cover__title { font-size: 22px; }
-    .cover__lines { display: grid; gap: 18px; position: absolute; z-index: 5; left: var(--m); top: calc(var(--hh) + 110px); width: calc(44vw - var(--m) * 2); max-width: 420px; }
-    .cover__lines a { display: grid; gap: 3px; font-weight: 700; font-size: 16px; letter-spacing: 0.08em; line-height: 1.5; }
-    .cover__lines a > span:last-child { width: fit-content; background: linear-gradient(currentColor, currentColor) 0 100% / 0 1px no-repeat; transition: background-size var(--t2) var(--cut); }
-    .cover__lines a:hover > span:last-child { background-size: 100% 1px; }
-    .st { padding-top: 140px; display: grid; grid-template-columns: repeat(12, 1fr); column-gap: var(--g); align-items: end; }
-    .st__h { grid-column: 1 / span 5; font-size: 34px; margin: 0; }
-    .st__p { grid-column: 7 / span 5; }
-    .st__next { margin-top: 64px; }
-    .sec { margin-top: 180px; }
-    .back { margin-top: 180px; }
-    .cr { padding: 120px 0 96px; }
-    .lt { display: grid; grid-template-columns: repeat(12, 1fr); column-gap: var(--g); padding: 0 var(--m) 0 0; align-items: end; }
-    .lt__fig { grid-column: 1 / span 6; }
-    .lt :global(.lt__ph) { aspect-ratio: auto; height: 100vh; }
-    .lt__cap { padding-bottom: 24px; }
-    .lt .len { grid-column: 8 / -1; padding: 0 0 64px; display: block; }
-    .lt .len__h { margin-bottom: 24px; }
-    .lt .len__list a { grid-template-columns: 130px 1fr auto auto; }
-    .pr, .nt { display: grid; grid-template-columns: repeat(12, 1fr); column-gap: var(--g); }
-    .len__h, .nt__h { grid-column: 1 / span 4; }
-    .len__list, .nt__list { grid-column: 5 / -1; }
-    .len__list a { grid-template-columns: 200px 1fr auto auto; grid-template-rows: auto; padding: 22px 0; }
-    .len__lead { grid-column: 2; grid-row: 1; }
-    .len__th { grid-column: 3; grid-row: 1; }
-    .len__n { grid-column: 4; grid-row: 1; }
-    .len__ja { font-size: 22px; }
-    .len__th :global(.ph) { width: 64px; }
-    .cr { display: grid; grid-template-columns: repeat(12, 1fr); column-gap: var(--g); }
-    .cr__head { grid-column: 1 / span 4; padding-inline: var(--m) 0; }
-    .cr__list { grid-column: 5 / -1; grid-template-columns: repeat(4, 1fr); padding-inline: 0 var(--m); }
-    .cr__it:nth-child(even) { margin-top: 120px; }
-    .cr__demo { grid-column: 5 / -1; padding-left: 0; }
-    .pr__fig { grid-column: 1 / span 5; }
-    .pr__list { grid-column: 5 / -1; }
-    .pr__more { grid-column: 5 / -1; }
-    .nt__t { font-size: 19px; }
-    .nt__list a { grid-template-columns: 72px 1fr; padding: 20px 0; }
-    .sl { display: grid; grid-template-columns: repeat(12, 1fr); column-gap: var(--g); padding: 0 0 120px; align-items: end; }
-    .sl :global(.sl__ph) { grid-column: 1 / span 5; margin: 0; aspect-ratio: 4 / 5; }
-    .sl__txt { grid-column: 7 / span 6; padding: 0; }
-    .sl__h { font-size: 32px; }
+    .hero__copy { font-size: 28px; right: var(--m); }
+    .hero__cap { bottom: calc((100vw - var(--m) * 2) * 0.2805 * 0.58 + 34px); }
+    .hero__t { font-size: 20px; }
+    .hero__mark { bottom: calc((100vw - var(--m) * 2) * 0.2805 * -0.42); }
+    .flow__row { grid-template-columns: 7fr 4fr; align-items: end; gap: var(--g); }
+    .flow__p { padding-bottom: 8px; }
+    .lb__all .btn { width: 360px; }
+    .len__body { grid-template-columns: 7fr 4fr; column-gap: 5vw; align-items: start; }
+    .len__stick { grid-column: 2; grid-row: 1; width: 100%; top: calc(var(--hh) + 40px); }
+    .len__list { margin-top: 0; grid-column: 1; grid-row: 1; }
+    .len__list a { grid-template-columns: 1.2fr 1fr auto; gap: 24px; padding: 26px 0 22px; }
+    .len__lead { grid-column: 2; }
+    .len__n { grid-column: 3; grid-row: 1; }
+    /* PC: 紙の上に 4 人を並べて比べる（横スクロールにしない） */
+    .pp { margin-top: 10vh; padding-block: 18vh 14vh; }
+    .pp__in { grid-template-columns: repeat(4, 1fr); column-gap: 2.4vw; row-gap: 72px; }
+    .pp__head { grid-column: 1 / -1; display: grid; grid-template-columns: 7fr 5fr; column-gap: var(--g); align-items: end; }
+    .pp__head .lbl { grid-column: 1 / -1; }
+    .pp__h { font-size: 4.4vw; margin-bottom: 0; }
+    .pp__p { font-size: 15px; padding-bottom: 12px; }
+    .pp__it { grid-template-columns: 1fr; gap: 18px; }
+    .pp__it:nth-of-type(even) { margin-top: 10vh; }
+    .pp__name { font-size: 26px; }
+    .pp__ask { font-size: 18px; line-height: 1.7; }
+    .pp__looks a { width: 64px; }
+    .pp__demo { grid-column: 1 / -1; margin: 0; }
+    .pr { display: grid; grid-template-columns: 4fr 7fr; column-gap: var(--g); }
+    .pr__h { font-size: 4.4vw; }
+    .pr__list { margin-top: 0; }
+    .pr__more { grid-column: 2; }
+    .nt__list a { grid-template-columns: 60px 1fr auto; align-items: baseline; }
+    .nt__by { grid-column: 3; }
+    .sl { grid-template-columns: 7fr 5fr; align-items: end; column-gap: var(--g); padding-inline: var(--m); }
+    .sl__v { height: 86svh; }
+    .sl__h { font-size: 3.8vw; }
+    .sl__txt { margin-top: 0; padding: 0; }
+    .sl__act { grid-auto-flow: column; justify-content: start; align-items: center; }
+    .sl__act .btn { width: 300px; }
+    .sl__ph { grid-column: 1 / -1; height: 60vw; margin-top: 140px; }
+    .sl__ph :global(.sl__p1) { width: 56vw; left: 0; }
+    .sl__ph :global(.sl__p2) { width: 26vw; right: 4vw; }
   }
+  :global(.rm) .len__stick, :global(html:not(.gl-on)) .len__stick { display: none; }
+  :global(html:not(.gl-on)) .len__list { margin-top: 0; }
+  /* 動き抑制・WebGL なし: 映像の箱は静止画（poster）で見せる */
+  :global(.rm) .hero-w { height: auto; }
+  :global(.rm) .hero { position: relative; }
+  :global(.rm) .flow { margin-top: 0; padding-top: 16vh; }
 </style>
