@@ -143,7 +143,7 @@ function hero(stage: HTMLElement) {
         .to(st, { fill: 0, duration: 0.95 * d, ease: 'power2.inOut' }, 0.55 * d)
         .add(() => { lenis?.start(); setupScroll(); }, 0.9 * d)
         .to([...ui], { opacity: 1, duration: 1.2, ease: E.soft, stagger: 0.08 }, 0.9 * d);
-      if (light) tl.fromTo(light.state, { reveal: 0 }, { reveal: 1, duration: 1.6 * d, ease: 'power2.out' }, 0.7 * d);
+      if (light) { tl.fromTo(light.state, { reveal: 0 }, { reveal: 1, duration: 1.6 * d, ease: 'power2.out' }, 0.7 * d); tl.add(() => light!.sweep(2600), 0.6 * d); }
     };
     Promise.all([fontP, vidP]).then(() => { const left = Math.max(0, (boot ? 650 : 150) - (performance.now() - t0)); setTimeout(go, left); });
     setTimeout(go, maxWait);
@@ -203,33 +203,30 @@ function craft(cr: HTMLElement) {
   let loaded = false;
   const load = () => {
     if (loaded || LITE) return; loaded = true;
-    vids.forEach((v) => { v.loop = false; v.src = srcFor(v); v.preload = 'auto'; v.load(); v.addEventListener('loadeddata', () => v.classList.add('ready'), { once: true }); });
+    vids.forEach((v) => { v.loop = true; v.src = srcFor(v); v.preload = 'auto'; v.load(); v.addEventListener('loadeddata', () => v.classList.add('ready'), { once: true }); });
   };
   ScrollTrigger.create({ trigger: cr, start: 'top 250%', onEnter: load });
   let active = -1;
-  const want = new Array(N).fill(0);
   const setActive = (i: number) => {
     if (i === active) return; active = i;
     steps.forEach((s, k) => s.classList.toggle('on', k === i));
     words.forEach((w, k) => gsap.to(w, { opacity: k === i ? 1 : 0, yPercent: k === i ? 0 : k < i ? -18 : 18, duration: 0.9, ease: E.out, overwrite: true }));
   };
   setActive(0);
-  let lastScroll = 0, inView = false;
-  const drift = new Array(N).fill(0);
-  const local = new Array(N).fill(0);
+  // 工程の映像は自然な速さでループし、スクロールの速さで手が少しだけ速まる（シークしないので手が跳ねない）
+  let inView = false, vel = 0, rate = 1;
   ScrollTrigger.create({
     trigger: cr, start: 'top top', end: 'bottom bottom', scrub: true,
-    onToggle: (s) => { inView = s.isActive; },
+    onToggle: (s) => { inView = s.isActive; if (!s.isActive) vids.forEach((v) => v.pause()); },
     onUpdate: (s) => {
-      lastScroll = performance.now();
+      vel = Math.abs(s.getVelocity());
       const p = s.progress * N;
       const i = Math.min(N - 1, Math.floor(p));
       setActive(i);
       for (let k = 0; k < N; k++) {
         const lp = localP(p, k);
         bars[k] && gsap.set(bars[k], { scaleX: lp });
-        local[k] = localP(p, k);
-        // 次のクリップは、前のクリップの最後の 18% で右から開く
+        // 次の工程は、前の工程の最後の 18% で右から開く
         if (k > 0) {
           const o = Math.max(0, Math.min(1, (p - (k - 0.18)) / 0.18));
           clips[k]!.style.clipPath = `inset(0 0 0 ${(1 - easeIO(o)) * 100}%)`;
@@ -237,24 +234,15 @@ function craft(cr: HTMLElement) {
       }
     },
   });
-  // currentTime は毎フレーム最新値へなめらかに寄せる（シークが詰まらないように 1 本ずつ）
-  const cur = new Array(N).fill(0);
-  // 止まっている間も、手は動き続ける（スクロールを止めると、その位置からゆっくり再生が進む）
-  gsap.ticker.add((_t, dt) => {
-    if (!loaded) return;
-    const idle = performance.now() - lastScroll > 350;
-    for (let k = 0; k < N; k++) {
-      if (idle && inView && k === active) drift[k] = Math.min(1 - local[k], drift[k] + (dt / 1000) * 0.11);
-      else drift[k] *= 0.94;
-      want[k] = Math.min(1, local[k] + drift[k]);
-    }
-    for (let k = 0; k < N; k++) {
-      const v = vids[k]!;
-      if (!v.duration || v.seeking) continue;
-      cur[k] += (want[k]! - cur[k]) * 0.18;
-      const t = Math.min(v.duration - 0.05, cur[k] * v.duration);
-      if (Math.abs(v.currentTime - t) > 0.02) v.currentTime = t;
-    }
+  gsap.ticker.add(() => {
+    if (!loaded || !inView) return;
+    vel *= 0.92;
+    rate += (Math.min(2.2, 1 + vel / 1800) - rate) * 0.08;
+    vids.forEach((v, k) => {
+      const near = Math.abs(k - active) <= 1 && (k === active || clips[k]!.style.clipPath !== 'inset(0 0 0 100%)');
+      if (k === active || near) { if (v.paused && v.readyState >= 2) v.play().catch(() => {}); v.playbackRate = rate; }
+      else if (!v.paused) v.pause();
+    });
   });
 }
 const localP = (p: number, k: number) => Math.max(0, Math.min(1, p - k));
@@ -289,7 +277,7 @@ function index(list: HTMLElement, fig: HTMLElement) {
       const lr = list.getBoundingClientRect();
       const fh = fig.offsetHeight;
       ty = Math.max(lr.top - r.top - fh * 0.15, Math.min(lr.bottom - r.top - fh * 0.85, pointer.y - r.top - fh / 2));
-      const ny = y + (ty - y) * 0.09;
+      const ny = y + (ty - y) * 0.14;
       vy = vy * 0.82 + (ny - y) * 0.18;
       y = ny;
       if (on || imgs.some((im) => im.classList.contains('on'))) fig.style.transform = `translate3d(0, ${y}px, 0) rotate(${Math.max(-3, Math.min(3, vy * 0.12))}deg)`;
@@ -297,7 +285,10 @@ function index(list: HTMLElement, fig: HTMLElement) {
   } else {
     // SP: 画面の中央の行が選ばれ、写真が右に留まる
     list.classList.add('touch');
-    rows.forEach((r, i) => ScrollTrigger.create({ trigger: r, start: 'top 55%', end: 'bottom 55%', onToggle: (s) => { if (s.isActive) show(i); } }));
+    // 中央の帯（45〜55%）に入った行だけを、少し待ってから選ぶ（読んでいる途中で選択が揺れないように）
+    let pend = 0;
+    rows.forEach((r, i) => ScrollTrigger.create({ trigger: r, start: 'top 56%', end: 'bottom 44%', onToggle: (s) => { clearTimeout(pend); if (s.isActive) pend = window.setTimeout(() => show(i), 140); } }));
+    rows.forEach((r, i) => r.addEventListener('touchstart', () => { clearTimeout(pend); show(i); }, { passive: true }));
     ScrollTrigger.create({ trigger: list, start: 'top 60%', end: 'bottom 40%', onLeave: () => show(-1), onLeaveBack: () => show(-1) });
   }
   // 語が順に組まれる

@@ -87,8 +87,8 @@ if (FINE && cur && !RM) {
     const my = gsap.quickTo(el, 'y', { duration: 0.8, ease: 'elastic.out(1, 0.5)' });
     el.addEventListener('pointermove', (e) => {
       const r = el.getBoundingClientRect();
-      mx((e.clientX - (r.left + r.width / 2)) * 0.2);
-      my((e.clientY - (r.top + r.height / 2)) * 0.2);
+      mx((e.clientX - (r.left + r.width / 2)) * 0.14);
+      my((e.clientY - (r.top + r.height / 2)) * 0.14);
     });
     el.addEventListener('pointerleave', () => { mx(0); my(0); });
   });
@@ -155,6 +155,20 @@ document.addEventListener('click', (e) => {
 });
 // 戻ったとき（bfcache）に名前を外す
 addEventListener('pageshow', () => document.querySelectorAll<HTMLElement>('[data-vt-on]').forEach((x) => { x.style.viewTransitionName = ''; delete x.dataset.vtOn; }));
+/* ヘッダー: 読み進める（下へ）ときは隠れ、戻る（上へ）と現れる。本文と重ならない */
+{
+  const hd = document.querySelector<HTMLElement>('[data-hd]');
+  let lastY = scrollY, hidden = false;
+  const onScroll = () => {
+    const y = scrollY, dy = y - lastY;
+    if (Math.abs(dy) < 4) return;
+    const hide = dy > 0 && y > innerHeight * 0.5 && !menuOpen;
+    if (hide !== hidden && hd) { hidden = hide; hd.classList.toggle('hd-hide', hide); }
+    lastY = y;
+  };
+  if (lenis) lenis.on('scroll', onScroll); else addEventListener('scroll', onScroll, { passive: true });
+}
+
 /* 画面の大きさが変わったら測り直す */
 let rz = 0;
 addEventListener('resize', () => { clearTimeout(rz); rz = window.setTimeout(() => ScrollTrigger.refresh(), 200); });

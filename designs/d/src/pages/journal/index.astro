@@ -1,5 +1,6 @@
 ---
 import Base from '~/layouts/Base.astro';
+import Ph from '~/components/Ph.astro';
 import PageHead from '~/components/PageHead.astro';
 import { getJournal, formatDate } from '@/lib/works';
 import { journalPath, journalTopicLabel } from '@/data/works';
@@ -14,7 +15,7 @@ const items = await getJournal();
       <li><a href={journalPath(a.id)} class="jl-a" data-cursor="Read">
         <span class="num mute jl-n">{pad2(i + 1)}</span>
         <span class="jl-b">
-          <span class="mc jl-t">{a.data.title}</span>
+          <span class="mc jl-t"><Ph t={a.data.title} /></span>
           <span class="small mute jl-x">{a.data.answer}</span>
           <span class="small jl-m"><span class="num">{formatDate(a.data.date)}</span>　{a.data.topics.map(journalTopicLabel).join('・')}　{getStaff(a.data.authorId)?.name}</span>
         </span>

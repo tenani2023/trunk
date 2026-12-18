@@ -14,6 +14,7 @@ const nominatable = staff.filter((s) => s.nominatable);
   <PageHead en="Reserve" ja="予約について" label="Booking" />
   <section class="rs wrap">
     <p class="rs-pick mc" data-pick hidden></p>
+    <p class="rs-changes"><a class="tl" href="/works" data-change="work" hidden>髪型を選び直す</a><a class="tl" href="/staff" data-change="staff" hidden>担当を選び直す</a></p>
     <script is:inline type="application/json" data-pick-ref set:html={JSON.stringify(ref)}></script>
     {reserveChannels.length > 0 ? (
       <ul class="rs-ch">{reserveChannels.map((c) => <li><a class="btn" href={c.href} rel="noopener"><span>{c.label}で予約</span><span class="ar">→</span></a></li>)}</ul>
@@ -45,12 +46,16 @@ const nominatable = staff.filter((s) => s.nominatable);
   if (el && (W || S)) {
     el.textContent = W ? `選んだ髪型：「${W}」。予約のときに、この髪型の名前をお伝えください。` : `指名：${S}。予約のときに担当の名前をお伝えください。`;
     el.hidden = false;
+    const ch = document.querySelector<HTMLElement>(W ? '[data-change="work"]' : '[data-change="staff"]');
+    if (ch) ch.hidden = false;
   }
 </script>
 <style>
   .rs { margin: 40px 0 140px; display: grid; gap: 0; }
   .rs-pick { padding: 18px 20px; border: 1px solid var(--rule-d); font-size: 15px; line-height: 1.9; max-width: 40em; margin-bottom: 20px; }
   .rs-pick[hidden] { display: none; }
+  .rs-changes { margin: -8px 0 24px; font-size: 13.5px; }
+  .rs-changes [hidden] { display: none; }
   .rs-none { font-family: var(--mincho); font-size: 17px; line-height: 2; max-width: 30em; }
   .rs-ch { display: grid; gap: 8px; }
   .rs-steps { margin-top: 90px; display: grid; gap: 40px; }

@@ -51,3 +51,24 @@ export const focusOf = (w: Work) => coverOf(w).focus ?? '50% 35%';
 
 /** 色の仕事（カラー・ブリーチ）だけは、一覧でも色で見せる */
 export const isColour = (w: Work) => w.data.treatments.includes('color') || w.data.treatments.includes('bleach');
+
+/**
+ * 和文を文節に近い単位に分ける（Safari は word-break: auto-phrase に未対応のため、ことばの途中で改行しないように）。
+ * 句読点の後・漢字やカタカナに続く助詞の後で区切る。
+ */
+const PARTICLE = 'をにがはのとでもへや';
+const isKanjiKana = (c: string) => /[\u4e00-\u9fff\u30a0-\u30ff々ー]/.test(c);
+export function phrases(s: string): string[] {
+  const out: string[] = [];
+  let cur = '';
+  const ch = [...s];
+  for (let i = 0; i < ch.length; i++) {
+    const c = ch[i]!, prev = ch[i - 1] ?? '', next = ch[i + 1] ?? '';
+    cur += c;
+    const brk = '、。」）'.includes(c) && !'、。」）'.includes(next)
+      || (PARTICLE.includes(c) && isKanjiKana(prev) && next && !PARTICLE.includes(next) && !'、。'.includes(next));
+    if (brk) { out.push(cur); cur = ''; }
+  }
+  if (cur) out.push(cur);
+  return out;
+}

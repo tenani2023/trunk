@@ -1,5 +1,6 @@
 ---
 import Base from '~/layouts/Base.astro';
+import Ph from '~/components/Ph.astro';
 import { Image } from 'astro:assets';
 import { render } from 'astro:content';
 import type { GetStaticPaths } from 'astro';
@@ -25,7 +26,7 @@ const h2 = headings.filter((h) => h.depth === 2);
     <header class="ar-h wrap">
       <p class="lbl"><a href="/journal">Journal</a> — <span class="num">{pad2(i + 1)}</span></p>
       <p class="display ar-q" aria-hidden="true">Q.</p>
-      <h1 class="mc ar-t">{a.data.title}</h1>
+      <h1 class="mc ar-t"><Ph t={a.data.title} /></h1>
       <div class="ar-ans"><span class="display ar-a" aria-hidden="true">A.</span><p>{a.data.answer}</p></div>
       <p class="small mute ar-m"><span class="num">{formatDate(a.data.date)}</span>　{a.data.topics.map(journalTopicLabel).join('・')}　文 {author?.name}{reviewer && `／確認 ${reviewer.name}`}</p>
     </header>

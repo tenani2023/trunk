@@ -30,13 +30,22 @@ void main(){
   float m = max(res.x, res.y);
   vec2 d = (lpx - fp) / m;
   vec3 ld = normalize(vec3(d, 0.32));
-  float fall = exp(-dot(d, d) * 5.5);
+  float fall = exp(-dot(d, d) * 7.0); // トップと詳細で同じ光（幅・減衰）
   float diff = max(dot(n, ld), 0.0);
-  vec3 h = normalize(ld + vec3(0.0, 0.0, 1.0));
-  float spec = pow(max(dot(n, h), 0.0), 18.0) * smoothstep(0.25, 0.85, L);
+  // 髪の艶（異方性）: 明るさの勾配から毛の流れ（接線）を推定し、光の向きと直交する毛束の稜線だけを光らせる
+  vec2 q = px * 6.0;
+  float avgL = 0.25 * (lum(uv + vec2(q.x, 0.0)) + lum(uv - vec2(q.x, 0.0)) + lum(uv + vec2(0.0, q.y)) + lum(uv - vec2(0.0, q.y)));
+  vec2 gr = vec2(lum(uv + vec2(q.x, 0.0)) - lum(uv - vec2(q.x, 0.0)), lum(uv + vec2(0.0, q.y)) - lum(uv - vec2(0.0, q.y)));
+  float gm = length(gr);
+  vec2 T = gm > 0.0005 ? normalize(vec2(-gr.y, gr.x)) : vec2(0.0, 1.0);
+  vec2 l2 = normalize(lpx - fp + vec2(0.0001));
+  float tl = dot(T, l2);
+  float kk = sqrt(max(0.0, 1.0 - tl * tl));
+  float ridge = smoothstep(-0.03, 0.05, L - avgL);
+  float spec = pow(kk, 6.0) * ridge * smoothstep(0.004, 0.03, gm);
   float g = smoothstep(0.03, 0.97, L);
   float base = g * (0.74 + 0.05 * sin(time * 0.3));
-  float lit = base + amt * fall * (g * 0.5 * diff + spec * 0.16) - amt * (1.0 - fall) * g * 0.1;
+  float lit = base + amt * fall * (g * 0.42 * diff + spec * 0.22) - amt * (1.0 - fall) * g * 0.1;
   // 周辺減光
   vec2 c = v - 0.5;
   lit *= mix(0.62, 1.0, smoothstep(0.85, 0.2, length(c * vec2(ra > 1.0 ? 1.0 : 1.4, 1.0))));
@@ -46,9 +55,15 @@ void main(){
   vec3 col = vec3(lit) * vec3(0.985, 0.99, 1.0) + vec3(0.106, 0.114, 0.133) * (1.0 - reveal);
   if (colour > 0.5) {
     // 色の写真: 元の色に、指した所だけ柔らかな光と艶
+    // 髪の領域（暗めで、細かな筋がある所）だけに光を当てる。肌・背景（なめらかな面）は照らさない。露出に上限
     vec3 src = texture2D(t, uv).rgb;
-    float shade = 0.9 + amt * fall * (0.42 * diff + spec * 0.12) - amt * (1.0 - fall) * 0.1;
-    col = src * shade + vec3(spec * fall * amt * 0.1);
+    float hair = smoothstep(0.62, 0.18, L) * smoothstep(0.008, 0.045, gm);
+    float f2 = fall;
+    vec3 sheen = vec3(1.0, 0.985, 0.96) * spec * hair * f2 * amt * 0.5;
+    float lift = hair * f2 * amt * diff * 0.16;
+    // キーライト: 光から離れた所はわずかに沈み、光の側に寄った所だけが起きる
+    col = src * (1.0 - amt * 0.16 * (1.0 - f2)) + sheen + src * lift;
+    col = min(col, src + 0.26);
   }
   gl_FragColor = vec4(col, 1.0);
 }`;
@@ -104,8 +119,14 @@ export function createLight(canvas: HTMLCanvasElement, video: Src, opts: LightOp
   };
   const host = opts.target ?? canvas.parentElement!;
   (opts.target ? host : window).addEventListener('pointermove', (e) => { const pe = e as PointerEvent; if (pe.pointerType === 'mouse') setFrom(pe.clientX, pe.clientY); }, { passive: true });
-  host.addEventListener('touchstart', (e) => { const t = e.touches[0]; if (t) setFrom(t.clientX, t.clientY); }, { passive: true });
-  host.addEventListener('touchmove', (e) => { const t = e.touches[0]; if (t) setFrom(t.clientX, t.clientY); }, { passive: true });
+  // SP: 縦のスワイプは常にスクロール。軽く触れた（タップした）位置へ、光がゆっくり移る
+  let ts = { x: 0, y: 0, t: 0 };
+  host.addEventListener('touchstart', (e) => { const t = e.touches[0]; if (t) ts = { x: t.clientX, y: t.clientY, t: performance.now() }; }, { passive: true });
+  host.addEventListener('touchend', (e) => {
+    const t = e.changedTouches[0];
+    if (t && Math.hypot(t.clientX - ts.x, t.clientY - ts.y) < 12 && performance.now() - ts.t < 450) setFrom(t.clientX, t.clientY);
+  }, { passive: true });
+  let sweepUntil = 0, sweepFrom = 0, sweepDur = 1;
 
   const t0 = performance.now();
   function frame() {
@@ -113,13 +134,18 @@ export function createLight(canvas: HTMLCanvasElement, video: Src, opts: LightOp
     const now = performance.now();
     const time = (now - t0) / 1000;
     // 触れていない間は、光がゆっくり巡る
-    if (now - lastInput > 2600 && wander) {
+    if (now < sweepUntil) {
+      // 最初の一度だけ、光が毛流れの上を斜めに通る（操作の案内なしで効果が分かるように）
+      const k = 1 - Math.pow(1 - Math.min(1, (now - sweepFrom) / sweepDur), 3);
+      target.x = 0.12 + 0.76 * k; target.y = 0.86 - 0.66 * k;
+      lastInput = now;
+    } else if (now - lastInput > 2600 && wander) {
       target.x = 0.55 + Math.sin(time * 0.23) * 0.28;
       target.y = 0.55 + Math.sin(time * 0.17 + 1.2) * 0.22;
     }
     lightPos.x += (target.x - lightPos.x) * 0.06;
     lightPos.y += (target.y - lightPos.y) * 0.06;
-    amtT = now - lastInput > 2600 ? (wander ? 0.55 : 0.0) : 1.0;
+    amtT = now - lastInput > 2600 ? (wander ? 0.55 : 0.4) : 1.0;
     amt += (amtT - amt) * 0.04;
     const ready = isVideo ? (video as HTMLVideoElement).readyState >= 2 : (video as HTMLImageElement).complete && (video as HTMLImageElement).naturalWidth > 0;
     if (ready && (isVideo || !hasFrame)) {
@@ -148,5 +174,6 @@ export function createLight(canvas: HTMLCanvasElement, video: Src, opts: LightOp
     resize,
     setActive(v: boolean) { active = v; },
     onReady(fn: () => void) { if (hasFrame) fn(); else onFirst = fn; },
+    sweep(ms = 2400) { sweepFrom = performance.now(); sweepUntil = sweepFrom + ms; sweepDur = ms; lightPos.x = 0.12; lightPos.y = 0.86; },
   };
 }

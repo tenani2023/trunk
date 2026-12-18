@@ -1,6 +1,7 @@
 ---
 /** 事例の詳細（第二のトップ）: 一覧の白黒の写真が、そのまま色を取り戻して全面に広がる */
 import Base from '~/layouts/Base.astro';
+import Ph from '~/components/Ph.astro';
 import { Image } from 'astro:assets';
 import type { GetStaticPaths } from 'astro';
 import { getWorks, getRelatedWorks, formatMonth } from '@/lib/works';
@@ -20,28 +21,31 @@ const next = works[(idx + 1) % works.length]!;
 const sp = f.staff ? staffPhoto(f.staff) : undefined;
 const key = keysOf(w)[0];
 const word = indexKeys.find((k) => k.id === key)?.en ?? f.style.en;
+// トップの「見る・切る・乾かす」と同じ言葉で、この事例の判断を語る（未入力の項目は出さない）
+const readText = [w.data.request ? `ご希望：${w.data.request}` : '', w.data.concerns.length ? `気にしていたこと：${w.data.concerns.map((c) => getConcern(c).label).join('、')}。` : ''].filter(Boolean).join(' ');
 const rows = [
-  { en: 'Judgment', ja: 'いちばん考えたこと', t: w.data.judgment },
-  ...(w.data.finish ? [{ en: 'Finish', ja: '仕上がり', t: w.data.finish }] : []),
-  ...(w.data.care ? [{ en: 'Care', ja: '家での扱い', t: w.data.care }] : []),
+  ...(readText ? [{ en: 'Read', ja: '見る — 最初に確かめたこと', t: readText }] : []),
+  { en: 'Cut', ja: '切る — いちばん考えたこと', t: w.data.judgment },
+  ...(w.data.finish ? [{ en: 'Dry', ja: '乾かす — 仕上がり', t: w.data.finish }] : []),
+  ...(w.data.care ? [{ en: 'At home', ja: '家での扱い', t: w.data.care }] : []),
 ];
 ---
 <Base title={w.data.title} description={w.data.lead} page="work" crumb={`Works — ${pad2(idx + 1)}`}>
   <article class="wd">
     <div class="wd-hero">
-      <figure class="wd-ph" data-vt-self style="view-transition-name: photo">
+      <figure class="wd-ph" data-vt-self style="view-transition-name: photo" data-cursor="Light">
         <Image src={f.cover.src} alt={f.cover.alt} widths={[600, 900, 1400]} sizes="(min-width: 900px) 58vw, 100vw" loading="eager" fetchpriority="high" style={`object-position:${focusOf(w)}`} />
         <canvas class="wd-gl" aria-hidden="true" data-wd-gl></canvas>
         <i class="wd-lit" aria-hidden="true"></i>
-        <p class="wd-hint it" aria-hidden="true" data-wd-hint>Move the light — 光を当てて、質感を見る</p>
+        <p class="wd-hint" aria-hidden="true" data-wd-hint><span class="it">Light</span><span class="wd-hint-j">触れた所から、毛流れに光を当てる</span></p>
       </figure>
       <p class="wd-word display" aria-hidden="true" data-wd-word>{word}.</p>
       <div class="wd-head wrap">
         <p class="lbl"><a href={`/works#${key}`}>Works</a> — <span class="num">{pad2(idx + 1)}</span> / <span class="num">{pad2(works.length)}</span></p>
-        <h1 class="mc wd-t">{w.data.title}</h1>
-        <p class="wd-lead">{w.data.lead}</p>
-        <p class="wd-quick small"><span>{f.style.label}・{f.treatment.label}</span>{f.staff && <span>担当 {f.staff.name}</span>}{f.price && <span class="num">{f.price}{f.minutes ? `／約${f.minutes}分` : ''}</span>}</p>
+        <h1 class="mc wd-t"><Ph t={w.data.title} /></h1>
+        <p class="wd-quick small"><span>{f.style.label}・{f.treatment.label}</span>{w.data.concerns.length > 0 && <span>{w.data.concerns.map((c) => getConcern(c).short).join('・')}に</span>}{f.staff && <span>担当 {f.staff.name}</span>}{f.price && <span class="num">{f.price}{f.minutes ? `／約${f.minutes}分` : ''}</span>}</p>
         <p><a class="btn wd-btn" href={`${reserveHref}?work=${w.id}`} data-r5="reserve"><span>この髪型で予約する</span><span class="ar">Reserve</span></a></p>
+        <p class="wd-lead">{w.data.lead}</p>
         {w.data.kind === 'sample' && <p class="sample">{SAMPLE_LABEL}</p>}
       </div>
     </div>
@@ -113,12 +117,16 @@ const rows = [
   .wd-ph img { width: 100%; height: 100%; object-fit: cover; }
   .wd-gl { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity 0.8s; }
   .wd-gl.on { opacity: 1; }
-  .wd-hint { position: absolute; z-index: 3; right: 16px; top: calc(var(--hh) + 4px); font-size: 12px; color: #fff; mix-blend-mode: difference; opacity: 0; transition: opacity 0.8s; }
+  .wd-hint { position: absolute; z-index: 3; right: 14px; top: calc(var(--hh) + 4px); display: inline-flex; gap: 10px; align-items: baseline; padding: 7px 14px; border-radius: 999px; background: rgba(27,29,34,0.72); backdrop-filter: blur(6px); font-size: 12.5px; letter-spacing: 0.1em; color: var(--paper); opacity: 0; transition: opacity 0.8s; pointer-events: none; }
+  .wd-hint .it { font-size: 13px; letter-spacing: 0.01em; }
+  .wd-hint-j { max-width: 20em; overflow: hidden; white-space: nowrap; transition: max-width 0.9s var(--e-out), opacity 0.5s; }
+  .wd-hint.fold .wd-hint-j { max-width: 0; opacity: 0; }
+  .wd-hint.fold { gap: 0; }
   .wd-hint.on { opacity: 0.9; }
   .wd-quick { display: flex; flex-wrap: wrap; gap: 4px 16px; padding: 12px 0; border-top: 1px solid var(--rule-d); border-bottom: 1px solid var(--rule-d); }
   .wd-btn { margin-top: 4px; }
   .wd-lit { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(27,29,34,0) 50%, rgba(27,29,34,0.9)); }
-  .wd-word { position: absolute; z-index: 2; left: var(--pad); top: calc(64svh - 0.74em); font-size: clamp(84px, 30vw, 360px); line-height: 1; color: var(--paper); pointer-events: none; mix-blend-mode: difference; white-space: nowrap; }
+  .wd-word { position: relative; z-index: 2; padding: 20px var(--pad) 0; font-size: 44px; line-height: 0.9; color: var(--paper); pointer-events: none; white-space: nowrap; }
   .wd-head { position: relative; z-index: 3; padding-top: 28px; display: grid; gap: 14px; }
   .wd-t { font-size: clamp(24px, 6.4vw, 44px); line-height: 1.55; letter-spacing: 0.06em; }
   .wd-lead { font-size: 15px; max-width: 34em; }
@@ -154,7 +162,7 @@ const rows = [
     .wd-ph { grid-column: 6 / -1; grid-row: 1; height: 100svh; }
     .wd-hint { top: auto; bottom: 22px; right: 22px; }
     .wd-lit { background: linear-gradient(90deg, rgba(27,29,34,0.55), rgba(27,29,34,0) 30%); }
-    .wd-word { top: auto; bottom: -0.1em; left: var(--pad); font-size: 19vw; }
+    .wd-word { position: absolute; top: auto; bottom: -0.08em; left: 0; padding: 0 var(--pad); font-size: 10vw; }
     .wd-head { grid-column: 1 / span 5; grid-row: 1; align-self: start; padding-top: calc(var(--hh) + 96px); padding-right: 0; }
     .wd-facts { margin-top: 120px; }
     .wd-dl { grid-column: 1 / span 7; }
@@ -182,7 +190,13 @@ const rows = [
     const start = () => {
       const L = createLight(cv, img, { colour: true, focus: pos, wander: false, target: fig });
       if (!L) return;
-      L.onReady(() => { cv.classList.add('on'); hint?.classList.add('on'); });
+      L.onReady(() => {
+        cv.classList.add('on'); L.sweep(2600);
+        setTimeout(() => hint?.classList.add('on'), 2400);
+        // 一度触れたら、案内は小さく畳む
+        const fold = () => hint?.classList.add('fold');
+        fig.addEventListener('pointermove', fold, { once: true }); fig.addEventListener('touchend', fold, { once: true });
+      });
       const io = new IntersectionObserver(([e]) => L.setActive(!!e?.isIntersecting));
       io.observe(fig);
     };

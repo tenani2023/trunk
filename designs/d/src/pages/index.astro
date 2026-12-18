@@ -1,5 +1,6 @@
 ---
 import Base from '~/layouts/Base.astro';
+import Ph from '~/components/Ph.astro';
 import { Image, getImage } from 'astro:assets';
 import { brand, area, hours, reserveHref, location } from '@/data/site';
 import { staff } from '@/data/staff';
@@ -7,7 +8,7 @@ import { featuredMenu, formatPrice } from '@/data/menu';
 import { staffPhoto } from '@/data/r5';
 import { getPicks, getJournal, formatDate } from '@/lib/works';
 import { workPath, journalPath, SAMPLE_LABEL } from '@/data/works';
-import { indexGroups, workFacts, vtName, focusOf, pad2, isColour } from '~/lib/d';
+import { indexGroups, workFacts, vtName, focusOf, pad2, isColour, phrases } from '~/lib/d';
 import heroPc from '~/assets/poster/hero-pc.jpg';
 import heroSp from '~/assets/poster/hero-sp.jpg';
 import readPc from '~/assets/poster/read-pc.jpg';
@@ -21,9 +22,9 @@ const journal = (await getJournal()).slice(0, 3);
 const pPc = await getImage({ src: heroPc, width: 1280, format: 'webp', quality: 72 });
 const pSp = await getImage({ src: heroSp, width: 540, format: 'webp', quality: 70 });
 const craft = [
-  { no: '01', en: 'Read', ja: '見る', text: '濡らす前に、乾いた状態で見ます。つむじの向き、生えぐせ、量の偏り。切る位置は、ここでほとんど決まります。', poster: readPc, pc: '/media/read-pc.mp4', sp: '/media/read-sp.mp4' },
-  { no: '02', en: 'Cut', ja: '切る', text: '指で挟む角度で、乾いたときの形が変わります。多くを削らず、毎朝の手間が減る位置にだけ線を置きます。', poster: cutPc, pc: '/media/cut-pc.mp4', sp: '/media/cut-sp.mp4' },
-  { no: '03', en: 'Dry', ja: '乾かす', text: '最後は、家と同じドライヤーと手順で。翌朝ひとりで再現できるかを、ここで一緒に確かめます。', poster: dryPc, pc: '/media/dry-pc.mp4', sp: '/media/dry-sp.mp4' },
+  { no: '01', focus: '30% 50%', en: 'Read', ja: '見る', text: '濡らす前に、乾いた状態で見ます。つむじの向き、生えぐせ、量の偏り。切る位置は、ここでほとんど決まります。', poster: readPc, pc: '/media/read-pc.mp4', sp: '/media/read-sp.mp4' },
+  { no: '02', focus: '50% 40%', en: 'Cut', ja: '切る', text: '指で挟む角度で、乾いたときの形が変わります。多くを削らず、毎朝の手間が減る位置にだけ線を置きます。', poster: cutPc, pc: '/media/cut-pc.mp4', sp: '/media/cut-sp.mp4' },
+  { no: '03', focus: '62% 50%', en: 'Dry', ja: '乾かす', text: '最後は、家と同じドライヤーと手順で。翌朝ひとりで再現できるかを、ここで一緒に確かめます。', poster: dryPc, pc: '/media/dry-pc.mp4', sp: '/media/dry-sp.mp4' },
 ];
 const statement = brand.concept;
 const chars = (s: string) => [...s];
@@ -41,7 +42,6 @@ const chars = (s: string) => [...s];
       <canvas class="hero-mask" data-hero-mask aria-hidden="true"></canvas>
       <h1 class="hero-word display" id="hero-h"><span class="sr">美容室 </span>TRUNK</h1>
       <p class="hero-k" data-hero-ui><span class="mc">{area.pref}{area.city}の{brand.kind}</span><span class="lbl">Hair salon — Kusatsu, Shiga</span></p>
-      <p class="hero-v-l lbl vt" data-hero-ui>Cut, colour &amp; quiet light</p>
       <div class="hero-foot" data-hero-ui>
         <p class="mc hero-tag">{brand.tagline}</p>
         <p class="hero-scroll lbl"><span>Scroll</span><i></i></p>
@@ -63,10 +63,9 @@ const chars = (s: string) => [...s];
         <p class="lbl">Philosophy</p>
       </div>
       <p class="st-text mc" data-st-text aria-label={statement.join('')}>
-        {statement.map((line) => <span class="st-line" aria-hidden="true">{chars(line).map((c) => <span class="ch">{c}</span>)}</span>)}
+        {statement.map((line) => <span class="st-line" aria-hidden="true">{phrases(line).map((p) => <span class="ph">{chars(p).map((c) => <span class="ch">{c}</span>)}</span>)}</span>)}
       </p>
       <p class="st-lead small mute">{brand.lead}</p>
-      <p class="st-v lbl vt" aria-hidden="true">Philosophy — 01</p>
     </div>
   </section>
 
@@ -80,7 +79,7 @@ const chars = (s: string) => [...s];
       <div class="cr-stage">
         {craft.map((c, i) => (
           <figure class="cr-item" data-cr-item={i}>
-            <div class="cr-clip plate" data-cr-clip={i}>
+            <div class="cr-clip plate" data-cr-clip={i} style={`--fp:${c.focus}`}>
               <Image src={c.poster} alt="" widths={[640, 960]} sizes="(min-width: 900px) 66vw, 100vw" loading="lazy" class="cr-poster" />
               <video data-cr-v data-pcsrc={c.pc} data-spsrc={c.sp} muted playsinline loop preload="none" aria-hidden="true"></video>
             </div>
@@ -123,6 +122,7 @@ const chars = (s: string) => [...s];
               <span class="ix-w display">{g.en}</span>
               <span class="ix-c num">{pad2(g.works.length)}</span>
               <span class="ix-j">{g.ja}</span>
+              <span class="ix-go">事例を見る →</span>
             </a>
           </li>
         );
@@ -154,7 +154,7 @@ const chars = (s: string) => [...s];
             </a>
             <div class="pk-body">
               <p class="pk-no num">{pad2(i + 1)} <span class="it mute">/ {pad2(picks.length)}</span></p>
-              <h3 class="mc pk-t"><a href={workPath(w.id)}>{w.data.title}</a></h3>
+              <h3 class="mc pk-t"><a href={workPath(w.id)}><Ph t={w.data.title} /></a></h3>
               <p class="small mute pk-lead">{w.data.lead}</p>
               <dl class="pk-dl">
                 <div><dt class="lbl">Style</dt><dd>{f.style.label}・{f.treatment.label}</dd></div>
@@ -186,7 +186,7 @@ const chars = (s: string) => [...s];
               <span class="pp-n num">{pad2(i + 1)}</span>
               <span class="pp-en display">{s.nameEn}</span>
               <span class="pp-ja mc">{s.name}<small class="mute">{s.role}</small></span>
-              <span class="pp-ask small mute">{s.askMe}</span>
+              <span class="pp-ask"><span class="it">Ask me when</span><span class="mc">{s.askMe}</span></span>
             </a>
           </li>
         );
@@ -222,7 +222,7 @@ const chars = (s: string) => [...s];
           <li class="jr-item">
             <a href={journalPath(a.id)} data-cursor="Read">
               <span class="num mute jr-d">{formatDate(a.data.date)}</span>
-              <span class="mc jr-t">{a.data.title}</span>
+              <span class="mc jr-t"><Ph t={a.data.title} /></span>
               <span class="small mute jr-a">{a.data.answer}</span>
               <span class="it jr-r" aria-hidden="true">Read</span>
             </a>
@@ -323,7 +323,7 @@ const chars = (s: string) => [...s];
   .cr-stage { display: grid; gap: 54px; }
   .cr-item { display: grid; gap: 18px; }
   .cr-clip { position: relative; aspect-ratio: 4 / 5; background: var(--slate-2); }
-  .cr-clip img, .cr-clip video { position: absolute; inset: 0; filter: grayscale(1) contrast(1.08) brightness(0.92); }
+  .cr-clip img, .cr-clip video { position: absolute; inset: 0; filter: grayscale(1) contrast(1.08) brightness(0.92); object-position: var(--fp, 50% 50%); }
   .cr-clip video { opacity: 0; transition: opacity 0.8s; }
   .cr-clip video.ready { opacity: 1; }
   .cr-cap { padding: 0 var(--pad); display: grid; gap: 6px; }
@@ -363,7 +363,7 @@ const chars = (s: string) => [...s];
   }
 
   /* ---- 04 index */
-  .ix { position: relative; padding: 112px 0 96px; overflow: clip; }
+  .ix { position: relative; padding: 112px 0 40px; overflow: clip; }
   .ix-head { row-gap: 18px; margin-bottom: 44px; }
   .ix-head .sec-h, .ix-lead { grid-column: 1 / -1; }
   .ix-list { position: relative; z-index: 2; border-top: 1px solid var(--rule-l); }
@@ -375,6 +375,8 @@ const chars = (s: string) => [...s];
   .ix-j { position: absolute; right: 0; bottom: 10px; font-size: 12px; letter-spacing: 0.14em; color: var(--fog); }
   .ix-list.hovering .ix-row:not(.on) .ix-w { color: #b4b3af; }
   .ix-row.on .ix-w { transform: translateX(0.12em); }
+  .ix-go { position: absolute; left: 2.6em; bottom: 6px; font-size: 12px; letter-spacing: 0.12em; opacity: 0; transform: translateY(6px); transition: opacity 0.5s, transform 0.8s var(--e-out); display: none; }
+  @media (max-width: 899px) { .ix-go { display: block; } .ix-row.on .ix-go { opacity: 1; transform: none; } .ix-row a { padding-bottom: 28px; } }
   .ix-fig { position: absolute; z-index: 1; left: 0; top: 0; width: min(56vw, 340px); aspect-ratio: 4 / 5; pointer-events: none; display: none; }
   html.js:not(.rm) .ix-fig { display: block; }
   .ix-img { position: absolute; inset: 0; overflow: hidden; clip-path: inset(50% 50% 50% 50%); transition: clip-path 0.9s var(--e-out); }
@@ -383,7 +385,8 @@ const chars = (s: string) => [...s];
   .ix-img.hue img { filter: none; }
   .ix-img.on img { transform: none; }
   @media (max-width: 899px) {
-    .ix-fig { position: sticky; top: calc(50svh - 25vw); margin: -50vw 0 0 auto; width: 36vw; height: auto; transform: translateX(calc(-1 * var(--pad))); }
+    .ix-fig { position: sticky; top: calc(50svh - 25vw); margin: -50vw 0 0 auto; width: 34vw; height: auto; transform: translateX(calc(-1 * var(--pad))); }
+    .ix-row a { margin-right: 38vw; }
     .ix-list.touch .ix-row:not(.on) .ix-w { color: #b4b3af; }
     .ix-w { font-size: 12.6vw; }
     .ix-j { display: none; }
@@ -441,7 +444,9 @@ const chars = (s: string) => [...s];
   .pp-en { font-size: clamp(30px, 8.4vw, 44px); line-height: 1; letter-spacing: -0.01em; }
   .pp-ja { font-size: 15px; display: flex; gap: 12px; align-items: baseline; }
   .pp-ja small { font-family: var(--sans); font-size: 11.5px; letter-spacing: 0.1em; }
-  .pp-ask { font-size: 12.5px; }
+  .pp-ask { display: grid; gap: 2px; margin-top: 6px; padding-top: 10px; border-top: 1px solid var(--rule-d); }
+  .pp-ask .it { font-size: 12px; color: var(--fog); }
+  .pp-ask .mc { font-size: 15px; line-height: 1.7; }
   .pp-swipe { margin-top: 18px; display: flex; align-items: center; gap: 10px; }
   .pp-swipe i { width: 40px; height: 1px; background: currentColor; }
   @media (min-width: 900px) {
@@ -507,10 +512,10 @@ const chars = (s: string) => [...s];
   .rv-w span { display: block; }
   .rv-w span:last-child { font-family: var(--serif); font-style: italic; font-size: 0.42em; letter-spacing: 0; margin-left: 0.15em; line-height: 1.2; }
   .rv-row { display: grid; gap: 26px; align-items: end; }
-  .rv-btn { width: 148px; height: 148px; border-radius: 50%; border: 1px solid rgba(241,240,237,0.7); display: grid; place-content: center; text-align: center; gap: 2px; justify-self: start; transition: background 0.7s var(--e-out), color 0.7s; }
+  .rv-btn { width: 148px; height: 148px; border-radius: 50%; background: var(--paper); color: var(--ink); display: grid; place-content: center; text-align: center; gap: 2px; justify-self: start; transition: transform 0.9s var(--e-out); }
   .rv-btn .mc { font-size: 15px; letter-spacing: 0.12em; }
   .rv-btn .it { font-size: 12px; opacity: 0.8; }
-  .rv-btn:hover { background: var(--paper); color: var(--ink); }
+  .rv-btn:hover { transform: scale(1.06); }
   @media (min-width: 900px) {
     .rv-row { grid-template-columns: 1fr auto; }
     .rv-btn { width: 180px; height: 180px; justify-self: end; }
