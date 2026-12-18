@@ -44,7 +44,7 @@ async function run(kind) {
   const tap = async (loc) => { await loc.scrollIntoViewIfNeeded(); await sleep(300); if (sp) await loc.tap(); else { await loc.hover(); await sleep(400); await loc.click(); } };
 
   mark('トップ（初回・開幕）');
-  await page.goto(new URL('/', base).href, { waitUntil: 'commit' });
+  await page.goto(new URL('/?capture', base).href, { waitUntil: 'commit' });
   await sleep(4200);
   if (!sp) { mark('表紙でカーソル'); for (const [x, y] of [[900, 300], [700, 420], [1000, 500], [820, 380]]) { await page.mouse.move(x, y, { steps: 12 }); await sleep(250); } }
   mark('表紙：この写真を相談の束へ');

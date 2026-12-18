@@ -68,7 +68,7 @@
 - 録画のエラー欄の「Transition was aborted … opt-in disabled」は、Playwright の page.goto（ブラウザ側からの移動）で View Transitions が対象外になる旨の Chrome の表示で、サイトの不具合ではない。
 - 相談の束は端末内（localStorage）だけ。実運用で予約窓口（LINE 等）に引き継ぐには、窓口側の仕組みが必要（今回は接続しない・入力欄も置かない）。
 - 和文書体の @font-face 一覧（CSS 462KB、未圧縮）は大きい。公開時は gzip/br で数十 KB になるが、使う字の subset 化も検討。
-- 確認用に `window.__b`（慣性スクロールと本来の位置の関数）を出している（録画の台本用）。公開時に外してよい。
+- 録画の台本用の `window.__b`（慣性スクロールと本来の位置の関数）は、開発時か URL に `?capture` を付けたときだけ公開（本番の通常表示では出さない）。
 
 ## 確認の道具（designs/b/tools）
 - `capture.mjs`：SP/PC の操作動画（開幕・表紙の束・スクロール・目録ホバー・束のドラッグ/スワイプ・目次・一覧→詳細・束の編集・予約への引き継ぎ・次の髪型・スタッフ・サロン）を mp4 とコマに。`segsheets.mjs` で台本の区切りごとの帳票に。
