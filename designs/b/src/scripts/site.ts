@@ -1,3 +1,4 @@
+export {};
 /**
  * 出現（IntersectionObserver）と目次（メニュー）の開閉。
  * JS が無いときは、出現の対象は最初から見えていて、目次は #menu へのリンク（:target）で開く。

@@ -1,9 +1,9 @@
 // Crawls dist/ and checks that every internal link, image and srcset target exists.
-// Usage: node scripts/verify-links.mjs  (run after `pnpm build`)
+// Usage: node scripts/verify-links.mjs [distDir]  (run after `pnpm build`; R5: dist-designs/<id>)
 import { readdirSync, readFileSync, statSync, existsSync } from 'node:fs';
 import path from 'node:path';
 
-const dist = 'dist';
+const dist = process.argv[2] || 'dist';
 if (!existsSync(dist)) { console.error('dist/ not found. Run pnpm build first.'); process.exit(1); }
 
 const htmlFiles = [];

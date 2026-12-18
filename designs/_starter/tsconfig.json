@@ -1,0 +1,9 @@
+{
+  "extends": "../../tsconfig.json",
+  "include": ["../../.astro/types.d.ts", "src/**/*", "../../src/**/*"],
+  "exclude": [],
+  "compilerOptions": {
+    "baseUrl": ".",
+    "paths": { "@/*": ["../../src/*"], "~/*": ["src/*"] }
+  }
+}
