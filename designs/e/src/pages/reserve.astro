@@ -62,7 +62,7 @@ const steps = [
     const SAY: Record<string, string> = { frizz: '広がり', damage: '傷み', time: '朝のセット', length: '長さ', volume: 'ボリューム', tone: '色味', gray: '白髪' };
     const compose = () => {
       const cs = C.filter(([k]) => picked.includes(k)).map(([k]) => SAY[k] ?? k);
-      return `「${w.t}」（${w.sj}）が気になっています。` + (cs.length ? `${cs.join('と、')}について相談したいです。` : '') + (w.st ? `担当は${w.st}さんを希望します。` : '');
+      return `この${w.sj}が気になっています。` + (cs.length ? `${cs.join('と')}を相談したいです。` : '') + (w.st ? `担当は${w.st.replace(' ', '')}さんを希望します。` : '');
     };
     const dl = m.querySelector<HTMLElement>('[data-memo-facts]')!;
     const rows: [string, string][] = [['髪型', `${w.sj}｜${w.t}`], ['担当', w.st || '指名なし'], ['メニュー', w.m], ['料金の目安', w.p ? `${w.p}（税込）` : '—']];

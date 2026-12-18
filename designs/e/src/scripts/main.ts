@@ -136,7 +136,7 @@ async function opening() {
   chart.tone = 1;
   quiet.tone = 1;
   quiet.alpha = 1;
-  if (!motion) { quiet.prog = 1; d.classList.add('say-1', 'say-2'); dirty(); return; }
+  if (!motion) { quiet.prog = 1; ink.items.filter((i) => i.kind === 'hair-flip' || i.kind === 'hair-tip').forEach((i) => (i.alpha = 0)); d.classList.add('say-1', 'say-2'); dirty(); return; }
   quiet.prog = 0;
   const seen = d.classList.contains('seen');
   try { sessionStorage.setItem('e7-seen', '1'); } catch {}
@@ -146,17 +146,21 @@ async function opening() {
   const ready = loaded ? Promise.resolve() : new Promise((r) => { img.addEventListener('load', r, { once: true }); img.addEventListener('error', r, { once: true }); setTimeout(r, 1500); });
   // 読み込みのあいだ：暗い板の上に一本目の毛束を描きはじめる → 写真が出たら、肩で外へはねる → 切る印 → はねが消える
   const flip = ink.items.find((i) => i.kind === 'hair-flip');
+  const tip = ink.items.find((i) => i.kind === 'hair-tip');
   const strandEnd = quiet.pd.span[0]![1];
   gsap.to(quiet, { prog: strandEnd * 0.5, duration: seen ? 0.3 : 0.6, ease: 'power1.inOut', onUpdate: dirty });
   await ready;
   gsap.to(chartImg, { opacity: 1, duration: 0.25, ease: 'none' });
   const tl = gsap.timeline({ onUpdate: dirty, delay: seen ? 0 : 0.15 });
-  tl.to(quiet, { prog: strandEnd, duration: seen ? 0.3 : 0.6, ease: 'power1.inOut', overwrite: true });
-  if (flip) { flip.tone = 0; tl.to(flip, { prog: 1, duration: seen ? 0.2 : 0.45, ease: 'power1.out' }); }
+  // 1) 毛束が肩まで落ちる  2) 肩に当たって外へはねる（止まる）  3) 手前に切る印  4) 印より先が消える
+  tl.to(quiet, { prog: strandEnd, duration: seen ? 0.3 : 0.6, ease: 'power1.in', overwrite: true });
+  if (tip) { tip.tone = 1; tl.to(tip, { prog: 1, duration: seen ? 0.1 : 0.18, ease: 'none' }); }
+  if (flip) { flip.tone = 0; tl.to(flip, { prog: 1, duration: seen ? 0.2 : 0.5, ease: 'power2.out' }); }
   tl.call(() => d.classList.add('say-1'));
-  tl.to(quiet, { prog: 1, duration: seen ? 0.3 : 0.7, ease: 'power1.inOut' }, seen ? '+=0.1' : '+=0.6');
-  if (flip) tl.to(flip, { alpha: 0, duration: 0.6, ease: 'power1.in' }, '<0.15');
+  tl.to(quiet, { prog: quiet.pd.span[1]![1], duration: seen ? 0.2 : 0.35, ease: 'power1.inOut' }, seen ? '+=0.1' : '+=0.45');
+  tl.to([tip, flip].filter(Boolean), { alpha: 0, duration: 0.5, ease: 'power1.in' }, '+=0.1');
   tl.call(() => d.classList.add('say-2'));
+  tl.to(quiet, { prog: 1, duration: 0.5, ease: 'power1.inOut' });
   live.cut = performance.now();
 }
 opening();

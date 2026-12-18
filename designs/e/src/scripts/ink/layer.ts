@@ -61,6 +61,7 @@ const named: Record<string, () => Drawing> = {
   hair: () => D.hairBack,
   'hair-quiet': () => D.hairQuiet,
   'hair-flip': () => D.hairFlip,
+  'hair-tip': () => D.hairTip,
   'hair-1': () => D.hairGroup(1),
   'hair-2': () => D.hairGroup(2),
   'hair-3': () => D.hairGroup(3),

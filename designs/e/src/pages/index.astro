@@ -33,23 +33,24 @@ const tools = ['scissors', 'comb', 'leaf', 'chair'];
   <section class="hero" aria-labelledby="hero-h">
     <div class="hero__left">
     <figure class="hero__chart" data-chart>
-      <Image class="hero__img" src={back.src} alt={back.alt} widths={[420, 640, 900, 1200]} sizes="(min-width: 900px) 44vw, 92vw" format="webp" quality={80} loading="eager" fetchpriority="high" style="object-position:50% 40%" />
-      <i class="hero__ink" data-ink="hair" data-ink-on="chart" data-ink-cover="0.8" data-ink-pos="50 40" data-ink-clip=".hero__chart"></i>
-      {[1, 2, 3].map((k) => <i class="hero__ink" data-ink={`hair-${k}`} data-ink-on="why" data-ink-tone="chalk" data-ink-cover="0.8" data-ink-pos="50 40" data-ink-clip=".hero__chart"></i>)}
-      <i class="hero__ink" data-ink="hair-flip" data-ink-on="flip" data-ink-lw="1.3" data-ink-cover="0.8" data-ink-pos="50 40" data-ink-clip=".hero__chart"></i>
-      <i class="hero__ink" data-ink="hair-quiet" data-ink-on="quiet" data-ink-tone="chalk" data-ink-lw="1.3" data-ink-cover="0.8" data-ink-pos="50 40" data-ink-clip=".hero__chart"></i>
+      <Image class="hero__img" src={back.src} alt={back.alt} widths={[420, 640, 900, 1200]} sizes="(min-width: 900px) 44vw, 92vw" format="webp" quality={80} loading="eager" fetchpriority="high" style="object-position:50% 75%" />
+      <i class="hero__ink" data-ink="hair" data-ink-on="chart" data-ink-cover="0.8" data-ink-pos="50 75" data-ink-clip=".hero__chart"></i>
+      {[1, 2, 3].map((k) => <i class="hero__ink" data-ink={`hair-${k}`} data-ink-on="why" data-ink-tone="chalk" data-ink-cover="0.8" data-ink-pos="50 75" data-ink-clip=".hero__chart"></i>)}
+      <i class="hero__ink" data-ink="hair-tip" data-ink-on="flip" data-ink-tone="chalk" data-ink-lw="1.3" data-ink-cover="0.8" data-ink-pos="50 75" data-ink-clip=".hero__chart"></i>
+      <i class="hero__ink" data-ink="hair-flip" data-ink-on="flip" data-ink-lw="1.3" data-ink-cover="0.8" data-ink-pos="50 75" data-ink-clip=".hero__chart"></i>
+      <i class="hero__ink" data-ink="hair-quiet" data-ink-on="quiet" data-ink-tone="chalk" data-ink-lw="1.3" data-ink-cover="0.8" data-ink-pos="50 75" data-ink-clip=".hero__chart"></i>
       <figcaption class="cap">イメージ写真</figcaption>
       <button class="hero__see" type="button" aria-expanded="false" aria-controls="why">この髪の、切り方の理由</button>
     </figure>
     <p class="hero__say" aria-live="polite"><span class="hero__say1">肩に当たる毛先は、外へはねる。</span><span class="hero__say2">だから、少し手前で切る。</span></p>
     <div class="why" id="why" hidden>
       <div class="why__tabs" role="tablist" aria-label="切り方の理由">
-        <button type="button" role="tab" data-why="1" aria-selected="false" data-t="右から左へ落ちる流れを生かし、分け目を無理に変えません。"><b>1</b>流れ</button>
-        <button type="button" role="tab" data-why="2" aria-selected="false" data-t="表面の長さを残して、広がりを抑える重さをつくります。"><b>2</b>残す</button>
-        <button type="button" role="tab" data-why="3" aria-selected="false" data-t="肩に当たる毛先を約2cm整え、外にはねにくくします。"><b>3</b>切る</button>
-        <button type="button" class="why__x" data-why-close>閉じる</button>
+        <button type="button" role="tab" data-why="1" aria-selected="false" data-t="右から左へ落ちる流れを生かし、分け目を無理に変えません。"><b>1</b>流れを見る</button>
+        <button type="button" role="tab" data-why="2" aria-selected="false" data-t="表面の長さを残して、広がりを抑える重さをつくります。"><b>2</b>厚みを残す</button>
+        <button type="button" role="tab" data-why="3" aria-selected="false" data-t="肩に当たる毛先を約2cm整え、外にはねにくくします。"><b>3</b>長さを決める</button>
       </div>
       <p class="why__p" role="tabpanel" aria-live="polite"></p>
+      <button type="button" class="why__x" data-why-close aria-label="理由を閉じる">閉じる ×</button>
     </div>
     </div>
     <div class="hero__copy">
@@ -105,9 +106,9 @@ const tools = ['scissors', 'comb', 'leaf', 'chair'];
           <p class="ft-w__k">いちばん新しい{feat.styleJa}の見立て</p>
           <h3><a href={feat.href} data-cursor="見る">{feat.title}</a></h3>
           <div class="ft-w__chart" aria-hidden="true"><i data-ink="style-chart" data-ink-style={feat.style} data-ink-notes={featNotes.join('|')} data-ink-on="view"></i></div>
-          <p class="ft-w__j"><span class="hand red">切るときの判断</span>{featJudgment}</p>
+          <p class="ft-w__j"><span class="hand red">切るときの判断（担当 {feat.staffName ?? '—'}）</span>{featJudgment}</p>
           <p class="ft-w__m"><span>担当 {feat.staffName ?? '—'}</span><b>{feat.price}</b></p>
-          <p class="ft-w__go"><a class="btn" href={`/reserve?work=${feat.id}`} data-r5="reserve" data-cursor="相談">この髪型について相談メモを作る</a></p>
+          <p class="ft-w__go"><a class="btn btn--fill" href={`/reserve?work=${feat.id}`} data-r5="reserve" data-cursor="相談">この髪型で相談する</a><small>相談メモを作れます（送信されません）</small></p>
         </div>
       </article>
     )}
