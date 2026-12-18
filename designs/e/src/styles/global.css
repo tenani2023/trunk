@@ -1017,3 +1017,5 @@ h1, h2, .rec__t, .row__title, .win__title, .dhead__h, .ph__h, .intro__h, .sec__t
 .btn-reserve { background: var(--ink); color: var(--paper); border-color: var(--ink); }
 @media (hover: hover) { .btn-reserve:hover { background: #2b2b29; color: var(--paper); } }
 h1, h2, .win__title, .rec__t, .row__title, .sheet__t, .pn__t, .qa__t, .dhead__h, .ph__h { text-wrap: balance; }
+.nw { white-space: nowrap; } .demo__tag { letter-spacing: 0.04em; font-family: var(--jp); font-weight: 500; }
+.demo__tag { white-space: nowrap; flex: none; }

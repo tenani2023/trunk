@@ -55,7 +55,7 @@ const extra = d.photos.slice(1);
 
     <div class="wk__cta">
       <a class="btn-reserve btn-reserve--solid" href={reserveHref} data-r5="reserve">この髪型で予約する</a>
-      <p>{st ? `${st.name}を指名できます。` : ''}指名なしでも予約できます。</p>
+      <p>担当の指名あり・なし、どちらでも予約できます。</p>
     </div>
 
     <ol class="notes">
@@ -123,6 +123,6 @@ const extra = d.photos.slice(1);
     .notes__v { font-size: 16px; }
     .notes li { display: grid; grid-template-columns: 160px 1fr; padding: 24px 0 26px; }
     .notes__v { margin: 0; }
-    .wk__cta { grid-template-columns: 320px 1fr; align-items: center; column-gap: 20px; }
+    .wk__cta { grid-template-columns: 340px; }
   }
 </style>

@@ -74,7 +74,7 @@ const priceRows = [
           <a href={e.href} data-r5="work-link" data-vt-key={`${e.kind}-${e.id}`}>
             <span class="rec__ph"><Image src={e.img!.src} alt={e.img!.alt} widths={[240, 480, 720]} sizes="(min-width:1024px) 96px, 46vw" format="webp" quality={74} loading="lazy" style={e.img!.focus ? `object-position:${e.img!.focus}` : undefined} data-vt-photo /></span>
             <span class="rec__t">{e.title}</span>
-            <span class="rec__m">{e.staffName}　{e.cats.join('・')}{e.price && <>　{e.price}</>}</span>
+            <span class="rec__m"><span class="nw">{e.staffName}</span>　{e.cats.join('・')}{e.price && <>　{e.price}</>}</span>
           </a>
         </li>
       ))}
