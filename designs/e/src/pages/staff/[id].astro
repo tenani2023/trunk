@@ -1,66 +1,57 @@
 ---
 import Base from '~/layouts/Base.astro';
-import Mast from '~/components/Mast.astro';
-import JP from '~/components/JP.astro';
-import WorkIndex from '~/components/WorkIndex.astro';
+import Card from '~/components/Card.astro';
 import { Image } from 'astro:assets';
 import { staff } from '@/data/staff';
 import { staffPhoto } from '@/data/r5';
 import { reserveHref } from '@/data/site';
 import { findMenuItem, formatYen } from '@/lib/works';
-import { getEntries, p2 } from '~/lib/issue';
+import { cards, articles } from '~/lib/data';
+import { getJournal } from '@/lib/works';
 export const getStaticPaths = () => staff.map((s, i) => ({ params: { id: s.id }, props: { member: s, i } }));
 const { member: s, i } = Astro.props;
 const ph = staffPhoto(s)!;
-const nomFee = findMenuItem('指名料');
-const mine = (await getEntries()).filter((e) => e.staffId === s.id);
-const works = mine.filter((e) => e.kind === 'work');
-const cols = mine.filter((e) => e.kind === 'journal');
+const nom = findMenuItem('指名料');
+const works = (await cards()).filter((c) => c.staffId === s.id).slice(0, 8);
+const mineIds = (await getJournal()).filter((a) => a.data.authorId === s.id).map((a) => a.id);
+const cols = (await articles()).filter((a) => mineIds.includes(a.id));
 const next = staff[(i + 1) % staff.length]!;
-const first = s.nameEn.split(' ')[0]!.toUpperCase();
+const tools = ['scissors', 'comb', 'leaf', 'chair'];
 ---
-<Base page="staff-detail" title={`${s.name}（${s.role}）`} folio={`PEOPLE ${p2(i + 1)}/${p2(staff.length)}`} description={`${s.tagline} — 美容室 TRUNK の${s.role}。`}>
-  <article class="ar">
-    <header class="ar__hero">
-      <div class="ar__top">
-        <p class="ar__no"><small>PEOPLE — {s.role}</small>{p2(i + 1)}</p>
-        <p class="ar__date">{s.nameEn}<br />{s.kana}</p>
-      </div>
-      <figure class="ar__ph" data-gl-hero data-vt-hero data-cursor="view">
-        <Image src={ph.src} alt={ph.alt} widths={[480, 720, 960]} sizes="(min-width:1024px) 34vw, 100vw" format="webp" quality={76} loading="eager" fetchpriority="high" style={ph.focus ? `object-position:${ph.focus}` : undefined} />
-        <figcaption class="ar__cap">写真はイメージです（実在のスタッフではありません）</figcaption>
-      </figure>
-      <Mast word={first} variant="page" intro class="ar__style" label={s.name} />
-    </header>
-    <div class="ar__body">
-      <div class="ar__main">
-        <h1 class="ar__t">{s.name}</h1>
-        <JP as="p" class="ans" text={s.tagline} mode="mask" />
-        <div class="prose">{s.bio.map((p) => <p>{p}</p>)}</div>
-      </div>
-      <aside class="ar__side" aria-label="プロフィール">
-        <dl class="spec">
-          <div style="grid-column:1/-1"><dt>ASK ME こんな相談に</dt><dd>{s.askMe}</dd></div>
-          <div style="grid-column:1/-1"><dt>SPECIALTY 得意</dt><dd>{s.specialties.join('・')}</dd></div>
-          <div><dt>WORKS 事例</dt><dd><span class="big">{p2(works.length)}</span></dd></div>
-          <div><dt>Q&amp;A コラム</dt><dd><span class="big">{p2(cols.length)}</span></dd></div>
-          <div style="grid-column:1/-1"><dt>NOMINATION 指名</dt><dd>{s.nominatable ? `できます${nomFee ? `（指名料 ${formatYen(nomFee)}）` : ''}` : 'アシスタントのため指名は受けていません'}</dd></div>
-        </dl>
-        <div class="cta">
-          <a class="btn" href={reserveHref} data-r5="reserve" data-magnetic><span>{s.nominatable ? `${s.name.split(' ')[1]}を指名して予約する` : '予約する'}</span><i aria-hidden="true">↗</i></a>
-        </div>
-      </aside>
+<Base page="staff-detail" title={`${s.name}（${s.role}）`} description={`${s.tagline} — 美容室 TRUNK の${s.role}。`}>
+  <article class="dt">
+    <figure class="dt__ph">
+      <Image data-vt-hero src={ph.src} alt={ph.alt} widths={[480, 720, 960]} sizes="(min-width: 900px) 40vw, 92vw" format="webp" quality={78} loading="eager" fetchpriority="high" style={ph.focus ? `object-position:${ph.focus}` : undefined} />
+      <figcaption class="cap">デモ用プロフィール写真（実在のスタッフではありません）</figcaption>
+    </figure>
+    <div class="dt__body" style="position:relative">
+      <i class="pg-miki" data-ink={tools[i]} data-ink-on="first" style="top:-10px"></i>
+      <p class="pg-k">{s.role}　{s.nameEn}</p>
+      <h1 class="hand" style="font-size:34px;letter-spacing:.08em">{s.name}</h1>
+      <p class="dt__lead" style="font-size:17px;color:var(--ink)">{s.tagline}</p>
+      <div class="art">{s.bio.map((b) => <p>{b}</p>)}</div>
+      <dl class="facts">
+        <div><dt>得意なこと</dt><dd>{s.specialties.join('・')}</dd></div>
+        <div><dt>こんなときに</dt><dd>{s.askMe}</dd></div>
+        <div><dt>指名</dt><dd>{s.nominatable ? `できます${nom ? `（指名料 ${formatYen(nom)}）` : ''}` : '指名は受け付けていません'}</dd></div>
+      </dl>
+      <p class="cta">
+        <a class="btn btn--fill" href={reserveHref} data-r5="reserve" data-magnetic data-cursor="予約">{s.nominatable ? `${s.name.split(' ')[1]}さんに相談する` : '予約について'}</a>
+        <span class="note">予約は送信されません（デモ）。</span>
+      </p>
     </div>
-    {works.length > 0 && (
-      <section style="margin-top:80px" aria-labelledby="mine-h">
-        <div class="drag__h"><h2 id="mine-h" lang="en">BY {first}</h2><p>{p2(works.length)} STYLES</p></div>
-        <WorkIndex entries={works} label={`${s.name}の事例`} id="by" />
-      </section>
-    )}
-    <a class="next" data-dark href={`/staff/${next.id}`} data-r5="staff-link" data-cursor="read">
-      <span class="next__k"><span>NEXT PERSON</span><b>{p2(((i + 1) % staff.length) + 1)}</b></span>
-      <span class="next__en" lang="en">{next.nameEn.split(' ')[0]!.toUpperCase()}</span>
-      <span class="next__t">{next.name}　{next.askMe}</span>
-    </a>
   </article>
+  {works.length > 0 && (
+    <section class="rel" aria-labelledby="sw-h">
+      <header class="sec-h"><p class="sec-k"><span>{works.length}</span>担当した髪型</p><h2 id="sw-h">髪型</h2></header>
+      <ol class="grid">{works.map((c, k) => <li><Card c={c} i={k} /></li>)}</ol>
+    </section>
+  )}
+  {cols.length > 0 && (
+    <section class="rel" aria-labelledby="sc-h" style="padding-top:80px">
+      <header class="sec-h"><p class="sec-k"><span>{cols.length}</span>書いたコラム</p><h2 id="sc-h">コラム</h2></header>
+      <ol class="jn__list">{cols.map((a) => <li><a class="jn__a" href={a.href} data-cursor="読む"><span class="jn__q hand">Q.</span><span class="jn__t">{a.title}</span><span class="jn__m">{a.date}</span></a></li>)}</ol>
+    </section>
+  )}
+  <a class="next" href={`/staff/${next.id}`} data-r5="staff-link" data-cursor="次へ"><small>次のスタッフ</small><span>{next.name}</span></a>
 </Base>

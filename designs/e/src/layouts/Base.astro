@@ -1,139 +1,117 @@
 ---
 /**
- * E案「KINETIC EDITORIAL — 動く雑誌」の共通レイアウト。
- * - <html lang="ja">、noindex, nofollow。控えめなデモ表示（上端の一行・奥付）
- * - JS が無くても：本文・ナビ（ヘッダー／フッターの目次）・予約導線が使える
- * - 動きは html.motion のときだけ（JS あり・動き抑制なし）。読み込みに失敗したら 5 秒で静的版に戻る
- * - ページ間：View Transitions（誌面をめくる）。未対応のブラウザは自前の幕で同じ動き
+ * E案「HAND — 手の線」の共通レイアウト。
+ * - <html lang="ja">、noindex, nofollow。控えめなデモ表示（上端の一行・フッター）
+ * - JS が無くても本文・ナビ・予約導線が読める。線画（canvas）は JS があるときだけ重なる
+ * - 動きは html.motion のとき（JS あり・動き抑制なし）。5 秒たっても起動しなければ静的版に戻る
+ * - ページ間は View Transitions（同じ紙の上で写真がつながる。白い瞬きなし）
  */
-import '@fontsource-variable/archivo/wdth.css';
-import '@fontsource/shippori-mincho-b1/500.css';
 import '@fontsource/zen-kaku-gothic-new/400.css';
+import '@fontsource/zen-kaku-gothic-new/500.css';
+import '@fontsource/instrument-serif/400.css';
+import '@fontsource/instrument-serif/400-italic.css';
 import '~/styles/global.css';
 import { brand, reserveHref, hours, location, contact } from '@/data/site';
-import { getIssue } from '~/lib/issue';
-import Mast from '~/components/Mast.astro';
+import { staff } from '@/data/staff';
 
-interface Props { title?: string; description?: string; page?: string; folio?: string; tone?: 'paper' | 'ink' }
-const { title, description = brand.lead, page = '', folio = '', tone = 'paper' } = Astro.props;
+interface Props { title?: string; description?: string; page?: string }
+const { title, description = brand.lead, page = '' } = Astro.props;
 const fullTitle = title ? `${title} — ${brand.name}` : `${brand.name} — 草津の${brand.kind}`;
-const issue = await getIssue();
 const path = Astro.url.pathname.replace(/\/$/, '') || '/';
 const on = (href: string) => path === href || path.startsWith(href + '/');
-const sections = [
-  { href: '/works', en: 'WORKS', ja: '施術事例', n: issue.nWorks },
-  { href: '/staff', en: 'PEOPLE', ja: 'スタッフ', n: issue.nStaff },
-  { href: '/menu', en: 'PRICE', ja: '料金' },
-  { href: '/journal', en: 'JOURNAL', ja: 'コラム', n: issue.nJournal },
-  { href: '/salon', en: 'SALON', ja: 'サロン・アクセス' },
-  { href: '/reserve', en: 'RESERVE', ja: '予約について' },
+const nav = [
+  { href: '/works', ja: '髪型', en: 'Styles' },
+  { href: '/staff', ja: 'スタッフ', en: 'People' },
+  { href: '/menu', ja: '料金', en: 'Price' },
+  { href: '/journal', ja: 'コラム', en: 'Journal' },
+  { href: '/salon', ja: 'サロン', en: 'Salon' },
 ];
 ---
 <!doctype html>
-<html lang="ja" data-page={page} data-tone={tone}>
+<html lang="ja" data-page={page}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>{fullTitle}</title>
     <meta name="description" content={description} />
     <meta name="robots" content="noindex, nofollow" />
-    <meta name="theme-color" content={tone === 'ink' ? '#100f0d' : '#ebe7df'} />
+    <meta name="theme-color" content="#f6f3ed" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-    <link rel="expect" href="#vt-ready" blocking="render" />
     <script is:inline src="/vt.js"></script>
     <script is:inline>
       (function () {
         var d = document.documentElement;
         d.classList.add('js');
-        if (!matchMedia('(prefers-reduced-motion: reduce)').matches) d.classList.add('motion');
-        try { if (sessionStorage.getItem('e-seen')) d.classList.add('seen'); if (sessionStorage.getItem('e-pt')) d.classList.add('pt-in'); } catch (e) {}
-        setTimeout(function () { if (!window.__E) { d.classList.remove('motion', 'pt-in'); } }, 5000);
+        var rm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (!rm) d.classList.add('motion');
+        try { if (sessionStorage.getItem('e7-seen')) d.classList.add('seen'); } catch (e) {}
+        setTimeout(function () { if (!window.__HAND) d.classList.remove('motion'); }, 5000);
       })();
     </script>
   </head>
   <body>
     <a class="skip" href="#main">本文へ</a>
-    <p class="demo" data-demo-note><span>PREVIEW</span>写真はイメージです。予約は送信されません。</p>
+    <p class="demo"><span>PREVIEW</span>写真はイメージです。料金・店舗情報は仮、予約は送信されません。</p>
 
     <header class="hd">
-      <a class="hd__logo" href="/" aria-label="TRUNK トップ" data-cursor="go">TRUNK</a>
-      <p class="hd__folio" aria-hidden="true">{(() => { const [a, b] = (folio || `VOL.${String(issue.vol).padStart(3, '0')}`).split(' — '); return <><span>{a}</span>{b && <i> — {b}</i>}</>; })()}</p>
+      <a class="hd__logo" href="/" aria-label="TRUNK トップへ" data-cursor="トップ"><span class="hd__word">TRUNK</span><i data-ink="logo" data-ink-lw="1.25" data-ink-on="logo"></i></a>
       <nav class="hd__nav" data-r5="nav" aria-label="主要">
-        {sections.slice(0, 5).map((s) => (
-          <a href={s.href} aria-current={on(s.href) ? 'page' : undefined} data-cursor="go"><span class="hd__en">{s.en}</span><span class="hd__ja">{s.ja}</span></a>
+        {nav.map((n) => (
+          <a href={n.href} aria-current={on(n.href) ? 'page' : undefined} data-cursor={n.ja}>
+            <span>{n.ja}</span><i data-ink="underline" data-ink-on={on(n.href) ? 'view' : 'hover'} data-ink-lw="0.7"></i>
+          </a>
         ))}
       </nav>
-      <a class="hd__rsv" href={reserveHref} data-r5="reserve" data-magnetic><span>予約する</span></a>
-      <a class="hd__menu" href="#site-index" data-r5="menu-open" aria-controls="menu" aria-expanded="false"><span class="hd__menuL">INDEX</span><i aria-hidden="true"></i></a>
+      <a class="hd__rsv" href={reserveHref} data-r5="reserve" data-magnetic data-cursor="予約"><span>予約する</span><i data-ink="circle" data-ink-on="view" data-ink-box="-0.08 -0.2 1.16 1.4" data-ink-lw="0.75" data-ink-seed="2"></i></a>
+      <a class="hd__menu" href="#site-index" data-r5="menu-open" aria-controls="menu" aria-expanded="false"><span>MENU</span><i aria-hidden="true"></i></a>
     </header>
 
     <main id="main">
       <slot />
     </main>
-    <i id="vt-ready" hidden></i>
 
-    <footer class:list={['ft', page !== 'top' && 'ft--compact']} id="footer" data-dark>
-      <div class="ft__top">
-        <p class="ft__k">COLOPHON <span>奥付</span></p>
+    <footer class="ft" id="footer">
+      <div class="ft__cta">
+        <p class="ft__hand" lang="ja">次の髪型を、いっしょに。</p>
+        <a class="ft__rsv" href={reserveHref} data-r5="reserve" data-magnetic data-cursor="予約"><span>予約について</span><small>Reserve</small><i data-ink="circle" data-ink-on="view" data-ink-box="-0.06 -0.12 1.12 1.24" data-ink-seed="3"></i></a>
+        <i class="ft__miki" data-ink="miki-wave" data-ink-on="view" data-ink-fps="3" data-ink-align="bottom"></i>
+      </div>
+      <div class="ft__grid">
         <nav class="ft__nav" id="site-index" aria-label="サイトの目次">
-          <ol>
-            <li><a href="/" data-cursor="go"><span class="ft__n">00</span><span class="ft__en">COVER</span><span class="ft__ja">トップ</span></a></li>
-            {sections.map((s, i) => (
-              <li><a href={s.href} data-cursor="go"><span class="ft__n">{String(i + 1).padStart(2, '0')}</span><span class="ft__en">{s.en}</span><span class="ft__ja">{s.ja}</span></a></li>
-            ))}
-          </ol>
+          <a href="/">トップ</a>
+          {nav.map((n) => <a href={n.href}>{n.ja === '髪型' ? '髪型・施術事例' : n.ja === 'サロン' ? 'サロン・アクセス' : n.ja}</a>)}
+          <a href="/reserve">予約について</a>
         </nav>
-        <dl class="ft__col">
-          <div><dt>発行</dt><dd>TRUNK（{brand.kind}・スタッフ{issue.nStaff}人）</dd></div>
+        <dl class="ft__info">
           <div><dt>所在地</dt><dd>{location.address.value}</dd></div>
-          <div><dt>営業</dt><dd>平日 {hours.weekdays.value}／土日祝 {hours.weekends.value}</dd></div>
+          <div><dt>営業</dt><dd>平日 {hours.weekdays.value}<br />土日祝 {hours.weekends.value}</dd></div>
           <div><dt>定休</dt><dd>{hours.closed.value}</dd></div>
           <div><dt>電話</dt><dd>{contact.phoneDisplay.value.replace('（デモ表示）', '')}</dd></div>
         </dl>
-        <p class="ft__note">このサイトはプレビューです。写真は素材写真（イメージ）で、実際の施術例・お客様・スタッフではありません。店舗情報・料金は仮。予約は送信されません。</p>
+        <p class="ft__note">このサイトはプレビューです。写真は素材写真（イメージ）で、実際の施術例・お客様・スタッフ・店舗ではありません。店舗情報・料金は仮。予約は送信されません。</p>
       </div>
-      {page === 'top' ? (
-        <div class="ft__end">
-          <p class="ft__bye">伸びたら、また。</p>
-          <Mast word="TRUNK" variant="foot" grow label="TRUNK" />
-          <p class="ft__base"><span>© TRUNK</span><span>VOL.{String(issue.vol).padStart(3, '0')} — {issue.year}.{issue.month}</span><a href={reserveHref} data-r5="reserve">予約する ↗</a></p>
-        </div>
-      ) : (
-        <div class="ft__mini">
-          <p>伸びたら、また。</p>
-          <a class="btn" href={reserveHref} data-r5="reserve" data-magnetic><span>予約する</span><i aria-hidden="true">↗</i></a>
-          <p class="ft__base" style="padding-top:24px"><span>© TRUNK</span><span>VOL.{String(issue.vol).padStart(3, '0')} — {issue.year}.{issue.month}</span></p>
-        </div>
-      )}
+      <p class="ft__base"><span>© TRUNK</span><span>{brand.kind}・スタッフ{staff.length}人</span></p>
     </footer>
 
-    <div class="menu" id="menu" role="dialog" aria-modal="true" aria-label="目次" hidden>
-      <div class="menu__strips" aria-hidden="true">{[0, 1, 2, 3, 4, 5].map((i) => <i style={`--i:${i}`}></i>)}</div>
+    <div class="menu" id="menu" role="dialog" aria-modal="true" aria-label="メニュー" hidden>
       <div class="menu__bar">
-        <span class="menu__logo">TRUNK</span>
-        <button class="menu__close" type="button" data-r5="menu-close">CLOSE<span>閉じる</span></button>
+        <a class="menu__logo" href="/">TRUNK</a>
+        <button class="menu__close" type="button" data-r5="menu-close">閉じる</button>
       </div>
       <ol class="menu__list">
-        <li style="--k:0"><a href="/"><span class="menu__n">00</span><span class="menu__en">COVER</span><span class="menu__ja">トップ</span></a></li>
-        {sections.map((s, i) => (
-          <li style={`--k:${i + 1}`}>
-            <a href={s.href} aria-current={on(s.href) ? 'page' : undefined}>
-              <span class="menu__n">{String(i + 1).padStart(2, '0')}</span>
-              <span class="menu__en">{s.en}</span>
-              <span class="menu__ja">{s.ja}{s.n != null && <sup>{s.n}</sup>}</span>
-            </a>
-          </li>
+        <li style="--k:0"><a href="/"><span class="menu__ja">トップ</span><span class="menu__en">Top</span></a></li>
+        {nav.map((n, i) => (
+          <li style={`--k:${i + 1}`}><a href={n.href} aria-current={on(n.href) ? 'page' : undefined}><span class="menu__ja">{n.ja === '髪型' ? '髪型・施術事例' : n.ja === 'サロン' ? 'サロン・アクセス' : n.ja}</span><span class="menu__en">{n.en}</span></a></li>
         ))}
       </ol>
       <div class="menu__foot">
         <p>平日 {hours.weekdays.value}　土日祝 {hours.weekends.value}<br />定休 {hours.closed.value}</p>
-        <a class="menu__rsv" href={reserveHref} data-r5="reserve">予約する</a>
+        <a class="menu__rsv" href={reserveHref} data-r5="reserve">予約について</a>
       </div>
+      <i class="menu__miki" data-ink="miki-wave" data-ink-on="menu" data-ink-fps="3" data-ink-align="bottom"></i>
     </div>
 
-    <div class="cur" aria-hidden="true"><span class="cur__dot"></span><span class="cur__lbl"></span></div>
-    <div class="pt" aria-hidden="true">{[0, 1, 2, 3, 4, 5, 6].map((i) => <i style={`--i:${i}`}></i>)}</div>
-    <div class="grain" aria-hidden="true"></div>
+    <a class="fab" href={reserveHref} data-r5="reserve" aria-label="予約について"><span>予約</span></a>
 
     <script>
       import '~/scripts/main.ts';

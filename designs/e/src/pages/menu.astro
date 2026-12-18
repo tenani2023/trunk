@@ -1,37 +1,29 @@
 ---
 import Base from '~/layouts/Base.astro';
-import Mast from '~/components/Mast.astro';
-import JP from '~/components/JP.astro';
-import Odo from '~/components/Odo.astro';
-import { menu, menuNotes } from '@/data/menu';
+import PageHead from '~/components/PageHead.astro';
+import { menu, menuNotes, formatPrice } from '@/data/menu';
 import { reserveHref } from '@/data/site';
-import { p2 } from '~/lib/issue';
-const count = menu.reduce((n, c) => n + c.items.length, 0);
 ---
-<Base page="menu" title="料金" folio="P.05 — PRICE" description="美容室 TRUNK のメニューと料金（税込）。">
-  <header class="pg">
-    <p class="pg__k"><span><b>05</b>　PRICE / 料金</span><span>{p2(count)} ITEMS　TAX INCL.</span></p>
-    <Mast word="PRICE" as="h1" variant="page" intro label="料金" />
-    <div class="pg__body">
-      <JP as="p" class="h2 pg__h" text="料金は、|先に|すべて|書いておきます。" mode="mask" />
-      <p class="pg__p">「〜」の付いた料金は、長さや量で変わります。変わる場合は、施術の前にお伝えします。</p>
-    </div>
-  </header>
-  {menu.map((c) => (
-    <section class="mc" id={`m-${c.id}`} aria-labelledby={`mh-${c.id}`}>
-      <header class="mc__h"><span class="mc__en" lang="en" aria-hidden="true" style={`--n:${c.en.length}`}>{c.en}</span><h2 class="mc__ja" id={`mh-${c.id}`}>{c.label}</h2></header>
-      {c.lead && <p class="mc__lead">{c.lead}</p>}
-      <ul class="mc__items">
-        {c.items.map((it) => (
-          <li class="mc__it">
-            <span class="mc__n">{it.name}</span>
-            <span class="mc__s">{[it.minutes ? `${it.minutes}分ほど` : '', it.note ?? ''].filter(Boolean).join('　')}</span>
-            <span class="mc__y"><i>¥</i><Odo value={it.price.toLocaleString('ja-JP')} />{it.from && <em>〜</em>}</span>
-          </li>
-        ))}
-      </ul>
-    </section>
-  ))}
-  <ol class="notes-list">{menuNotes.map((n, i) => <li><span>{p2(i + 1)}</span>{n}</li>)}</ol>
-  <p style="padding:40px var(--m) 0"><a class="btn" href={reserveHref} data-r5="reserve" data-magnetic><span>予約する</span><i aria-hidden="true">↗</i></a></p>
+<Base page="menu" title="メニュー・料金" description="美容室 TRUNK のメニューと料金（税込）。">
+  <PageHead k="すべて税込" title="料金" lead="「〜」の付いた料金は、長さや量で変わります。変わる場合は、施術の前にお伝えします。" art="comb" />
+  <div class="mcs">
+    {menu.map((c) => (
+      <section class="mc" id={`m-${c.id}`} aria-labelledby={`mh-${c.id}`}>
+        <header class="mc__h"><h2 id={`mh-${c.id}`}>{c.label}</h2><span>{c.en}</span></header>
+        {c.lead && <p class="mc__lead">{c.lead}</p>}
+        <ul class="pr__list">
+          {c.items.map((it) => (
+            <li class="pr__it">
+              <span class="pr__n">{it.name}</span>
+              <i class="pr__dots" data-ink="flow" data-ink-lines="0,0.5 0.5,0.56 1,0.48" data-ink-on="view" data-ink-lw="0.5"></i>
+              <span class="pr__y">{formatPrice(it)}</span>
+              {(it.minutes || it.note) && <small class="pr__min">{[it.minutes ? `${it.minutes}分ほど` : '', it.note ?? ''].filter(Boolean).join('　')}</small>}
+            </li>
+          ))}
+        </ul>
+      </section>
+    ))}
+  </div>
+  <ul class="notes-l">{menuNotes.map((n) => <li>{n}</li>)}</ul>
+  <p class="cta" style="padding:10px var(--m) 0"><a class="btn btn--fill" href={reserveHref} data-r5="reserve" data-magnetic data-cursor="予約">予約について</a><span class="note">料金は仮のものです（デモ）。</span></p>
 </Base>

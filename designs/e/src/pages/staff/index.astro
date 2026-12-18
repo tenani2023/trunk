@@ -1,41 +1,30 @@
 ---
 import Base from '~/layouts/Base.astro';
-import Mast from '~/components/Mast.astro';
-import JP from '~/components/JP.astro';
-import { Image, getImage } from 'astro:assets';
+import PageHead from '~/components/PageHead.astro';
+import { Image } from 'astro:assets';
 import { staff } from '@/data/staff';
 import { staffPhoto } from '@/data/r5';
-import { getEntries, p2 } from '~/lib/issue';
-const entries = await getEntries();
-const list = await Promise.all(staff.map(async (s, i) => {
-  const ph = staffPhoto(s)!;
-  const mine = entries.filter((e) => e.staffId === s.id);
-  return { s, i, ph, gl: (await getImage({ src: ph.src, width: 720, format: 'webp', quality: 72 })).src, works: mine.filter((e) => e.kind === 'work').length, cols: mine.filter((e) => e.kind === 'journal').length };
-}));
+const tools = ['scissors', 'comb', 'leaf', 'chair'];
 ---
-<Base title="スタッフ" page="staff" folio="P.04 — PEOPLE" description="美容室 TRUNK のスタッフ4人。">
-  <header class="pg">
-    <p class="pg__k"><span><b>04</b>　PEOPLE / スタッフ</span><span>{p2(staff.length)} PEOPLE</span></p>
-    <Mast word="PEOPLE" as="h1" variant="page" intro label="スタッフ" />
-    <div class="pg__body">
-      <JP as="p" class="h2 pg__h" text="相談したいことで、|担当を|選べます。" mode="mask" />
-      <p class="pg__p">得意なことと、「こんな相談をしてほしい」という一言を添えています。指名はなくても大丈夫です。</p>
-    </div>
-  </header>
-  <ol class="st__list">
-    {list.map(({ s, i, ph, gl, works, cols }) => (
-      <li class="st__i">
-        <a href={`/staff/${s.id}`} data-r5="staff-link" data-cursor="view" data-gl={gl} data-gl-focus={ph.focus} data-vt={`s-${s.id}`}>
-          <span class="st__ph" data-vt-img><Image src={ph.src} alt={ph.alt} widths={[240, 400, 600]} sizes="(min-width:1024px) 200px, 34vw" format="webp" quality={72} loading={i < 2 ? 'eager' : 'lazy'} style={ph.focus ? `object-position:${ph.focus}` : undefined} /></span>
-          <span class="st__tx">
-            <span class="st__n">{p2(i + 1)} — {s.nominatable ? 'STYLIST' : 'ASSISTANT'}</span>
-            <span class="st__en" lang="en">{s.nameEn.split(' ')[0]!.toUpperCase()}</span>
-            <span class="st__name">{s.name}<small>{s.role}{!s.nominatable && '（指名なし）'}・事例 {works}{cols > 0 && `・コラム ${cols}`}</small></span>
-            <span class="st__ask">{s.askMe}</span>
-          </span>
-        </a>
-      </li>
-    ))}
-  </ol>
-  <p class="note" style="padding:20px var(--m) 0">写真はイメージです（実在のスタッフではありません）。</p>
+<Base page="staff" title="スタッフ" description="美容室 TRUNK のスタッフ 4 人。">
+  <PageHead k={`${staff.length}人のスタッフ`} title="スタッフ" lead="得意なことも、話しやすさも、少しずつ違います。相談したいことに近い人を選んでください。" art="miki-wave" />
+  <ul class="pp__list">
+    {staff.map((s, i) => {
+      const ph = staffPhoto(s)!;
+      return (
+        <li class="pp__it">
+          <a href={`/staff/${s.id}`} data-r5="staff-link" data-vt data-cursor="会う" class="pp__a">
+            <figure class="pp__ph">
+              <Image data-vt-img src={ph.src} alt={ph.alt} widths={[280, 420, 560]} sizes="(min-width: 900px) 20vw, 42vw" format="webp" quality={74} loading={i < 2 ? 'eager' : 'lazy'} style={ph.focus ? `object-position:${ph.focus}` : undefined} />
+              <figcaption class="cap">デモ用プロフィール写真</figcaption>
+            </figure>
+            <i class="pp__tool" data-ink={tools[i]} data-ink-on="view" data-ink-lw="0.9"></i>
+            <p class="pp__name"><span class="hand">{s.name}</span><small>{s.role}{s.nominatable ? '・指名できます' : ''}</small></p>
+            <p class="pp__tag">{s.tagline}</p>
+            <p class="pp__ask"><span>こんなときに</span>{s.askMe}</p>
+          </a>
+        </li>
+      );
+    })}
+  </ul>
 </Base>

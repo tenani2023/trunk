@@ -1,0 +1,18 @@
+---
+/** 施術事例のカード：写真 → 髪型（手書き）→ 題 → 担当・料金 */
+import { Image } from 'astro:assets';
+import { SAMPLE_LABEL } from '@/data/works';
+import type { Card } from '~/lib/data';
+interface Props { c: Card; i?: number; eager?: boolean }
+const { c, i = 0, eager = false } = Astro.props;
+---
+<a href={c.href} data-r5="work-link" data-vt data-follow-img data-cursor="見る" class="wk__a">
+  <figure class="wk__ph">
+    <Image data-vt-img src={c.img.src} alt={c.img.alt} widths={[320, 480, 640]} sizes="(min-width: 900px) 22vw, 46vw" format="webp" quality={72} loading={eager ? 'eager' : 'lazy'} style={c.img.focus ? `object-position:${c.img.focus}` : undefined} />
+  </figure>
+  <p class="wk__style"><span class="hand">{c.styleJa}</span><small>{c.styleEn}</small><i class="wk__ring" data-ink="circle" data-ink-on="hover" data-ink-seed={i} data-ink-tone="red" data-ink-lw="0.85"></i></p>
+  <p class="wk__t">{c.title}</p>
+  <p class="wk__tr">{c.treat.join('・')}{c.minutes && `　${c.minutes}分ほど`}</p>
+  <p class="wk__m"><span>担当 {c.staffName ?? '—'}</span>{c.price && <b>{c.price}</b>}</p>
+  {c.sample && <p class="wk__s">{SAMPLE_LABEL}</p>}
+</a>

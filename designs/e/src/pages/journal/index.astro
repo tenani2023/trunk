@@ -1,27 +1,19 @@
 ---
 import Base from '~/layouts/Base.astro';
-import Mast from '~/components/Mast.astro';
-import JP from '~/components/JP.astro';
-import { journalOf, ymd, no, p2 } from '~/lib/issue';
-const js = await journalOf();
+import PageHead from '~/components/PageHead.astro';
+import { articles } from '~/lib/data';
+const list = await articles();
 ---
-<Base title="コラム" page="journal-list" folio="P.06 — JOURNAL" description="美容室 TRUNK のコラム。来店前によく聞かれる質問に、短く答えています。">
-  <header class="pg">
-    <p class="pg__k"><span><b>06</b>　JOURNAL / コラム</span><span>{p2(js.length)} QUESTIONS</span></p>
-    <Mast word="JOURNAL" as="h1" variant="page" intro label="コラム" />
-    <div class="pg__body">
-      <JP as="p" class="h2 pg__h" text="よく聞かれることに、|先に|答えておきます。" mode="mask" />
-      <p class="pg__p">題は、相談のときに実際に出る質問の形に。冒頭に短い答え、続けて理由と例。</p>
-    </div>
-  </header>
-  <ol class="qa__list">
-    {js.map((j) => (
+<Base page="journal" title="コラム" description="美容室 TRUNK のスタッフによる、髪の相談ノート。">
+  <PageHead k="髪の相談ノート" title="コラム" lead="よく聞かれることに、スタッフが短く答えます。" art="leaf" />
+  <ol class="jn__list">
+    {list.map((a, i) => (
       <li>
-        <a href={j.href} data-cursor="read">
-          <span class="qa__n">Q.{no(j.no)}　{ymd(j.date)}　<span style="color:var(--ink-2)">{j.cats.join('・')}</span></span>
-          <JP as="span" class="qa__q" text={j.title} mode="ink" />
-          <span class="qa__a">{j.lead}</span>
-          <span class="qa__by">{j.staffName}</span>
+        <a href={a.href} class="jn__a" data-cursor="読む">
+          <span class="jn__q hand">Q{i + 1}.</span>
+          <span class="jn__t">{a.title}</span>
+          <span class="jn__m">{a.author}　{a.date}</span>
+          <i data-ink="underline" data-ink-on="hover" data-ink-box="0 0.94 1 0.2" data-ink-seed={i}></i>
         </a>
       </li>
     ))}

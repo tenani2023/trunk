@@ -1,111 +1,71 @@
 ---
 import Base from '~/layouts/Base.astro';
-import Mast from '~/components/Mast.astro';
-import JP from '~/components/JP.astro';
+import Card from '~/components/Card.astro';
 import { Image } from 'astro:assets';
-import { getWorks, coverOf, getRelatedWorks } from '@/lib/works';
+import { getWorks, coverOf, getRelatedWorks, findMenuItem, formatYen } from '@/lib/works';
 import { SAMPLE_LABEL, getHairstyle, getConcern } from '@/data/works';
 import { adjustments } from '@/data/menu';
-import { findMenuItem } from '@/lib/works';
 import { getStaff } from '@/data/staff';
-import { staffPhoto } from '@/data/r5';
 import { reserveHref, area } from '@/data/site';
-import { getEntries, entryOf, ymd, no, p2 } from '~/lib/issue';
+import { toCard } from '~/lib/data';
 import type { GetStaticPaths } from 'astro';
 
 export const getStaticPaths = (async () => (await getWorks()).map((w) => ({ params: { slug: w.id }, props: { work: w } }))) satisfies GetStaticPaths;
 const { work } = Astro.props;
 const d = work.data;
-const e = await entryOf('work', work.id);
-const all = await getEntries();
-const worksOnly = all.filter((x) => x.kind === 'work');
-const idx = worksOnly.findIndex((x) => x.id === e.id);
-const next = worksOnly[(idx + 1) % worksOnly.length]!; // 一つ古い号の記事へ（最後は最新へ戻る）
-const c = coverOf(work);
+const c = toCard(work);
+const cv = coverOf(work);
 const st = d.staffId ? getStaff(d.staffId) : undefined;
-const stPh = st ? staffPhoto(st) : undefined;
-const related = (await getRelatedWorks(work, 6)).map((r) => all.find((x) => x.kind === 'work' && x.id === r.id)!);
-// 取材メモの順：来店時の悩み → ご希望 → 切るときの判断 → 仕上がり → 翌朝の扱い → 料金が変わる条件（すべてデータから）
+const h = getHairstyle(d.hairstyle);
 const items = d.menu.map((n) => findMenuItem(n)).filter((x): x is NonNullable<typeof x> => !!x);
 const priceCond = [
   items.some((i) => i.from) && `「〜」の付いた${items.filter((i) => i.from).map((i) => i.name).join('・')}は、長さ・量で変わります。変わる場合は施術の前にお伝えします。`,
   items.some((i) => i.categoryId === 'color') && `${adjustments.longColor.label}は +¥${adjustments.longColor.amount.toLocaleString('ja-JP')}。`,
-  d.staffId && '指名する場合は指名料がかかります（指名できるスタッフのみ）。',
+  d.staffId && '指名する場合は指名料がかかります。',
 ].filter(Boolean).join('');
 const notes = [
-  d.concerns.length > 0 && { k: '来店時の悩み', v: d.concerns.map((c) => getConcern(c).label).join('／') },
+  d.concerns.length > 0 && { k: '来店時の悩み', v: d.concerns.map((x) => getConcern(x).label).join('／') },
   d.request && { k: 'ご希望', v: d.request },
   { k: '切るときの判断', v: d.judgment },
   d.finish && { k: '仕上がり', v: d.finish },
   d.care && { k: '翌朝の扱い', v: d.care },
-  priceCond && { k: '料金が変わる条件', v: priceCond },
 ].filter(Boolean) as { k: string; v: string }[];
+const related = (await getRelatedWorks(work, 4)).map(toCard);
+const all = await getWorks();
+const next = all[(all.findIndex((w) => w.id === work.id) + 1) % all.length]!;
 ---
-<Base page="work" title={d.title} folio={`No.${no(e.no)}`} description={`${d.lead}（${area.city}の美容室 TRUNK）`}>
-  <article class="ar">
-    <header class="ar__hero">
-      <div class="ar__top">
-        <p class="ar__no"><small>WORKS — {e.styleJa}</small>No.{no(e.no)}</p>
-        <p class="ar__date"><time datetime={e.date.toISOString().slice(0, 10)}>{ymd(e.date)}</time><br />{e.cats.join(' / ')}</p>
-      </div>
-      <figure class="ar__ph" data-gl-hero data-vt-hero data-cursor="view">
-        <Image src={c.src} alt={c.alt} widths={[480, 720, 960, 1280]} sizes="(min-width:1024px) 34vw, 100vw" format="webp" quality={76} loading="eager" fetchpriority="high" style={c.focus ? `object-position:${c.focus}` : undefined} />
-        {d.kind === 'sample' && <figcaption class="ar__cap">{SAMPLE_LABEL}</figcaption>}
-      </figure>
-      <Mast word={e.styleEn!} variant="page" intro class="ar__style" label={getHairstyle(d.hairstyle).label} />
-    </header>
-
-    <div class="ar__body">
-      <div class="ar__main">
-        <JP as="h1" class="ar__t" text={d.title} mode="mask" />
-        <p class="ar__lead">{d.lead}</p>
-        <ol class="notes">
-          {notes.map((n, i) => (
-            <li><span class="notes__n" aria-hidden="true">{p2(i + 1)}</span><div><p class="notes__k">{n.k}</p><p class="notes__v">{n.v}</p></div></li>
-          ))}
-        </ol>
-      </div>
-      <aside class="ar__side" aria-label="この髪型の要点">
-        <dl class="spec">
-          {st && (
-            <div style="grid-column:1/-1"><dt>STYLIST 担当</dt><dd><a class="who" href={`/staff/${st.id}`} data-r5="staff-link" data-cursor="go">{stPh && <Image src={stPh.src} alt="" widths={[96]} sizes="40px" format="webp" quality={70} />}<span>{st.name}<small>{st.role}・{st.askMe}</small></span></a></dd></div>
-          )}
-          <div><dt>STYLE 髪型</dt><dd>{getHairstyle(d.hairstyle).label}{d.design.length > 0 && <small>{d.design.join('・')}</small>}</dd></div>
-          {e.minutes && <div><dt>TIME 時間</dt><dd>{e.minutes}分ほど</dd></div>}
-          {e.price && <div style="grid-column:1/-1"><dt>PRICE 料金（税込）</dt><dd><span class="big">{e.price}</span><small>{d.menu.join(' ＋ ')}</small></dd></div>}
-        </dl>
-        <div class="cta">
-          <a class="btn" href={reserveHref} data-r5="reserve" data-magnetic><span>この髪型で予約する</span><i aria-hidden="true">↗</i></a>
-          <p>担当の指名あり・なし、どちらでも予約できます。</p>
-          <button type="button" class="note-add" data-note-add={work.id} aria-pressed="false" hidden>＋ この髪型を相談メモに入れる</button>
-        </div>
-      </aside>
+<Base page="work" title={d.title} description={`${d.lead}（${area.city}の美容室 TRUNK）`}>
+  <article class="dt">
+    <figure class="dt__ph">
+      <Image data-vt-hero src={cv.src} alt={cv.alt} widths={[480, 720, 960, 1200]} sizes="(min-width: 900px) 40vw, 92vw" format="webp" quality={78} loading="eager" fetchpriority="high" style={cv.focus ? `object-position:${cv.focus}` : undefined} />
+      {d.kind === 'sample' && <figcaption class="cap">{SAMPLE_LABEL}</figcaption>}
+    </figure>
+    <div class="dt__body">
+      <p class="dt__style"><a href={`/works#s-${d.hairstyle}`} class="hand" style="position:relative">{h.label}<i data-ink="circle" data-ink-on="first" data-ink-box="-0.2 -0.25 1.4 1.5" data-ink-tone="red" data-ink-lw="0.8"></i></a><small>{h.en}</small></p>
+      <h1>{d.title}</h1>
+      <p class="dt__lead">{d.lead}</p>
+      <dl class="facts">
+        <div><dt>担当</dt><dd>{st ? <a href={`/staff/${st.id}`} data-r5="staff-link" data-cursor="会う">{st.name}（{st.role}）</a> : '—'}</dd></div>
+        <div><dt>メニュー</dt><dd>{d.menu.join('・')}</dd></div>
+        {c.price && <div><dt>料金の目安</dt><dd><b>{c.price}</b>（税込）{c.minutes && <span>　{c.minutes}分ほど</span>}</dd></div>}
+        <div><dt>日付</dt><dd>{c.date}</dd></div>
+      </dl>
+      <ol class="memo">
+        {notes.map((n) => <li><h3>{n.k}</h3><p>{n.v}</p></li>)}
+        {priceCond && <li><h3>料金が変わる条件</h3><p>{priceCond}</p></li>}
+      </ol>
+      <p class="cta">
+        <a class="btn btn--fill" href={reserveHref} data-r5="reserve" data-magnetic data-cursor="予約">この髪型で相談する</a>
+        {st && <a href={`/staff/${st.id}`} data-r5="staff-link" class="more-l" data-cursor="会う">{st.name}について →</a>}
+        <span class="note">予約は送信されません（デモ）。</span>
+      </p>
     </div>
-
-    {related.length > 0 && (
-      <section class="drag" aria-labelledby="rel-h">
-        <div class="drag__h"><h2 id="rel-h" lang="en">NEARBY</h2><p>近い髪型 — DRAG</p></div>
-        <div class="drag__vp" data-cursor="drag">
-          <ul class="drag__tr">
-            {related.map((r) => (
-              <li class="drag__it">
-                <a href={r.href} data-r5="work-link" data-vt={`w-${r.id}`}>
-                  <span class="drag__ph" data-vt-img><Image src={r.img!.src} alt={r.img!.alt} widths={[320, 480, 640]} sizes="(min-width:1024px) 22vw, 62vw" format="webp" quality={72} style={r.img!.focus ? `object-position:${r.img!.focus}` : undefined} /></span>
-                  <span class="drag__en" lang="en">{r.styleEn}</span>
-                  <span class="drag__t">{r.title}</span>
-                  <span class="drag__m">{r.staffName}{r.price && ` / ${r.price}`}</span>
-                </a>
-              </li>
-            ))}
-          </ul>
-        </div>
-      </section>
-    )}
-
-    <a class="next" data-dark href={next.href} data-r5="work-link" data-cursor="read">
-      <span class="next__k"><span>NEXT ARTICLE</span><b>No.{no(next.no)}</b></span>
-      <span class="next__en" lang="en">{next.styleEn}</span>
-      <span class="next__t">{next.title}</span>
-    </a>
   </article>
+  {related.length > 0 && (
+    <section class="rel" aria-labelledby="rel-h">
+      <header class="sec-h"><p class="sec-k"><span>+</span>近い髪型</p><h2 id="rel-h">ほかの髪型も</h2></header>
+      <ol class="grid">{related.map((r, i) => <li><Card c={r} i={i} /></li>)}</ol>
+    </section>
+  )}
+  <a class="next" href={`/works/${next.id}`} data-r5="work-link" data-cursor="次へ"><small>次の髪型</small><span>{getHairstyle(next.data.hairstyle).label}｜{next.data.title}</span></a>
 </Base>
