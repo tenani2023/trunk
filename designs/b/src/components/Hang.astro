@@ -10,32 +10,38 @@
 import Plate from './Plate.astro';
 import { viewerData, type Plate as P } from '~/lib/plates';
 
-type Size = 'L' | 'M' | 'S';
-type Slot = { sp: [Size, 'l' | 'r' | 'c', string]; pc: [number, number, number, string] };
-const W: Record<Size, number> = { L: 1, M: 0.76, S: 0.54 };
+type Size = 'L' | 'S';
+type Slot = { sp: [Size, 'l' | 'r', string]; pc: [number, number, number, string] };
+// SP の写真の幅は 2 種類だけ：L ≒ 342px（本文幅いっぱい）・S ≒ 240px（約 0.69）
+const W: Record<Size, number> = { L: 1, S: 0.69 };
+/*
+ * 間隔も 2 段階だけ：まとまりの中 56px、まとまりの間 96px（SP）。PC は 3 点で一つのまとまり（中 64px／間 144px）。
+ * PC の 3 点は毎回ちがう組み方にする（大＋小の段の後に小、小＋大の段の後に中…）。同じ段の写真は中心線をそろえる。
+ */
+const IN = '56px', OUT = '96px', PIN = '64px', POUT = '144px';
 const patterns: Record<string, Slot[]> = {
-  // 3 枚でひと区切り。区切りの前だけ大きく空ける（SP 64 / 136px、PC 128 / 208px）
   list: [
+    // まとまり 1：大きな一枚と、それに寄りそう小さな一枚、少し下に小
     { sp: ['L', 'l', '0'], pc: [1, 12, 12, '0'] },
-    { sp: ['S', 'r', 'var(--v8)'], pc: [17, 6, 12, '0'] },
-    { sp: ['M', 'l', 'var(--v8)'], pc: [7, 9, 9, 'var(--v13)'] },
-    { sp: ['S', 'c', 'calc(var(--v13) + 32px)'], pc: [2, 6, 12, 'var(--v21)'] },
-    { sp: ['L', 'l', 'var(--v8)'], pc: [11, 12, 12, 'var(--v21)'] },
-    { sp: ['M', 'r', 'var(--v8)'], pc: [14, 9, 9, 'var(--v13)'] },
+    { sp: ['S', 'r', IN], pc: [16, 7, 12, '0'] },
+    { sp: ['S', 'l', IN], pc: [8, 7, 7, PIN] },
+    // まとまり 2：小さな一枚から入り、大きな一枚で受ける、最後に中
+    { sp: ['S', 'r', OUT], pc: [3, 7, 12, POUT] },
+    { sp: ['L', 'l', IN], pc: [12, 12, 12, POUT] },
+    { sp: ['S', 'l', IN], pc: [5, 9, 9, PIN] },
   ],
   top: [
     { sp: ['L', 'l', '0'], pc: [1, 12, 12, '0'] },
-    { sp: ['S', 'r', 'var(--v8)'], pc: [17, 6, 12, '0'] },
-    { sp: ['M', 'l', 'var(--v8)'], pc: [7, 9, 9, 'var(--v13)'] },
-    { sp: ['S', 'c', 'calc(var(--v13) + 32px)'], pc: [2, 6, 12, 'var(--v21)'] },
-    { sp: ['L', 'l', 'var(--v8)'], pc: [11, 12, 12, 'var(--v21)'] },
-    { sp: ['M', 'r', 'var(--v8)'], pc: [14, 9, 9, 'var(--v13)'] },
+    { sp: ['S', 'r', IN], pc: [16, 7, 12, '0'] },
+    { sp: ['S', 'l', IN], pc: [8, 7, 7, PIN] },
+    { sp: ['S', 'r', OUT], pc: [3, 7, 12, POUT] },
+    { sp: ['L', 'l', IN], pc: [12, 12, 12, POUT] },
+    { sp: ['S', 'l', IN], pc: [5, 9, 9, PIN] },
   ],
-  // 関連：3 枚（M・S・S。PC は 9 + 6 + 6）
   related: [
-    { sp: ['M', 'l', '0'], pc: [1, 9, 9, '0'] },
-    { sp: ['S', 'r', 'var(--v3)'], pc: [11, 6, 9, '0'] },
-    { sp: ['S', 'l', 'var(--v3)'], pc: [19, 6, 9, '0'] },
+    { sp: ['S', 'l', '0'], pc: [1, 9, 9, '0'] },
+    { sp: ['S', 'r', IN], pc: [11, 6, 9, '0'] },
+    { sp: ['S', 'l', IN], pc: [19, 6, 9, '0'] },
   ],
 };
 interface Props { plates: P[]; group: string; pattern?: keyof typeof patterns; eagerFirst?: number; indexOffset?: number; emit?: boolean }
@@ -43,9 +49,8 @@ const { plates, group, pattern = 'list', eagerFirst = 0, indexOffset = 0, emit =
 const slots = patterns[pattern]!;
 const vars = (s: Slot) => {
   const [size, al, sv] = s.sp;
-  const ml = al === 'l' ? '0' : al === 'r' ? 'auto' : `calc((1 - ${W[size]}) * 50%)`;
-  // 小さな写真でもラベルは 240px 以上。右寄せの写真ではラベルを左へ伸ばす
-  const cap = al === 'r' ? 'calc(100% - max(100%, 240px))' : al === 'c' ? 'calc((100% - max(100%, 240px)) / 2)' : '0';
+  const ml = al === 'l' ? '0' : 'auto';
+  const cap = '0';
   return `--sw:${W[size] * 100}%;--sml:${ml};--capml:${cap};--sv:${sv};--pc:${s.pc[0]};--ps:${s.pc[1]};--pm:${s.pc[2]};--pv:${s.pc[3]}`;
 };
 const sizesOf = (s: Slot) => `(min-width: 768px) calc((100vw - 9vw) * ${s.pc[1]} / 24), calc((100vw - 40px) * ${W[s.sp[0]]})`;

@@ -188,6 +188,8 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
   .plate__cap .t-no { padding-top: 0; }
   .plate__cap > * { grid-column: 1 !important; }
 }
+.plate__cap--plain { grid-template-columns: 1fr; }
+.plate__cap--plain > * { grid-column: 1 !important; }
 .plate__meta .sep { margin-inline: 0.5em; color: var(--ink-3); }
 .plate__meta > span:not(.sep), .nw { white-space: nowrap; }
 @media (hover: hover) {

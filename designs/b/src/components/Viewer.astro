@@ -81,12 +81,12 @@
   }
 
   /* 開閉の段階（script が付け外し） */
-  .vw__bg { opacity: 0; transition: opacity var(--t-reveal) var(--ease); }
+  .vw__bg { opacity: 0; transition: opacity 0.24s var(--ease); }
   .vw:global(.is-open) .vw__bg { opacity: 1; }
   /* 「閉じる」の帯は最初から見せる（待たせない）。説明だけ写真に続いて現れる */
-  .vw__side { opacity: 0; transform: translateY(8px); transition: opacity var(--t-reveal) var(--ease), transform var(--t-reveal) var(--ease); }
-  .vw:global(.is-open) .vw__side { opacity: 1; transform: none; transition-delay: 0.35s; }
-  .vw:global(.is-closing) .vw__side, .vw:global(.is-closing) .vw__bar { opacity: 0; transition: opacity var(--t-hover) var(--ease); }
+  .vw__side { opacity: 0; transform: translateY(6px); transition: opacity 0.24s var(--ease), transform 0.24s var(--ease); }
+  .vw:global(.is-open) .vw__side { opacity: 1; transform: none; transition-delay: 0.08s; }
+  .vw:global(.is-closing) .vw__side, .vw:global(.is-closing) .vw__bar { opacity: 0; transition: opacity 0.16s var(--ease); }
   .vw__close { font-size: 14px; }
   .vw__info { transition: opacity var(--t-reveal) var(--ease); }
   .vw:global(.is-open) .vw__info:global(.is-swap) { opacity: 0; transition: opacity var(--t-hover) var(--ease); }
