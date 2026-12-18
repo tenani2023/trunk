@@ -1,18 +1,21 @@
 ---
 /**
- * 下層ページの冒頭 = 断ち切りのフレーム（SP 16:9／PC 2.39:1、縁はぼかさない）＋ 中央揃えのタイトルカード。
- * トップの FV と同じ一つの仕掛けを、すべてのページの始まりに使う。
+ * 下層ページの冒頭。トップと同じ文法: フレーム（SP 16:9／PC 2.39:1）＋ 3 コマの絵コンテ ＋ タイトルカード。
+ * 01 はそのページの主題、02 手元、03 店の引き（既定。ページごとに差し替え可）。比率とキャプションの位置はどこでも同じ。
  */
-import { Image } from 'astro:assets';
+import Storyboard from './Storyboard.astro';
 import type { MediaR5 } from '@/data/media-r5';
-interface Props { media: MediaR5; pre: string; title: string; caption?: string; focus?: string }
-const { media, pre, title, caption = 'イメージ写真', focus } = Astro.props;
+import { mediaR5ByKey as M } from '@/data/media-r5';
+interface Props { media: MediaR5; pre: string; title: string; caption?: string; focus?: string; label?: string; cut2?: MediaR5; cut3?: MediaR5 }
+const { media, pre, title, caption = 'イメージ写真', focus, label = 'このページ', cut2 = M['detail-cut']!, cut3 = M['space-mirror']! } = Astro.props;
+const cuts = [
+  { src: media.src, alt: media.alt, focus: focus ?? media.focus, label },
+  { src: cut2.src, alt: cut2.alt, focus: cut2.focus, label: '手元' },
+  { src: cut3.src, alt: cut3.alt, focus: cut3.focus, label: '店の引き' },
+];
 ---
 <header class="ph">
-  <figure class="ph-fr">
-    <Image src={media.src} alt={media.alt} widths={[640, 960, 1440, 1920]} sizes="100vw" loading="eager" fetchpriority="high" quality={80} style={`object-position:${focus ?? media.focus}`} />
-    <figcaption class="ph-cap">{caption}</figcaption>
-  </figure>
+  <Storyboard class="ph-sb" eager cuts={cuts} caption={caption} />
   <div class="ph-card">
     <p class="la ph-pre">{pre}</p>
     <h1 class="ph-h">{title}</h1>
@@ -21,16 +24,15 @@ const { media, pre, title, caption = 'イメージ写真', focus } = Astro.props
 </header>
 <style>
   .ph { padding-top: var(--hdr); }
-  .ph-fr { position: relative; margin: 0; aspect-ratio: 16 / 9; overflow: hidden; background: #cfd2d4; }
-  .ph-fr :global(img) { width: 100%; height: 100%; object-fit: cover; }
-  .ph-cap { position: absolute; right: 10px; bottom: 8px; font-size: 10.5px; color: rgba(255,255,255,.9); text-shadow: 0 0 6px rgba(0,0,0,.4); }
-  .ph-card { padding: 36px var(--pad) 8px; display: grid; justify-items: center; text-align: center; gap: 8px; }
+  .ph :global(.ph-sb .sb-frame) { aspect-ratio: 16 / 9; }
+  .ph :global(.ph-sb .sb-strip) { padding: 14px var(--pad) 0; }
+  .ph-card { padding: 28px var(--pad) 8px; display: grid; justify-items: center; text-align: center; gap: 8px; }
   .ph-pre { font-size: 16px; color: var(--mute); letter-spacing: 0.04em; }
-  .ph-h { font-weight: 500; font-size: clamp(24px, 6.6vw, 40px); letter-spacing: 0.2em; margin-right: -0.2em; line-height: 1.5; }
+  .ph-h { font-weight: 500; font-size: clamp(24px, 6.6vw, 40px); letter-spacing: 0.16em; margin-right: -0.16em; line-height: 1.5; }
   .ph-card :global(p:not(.ph-pre)) { max-width: 32em; }
   @media (min-width: 1024px) {
-    .ph { padding-top: var(--hdr); }
-    .ph-fr { aspect-ratio: 2.39; max-height: calc(100svh - var(--hdr) - 180px); width: 100%; }
-    .ph-card { padding: 44px 8vw 8px; }
+    .ph :global(.ph-sb .sb-frame) { aspect-ratio: 2.39; max-height: calc(100svh - var(--hdr) - 220px); width: 100%; }
+    .ph :global(.ph-sb .sb-strip) { padding: 16px 8vw 0; }
+    .ph-card { padding: 36px 8vw 8px; }
   }
 </style>

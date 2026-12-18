@@ -38,3 +38,6 @@ export const chapters = [
 
 /** 事例の場面番号（新しい順の通し番号、2 桁） */
 export const sceneNo = (i: number) => String(i + 1).padStart(2, '0');
+
+/** 店舗情報が確定済みか（確定前の伏せ字は画面に出さない） */
+export const isConfirmed = (c: { status: string }) => c.status === 'confirmed';

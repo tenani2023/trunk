@@ -11,11 +11,11 @@ const counts = Object.fromEntries(await Promise.all(staff.map(async (s) => [s.id
 const tones = ['morning', 'noon', 'afternoon', 'dusk'] as const;
 const times = ['09:30', '12:00', '15:00', '17:30'];
 ---
-<Base title="スタッフ" description="草津の美容室 TRUNK のスタッフ 4 人。それぞれの得意なことと、相談してほしいこと。（デモプロフィール）" tone="morning">
+<Base title="スタッフ" description="草津の美容室 TRUNK のスタッフ 4 人。それぞれの得意なことと、相談してほしいこと。" tone="morning">
   <section class="head" data-tone="morning" data-time="08:30" data-word="キャスト">
-    <PageHead media={M['detail-comb-light']!} pre="Cast" title="スタッフ" focus="50% 45%">
+    <PageHead label="手元" cut2={M['detail-tools']!} media={M['detail-comb-light']!} pre="Cast" title="スタッフ" focus="50% 45%">
       <p class="lede">スタイリスト 3 人とアシスタント 1 人。この四人で店を開けています。</p>
-      <p class="small">名前・紹介は仮のもので、写真はデモ用のプロフィール写真です。実在のスタッフではありません。</p>
+      <p class="small">写真はイメージです（実在のスタッフではありません）。</p>
     </PageHead>
   </section>
   {staff.map((s, i) => {

@@ -153,6 +153,25 @@ if (canPlay()) {
   matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', (e) => { if (e.matches) videos.forEach((v) => v.pause()); });
 }
 
+// ---------- 2b. 絵コンテ（カットの切り替え） ----------
+for (const board of document.querySelectorAll<HTMLElement>('[data-board]')) {
+  const cuts = [...board.querySelectorAll<HTMLElement>('[data-cut]')];
+  const btns = [...board.querySelectorAll<HTMLButtonElement>('[data-cut-btn]')];
+  let timer = 0;
+  const show = (i: number) => {
+    cuts.forEach((c, k) => c.classList.toggle('is-on', k === i));
+    btns.forEach((b, k) => { b.classList.toggle('is-on', k === i); b.setAttribute('aria-pressed', String(k === i)); });
+  };
+  btns.forEach((b, i) => b.addEventListener('click', () => { clearTimeout(timer); show(i); }));
+  // 自動: 01 → 02 → 03 → 01 で止まる（各 3.5 秒）。動きを減らす設定・データ節約では動かさない
+  if (board.dataset.auto && canPlay()) {
+    const seq = [1, 2, 0];
+    let k = 0;
+    const next = () => { show(seq[k]!); k += 1; if (k < seq.length) timer = window.setTimeout(next, 3500); };
+    timer = window.setTimeout(next, 3500);
+  }
+}
+
 // ---------- 3. 溶明 ----------
 // 3 周目: 文字や写真を溶明させない（場面はカットでつなぐ）。[data-reveal] は最初から表示
 const reveals = document.querySelectorAll<HTMLElement>('[data-reveal]');

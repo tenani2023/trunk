@@ -4,6 +4,7 @@
  */
 import Base from '../../layouts/Base.astro';
 import Photo from '../../components/Photo.astro';
+import Storyboard from '../../components/Storyboard.astro';
 import { mediaR5ByKey as M } from '@/data/media-r5';
 import { staff } from '@/data/staff';
 import { reserveHref } from '@/data/site';
@@ -25,10 +26,13 @@ const no = (id: string) => String(all.findIndex((w) => w.id === id) + 1).padStar
 ---
 <Base title={d.title} description={d.answer} tone="night">
   <article>
-    <figure class="jfr" data-tone="night" data-time="21:10" data-word="閉店後">
-       <Photo class="jfr-ph" src={M['detail-comb-part']!.src} alt={M['detail-comb-part']!.alt} focus="50% 48%" sizes="100vw" eager widths={[640, 960, 1440, 1920]} />
-      <figcaption class="jfr-cap">イメージ写真</figcaption>
-    </figure>
+    <div class="jfr" data-tone="night" data-time="21:10" data-word="閉店後">
+      <Storyboard class="j-sb" eager caption="イメージ写真" cuts={[
+        { src: (rel[0] ? coverOf(rel[0]).src : M['style-bob-01']!.src), alt: (rel[0] ? coverOf(rel[0]).alt : M['style-bob-01']!.alt), focus: '50% 30%', label: '髪の寄り' },
+        { src: M['detail-comb-part']!.src, alt: M['detail-comb-part']!.alt, focus: '50% 48%', label: '手元' },
+        { src: M['space-mirror']!.src, alt: M['space-mirror']!.alt, focus: '50% 58%', label: '店の引き' },
+      ]} />
+    </div>
     <header class="head" data-tone="night" data-time="21:10" data-word="閉店後">
       <p class="slate h-slate"><b>Note</b><span class="la">{formatDate(d.date)}</span><span class="jp">{d.topics.map(journalTopicLabel).join('・')}</span></p>
       <h1 class="h-t">{d.title}</h1>
@@ -36,7 +40,6 @@ const no = (id: string) => String(all.findIndex((w) => w.id === id) + 1).padStar
         <p class="label">短い答え</p>
         <p class="ans">{d.answer}</p>
         <p class="by"><span class="la">Written by</span> {author?.name ?? '—'}{reviewer && reviewer.id !== author?.id ? <><span class="la"> / checked by</span> {reviewer.name}</> : null}</p>
-        {d.isDemo && <p class="small">紙面サンプルです（内容は仮のもので、実際の相談の集計ではありません）。</p>}
       </div>
     </header>
 
@@ -65,7 +68,7 @@ const no = (id: string) => String(all.findIndex((w) => w.id === id) + 1).padStar
     {menuRel.length > 0 && (
       <dl class="mr">
         {menuRel.map((x) => <div><dt>{x.n}</dt><dd class="la">{formatYen(x.i!)}</dd></div>)}
-        <p class="small">税込・仮の料金です。</p>
+        <p class="small">税込。</p>
       </dl>
     )}
     <p><a class="cue" href={reserveHref} data-r5="reserve">{author ? `${author.name.split(' ')[0]}さんに相談する` : '予約について'}<span class="la">Reserve</span><span class="arr" aria-hidden="true">→</span></a></p>
@@ -78,7 +81,8 @@ const no = (id: string) => String(all.findIndex((w) => w.id === id) + 1).padStar
 
 <style>
   .jfr { position: relative; margin: 0; padding-top: var(--hdr); }
-  :global(.jfr-ph) { aspect-ratio: 16 / 9; }
+  .jfr :global(.j-sb .sb-frame) { aspect-ratio: 16 / 9; }
+  .jfr :global(.j-sb .sb-strip) { padding: 12px var(--pad) 0; }
   .jfr-cap { position: absolute; right: 10px; bottom: 8px; z-index: 3; font-size: 10.5px; color: rgba(255,255,255,.9); text-shadow: 0 0 6px rgba(0,0,0,.4); }
   .head { padding: 40px var(--pad) 48px; display: grid; gap: 28px; }
   .h-slate { grid-column: 1 / -1; }
@@ -111,7 +115,8 @@ const no = (id: string) => String(all.findIndex((w) => w.id === id) + 1).padStar
   .others .la { font-size: 14px; color: var(--mute); }
   @media (min-width: 1024px) {
     .jfr { padding-top: var(--hdr); }
-    :global(.jfr-ph) { aspect-ratio: 2.39; max-height: calc(100svh - var(--hdr) - 160px); width: 100%; }
+    .jfr :global(.j-sb .sb-frame) { aspect-ratio: 2.39; max-height: calc(100svh - var(--hdr) - 220px); }
+    .jfr :global(.j-sb .sb-strip) { padding: 14px 8vw 0; }
     .head { padding: 56px 8vw 56px; grid-template-columns: repeat(12, 1fr); column-gap: 2vw; }
     .h-slate, .h-t { grid-column: 2 / 11; }
     .h-ans { grid-column: 4 / 10; }

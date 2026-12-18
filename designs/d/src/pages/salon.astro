@@ -5,12 +5,13 @@ import Photo from '../components/Photo.astro';
 import { brand, area, location, hours, contact, reserveHref } from '@/data/site';
 import { mediaR5ByKey as M } from '@/data/media-r5';
 const a = M['space-chairs']!, b = M['space-floor-light']!;
+import { isConfirmed } from '~/lib/film';
 ---
-<Base title="サロン・アクセス" description={`${area.pref}${area.city}の美容室 TRUNK の場所・営業時間（仮の情報）。`} tone="morning">
+<Base title="サロン・アクセス" description={`${area.pref}${area.city}の美容室 TRUNK の場所・営業時間。`} tone="morning">
   <section class="head" data-tone="morning" data-time="09:00" data-word="サロン">
-    <PageHead media={M['space-shoji']!} pre="Location" title="サロン・アクセス" caption="空間イメージ（店内ではありません）" focus="45% 55%">
+    <PageHead label="店の光" cut3={M['space-chairs']!} media={M['space-shoji']!} pre="Location" title="サロン・アクセス" caption="空間イメージ（店内ではありません）" focus="45% 55%">
     <p class="lede">{brand.concept[1]}</p>
-    <p class="small">琵琶湖の東、{area.region}の{area.city}。{area.nearby.join('・')}からも通いやすい場所を予定しています（住所は仮）。</p>
+    <p class="small">琵琶湖の東、{area.region}の{area.city}。{area.nearby.join('・')}からも通いやすい場所を予定しています。</p>
     </PageHead>
   </section>
   <section class="pics" data-tone="afternoon" data-time="14:30" data-word="午後">
@@ -23,12 +24,12 @@ const a = M['space-chairs']!, b = M['space-floor-light']!;
       <div><dt>営業時間</dt><dd>平日 {hours.weekdays.value}<br />土日祝 {hours.weekends.value}</dd></div>
       <div><dt>最終受付</dt><dd>{hours.lastEntry.value}</dd></div>
       <div><dt>定休日</dt><dd>{hours.closed.value}</dd></div>
-      <div><dt>住所</dt><dd>{location.postal.value}<br />{location.address.value}</dd></div>
-      <div><dt>アクセス</dt><dd>{location.access.value}</dd></div>
-      <div><dt>電話</dt><dd>{contact.phoneDisplay.value}</dd></div>
+      <div><dt>住所</dt><dd>{isConfirmed(location.address) ? <>{location.postal.value}<br />{location.address.value}</> : `${area.pref}${area.city}`}</dd></div>
+      {isConfirmed(location.access) && <div><dt>アクセス</dt><dd>{location.access.value}</dd></div>}
+      {contact.phone && <div><dt>電話</dt><dd>{contact.phoneDisplay.value}</dd></div>}
       <div><dt>お支払い</dt><dd>{contact.payment.value.join('・')}</dd></div>
     </dl>
-    <p class="small c">すべて仮の情報です。地図は住所が決まってから掲載します。</p>
+    <p class="small c">地図は、所在地の確定後に掲載します。</p>
     <p class="c"><a class="cue" href={reserveHref} data-r5="reserve">予約について<span class="la">Reserve</span><span class="arr" aria-hidden="true">→</span></a></p>
   </section>
 </Base>

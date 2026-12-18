@@ -17,16 +17,16 @@ const hasSample = works.some((w) => w.data.kind === 'sample');
 ---
 <Base title="施術事例" description="草津の美容室 TRUNK の施術事例（現在はスタイルイメージ）。ショート・ボブ・ミディアム・ロング・メンズを、一日の時刻に沿って並べています。" tone="dawn">
   <section class="head" data-tone="dawn" data-time="08:00" data-word="場面集">
-    <PageHead media={M['hero-short-wide']!} pre="Scenes" title="ヘアスタイル" focus="50% 38%">
+    <PageHead label="髪の寄り" media={M['hero-short-wide']!} pre="Scenes" title="ヘアスタイル" focus="50% 38%">
       <p class="lede">ショートからメンズまで {works.length} 件。髪型ごとに並べています。</p>
       {hasSample && <p class="small">{SAMPLE_LABEL}。素材写真による見本で、TRUNK のお客様・施術ではありません。</p>}
     </PageHead>
     <nav class="jump" aria-label="髪型で探す">
-      {reels.map((r, i) => <a href={`#${r.id}`}>{r.label}<span class="cnt">{r.works.length}件</span></a>)}
+      {reels.map((r) => <a href={`#${r.id}`}>{r.label}<span class="cnt">{r.works.length}件</span></a>)}
     </nav>
   </section>
 
-  {reels.map((r, ri) => (
+  {reels.map((r) => (
     <section class="reel" id={r.id} data-tone={r.tone} data-time={r.time} data-word={r.word} aria-labelledby={`h-${r.id}`}>
       <header class="r-head">
         <p class="slate">{r.time}</p>
