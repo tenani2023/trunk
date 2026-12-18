@@ -18,7 +18,6 @@
     <div class="vw__side" data-vw-side>
       <div class="vw__info" data-vw-info>
         <div class="vw__head">
-          <p class="t-no vw__no" data-vw-no></p>
           <h2 class="vw__title" id="vw-title" data-vw-title></h2>
           <p class="vw__sample t-label" data-vw-sample></p>
         </div>
@@ -56,6 +55,7 @@
   .vw__side { flex: none; padding: var(--v3) var(--m) max(var(--v2), env(safe-area-inset-bottom)); display: grid; gap: var(--v2); }
   .vw__info { display: grid; gap: var(--v2); }
   .vw__head { display: grid; grid-template-columns: var(--ind) 1fr; }
+  .vw__head > * { grid-column: 2; }
   .vw__no { padding-top: 0.45em; }
   .vw__title { font-size: 16px; line-height: 1.65; letter-spacing: 0.04em; font-weight: 500; }
   .vw__sample { grid-column: 2; }
@@ -67,7 +67,7 @@
   .vw__nav { display: flex; justify-content: space-between; }
   .vw__nav button { min-height: 44px; min-width: 44px; padding: 0 4px; }
   .vw__close { min-height: 44px; }
-  .vw__tax { display: block; color: var(--ink-3); }
+  .vw__tax { display: block; color: var(--ink-2); font-size: 12.5px; }
   .vw__nav button:disabled { opacity: 0.3; cursor: default; }
 
   @media (min-width: 900px) {

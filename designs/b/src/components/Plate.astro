@@ -43,6 +43,6 @@ const { plate: p, group, index, sizes, eager = false, style, delay = 0 } = Astro
   <span class="plate__cap">
     <span class="t-no">{p.no}</span>
     <span class="plate__title">{p.title}</span>
-    {(p.treatment || p.sample) && <span class="plate__meta"><span>{p.treatment}</span>{p.staffName && <><span class="sep">/</span><span>{p.staffName}</span></>}{p.sample && <><span class="sep">/</span><span>イメージ</span></>}</span>}
+    {(p.treatment || p.sample) && <span class="plate__meta">{p.sample && <><span>イメージ</span><span class="sep">/</span></>}<span>{p.treatment}</span>{p.staffName && <><span class="sep">/</span><span>担当 {p.staffName}</span></>}</span>}
   </span>
 </a>
