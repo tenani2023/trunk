@@ -27,7 +27,7 @@ const h2s = headings.filter((h) => h.depth === 2);
 ---
 <Base title={d.title} description={d.answer} current="/journal">
   <article class="ja page">
-    <nav class="wd-crumb lbl" aria-label="現在地"><a href="/journal">読み物</a> / <span>No.{pad(no)}</span></nav>
+    <nav class="wd-crumb lbl" aria-label="現在地"><a href="/journal">コラム</a> / <span>No.{pad(no)}</span></nav>
     <header class="ja-hd">
       <h1 class="ja-title jp-h">{d.title}</h1>
       <div class="ja-meta">
@@ -38,11 +38,10 @@ const h2s = headings.filter((h) => h.depth === 2);
           {author && <div><dt>執筆</dt><dd><a href={`/staff/${author.id}`} data-r5="staff-link">{author.name}</a></dd></div>}
           {reviewer && <div><dt>確認</dt><dd>{reviewer.name}</dd></div>}
         </dl>
-        {d.isDemo && <p class="sample">紙面の見本（デモ）です。</p>}
       </div>
     </header>
 
-    <p class="ja-answer jp-h"><span class="lbl">先に答えを</span>{d.answer}</p>
+    <p class="ja-answer"><span class="lbl">先に答えを</span>{d.answer}</p>
 
     <div class="ja-body">
       {h2s.length > 1 && (
@@ -56,17 +55,17 @@ const h2s = headings.filter((h) => h.depth === 2);
         {author && ap && (
           <a class="ja-author" href={`/staff/${author.id}`} data-r5="staff-link">
             <span class="plate__frame"><Image src={ap.src} alt={ap.alt} widths={[160, 320]} sizes="88px" style={`object-position:${ap.focus}`} /></span>
-            <span><span class="lbl">執筆</span><span class="jp-h">{author.name}</span><span class="small">{author.role}</span></span>
+            <span><span class="lbl">執筆</span><span class="ja-author__n">{author.name}</span><span class="small">{author.role}</span></span>
           </a>
         )}
         {menuRows.length > 0 && (
           <div class="ja-menu">
-            <p class="lbl">関連するメニュー（税込・仮）</p>
+            <p class="lbl">関連するメニュー（税込）</p>
             <table class="spec"><tbody>{menuRows.map((m) => <tr><th scope="row">{m!.name}</th><td class="num">{formatYen(m!)}</td></tr>)}</tbody></table>
           </div>
         )}
         <a class="shop__res" href={reserveHref} data-r5="reserve">
-          <span class="t jp-h">この相談をする</span>
+          <span class="t">この相談をする</span>
           <i aria-hidden="true">→</i>
         </a>
       </aside>

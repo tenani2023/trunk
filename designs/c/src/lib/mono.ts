@@ -3,6 +3,7 @@
 import { getWorks, workPrice, workMinutes, formatYen, type Work } from '@/lib/works';
 import { getTreatment, getHairstyle, SAMPLE_LABEL } from '@/data/works';
 import { getStaff } from '@/data/staff';
+import { location, area, contact } from '@/data/site';
 
 export const pad = (n: number, w = 2) => String(n).padStart(w, '0');
 
@@ -46,3 +47,12 @@ export const sections = [
   { href: '/journal', jp: 'コラム', sub: '相談でよく聞かれること', n: '04' },
   { href: '/salon', jp: 'アクセス', sub: '場所と営業時間', n: '05' },
 ];
+
+/** 第5版：伏せ字（○○・000）の店舗情報は、伏せ字のまま見せず「公開準備中」と書く（共有データは変えない） */
+const ph = (v: string) => /○|〇|000/.test(v);
+export const shop = {
+  postal: ph(location.postal.value) ? '' : location.postal.value,
+  address: ph(location.address.value) ? `${area.pref}${area.city}（所在地の詳細は公開準備中）` : location.address.value,
+  access: ph(location.access.value) ? '最寄り駅と道順は公開準備中' : location.access.value,
+  phone: ph(contact.phoneDisplay.value) ? '公開準備中' : contact.phoneDisplay.value,
+};

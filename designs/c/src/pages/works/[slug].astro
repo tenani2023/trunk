@@ -2,12 +2,10 @@
 import Base from '../../layouts/Base.astro';
 import Plate from '../../components/Plate.astro';
 import TitleBlock from '../../components/TitleBlock.astro';
-import SpecList from '../../components/SpecList.astro';
 import { Image } from 'astro:assets';
-import { getWorks, coverOf, getRelatedWorks, findMenuItem, formatYen } from '@/lib/works';
-import { getHairstyle, getTreatment, getConcern, SAMPLE_LABEL } from '@/data/works';
+import { getWorks, coverOf, getRelatedWorks, findMenuItem, formatYen, workPrice, workMinutes } from '@/lib/works';
+import { getHairstyle, getConcern, SAMPLE_LABEL } from '@/data/works';
 import { getStaff } from '@/data/staff';
-import { staffPhoto } from '@/data/r5';
 import { reserveHref } from '@/data/site';
 import { plateNo } from '../../lib/mono';
 import type { GetStaticPaths } from 'astro';
@@ -18,13 +16,14 @@ const d = work.data;
 const no = await plateNo(work);
 const c = coverOf(work);
 const st = d.staffId ? getStaff(d.staffId) : undefined;
-const sp = st ? staffPhoto(st) : undefined;
 const related = await getRelatedWorks(work, 3);
 const all = await getWorks();
 const byNo = await Promise.all(all.map(async (w) => ({ w, n: +(await plateNo(w)) })));
 const prev = byNo.find((x) => x.n === +no - 1)?.w;
 const next = byNo.find((x) => x.n === +no + 1)?.w;
 const menuRows = d.menu.map((m) => findMenuItem(m)).filter(Boolean);
+const price = workPrice(work);
+const minutes = workMinutes(work);
 const notes = [
   { k: '判断', en: 'Decision', v: d.judgment },
   d.finish ? { k: '仕上がり', en: 'Finish', v: d.finish } : null,
@@ -45,59 +44,35 @@ const notes = [
       <div class="wd-tb">
         <p class="wd-len lbl"><span class="pl">Pl.{no}</span>　{getHairstyle(d.hairstyle).label}{d.design.length > 0 && `・${d.design.join('・')}`}</p>
         <TitleBlock work={work} heading="h1" />
-        <SpecList work={work} keys={['施術', '時間', '料金', '担当']} />
+        <!-- 第5版：細かな情報を一つの表に。そのすぐ下に相談の入口 -->
+        <table class="wd-table">
+          <caption class="sr">このスタイルの施術・時間・料金・担当</caption>
+          <tbody>
+            {menuRows.length > 0 && <tr><th scope="row">施術</th><td>{menuRows.map((m) => <span class="wd-table__m">{m!.name}<span>{formatYen(m!)}</span></span>)}</td></tr>}
+            {minutes && <tr><th scope="row">時間</th><td>約{minutes}分</td></tr>}
+            {price && <tr><th scope="row">料金</th><td class="wd-table__p">{formatYen(price)}<small>税込</small></td></tr>}
+            {st && <tr><th scope="row">担当</th><td><a href={`/staff/${st.id}`} data-r5="staff-link">{st.name}</a><small>{st.role}</small></td></tr>}
+            {d.concerns.length > 0 && <tr><th scope="row">相談の例</th><td>{d.concerns.map((x) => getConcern(x).label).join('／')}</td></tr>}
+          </tbody>
+        </table>
+        <a class="shop__res wd-res" href={reserveHref} data-r5="reserve">
+          <span class="t">この髪型を相談する</span>
+          <span class="small">予約の窓口と、はじめての方へのご案内</span>
+          <i aria-hidden="true">→</i>
+        </a>
       </div>
     </div>
 
     <section class="wd-notes" aria-label="つくり方の記録">
       {notes.map((n, i) => (
         <div class="wd-note" data-rv style={`--d:${i}`}>
-          <p class="wd-note__k"><span class="jp-h">{n.k}</span></p>
+          <p class="wd-note__k"><b>{n.k}</b></p>
           <p class="wd-note__v">{n.v}</p>
         </div>
       ))}
-      {(d.concerns.length > 0 || d.design.length > 0) && (
-        <div class="wd-note wd-note--tags" data-rv style="--d:3">
-          <p class="wd-note__k"><span class="jp-h">こんな相談に</span></p>
-          <ul class="wd-tags">
-            {d.concerns.map((x) => <li>{getConcern(x).label}</li>)}
-            {d.treatments.map((t) => <li>{getTreatment(t).label}</li>)}
-          </ul>
-        </div>
-      )}
     </section>
 
-    {menuRows.length > 0 && (
-      <section class="wd-menu" aria-labelledby="wd-menu-h">
-        <h2 class="lbl" id="wd-menu-h">施術の内訳（税込・仮の料金）</h2>
-        <table class="spec">
-          <tbody>
-            {menuRows.map((m) => <tr><th scope="row">{m!.name}</th><td class="num">{m!.minutes ? `${m!.minutes}分` : ''}</td><td class="num">{formatYen(m!)}</td></tr>)}
-          </tbody>
-        </table>
-      </section>
-    )}
-
-    {st && sp && (
-      <section class="wd-by" aria-labelledby="wd-by-h">
-        <a class="wd-by__a" href={`/staff/${st.id}`} data-r5="staff-link">
-          <span class="plate__frame wd-by__ph"><Image src={sp.src} alt={sp.alt} widths={[200, 400]} sizes="120px" style={`object-position:${sp.focus}`} /></span>
-          <span class="wd-by__t">
-            <span class="lbl">担当</span>
-            <span class="jp-h wd-by__n" id="wd-by-h">{st.name}</span>
-            <span class="small">{st.tagline}</span>
-            <span class="small">デモ用プロフィール（実在のスタッフではありません）</span>
-          </span>
-        </a>
-        <a class="shop__res wd-res" href={reserveHref} data-r5="reserve">
-                    <span class="t jp-h">この髪型を相談する</span>
-          <span class="small">予約の窓口と、はじめての方へのご案内。</span>
-          <i aria-hidden="true">→</i>
-        </a>
-      </section>
-    )}
-
-    <nav class="wd-pn" aria-label="前後の図版">
+    <nav class="wd-pn" aria-label="前後のスタイル">
       {prev ? <a href={`/works/${prev.id}`} class="wd-pn__p"><span class="lbl">← 前</span><span class="t">{prev.data.title}</span></a> : <span></span>}
       {next ? <a href={`/works/${next.id}`} class="wd-pn__n"><span class="lbl">次 →</span><span class="t">{next.data.title}</span></a> : <span></span>}
     </nav>
@@ -105,7 +80,7 @@ const notes = [
     {related.length > 0 && (
       <section class="wd-rel" aria-labelledby="wd-rel-h">
         <h2 class="jp-h wd-rel__h" id="wd-rel-h">近いスタイル</h2>
-        <p class="sample wd-rel__note">{SAMPLE_LABEL}（掲載中の写真はすべてデモです）</p>
+        <p class="sample wd-rel__note">{SAMPLE_LABEL}</p>
         <div class="wd-rel__g">
           {related.map((w, i) => <Plate work={w} class={`r${i}`} sizes="(min-width: 1024px) 22vw, 44vw" />)}
         </div>
@@ -122,7 +97,15 @@ const notes = [
   .wd-tb { display: grid; gap: 10px; margin-top: 28px; }
   .wd-tb .tb__name { font-size: 24px; }
   .wd-tb .tb__lead { font-size: 15.5px; color: var(--ink); }
-  .wd-tb .spec-list { grid-template-columns: repeat(2, auto); margin-top: 8px; }
+  .wd-table { width: 100%; margin-top: 10px; border-collapse: collapse; border-top: 1px solid var(--ink); font-size: 14px; line-height: 1.7; }
+  .wd-table th { width: 5.2em; padding: 10px 0; border-bottom: 1px solid var(--rule); text-align: left; vertical-align: top; font-weight: 400; font-size: 12.5px; color: var(--ink-2); }
+  .wd-table td { padding: 10px 0; border-bottom: 1px solid var(--rule); font-variant-numeric: tabular-nums; }
+  .wd-table small { margin-left: 8px; font-size: 12px; color: var(--ink-2); }
+  .wd-table a { border-bottom: 1px solid var(--rule); }
+  .wd-table__m { display: flex; justify-content: space-between; gap: 12px; }
+  .wd-table__m span { color: var(--ink-2); }
+  .wd-table__p { font-size: 17px; }
+  .wd-res { margin-top: 18px; }
   @media (prefers-reduced-motion: no-preference) { .wd-tb { animation: tb-in 0.5s ease-out 0.35s both; } }
   @keyframes tb-in { from { opacity: 0; } to { opacity: 1; } }
   .wd-notes { margin-top: 56px; border-top: 1px solid var(--ink); }
@@ -131,18 +114,6 @@ const notes = [
   .wd-note__k .jp-h { font-size: 16px; letter-spacing: 0.16em; }
   .wd-note__k .pl { font-family: var(--display); font-size: 20px; color: var(--ink); }
   .wd-note__v { font-size: 14.5px; line-height: 2.05; }
-  .wd-tags { display: flex; flex-wrap: wrap; gap: 6px 8px; }
-  .wd-tags li { padding: 3px 10px 2px; border: 1px solid var(--rule); font-size: 12px; letter-spacing: 0.06em; }
-  .wd-menu { margin-top: 56px; }
-  .wd-menu .spec { margin-top: 10px; font-size: 13.5px; }
-  .wd-menu .spec td { text-align: right; padding-left: 12px; white-space: nowrap; }
-  .wd-by { margin-top: 64px; display: grid; gap: 22px; }
-  .wd-by__a { display: grid; grid-template-columns: 96px 1fr; gap: 16px; align-items: end; }
-  .wd-by__ph { aspect-ratio: 3 / 4; }
-  .wd-by__ph img { filter: grayscale(1); }
-  .wd-by__t { display: grid; gap: 4px; }
-  .wd-by__n { font-size: 22px; letter-spacing: 0.14em; }
-  .wd-by__a:hover .wd-by__n { color: var(--shu); }
   .wd-pn { margin-top: 72px; display: grid; grid-template-columns: 1fr 1fr; border-block: 1px solid var(--ink); }
   .wd-pn a { display: grid; gap: 6px; padding: 16px 12px 16px 0; font-size: 13px; line-height: 1.7; }
   .wd-pn__n { text-align: right; padding: 16px 0 16px 12px !important; border-left: 1px solid var(--rule); }
@@ -163,14 +134,10 @@ const notes = [
     .wd-fig figcaption { padding-left: 0; }
     .wd-tb { grid-column: 8 / 12; align-self: end; margin: 0 0 40px; }
     .wd-tb .tb__name { font-size: 30px; }
-    .wd-tb .spec-list { grid-template-columns: repeat(4, auto); }
     .wd-notes { margin-top: 120px; }
     .wd-notes { margin-left: calc((100% + var(--gap)) / 12 * 3); display: grid; grid-template-columns: 1fr 1fr; column-gap: var(--gap); }
     .wd-note { padding: 26px 24px 28px 0; }
     .wd-note:nth-child(even) { padding-left: 24px; border-left: 1px solid var(--rule); }
-    .wd-menu { margin-left: calc((100% + var(--gap)) / 12 * 3); width: 50%; }
-    .wd-by { grid-template-columns: 1fr 1fr; gap: var(--gap); margin-left: calc((100% + var(--gap)) / 12 * 3); align-items: end; }
-    .wd-by__a { grid-template-columns: 140px 1fr; }
     .wd-rel__g { grid-template-columns: repeat(12, 1fr); }
     .wd-rel__g .r0 { grid-column: 1 / 5; }
     .wd-rel__g .r1 { grid-column: 6 / 9; margin-top: 120px; }

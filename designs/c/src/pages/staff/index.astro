@@ -12,7 +12,7 @@ const counts = await Promise.all(staff.map(async (s) => (await getWorksByStaff(s
     <header class="sx-hd">
       <p class="lbl">スタッフ</p>
       <h1 class="jp-h sx-h">4人で、<br />ひとつの店。</h1>
-      <p class="small sx-note">得意なことと、相談してほしいことを一人ずつ。<br />氏名・紹介は仮のもので、写真はデモ用の素材です（実在のスタッフではありません）。</p>
+      <p class="small sx-note">得意なことと、相談してほしいことを一人ずつ。<br />写真はイメージで、実在のスタッフではありません。</p>
     </header>
     <ol class="sx-list">
       {staff.map((s, i) => {
@@ -21,10 +21,10 @@ const counts = await Promise.all(staff.map(async (s) => (await getWorksByStaff(s
           <li class={`sx-i sx-i${i}`}>
             <a href={`/staff/${s.id}`} data-r5="staff-link" class="sx-a">
               <span class="plate__frame sx-ph"><Image src={ph.src} alt={ph.alt} widths={[300, 500, 800]} sizes="(min-width: 1024px) 24vw, 80vw" loading={i < 2 ? 'eager' : 'lazy'} style={`object-position:${ph.focus}`} /></span>
-              <span class="sx-name jp-h">{s.name}</span>
+              <span class="sx-name">{s.name}</span>
               <span class="sx-meta">
                 <span class="num">{pad(i + 1)} ／ {s.role}{s.nominatable ? ' ／ 指名可' : ''}</span>
-                <span class="sx-tag jp-h">{s.tagline}</span>
+                <span class="sx-tag">{s.tagline}</span>
                 <span class="small">{s.specialties.join('・')}{counts[i] ? `　担当スタイル ${counts[i]}点` : ''}</span>
               </span>
             </a>
