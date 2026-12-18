@@ -17,10 +17,8 @@ import { getPicks, getJournal, coverOf, formatDate, getWorks, workPrice, formatY
 import { priceGuide, menu, formatPrice, menuNotes } from '@/data/menu';
 
 const hero = M['style-color-01']!;
-// PC の横長フレームは横位置の別カット（縦写真を横に切り詰めない）
-const heroPc = M['hero-bob-wide']!;
-const spSet = await Promise.all([640, 960, 1280].map((w) => getImage({ src: hero.src, width: w, format: 'webp', quality: 82 })));
-const pcSet = await Promise.all([1280, 1920, 2400].map((w) => getImage({ src: heroPc.src, width: w, format: 'webp', quality: 82 })));
+// SP と PC で同じ一枚（同じ光・色・距離）。PC は縦のフレームを左に置き、右にタイトルカード
+const spSet = await Promise.all([640, 960, 1280, 1920].map((w) => getImage({ src: hero.src, width: w, format: 'webp', quality: 82 })));
 const voice = staff[0]!;
 const all = await getWorks();
 // この案のトップは、明るい光の中で髪の形が読める 3 件（実例が入ったら getPicks に戻す）
@@ -42,22 +40,16 @@ const single = priceGuide.single.map((n) => menu.flatMap((c) => c.items).find((i
   <!-- Sc.00 タイトル：輪郭のはっきりした一枚のフレーム（断ち切り・ぼかしなし）と、映画のタイトルカード -->
   <section class="s0" data-tone="morning" data-time="09:30" data-word="開店前" aria-labelledby="t0">
     <figure class="s0-frame">
-      <picture>
-        <source media="(min-width: 1024px)" srcset={pcSet.map((i, k) => `${i.src} ${[1280, 1920, 2400][k]}w`).join(', ')} sizes="100vw" />
-        <img class="s0-img" src={spSet[1]!.src} srcset={spSet.map((i, k) => `${i.src} ${[640, 960, 1280][k]}w`).join(', ')} sizes="100vw" alt={hero.alt} loading="eager" fetchpriority="high" decoding="async" />
-      </picture>
-      <figcaption class="s0-cap">スタイルイメージ</figcaption>
+      <img class="s0-img" src={spSet[1]!.src} srcset={spSet.map((i, k) => `${i.src} ${[640, 960, 1280, 1920][k]}w`).join(', ')} sizes="(min-width: 1024px) 50vw, 100vw" alt={hero.alt} loading="eager" fetchpriority="high" decoding="async" />
+      <figcaption class="s0-cap">イメージ写真</figcaption>
     </figure>
     <div class="s0-card">
-      <p class="s0-pre la">a hair salon in Kusatsu, Shiga</p>
-      <h1 id="t0" class="s0-mark">TRUNK</h1>
-      <p class="s0-line">髪の質感と、普段着に似合う形を。</p>
-      <p class="s0-kicker">{area.pref}{area.city}の{brand.kind}・スタッフ {staff.length} 人</p>
+      <h1 id="t0" class="s0-mark">TRUNK<span class="vh">（{area.pref}{area.city}の{brand.kind}）</span></h1>
+      <p class="s0-line"><span class="s0-loc">{area.cityShort}の{brand.kind}。</span>普段の朝から、似合う髪を考える。</p>
       <p class="s0-links">
         <a class="s0-rsv" href={reserveHref} data-r5="reserve">予約する<span aria-hidden="true">→</span></a>
         <a href="#sc1" class="s0-wk">ヘアスタイル（{total}件）</a>
       </p>
-      <p class="s0-demo">DEMO：写真・情報は仮。予約は送信されません。</p>
     </div>
   </section>
 
@@ -66,7 +58,7 @@ const single = priceGuide.single.map((n) => menu.flatMap((c) => c.items).find((i
     <div class="head">
       <p class="slate">10:00</p>
       <h2 id="t1" class="h2">最近の髪</h2>
-      <p class="small">素材写真によるスタイルイメージです。実際の施術例ではありません。</p>
+      <p class="small">{SAMPLE_LABEL}</p>
     </div>
     <ol class="picks">
       {picks.map((w, i) => {
@@ -79,7 +71,6 @@ const single = priceGuide.single.map((n) => menu.flatMap((c) => c.items).find((i
               <span class="pk-cap">
                 <span class="pk-t">{w.data.title}</span>
                 <span class="pk-cr">{staffName(w.data.staffId)}{pr && <> ・ <span class="la">{formatYen(pr)}</span></>}</span>
-                {w.data.kind === 'sample' && <span class="demo-tag">{SAMPLE_LABEL}</span>}
               </span>
             </a>
           </li>
@@ -95,9 +86,11 @@ const single = priceGuide.single.map((n) => menu.flatMap((c) => c.items).find((i
       <p class="slate">11:00</p>
       <h2 id="t2" class="h2">最初に、普段の朝のことを<br />聞きます。</h2>
     </div>
-    <Photo class="s2-ph" src={M['detail-comb-part']!.src} alt={M['detail-comb-part']!.alt} focus="50% 46%" sizes="(min-width: 1024px) 40vw, 100vw" />
+    <div class="s2-pair">
+      <Photo class="s2-ph" src={M['detail-comb-part']!.src} alt={M['detail-comb-part']!.alt} focus="50% 46%" sizes="(min-width: 1024px) 22vw, 40vw" widths={[360, 600, 900]} />
+      <p class="s2-short">{brand.concept[0]}</p>
+    </div>
     <div class="s2-tx">
-      <p class="lede">{brand.concept[0]}</p>
       <figure class="voice">
         <blockquote>{voice.bio[1]!.split('。')[0]}。</blockquote>
         <figcaption><a href={`/staff/${voice.id}`} data-r5="staff-link">{voice.name}（{voice.role}・デモ）</a></figcaption>
@@ -124,14 +117,13 @@ const single = priceGuide.single.map((n) => menu.flatMap((c) => c.items).find((i
         <div><dt>営業</dt><dd>平日 {hours.weekdays.value}／土日祝 {hours.weekends.value}</dd></div>
         <div><dt>定休</dt><dd>{hours.closed.value}</dd></div>
       </dl>
-      <p class="small">営業情報は仮のものです。店内の写真は、撮影後にここへ掲載します。</p>
+      <p class="small">店内の写真は、撮影後にここへ掲載します。</p>
       <p><a class="cue" href="/salon">サロン・アクセス<span class="arr" aria-hidden="true">→</span></a></p>
     </div>
   </section>
 
   <!-- Sc.04 西日：料金 -->
   <section class="s4 scene" data-tone="afternoon" data-time="15:40" data-word="西日" aria-labelledby="t4">
-    <Photo class="s4-ph" src={M['space-light-wall']!.src} alt={M['space-light-wall']!.alt} focus="55% 45%" sizes="(min-width: 1024px) 40vw, 100vw" />
     <div class="s4-tx">
       <p class="slate">15:40</p>
       <h2 id="t4" class="h2">料金の目安</h2>
@@ -139,7 +131,7 @@ const single = priceGuide.single.map((n) => menu.flatMap((c) => c.items).find((i
         {single.map((i) => <div><dt>{i.name}</dt><dd class="la">{formatPrice(i)}</dd></div>)}
         {combo.map((c) => <div><dt>{c.label}</dt><dd class="la">{formatPrice(c)}</dd></div>)}
       </dl>
-      <p class="small">税込・仮の料金。「〜」は長さや髪の状態で変わり、施術の前に金額をお伝えします。</p>
+      <p class="small">税込。「〜」は長さや髪の状態で変わり、施術の前に金額をお伝えします。</p>
       <p><a class="cue" href="/menu">メニューと料金<span class="arr" aria-hidden="true">→</span></a></p>
     </div>
   </section>
@@ -182,36 +174,38 @@ const single = priceGuide.single.map((n) => menu.flatMap((c) => c.items).find((i
     </ol>
     <div class="rsv">
       <a class="rsv-big" href={reserveHref} data-r5="reserve">予約する<span class="arr" aria-hidden="true">→</span></a>
-      <p class="small">平日 {hours.weekdays.value}／土日祝 {hours.weekends.value}／{hours.closed.value}（いずれも仮）</p>
+      <p class="small">平日 {hours.weekdays.value}／土日祝 {hours.weekends.value}／{hours.closed.value}</p>
     </div>
   </section>
 </Base>
 
 <style>
-  /* ---------- Sc.00 フレームとタイトルカード ---------- */
-  .s0 { padding-top: 64px; }
-  .s0-frame { position: relative; margin: 0; height: calc(100svh - 64px - 286px); min-height: 400px; max-height: 760px; overflow: hidden; background: #cfd2d4; }
-  .s0-frame picture, .s0-frame .s0-img { display: block; width: 100%; height: 100%; }
-  .s0-frame .s0-img { object-fit: cover; object-position: 50% 36%; }
-  .s0-line { font-size: 15px; letter-spacing: 0.1em; margin-top: 2px; }
-  .s0-cap { position: absolute; right: 10px; bottom: 8px; font-size: 10.5px; letter-spacing: 0.08em; color: rgba(255,255,255,.86); text-shadow: 0 0 6px rgba(0,0,0,.35); }
-  .s0-card { height: 286px; display: grid; justify-items: center; align-content: center; gap: 6px; text-align: center; padding: 0 var(--pad); }
-  .s0-pre { font-size: 15px; letter-spacing: 0.04em; color: var(--mute); }
-  .s0-mark { font-family: var(--la); font-weight: 400; font-size: clamp(46px, 13vw, 104px); line-height: 1; letter-spacing: 0.32em; margin: 2px -0.32em 4px 0; }
-  .s0-kicker { font-size: 12.5px; letter-spacing: 0.12em; color: var(--mute); }
-  .s0-links { margin-top: 12px; display: flex; gap: 20px; align-items: center; justify-content: center; font-size: 14px; letter-spacing: 0.12em; }
+  /* ---------- Sc.00 フレームとタイトルカード（ロゴ・一行・導線の 3 段だけ） ---------- */
+  .s0 { padding-top: var(--hdr); }
+  .s0-frame { position: relative; margin: 0; height: calc(100svh - var(--hdr) - 236px - 56px); min-height: 400px; max-height: 760px; overflow: hidden; background: #cfd2d4; }
+  .s0-frame .s0-img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 36%; }
+  .s0-cap { position: absolute; right: 10px; bottom: 8px; font-size: 10.5px; letter-spacing: 0.06em; color: rgba(255,255,255,.86); text-shadow: 0 0 6px rgba(0,0,0,.35); }
+  .s0-card { height: 236px; display: grid; justify-items: center; align-content: center; gap: 12px; text-align: center; padding: 0 var(--pad); }
+  .s0-mark { font-family: var(--la); font-weight: 500; font-size: 46px; line-height: 1; letter-spacing: 0.22em; margin: 0 -0.22em 0 0; }
+  .s0-line { font-size: 15.5px; letter-spacing: 0.06em; line-height: 1.8; }
+  .s0-loc { display: block; font-size: 12.5px; letter-spacing: 0.14em; color: var(--mute); }
+  .s0-links { display: flex; gap: 20px; align-items: center; justify-content: center; font-size: 14px; letter-spacing: 0.12em; }
   .s0-rsv { display: inline-flex; gap: 10px; padding: 12px 20px; background: var(--fg); color: var(--bg); }
   .s0-wk { padding: 10px 0 6px; border-bottom: 1px solid currentColor; }
-  .s0-demo { margin-top: 6px; font-size: 10.5px; letter-spacing: 0.04em; color: var(--mute); }
-  /* 最初の 1.8 秒だけ、カメラが髪に寄ってピントが合う（初回のみ・操作は妨げない） */
+  /* 映画の仕掛けはここ一か所（カット割り）: 引きの画 → 毛先のハイライトへの寄り（カット）→ 引きに戻って止まる。
+     フェードもズームもせず、画角だけが切り替わる。初回のみ・合計 4.2 秒・動きを減らす設定では無し */
   @media (prefers-reduced-motion: no-preference) {
-    :global(html:not(.seen)) .s0-frame .s0-img { animation: push 1.8s cubic-bezier(0.2, 0.6, 0.2, 1) both; }
+    :global(html:not(.seen)) .s0-frame .s0-img { transform-origin: 52% 48%; animation: cutin 4.2s both; }
   }
-  @keyframes push { 0% { transform: scale(1.05); filter: blur(2.5px); } 45% { filter: blur(0); } 100% { transform: scale(1); filter: blur(0); } }
+  @keyframes cutin {
+    0% { transform: scale(1); animation-timing-function: step-end; }
+    38% { transform: scale(1.35); animation-timing-function: step-end; }
+    76% { transform: scale(1); animation-timing-function: step-end; }
+    100% { transform: scale(1); }
+  }
   @media (max-width: 1023px) and (max-height: 700px) {
-    .s0-frame { height: calc(100svh - 64px - 236px); min-height: 340px; }
-    .s0-card { height: 236px; gap: 2px; }
-    .s0-pre { display: none; }
+    .s0-frame { height: calc(100svh - var(--hdr) - 200px - 40px); min-height: 320px; }
+    .s0-card { height: 200px; gap: 8px; }
     .s0-mark { font-size: 40px; }
   }
 
@@ -221,6 +215,8 @@ const single = priceGuide.single.map((n) => menu.flatMap((c) => c.items).find((i
   .h2 { font-weight: 500; font-size: clamp(22px, 6vw, 34px); letter-spacing: 0.12em; line-height: 1.6; }
   .slate { font-size: 13px; }
   .more { margin-top: 32px; }
+  /* SP: 表紙の下に次の見出しが少しのぞくように */
+  .s1 { padding-top: 20px; }
 
   /* ---------- Sc.01 事例：一枚目は大きく、二・三枚目は並べる ---------- */
   .picks { display: grid; grid-template-columns: 1fr 1fr; gap: 40px 14px; }
@@ -240,7 +236,11 @@ const single = priceGuide.single.map((n) => menu.flatMap((c) => c.items).find((i
 
   /* ---------- Sc.02 相談 ---------- */
   /* 場面の一枚は、断ち切りのフレーム（SP 16:9／PC 2.39:1）。縁はぼかさない */
-  :global(.s2-ph), :global(.s4-ph), .s3-fr { aspect-ratio: 16 / 9; margin: 0 calc(var(--pad) * -1) 28px; }
+  .s3-fr { aspect-ratio: 16 / 9; margin: 0 calc(var(--pad) * -1) 28px; }
+  /* 工程の写真は小さく、隣に短い文 */
+  .s2-pair { display: grid; grid-template-columns: 42% 1fr; gap: 18px; align-items: end; margin-bottom: 28px; }
+  .s2-pair :global(.s2-ph) { aspect-ratio: 3 / 4; }
+  .s2-short { font-size: 15.5px; line-height: 2; letter-spacing: 0.04em; }
   .s3-fr { position: relative; }
   .s3-fr :global(.s3-ph) { width: 100%; height: 100%; }
   .frcap { position: absolute; right: 10px; bottom: 8px; z-index: 3; font-size: 10.5px; color: rgba(255,255,255,.9); text-shadow: 0 0 6px rgba(0,0,0,.4); }
@@ -274,7 +274,7 @@ const single = priceGuide.single.map((n) => menu.flatMap((c) => c.items).find((i
   .cm a { display: grid; gap: 6px; }
   :global(.cm-ph) { aspect-ratio: 3 / 4; margin-bottom: 6px; }
   .cm-name { font-size: 16px; letter-spacing: 0.16em; }
-  .cm-role { font-size: 13px; letter-spacing: 0.04em; line-height: 1.6; }
+  .cm-role { font-size: 14px; letter-spacing: 0.04em; line-height: 1.6; }
   .cm-ask { font-size: 13.5px; line-height: 1.8; }
   .cm a:hover .cm-name { opacity: 0.75; }
 
@@ -291,13 +291,15 @@ const single = priceGuide.single.map((n) => menu.flatMap((c) => c.items).find((i
 
   /* ================= PC ================= */
   @media (min-width: 1024px) {
-    .s0 { padding-top: 76px; }
-    .s0-frame { height: calc(100svh - 76px - 292px); max-height: none; min-height: 440px; }
-    .s0-frame .s0-img { object-position: 58% 42%; }
-    .s0-card { height: 292px; gap: 4px; }
-    .s0-mark { font-size: clamp(60px, 5.4vw, 96px); }
+    /* PC: 同じ一枚を縦のフレーム（4:5）で左に。右の余白にタイトルカード */
+    .s0 { padding-top: var(--hdr); display: grid; grid-template-columns: auto 1fr; height: 100svh; min-height: 640px; }
+    .s0-frame { height: calc(100svh - var(--hdr)); min-height: 564px; max-height: none; aspect-ratio: 4 / 5; }
+    .s0-card { height: auto; align-self: center; gap: 18px; }
+    .s0-mark { font-size: 76px; }
+    .s0-line { font-size: 16px; }
 
     .scene { padding: 104px 8vw 88px; }
+    .s1 { padding-top: 104px; }
     .picks { grid-template-columns: 5fr 3fr 3fr; column-gap: 2.4vw; align-items: start; }
     .pk1 { grid-column: auto; margin: 0 0 0 -8vw; }
     .pk1 .pk-cap { padding: 0 0 0 8vw; }
@@ -305,12 +307,12 @@ const single = priceGuide.single.map((n) => menu.flatMap((c) => c.items).find((i
     .pk3 { margin-top: 6vh; }
     .more { text-align: right; margin-top: -40px; }
 
-    :global(.s2-ph), :global(.s4-ph), .s3-fr { aspect-ratio: 2.39; margin: 0 -8vw 48px; }
-
-    .s2-tx { display: grid; grid-template-columns: 6fr 5fr; column-gap: 6vw; align-items: start; }
-    .s2-tx > .lede, .s2-tx > .voice { grid-column: 1; }
-    .s2-tx > .craft, .s2-tx > .small { grid-column: 2; }
-    .s2-tx > .craft { grid-row: 1 / 3; }
+    .s3-fr { aspect-ratio: 2.39; margin: 0 0 48px; }
+    .s2 { display: grid; grid-template-columns: 5fr 6fr; column-gap: 6vw; align-items: start; }
+    .s2 .head { grid-column: 1 / -1; }
+    .s2-pair { grid-template-columns: 46% 1fr; margin: 0; }
+    .s2-short { font-size: 17px; }
+    .s2-tx { margin-top: 0; }
 
     .s3-tx { display: grid; grid-template-columns: 5fr 6fr; column-gap: 6vw; row-gap: 14px; align-items: start; }
     .s3-tx > :not(.facts) { grid-column: 1; }

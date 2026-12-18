@@ -80,7 +80,7 @@ const role = member.role === 'アシスタント' ? 'Assistant' : 'Stylist';
 
 <style>
   /* 肖像は断ち切りのフレーム、名前はタイトルカードのように中央に */
-  .st { padding-top: 64px; }
+  .st { padding-top: var(--hdr); }
   :global(.st-ph) { aspect-ratio: 4 / 5; max-height: 60svh; width: 100%; }
   .st-tx { padding: 26px var(--pad) 8px; display: grid; justify-items: center; text-align: center; gap: 4px; }
   .st-role { font-size: 16px; color: var(--mute); }
