@@ -8,7 +8,7 @@ const nominatable = staff.filter((s) => s.nominatable);
   <header class="ph" style="view-transition-name:entry" data-vt-static>
     <p class="ph__k"><b>予約について</b></p>
     <h1 class="ph__h">予約の方法を、<br class="sp" />ここにまとめます。</h1>
-    <p class="ph__p">公開時には、このページに予約の窓口（LINE・ホットペッパービューティーなど）のボタンが入ります。</p>
+    <p class="ph__p">予約の窓口が決まると、このページから予約できるようになります。</p>
   </header>
   <div class="rv">
     <div class="tag" role="note" aria-label="現在の状態">
@@ -36,7 +36,7 @@ const nominatable = staff.filter((s) => s.nominatable);
   .tag { background: var(--ink); color: var(--paper); padding: 20px 20px 24px; position: relative; }
   .tag::before { content: ''; position: absolute; top: 18px; right: 18px; width: 12px; height: 12px; border-radius: 50%; border: 1.5px solid var(--paper); }
   .tag__k { display: flex; gap: 14px; font-size: 11px; color: #a3a29d; }
-  .tag__k span:last-child { color: #8d97ff; }
+  .tag__k span:last-child { color: var(--paper); }
   .tag__t { margin-top: 16px; font-size: 20px; font-weight: 500; line-height: 1.6; }
   .tag__p { margin-top: 10px; font-size: 13px; line-height: 1.9; color: #cfcec9; }
   .steps { border-top: 1px solid var(--ink); }
