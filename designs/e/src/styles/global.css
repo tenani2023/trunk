@@ -916,3 +916,9 @@ body { padding-bottom: 0; }
   .ix:not(.ix--thumbs) .row .row__no { grid-area: no; }
 }
 h1, .rec__t, .row__title, .win__title, .dhead__h, .ph__h, .intro__h { font-feature-settings: 'palt' 1; letter-spacing: 0.03em; }
+@media (min-width: 1024px) {
+  .row__title { font-size: 17px; }
+  .person__n { flex-direction: column; gap: 0; }
+  .person__a { font-size: 13px; }
+}
+@media (min-width: 1024px) and (max-width: 1599px) { .people { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; } }
