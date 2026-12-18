@@ -1,0 +1,7 @@
+---
+interface Props { href: string; ghost?: boolean; r5?: string; class?: string; [k: string]: unknown }
+const { href, ghost = false, r5, class: cls, ...rest } = Astro.props;
+---
+<a class:list={['btn', ghost && 'btn--ghost', cls]} href={href} data-magnetic data-cursor="link" {...(r5 ? { 'data-r5': r5 } : {})} {...rest}>
+  <span class="btn__t"><slot /></span><span class="btn__arrow" aria-hidden="true"></span>
+</a>

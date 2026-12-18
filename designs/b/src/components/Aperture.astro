@@ -1,0 +1,92 @@
+---
+/**
+ * シグネチャー：額の写真がひらく。
+ * 壁に掛かった小さな額（両隣にも額）が、スクロールに合わせてクリップパスで画面いっぱいまで開く。
+ * 中の写真は小さな額の大きさから実寸へ。開ききると、章の題が字ごとのマスクから現れる。
+ * JS が無い・動きを抑える設定では、開いた状態（全面の写真と題）で止まっている。
+ */
+import { Image } from 'astro:assets';
+import type { ImageMetadata } from 'astro';
+import Split from '~/components/Split.astro';
+interface Side { src: ImageMetadata; alt?: string; focus?: string }
+interface Props {
+  src: ImageMetadata; alt: string; focus?: string;
+  no: string; kicker: string;
+  title: string; en: string; sub?: string;
+  sides?: [Side, Side];
+  href?: string; linkLabel?: string; r5?: string; vt?: string;
+  tone?: 1 | 2 | 3; id?: string; eager?: boolean; short?: boolean; h1?: boolean; mode?: 'frame' | 'shoji';
+}
+const { src, alt, focus = '50% 40%', no, kicker, title, en, sub, sides, href, linkLabel, r5, vt, tone = 2, id, eager = false, short = false, h1 = false, mode = 'frame' } = Astro.props;
+const Title = href ? 'a' : 'div';
+---
+<section class:list={['sheet', 'ap', tone !== 1 && `sheet--${tone}`, short && 'ap--short', `ap--${mode}`]} id={id} data-sheet data-stack data-aperture={mode} aria-label={title}>
+  <div class="ap__pin">
+    <p class="ap__kicker t-kicker" data-ap-fade><span class="t-no">{no}</span><span>{kicker}</span></p>
+    {sides && sides.map((s, i) => (
+      <div class="ap__side" data-ap-side={i === 0 ? -1 : 1} aria-hidden="true">
+        <Image src={s.src} alt="" widths={[240, 360]} sizes="18vw" loading="lazy" style={`object-position:${s.focus ?? '50% 40%'}`} />
+      </div>
+    ))}
+    <div class="ap__win" data-ap-win {...(vt ? { 'data-vt-href': vt } : {})}>
+      <Image class="ap__img" data-ap-img src={src} alt={alt} widths={[640, 960, 1280, 1600, 1920]} sizes="100vw" loading={eager ? 'eager' : 'lazy'} style={`object-position:${focus}`} />
+      <div class="ap__veil" aria-hidden="true"></div>
+    </div>
+    {mode === 'shoji' && (
+      <div class="ap__doors" aria-hidden="true"><span class="ap__door ap__door--l" data-ap-door="-1"></span><span class="ap__door ap__door--r" data-ap-door="1"></span></div>
+    )}
+    <Title class="ap__title" data-ap-title {...(href ? { href, 'data-cursor': 'view', ...(r5 ? { 'data-r5': r5 } : {}) } : {})}>
+      <p class="ap__en t-en">{en}</p>
+      <Split as={h1 ? 'h1' : 'h2'} class="ap__h" text={title} kind="static" />
+      {sub && <p class="ap__sub t-s">{sub}</p>}
+      {linkLabel && <span class="ap__go t-xs">{linkLabel}<span class="btn__arrow" aria-hidden="true"></span></span>}
+    </Title>
+    <p class="ap__hint t-xs" data-ap-fade aria-hidden="true"><span>スクロールで、ひらく</span><i></i></p>
+  </div>
+  <div class="sheet__shade" aria-hidden="true"></div>
+</section>
+
+<style>
+  .ap__pin { position: relative; height: 100svh; min-height: 560px; overflow: clip; }
+  .ap__win { position: absolute; inset: 0; will-change: clip-path; }
+  .ap__win :global(.ap__img) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transform-origin: 50% 50%; will-change: transform; }
+  .ap__veil { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(12, 11, 9, 0) 38%, rgba(12, 11, 9, 0.55) 100%); }
+  .ap__doors { display: none; }
+  :global(.js.motion) .ap__doors { display: block; position: absolute; inset: 0; z-index: 1; pointer-events: none; }
+  .ap__door { position: absolute; top: 0; bottom: 0; width: 50.2%; will-change: transform;
+    background-color: #f3efe6;
+    background-image:
+      radial-gradient(120% 70% at var(--gx, 100%) 40%, rgba(255, 250, 238, 0.9), rgba(255, 250, 238, 0) 60%),
+      linear-gradient(90deg, rgba(60, 48, 32, 0.22) 1.5px, transparent 1.5px),
+      linear-gradient(rgba(60, 48, 32, 0.22) 1.5px, transparent 1.5px);
+    background-size: 100% 100%, calc(100% / 3) 100%, 100% calc(100% / 6);
+    box-shadow: inset 0 0 0 clamp(6px, 0.8vw, 12px) #cdbfa6, inset 0 0 0 calc(clamp(6px, 0.8vw, 12px) + 1px) rgba(60, 48, 32, 0.25); }
+  .ap__door--l { left: 0; --gx: 100%; }
+  .ap__door--r { right: 0; --gx: 0%; }
+  .ap__side { position: absolute; left: 50%; top: 50%; width: var(--sw, 120px); aspect-ratio: 4 / 5; margin: calc(var(--sw, 120px) * -0.625) 0 0 calc(var(--sw, 120px) * -0.5); overflow: hidden; opacity: 0; }
+  .ap__side img { width: 100%; height: 100%; object-fit: cover; }
+  .ap__kicker { position: absolute; left: var(--m); top: calc(var(--hd) + 16px); z-index: 2; }
+  .ap__hint { position: absolute; left: 50%; bottom: 28px; transform: translateX(-50%); display: grid; justify-items: center; gap: 10px; color: var(--ink-2); z-index: 2; }
+  .ap__hint i { width: 1px; height: 38px; background: var(--ink-2); transform-origin: 50% 0; animation: hint 2.2s var(--ease-io) infinite; }
+  @keyframes hint { 0% { transform: scaleY(0); } 50% { transform: scaleY(1); transform-origin: 50% 0; } 51% { transform-origin: 50% 100%; } 100% { transform: scaleY(0); transform-origin: 50% 100%; } }
+  .ap__title { position: absolute; left: var(--m); right: var(--m); bottom: clamp(28px, 7svh, 80px); z-index: 3; color: #fbfaf7; display: grid; gap: 6px; justify-items: start; }
+  .ap__en { font-size: clamp(18px, 2vw, 28px); line-height: 1; }
+  .ap__title :global(.ap__h) { font-family: var(--mincho); font-weight: 500; font-size: clamp(48px, 10.5vw, 176px); line-height: 1.05; letter-spacing: 0.04em; margin-left: -0.04em; }
+  .ap__sub { max-width: 30em; color: rgba(251, 250, 247, 0.86); }
+  .ap__go { display: inline-flex; align-items: center; gap: 12px; letter-spacing: 0.2em; margin-top: 8px; padding: 10px 0; }
+
+  /* 動きのある版：スクロールの道のりを持ち、額は JS が開く */
+  :global(.js.motion) .ap { height: 250svh; }
+  :global(.js.motion) .ap--short { height: 165svh; }
+  :global(.js.motion) .ap--shoji .ap__win { clip-path: none; }
+  :global(.js.motion) .ap__pin { position: sticky; top: 0; }
+  :global(.js.motion) .ap__side { opacity: 1; }
+  :global(.js.motion) .ap__win { clip-path: inset(28% 38% round 6px); }
+  :global(.js.motion) .ap__veil { opacity: var(--veil, 0); }
+  :global(.js.motion) .ap__title :global(.sx__c) { transform: translate3d(0, 112%, 0); transition: transform 1s var(--ease); transition-delay: calc(min(var(--i), 20) * 45ms); }
+  :global(.js.motion) .ap__title .ap__en, :global(.js.motion) .ap__title .ap__sub, :global(.js.motion) .ap__title .ap__go { opacity: 0; transform: translateY(14px); transition: opacity 0.8s var(--ease), transform 1s var(--ease); }
+  :global(.js.motion) .ap:global(.is-open) .ap__title :global(.sx__c) { transform: none; }
+  :global(.js.motion) .ap:global(.is-open) .ap__title .ap__en, :global(.js.motion) .ap:global(.is-open) .ap__title .ap__sub, :global(.js.motion) .ap:global(.is-open) .ap__title .ap__go { opacity: 1; transform: none; transition-delay: 0.35s; }
+  :global(.js.motion) .ap:not(:global(.is-open)) .ap__title { pointer-events: none; }
+  :global(html:not(.motion)) .ap__hint, :global(html:not(.motion)) .ap__kicker { display: none; }
+</style>

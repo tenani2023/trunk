@@ -1,0 +1,12 @@
+---
+/**
+ * 紙の面。data-stack を付けた面は、読み終わると止まり、次の面が上から重なる（奥の面はわずかに縮み、暗くなる）。
+ * JS が無い・動きを抑える設定では、ふつうに縦に並ぶ。
+ */
+interface Props { tone?: 1 | 2 | 3; stack?: boolean; class?: string; id?: string; label?: string; labelledby?: string; as?: 'section' | 'div' | 'article' | 'header'; [k: string]: unknown }
+const { tone = 1, stack = true, class: cls, id, label, labelledby, as: Tag = 'section', ...rest } = Astro.props;
+---
+<Tag class:list={['sheet', tone !== 1 && `sheet--${tone}`, cls]} id={id} data-sheet="" {...(stack ? { 'data-stack': '' } : {})} aria-label={label} aria-labelledby={labelledby} {...rest}>
+  <slot />
+  <div class="sheet__shade" aria-hidden="true"></div>
+</Tag>

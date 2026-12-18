@@ -1,52 +1,35 @@
 ---
 import Base from '~/layouts/Base.astro';
+import PageHero from '~/components/PageHero.astro';
+import Sheet from '~/components/Sheet.astro';
+import IndexList, { type IndexItem } from '~/components/IndexList.astro';
 import { getJournal, formatDate } from '@/lib/works';
 import { journalPath, journalTopicLabel } from '@/data/works';
 import { getStaff } from '@/data/staff';
+import { getPlates } from '~/lib/plates';
 import { area } from '@/data/site';
+import { mediaR5ByKey as M } from '@/data/media-r5';
 const list = await getJournal();
+const plates = await getPlates();
+const items: IndexItem[] = list.map((a) => {
+  const rel = plates.find((p) => p.slug === a.data.relatedWorks[0]) ?? plates[0]!;
+  return { href: journalPath(a.id), no: formatDate(a.data.date).slice(2), title: a.data.title, meta: [getStaff(a.data.authorId)?.name ?? '', a.data.topics.map(journalTopicLabel).join('・')], tex: rel.tex, alt: rel.alt };
+});
+const hero = M['detail-comb-part']!;
 ---
-<Base page="journal" title="コラム" description={`${area.cityShort}の美容室 TRUNK のスタッフが、よく受ける相談に答えるコラム。`}>
-  <header class="lh wall grid">
-    <h1 class="lh__t">コラム</h1>
-    <p class="lh__c t-label">{list.length} 篇</p>
-    <p class="lh__lead t-cap t-sub">サロンでよく聞かれることに、担当したスタッフが答えます。</p>
-    <p class="lh__note t-label">記事は公開前の見本です</p>
-  </header>
-  <ol class="jl wall grid">
-    {list.map((a, i) => (
-      <li class="jl__i" data-reveal>
-        <a href={journalPath(a.id)}>
-          <span class="t-no">{String(list.length - i).padStart(2, '0')}</span>
-          <span class="jl__t">{a.data.title}</span>
-          <span class="jl__a t-cap t-sub">{a.data.answer}</span>
-          <span class="jl__m t-label">{formatDate(a.data.date)}<span class="t-mute">　/　</span>{getStaff(a.data.authorId)?.name}<span class="t-mute">　/　</span>{a.data.topics.map(journalTopicLabel).join('・')}</span>
-        </a>
-      </li>
-    ))}
-  </ol>
+<Base page="journal" title="コラム" description={`${area.cityShort}の美容室 TRUNK のスタッフが、よく聞かれる髪の相談に答えるコラム。`}>
+  <PageHero
+    no="01" kicker="読みもの" en="Journal" title="コラム"
+    lead="よく聞かれる髪の相談に、担当したスタッフが短く答えます。最初に短い答え、そのあとに理由を。"
+    img={hero.src} alt={hero.alt} focus={hero.focus} tone={2}
+  />
+  <Sheet tone={3} stack={false} class="jx" label="コラムの一覧">
+    <p class="t-kicker jx__k"><span class="t-no">{String(list.length).padStart(2, '0')}</span><span>本</span><span class="t-en">Questions</span></p>
+    <IndexList items={items} size="l" cursor="READ" label="コラムの一覧" />
+  </Sheet>
 </Base>
+
 <style>
-  .lh { padding-top: var(--v3); margin-bottom: var(--v5); row-gap: var(--v1); align-items: baseline; }
-  .lh__no { grid-column: 1 / -1; }
-  .lh__t { grid-column: 1 / span 4; font-size: var(--fs-h); letter-spacing: 0.16em; line-height: 1.5; margin-top: 0; }
-  .lh__c { grid-column: 5 / span 2; justify-self: end; }
-  .lh__lead { grid-column: 1 / -1; margin-top: var(--v2); }
-  .lh__note { grid-column: 1 / -1; color: var(--ink-3); }
-  @media (min-width: 768px) {
-    .lh { padding-top: var(--v8); margin-bottom: var(--v8); }
-    .lh__no { grid-column: 1 / span 2; grid-row: 1; padding-top: 0.5em; }
-    .lh__t { grid-column: 1 / span 6; grid-row: 1; margin: 0; }
-    .lh__c { grid-column: 11 / span 2; grid-row: 1; }
-    .lh__lead { grid-column: 1 / span 6; }
-    .lh__note { grid-column: 1 / span 6; }
-  }
-  .jl__i { grid-column: 1 / -1; border-top: 1px solid var(--line); }
-  .jl__i:last-child { border-bottom: 1px solid var(--line); }
-  .jl__i a { display: grid; grid-template-columns: var(--ind) 1fr; row-gap: var(--v1); padding: var(--v3) 0; }
-  .jl__i .t-no { padding-top: 0.6em; }
-  .jl__t { font-size: var(--fs-lead); letter-spacing: 0.1em; line-height: 1.8; transition: transform var(--t-hover) var(--ease); }
-  .jl__a, .jl__m { grid-column: 2; }
-  @media (hover: hover) { .jl__i a:hover .jl__t { transform: translateX(6px); } }
-  @media (min-width: 768px) { .jl__i { grid-column: 3 / span 8; } .jl__i a { padding: var(--v5) 0; } }
+  .jx { padding: 14svh var(--m) 16svh; min-height: 100svh; }
+  .jx__k { margin-bottom: 4svh; }
 </style>

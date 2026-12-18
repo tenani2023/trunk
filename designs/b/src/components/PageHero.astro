@@ -1,0 +1,44 @@
+---
+/**
+ * 下層ページの最初の面。大きな題が字ごとに立ち上がり、写真は紙の下から現れて、ゆっくり視差で沈む。
+ * 次の面がこの上に重なってくる。
+ */
+import { Image } from 'astro:assets';
+import type { ImageMetadata } from 'astro';
+import Split from '~/components/Split.astro';
+interface Props { no: string; kicker: string; en: string; title: string; lead?: string; note?: string; img?: ImageMetadata; alt?: string; focus?: string; tone?: 1 | 2 | 3 }
+const { no, kicker, en, title, lead, note, img, alt = '', focus = '50% 40%', tone = 1 } = Astro.props;
+---
+<section class:list={['sheet', 'ph', tone !== 1 && `sheet--${tone}`]} data-sheet data-stack>
+  <div class="ph__in">
+    <p class="t-kicker ph__k"><span class="t-no">{no}</span><span>{kicker}</span><span class="t-en">{en}</span></p>
+    <Split as="h1" class="ph__t" text={title} />
+    <div class="ph__body">
+      {lead && <p class="ph__lead t-l">{lead}</p>}
+      {note && <p class="ph__note t-xs t-mute">{note}</p>}
+      <slot />
+    </div>
+    {img && (
+      <figure class="ph__fig pic" data-unveil data-first>
+        <div class="ph__pv" data-parallax="0.1"><Image src={img} alt={alt} widths={[480, 720, 960, 1280]} sizes="(min-width: 900px) 30vw, 58vw" loading="eager" fetchpriority="high" style={`object-position:${focus}`} /></div>
+      </figure>
+    )}
+  </div>
+  <div class="sheet__shade" aria-hidden="true"></div>
+</section>
+
+<style>
+  :global(.js.motion) .sheet.ph { min-height: 0; }
+  .ph__in { min-height: 100svh; padding: calc(var(--hd) + 6svh) var(--m) 8svh; display: grid; gap: 22px; align-content: end; grid-template-columns: minmax(0, 1fr); }
+  .ph__in :global(.ph__t) { font-family: var(--mincho); font-weight: 500; font-size: clamp(54px, 13vw, 200px); line-height: 1.06; letter-spacing: 0.03em; margin-left: -0.04em; }
+  .ph__body { display: grid; gap: 14px; max-width: 34em; }
+  .ph__fig { width: 46vw; justify-self: end; aspect-ratio: 4 / 5; order: -1; margin-bottom: 0; }
+  @media (max-width: 899px) { .ph__in { min-height: 90svh; padding-top: calc(var(--hd) + 2svh); padding-bottom: 6svh; align-content: start; gap: 16px; } }
+  .ph__pv { position: absolute; inset: 0; overflow: hidden; }
+  .ph__pv img { width: 100%; height: 100%; object-fit: cover; }
+  @media (min-width: 900px) {
+    .ph__in { grid-template-columns: minmax(0, 1fr) 28vw; column-gap: 6vw; align-content: end; }
+    .ph__k, .ph__in :global(.ph__t), .ph__body { grid-column: 1; }
+    .ph__fig { grid-column: 2; grid-row: 1 / span 3; width: 100%; align-self: end; order: 0; margin: 0; }
+  }
+</style>

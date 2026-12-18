@@ -1,14 +1,16 @@
 ---
 /**
- * コラム詳細＝第二のトップ。展示の解説文（wall text）のように、狭い列で読ませる。
- * 冒頭に短い答え、余白の側に関連する写真（スタイルイメージ）と担当。
+ * コラム。問い（題）→ 短い答え → 扉の写真が額からひらく → 本文（狭い列）。読んだ分だけ上の細い罫が伸びる。
  */
 import Base from '~/layouts/Base.astro';
-import Plate from '~/components/Plate.astro';
+import Sheet from '~/components/Sheet.astro';
+import Split from '~/components/Split.astro';
+import Btn from '~/components/Btn.astro';
+import IndexList, { type IndexItem } from '~/components/IndexList.astro';
 import { Image } from 'astro:assets';
 import { render } from 'astro:content';
 import { getJournal, formatDate } from '@/lib/works';
-import { getPlates, viewerData } from '~/lib/plates';
+import { getPlates } from '~/lib/plates';
 import { journalPath, journalTopicLabel, SAMPLE_LABEL } from '@/data/works';
 import { getStaff } from '@/data/staff';
 import { staffPhoto } from '@/data/r5';
@@ -26,139 +28,140 @@ const author = getStaff(a.data.authorId);
 const reviewer = a.data.reviewerId ? getStaff(a.data.reviewerId) : undefined;
 const aPhoto = author ? staffPhoto(author) : undefined;
 const all = await getPlates();
-const relBase = a.data.relatedWorks.map((s) => all.find((p) => p.slug === s)).filter((p): p is NonNullable<typeof p> => !!p);
-// 扉の写真は、問いに答える角度を優先（同じ髪型の後ろ姿があればそれ。なければ関連の先頭）
-const back = relBase[0] ? all.find((p) => p.hairstyleId === relBase[0]!.hairstyleId && p.work.data.photos[0]?.angle === 'back') : undefined;
-const rel = back && !relBase.includes(back) ? [back, ...relBase] : relBase;
+const rel = a.data.relatedWorks.map((s) => all.find((p) => p.slug === s)).filter((p): p is NonNullable<typeof p> => !!p);
+const front = rel[0];
 const items = menu.flatMap((c) => c.items);
 const relMenu = a.data.relatedMenu.map((n) => items.find((x) => x.name === n)).filter((x): x is NonNullable<typeof x> => !!x);
+const relItems: IndexItem[] = rel.map((p) => ({ href: p.href, no: p.no, title: p.title, meta: [p.hairstyle, p.staffName ?? ''], price: p.price, tex: p.tex, alt: p.alt, slug: p.slug }));
 const no = String(total - i).padStart(2, '0');
 ---
 <Base page="journal" title={a.data.title} description={`${a.data.answer}（${area.cityShort}の美容室 TRUNK のコラム）`}>
-  <nav class="crumb wall t-label" aria-label="現在地">
-    <a class="ln" href="/journal">コラム</a><span class="t-mute">　/　</span><span>{no}</span>
-  </nav>
-
-  <article class="ja wall grid">
-    {rel[0] && (
-      <figure class="ja__front">
-        <Plate plate={rel[0]} group="article" index={0} sizes="(min-width: 768px) 24vw, 56vw" eager />
-      </figure>
-    )}
-    <header class="ja__head">
-      <p class="t-label ja__meta">{formatDate(a.data.date)}<span class="t-mute">　/　</span>{a.data.topics.map(journalTopicLabel).join('・')}</p>
-      <h1 class="ja__t">{a.data.title}</h1>
-    </header>
-
-    <div class="ja__answer">
-      <p class="t-label">短い答え</p>
-      <p class="ja__ans">{a.data.answer}</p>
-    </div>
-
-    <aside class="ja__side" aria-label="この記事について">
-      {author && (
-        <a class="ja__by" href={`/staff/${author.id}`} data-r5="staff-link">
-          {aPhoto && <span class="ja__by-ph plate__img"><Image src={aPhoto.src} alt={aPhoto.alt} widths={[160, 240]} sizes="80px" loading="lazy" style={`object-position:${aPhoto.focus}`} /></span>}
-          <span class="t-cap"><span class="t-label">書いた人</span><br />{author.name}<span class="t-sub">　{author.role}</span></span>
-        </a>
-      )}
-      {reviewer && <p class="t-label">確認　{reviewer.name}</p>}
-      {headings.length > 0 && (
-        <ol class="ja__toc t-cap">
-          {headings.filter((h) => h.depth === 2).map((h, k) => <li><a class="ln" href={`#${h.slug}`}><span class="t-no">{String(k + 1).padStart(2, '0')}</span>　{h.text}</a></li>)}
-        </ol>
-      )}
-    </aside>
-
-    <div class="ja__body prose">
-      <Content />
-    </div>
-
-    {rel.length > 1 && (
-      <div class="ja__rel">
-        <p class="t-label ja__rel-k">この記事に近い写真</p>
-        <div class="ja__plates">
-          {rel.slice(1, 3).map((p, k) => <Plate plate={p} group="article" index={k + 1} sizes="(min-width: 768px) 20vw, 44vw" />)}
-        </div>
+  <div class="jr" aria-hidden="true"><span data-read></span></div>
+  <Sheet tone={1} class="ja" label={a.data.title}>
+    <div class="ja__in">
+      <nav class="t-xs ja__crumb" aria-label="現在地"><a class="ln" href="/journal">コラム</a><span class="t-mute">　/　{no}</span></nav>
+      <p class="t-kicker"><span class="t-no">{no}</span><span>{formatDate(a.data.date)}</span><span>{a.data.topics.map(journalTopicLabel).join('・')}</span></p>
+      <Split as="h1" class="ja__t" text={a.data.title} />
+      <div class="ja__ans">
+        <p class="t-xs t-sub">短い答え</p>
+        <p class="ja__a">{a.data.answer}</p>
       </div>
-    )}
-    <script type="application/json" data-plates="article" set:html={JSON.stringify(viewerData(rel.slice(0, 3)))} />
-
-    <footer class="ja__foot">
-      {relMenu.length > 0 && (
-        <dl class="ja__menu t-cap">
-          {relMenu.map((m) => <div><dt>{m.name}</dt><dd>¥{m.price.toLocaleString('ja-JP')}{m.from ? '〜' : ''}</dd></div>)}
-        </dl>
+      {front && (
+        <figure class="ja__fig">
+          <a class="ja__fl pic" href={front.href} data-unveil data-cursor="view" data-vt-href={front.href}>
+            <span data-parallax="0.12"><Image src={front.src} alt={front.alt} widths={[480, 720, 960, 1280]} sizes="(min-width: 900px) 40vw, 100vw" loading="eager" style={`object-position:${front.focus}`} /></span>
+          </a>
+          <figcaption class="t-xs t-mute">{front.no}　{front.title}（{SAMPLE_LABEL}）</figcaption>
+        </figure>
       )}
-      <p class="ja__rsv"><a class="go ln" href={reserveHref} data-r5="reserve">このことを相談して予約</a></p>
-    </footer>
-  </article>
+    </div>
+  </Sheet>
 
-  {others.length > 0 && (
-    <section class="jo wall grid" aria-labelledby="jo-h">
-      <h2 class="t-label jo__h" id="jo-h">ほかのコラム</h2>
-      <ul class="jo__l">{others.map((o) => <li><a href={journalPath(o.id)}><span class="t-label">{formatDate(o.data.date)}</span><span class="jo__t">{o.data.title}</span></a></li>)}</ul>
-    </section>
-  )}
+  <Sheet tone={3} class="jb" label="本文">
+    <div class="jb__in">
+      <aside class="jb__side" aria-label="この記事について">
+        {author && (
+          <a class="jb__by" href={`/staff/${author.id}`} data-r5="staff-link">
+            {aPhoto && <span class="jb__byph"><Image src={aPhoto.src} alt={aPhoto.alt} widths={[160, 240]} sizes="72px" loading="lazy" style={`object-position:${aPhoto.focus}`} /></span>}
+            <span class="t-s"><span class="t-xs t-sub">書いた人</span><br />{author.name}<span class="t-sub">　{author.role}</span></span>
+          </a>
+        )}
+        {reviewer && <p class="t-xs t-sub">確認　{reviewer.name}</p>}
+        {headings.length > 0 && (
+          <ol class="jb__toc t-s">
+            {headings.filter((h) => h.depth === 2).map((h, k) => <li><a href={`#${h.slug}`}><span class="t-no">{String(k + 1).padStart(2, '0')}</span>{h.text}</a></li>)}
+          </ol>
+        )}
+      </aside>
+      <div class="jb__body prose" data-prose>
+        <Content />
+        {relMenu.length > 0 && (
+          <div class="jb__menu">
+            <p class="t-xs t-sub">関係するメニュー</p>
+            <ul class="t-s">{relMenu.map((m) => <li><span>{m.name}</span><span class="t-num">¥{m.price.toLocaleString('ja-JP')}{m.from ? '〜' : ''}</span></li>)}</ul>
+          </div>
+        )}
+        <p class="jb__go"><Btn href={reserveHref} r5="reserve">相談・予約について</Btn></p>
+      </div>
+    </div>
+  </Sheet>
+
+  <Sheet tone={2} stack={false} class="jm" label="関連">
+    <div class="jm__in">
+      {relItems.length > 0 && (
+        <section aria-labelledby="jr-h" class="jm__sec">
+          <h2 class="t-kicker" id="jr-h"><span class="t-no">+</span><span>この記事に出てくる髪型</span><span class="t-en">Styles</span></h2>
+          <IndexList items={relItems} size="m" r5="work-link" label="関連する髪型" keep />
+        </section>
+      )}
+      <section aria-labelledby="jo-h" class="jm__sec">
+        <h2 class="t-kicker" id="jo-h"><span class="t-no">+</span><span>ほかのコラム</span><span class="t-en">More</span></h2>
+        <ul class="jm__o">{others.map((o) => <li><a href={journalPath(o.id)}><span class="t-xs t-mute">{formatDate(o.data.date)}</span><span class="jm__ot">{o.data.title}</span></a></li>)}</ul>
+      </section>
+    </div>
+  </Sheet>
 </Base>
 
+<script>
+  // 読んだ分だけ、上の細い罫が伸びる
+  const bar = document.querySelector<HTMLElement>('[data-read]');
+  const body = document.querySelector<HTMLElement>('[data-prose]');
+  if (bar && body) {
+    let t = false;
+    const upd = () => {
+      t = false;
+      const r = body.getBoundingClientRect();
+      const p = Math.min(1, Math.max(0, (innerHeight * 0.6 - r.top) / r.height));
+      bar.style.transform = `scaleX(${p})`;
+    };
+    addEventListener('scroll', () => { if (!t) { t = true; requestAnimationFrame(upd); } }, { passive: true });
+    upd();
+  }
+</script>
+
 <style>
-  .crumb { padding-top: var(--v3); }
-  .ja { margin-top: var(--v8); row-gap: var(--v8); align-items: start; }
-  .ja__front { grid-column: 3 / -1; }
-  /* SP：題 → 短い答え → 扉の写真 → 本文 の順に読む */
-  @media (max-width: 767px) {
-    .ja__side, .ja__body, .ja__rel, .ja__foot { order: 4; }
-    .ja__head { order: 1; }
-    .ja__answer { order: 2; }
-    .ja__front { order: 3; }
+  .jr { position: fixed; left: 0; right: 0; top: 0; height: 2px; z-index: 101; pointer-events: none; }
+  .jr span { display: block; height: 100%; background: var(--accent); transform: scaleX(0); transform-origin: 0 50%; }
+  .ja__in { min-height: 100svh; padding: calc(var(--hd) + 6svh) var(--m) 10svh; display: grid; gap: 24px; align-content: center; }
+  .ja__crumb { color: var(--ink-2); }
+  .ja__in :global(.ja__t) { font-family: var(--mincho); font-weight: 500; font-size: clamp(32px, 5.4vw, 88px); line-height: 1.3; letter-spacing: 0.04em; max-width: 14em; }
+  .ja__ans { display: grid; gap: 6px; max-width: 34em; padding-left: 18px; border-left: 1px solid var(--ink); }
+  .ja__a { font-size: var(--fs-l); line-height: 1.9; }
+  .ja__fig { display: grid; gap: 8px; }
+  .ja__fl { display: block; aspect-ratio: 4 / 5; width: min(100%, 420px); }
+  .ja__fl > span { position: absolute; inset: 0; overflow: hidden; }
+  .ja__fl img { width: 100%; height: 100%; object-fit: cover; }
+  @media (min-width: 900px) {
+    .ja__in { grid-template-columns: 1fr 30vw; column-gap: 6vw; }
+    .ja__in > :not(.ja__fig) { grid-column: 1; }
+    .ja__fig { grid-column: 2; grid-row: 1 / span 5; align-self: center; }
+    .ja__fl { width: 100%; }
   }
-  @media (min-width: 768px) {
-    .ja__front { grid-column: 10 / span 3; grid-row: 1 / span 2; align-self: start; }
-  }
-
-  .ja__head { grid-column: 1 / -1; display: grid; gap: var(--v2); }
-  .ja__t { font-size: clamp(22px, 5.6vw, 34px); line-height: 1.6; letter-spacing: 0.12em; font-weight: 400; }
-  .ja__answer { grid-column: 1 / -1; display: grid; gap: var(--v1); padding-left: var(--v2); border-left: 1px solid var(--ink); }
-  .ja__ans { font-size: var(--fs-lead); line-height: 2; letter-spacing: 0.08em; }
-  .ja__side { grid-column: 1 / -1; display: grid; gap: var(--v3); }
-  .ja__by { display: grid; grid-template-columns: 56px 1fr; gap: var(--v2); align-items: end; }
-  .ja__by-ph { display: block; }
-  .ja__toc { display: grid; gap: 6px; }
-  .ja__body { grid-column: 1 / -1; }
-  .ja__rel { grid-column: 1 / -1; display: grid; gap: var(--v2); }
-  .ja__plates { display: grid; grid-template-columns: 1fr 1fr; gap: var(--g); align-items: start; }
-  .ja__plates > :global(:nth-child(2)) { margin-top: var(--v8); }
-  .ja__rel-n { color: var(--ink-3); }
-  .ja__foot { grid-column: 1 / -1; display: grid; gap: var(--v3); }
-  .ja__menu div { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid var(--line); }
-  .ja__menu div:first-child { border-top: 1px solid var(--line); }
-  .ja__rsv { font-size: var(--fs-lead); letter-spacing: 0.12em; }
-  @media (min-width: 768px) {
-    .ja { margin-top: var(--v13); }
-    .ja__head { grid-column: 3 / span 6; grid-row: 1; }
-    .ja__answer { grid-column: 3 / span 6; grid-row: 2; }
-    .ja__side { grid-column: 1 / span 2; grid-row: 3 / span 3; position: sticky; top: calc(64px + var(--v3)); }
-    .ja__body { grid-column: 3 / span 6; grid-row: 3; }
-    .ja__rel { grid-column: 10 / span 3; grid-row: 3; }
-    .ja__plates { grid-template-columns: 1fr; }
-    .ja__plates > :global(:nth-child(2)) { margin: var(--v3) 0 0 calc(var(--col) * 0.5); }
-    .ja__foot { grid-column: 3 / span 6; grid-row: 4; }
-  }
-  @media (min-width: 1024px) { .ja__body, .ja__answer, .ja__foot { grid-column: 4 / span 5; } .ja__head { grid-column: 4 / span 5; } }
-
-  .prose { font-size: var(--fs-body); line-height: 2.1; letter-spacing: 0.06em; max-width: 34em; }
-  .prose :global(h2) { font-size: var(--fs-lead); letter-spacing: 0.12em; line-height: 1.8; margin: var(--v8) 0 var(--v2); scroll-margin-top: 88px; }
+  .jb__in { padding: 14svh var(--m) 14svh; display: grid; gap: 40px; }
+  .jb__side { display: grid; gap: 18px; align-content: start; }
+  .jb__by { display: flex; gap: 14px; align-items: center; }
+  .jb__byph { width: 60px; aspect-ratio: 4 / 5; overflow: hidden; }
+  .jb__byph img { width: 100%; height: 100%; object-fit: cover; }
+  .jb__toc { display: grid; border-top: 1px solid var(--line); }
+  .jb__toc a { display: grid; grid-template-columns: 2.2em 1fr; padding: 10px 0; border-bottom: 1px solid var(--line); }
+  .prose { max-width: 36em; }
+  .prose :global(h2) { font-family: var(--mincho); font-weight: 500; font-size: clamp(22px, 2.2vw, 32px); line-height: 1.55; letter-spacing: 0.05em; margin: 2.2em 0 0.8em; scroll-margin-top: calc(var(--hd) + 20px); }
   .prose :global(h2:first-child) { margin-top: 0; }
-  .prose :global(p + p) { margin-top: 1em; }
-  .prose :global(ul) { margin: var(--v2) 0; display: grid; gap: 6px; }
+  .prose :global(p) { margin: 0 0 1.2em; }
+  .prose :global(ul) { margin: 0 0 1.4em; display: grid; gap: 6px; }
   .prose :global(li) { padding-left: 1.2em; position: relative; }
-  .prose :global(li)::before { content: ''; position: absolute; left: 0.2em; top: 1.05em; width: 0.5em; height: 1px; background: var(--ink-2); }
-
-  .jo { margin-top: var(--v21); row-gap: var(--v2); }
-  .jo__h { grid-column: 1 / -1; }
-  .jo__l { grid-column: 1 / -1; border-top: 1px solid var(--line); }
-  .jo__l a { display: grid; gap: 2px; padding: var(--v2) 0; border-bottom: 1px solid var(--line); }
-  .jo__t { font-size: var(--fs-lead); letter-spacing: 0.08em; }
-  @media (min-width: 768px) { .jo__h { grid-column: 1 / span 2; } .jo__l { grid-column: 3 / span 8; } }
+  .prose :global(li)::before { content: ''; position: absolute; left: 0; top: 0.9em; width: 0.6em; height: 1px; background: var(--ink-2); }
+  .jb__menu { margin-top: 2em; display: grid; gap: 8px; }
+  .jb__menu li { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px dotted var(--line-2); }
+  .jb__menu li::before { display: none; }
+  .jb__go { margin-top: 2em; }
+  @media (min-width: 900px) {
+    .jb__in { grid-template-columns: 22vw 1fr; column-gap: 8vw; }
+    .jb__side { position: sticky; top: calc(var(--hd) + 24px); align-self: start; }
+  }
+  .jm__in { padding: 14svh var(--m) 14svh; display: grid; gap: 10svh; }
+  .jm__sec { display: grid; gap: 20px; }
+  .jm__o li { border-bottom: 1px solid var(--line); }
+  .jm__o a { display: grid; gap: 2px; padding: 14px 0; }
+  .jm__ot { font-family: var(--mincho); font-size: clamp(18px, 1.8vw, 26px); letter-spacing: 0.05em; }
 </style>

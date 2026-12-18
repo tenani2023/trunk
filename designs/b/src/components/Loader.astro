@@ -1,0 +1,29 @@
+---
+/**
+ * 開幕：二枚の紙。読み込みの進み（書体・最初の写真）に合わせて TRUNK の字幅が細から広へ伸び、
+ * 揃ったら紙が上へめくれて、下の紙、そして本文が現れる。初回だけ。クリックで飛ばせる。
+ */
+---
+<div class="ld" data-loader aria-hidden="true">
+  <div class="ld__sheet ld__sheet--b"></div>
+  <div class="ld__sheet ld__sheet--a">
+    <p class="ld__top t-xs"><span>滋賀県草津市</span><span>美容室</span></p>
+    <p class="ld__mark wordmark" data-ld-mark>Trunk</p>
+    <div class="ld__bar"><span data-ld-bar></span></div>
+    <p class="ld__foot t-xs"><span class="t-no ld__n" data-ld-n>000</span><span class="ld__skip">クリックで飛ばせます</span></p>
+  </div>
+</div>
+
+<style>
+  .ld { display: none; }
+  :global(.is-loading) .ld { display: block; position: fixed; inset: 0; z-index: 160; cursor: pointer; }
+  .ld__sheet { position: absolute; inset: 0; will-change: transform; }
+  .ld__sheet--b { background: var(--paper-2); }
+  .ld__sheet--a { background: var(--paper-3); display: grid; grid-template-rows: auto 1fr auto auto; padding: calc(var(--hd) * 0.4) var(--m) max(24px, env(safe-area-inset-bottom)); }
+  .ld__top { display: flex; justify-content: space-between; color: var(--ink-2); }
+  .ld__mark { align-self: center; justify-self: center; font-size: clamp(64px, 17vw, 280px); --wdth: 62; font-weight: 200; white-space: nowrap; }
+  .ld__bar { height: 1px; background: var(--line); margin-bottom: 14px; }
+  .ld__bar span { display: block; height: 100%; background: var(--ink); transform: scaleX(0); transform-origin: 0 50%; }
+  .ld__foot { display: flex; justify-content: space-between; align-items: baseline; color: var(--ink-2); }
+  .ld__n { font-size: 22px; color: var(--ink); }
+</style>

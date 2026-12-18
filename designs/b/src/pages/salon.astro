@@ -1,79 +1,89 @@
 ---
 /**
- * サロンと行き方（来館案内）。住所・営業時間などは仮。未確定の住所から地図は作らない。
+ * サロンと行き方。最初の面そのものが「ひらく額」。住所などは準備中のため、伏せ字は出さず「掲載準備中」と書く。
  */
 import Base from '~/layouts/Base.astro';
+import Sheet from '~/components/Sheet.astro';
+import Split from '~/components/Split.astro';
+import Btn from '~/components/Btn.astro';
+import Aperture from '~/components/Aperture.astro';
 import { Image } from 'astro:assets';
-import { brand, location, hours, contact, area, reserveHref } from '@/data/site';
-import { mediaR5ByKey } from '@/data/media-r5';
-const tbd = (s: string) => s === 'demo';
-const ph = ['space-shoji', 'space-floor-light', 'detail-tools'].map((k) => mediaR5ByKey[k]!);
+import { brand, hours, contact, area, reserveHref } from '@/data/site';
+import { mediaR5ByKey as M } from '@/data/media-r5';
+const light = M['space-floor-light']!;
+const pics = [
+  { m: M['space-mirror']!, cap: '窓の光' },
+  { m: M['detail-bottles']!, cap: '道具' },
+  { m: M['space-light-wall']!, cap: '午後の壁' },
+];
 ---
 <Base page="salon" title="サロンと行き方" description={`${brand.name}（${area.pref}${area.city}の${brand.kind}）の営業時間・定休日・場所。`}>
-  <header class="lh wall grid">
-    <h1 class="lh__t">サロンと行き方</h1>
-    <p class="lh__c t-label">{area.cityShort}</p>
-    <p class="lh__lead t-cap t-sub">{area.pref}{area.city}にある、スタッフ4人の美容室です。{area.nearby.slice(0, 3).join('・')}からも来ていただいています。</p>
-    <p class="lh__note t-label">店内の写真はイメージです（実際の店舗ではありません）。営業時間は準備中の内容です。</p>
-  </header>
+  <Aperture
+    src={light.src} alt={light.alt} focus={light.focus} tone={2} eager h1 mode="shoji"
+    no="01" kicker="サロンと行き方"
+    title="草津の店" en="Visit" sub={`${area.pref}${area.city}にある、スタッフ4人の美容室です。（写真は空間のイメージで、実際の店舗ではありません）`}
+  />
 
-  <div class="sg wall grid">
-    {ph.map((m, i) => (
-      <figure class={`sg__f sg__f--${i}`} data-reveal="photo">
-        <div class="plate__img"><Image src={m.src} alt={m.alt} widths={[320, 480, 640, 800, 1000]} sizes={i === 0 ? '(min-width: 768px) 34vw, 70vw' : '(min-width: 768px) 18vw, 40vw'} loading={i === 0 ? 'eager' : 'lazy'} style={`object-position:${m.focus}`} /></div>
-        <figcaption class="plate__cap"><span class="t-no">{['a', 'b', 'c'][i]}</span><span class="plate__title">{['障子越しの光', '床に落ちる窓の光', 'はさみとコーム'][i]}</span><span class="plate__meta">イメージ</span></figcaption>
-      </figure>
-    ))}
-  </div>
+  <Sheet tone={3} class="vi" labelledby="vi-h">
+    <div class="vi__in">
+      <header class="vi__hd">
+        <p class="t-kicker"><span class="t-no">02</span><span>来店の案内</span><span class="t-en">Information</span></p>
+        <Split as="h2" id="vi-h" class="t-h2 vi__t" text={'迷わず、\n来られるように。'} />
+        <p class="t-s t-sub">{area.nearby.slice(0, 3).join('・')}からも通いやすい場所です。営業時間は準備中の内容です。</p>
+      </header>
+      <dl class="vi__dl" data-rules>
+        <div style="--i:0"><dt class="t-xs t-sub rise">店名</dt><dd class="rise">{brand.name}（{brand.kind}）</dd><span class="rule"></span></div>
+        <div style="--i:1"><dt class="t-xs t-sub rise">場所</dt><dd class="rise">{area.pref}{area.city}<br /><span class="t-s t-sub">詳しい住所は掲載準備中です</span></dd><span class="rule"></span></div>
+        <div style="--i:2"><dt class="t-xs t-sub rise">行き方</dt><dd class="rise t-sub">最寄り駅・駐車場の案内は掲載準備中です</dd><span class="rule"></span></div>
+        <div style="--i:3"><dt class="t-xs t-sub rise">営業時間</dt><dd class="rise">平日 {hours.weekdays.value}<br />土日祝 {hours.weekends.value}<br /><span class="t-s t-sub">最終受付　{hours.lastEntry.value}</span></dd><span class="rule"></span></div>
+        <div style="--i:4"><dt class="t-xs t-sub rise">定休日</dt><dd class="rise">{hours.closed.value}</dd><span class="rule"></span></div>
+        <div style="--i:5"><dt class="t-xs t-sub rise">電話</dt><dd class="rise t-sub">掲載準備中です</dd><span class="rule"></span></div>
+        <div style="--i:6"><dt class="t-xs t-sub rise">お支払い</dt><dd class="rise">{contact.payment.value.join('、')}</dd><span class="rule"></span></div>
+        <div style="--i:7"><dt class="t-xs t-sub rise">地図</dt><dd class="rise t-sub">住所が決まってから載せます。</dd><span class="rule"></span></div>
+      </dl>
+    </div>
+  </Sheet>
 
-  <section class="vi wall grid" aria-labelledby="vi-h">
-    <h2 id="vi-h" class="t-label vi__k">来店の案内</h2>
-    <dl class="vi__dl">
-      <div><dt class="t-label">店名</dt><dd>{brand.name}（{brand.kind}）</dd></div>
-      <div><dt class="t-label">場所</dt><dd>{area.pref}{area.city}<br /><span class="t-sub">詳しい住所は掲載準備中です</span></dd></div>
-      <div><dt class="t-label">行き方</dt><dd class="t-sub">最寄り駅・駐車場の案内は掲載準備中です</dd></div>
-      <div><dt class="t-label">営業時間</dt><dd>平日 {hours.weekdays.value}<br />土日祝 {hours.weekends.value}<br /><span class="t-sub">最終受付　{hours.lastEntry.value}</span></dd></div>
-      <div><dt class="t-label">定休日</dt><dd>{hours.closed.value}</dd></div>
-      <div><dt class="t-label">電話</dt><dd class="t-sub">掲載準備中です</dd></div>
-      <div><dt class="t-label">お支払い</dt><dd>{contact.payment.value.join('、')}</dd></div>
-      <div><dt class="t-label">地図</dt><dd class="t-sub">住所が決まってから載せます。</dd></div>
-    </dl>
-    <p class="vi__rsv"><a class="go ln" href={reserveHref} data-r5="reserve">予約について</a></p>
-  </section>
+  <Sheet tone={1} stack={false} class="sp" label="店のイメージ">
+    <div class="sp__in">
+      <div class="sp__wall">
+        {pics.map((p, i) => (
+          <figure class={`sp__f sp__f--${i}`}>
+            <div class="sp__pi pic" data-unveil><span data-parallax={String(0.06 + i * 0.06)}><Image src={p.m.src} alt={p.m.alt} widths={[360, 540, 720, 960]} sizes="(min-width: 900px) 28vw, 56vw" loading="lazy" style={`object-position:${p.m.focus}`} /></span></div>
+            <figcaption class="t-xs t-sub"><span class="t-no">{String(i + 1).padStart(2, '0')}</span>　{p.cap}（イメージ）</figcaption>
+          </figure>
+        ))}
+      </div>
+      <div class="sp__end">
+        <Split as="p" class="sp__q" text={'光の入る、\n静かな席で。'} />
+        <Btn href={reserveHref} r5="reserve">予約について</Btn>
+      </div>
+    </div>
+  </Sheet>
 </Base>
+
 <style>
-  .lh { padding-top: var(--v3); margin-bottom: var(--v5); row-gap: var(--v1); align-items: baseline; }
-  .lh__no { grid-column: 1 / -1; }
-  .lh__t { grid-column: 1 / span 4; font-size: var(--fs-h); letter-spacing: 0.16em; line-height: 1.5; margin-top: 0; }
-  .lh__c { grid-column: 5 / span 2; justify-self: end; }
-  .lh__lead { grid-column: 1 / -1; margin-top: var(--v2); }
-  .lh__note { grid-column: 1 / -1; color: var(--ink-3); }
-  @media (min-width: 768px) {
-    .lh { padding-top: var(--v8); margin-bottom: var(--v8); }
-    .lh__no { grid-column: 1 / span 2; grid-row: 1; padding-top: 0.5em; }
-    .lh__t { grid-column: 1 / span 6; grid-row: 1; margin: 0; }
-    .lh__c { grid-column: 11 / span 2; grid-row: 1; }
-    .lh__lead { grid-column: 1 / span 6; }
-    .lh__note { grid-column: 1 / span 6; }
+  .vi__in { min-height: 100svh; padding: calc(var(--hd) + 8svh) var(--m) 12svh; display: grid; gap: 6svh; align-content: center; }
+  .vi__hd { display: grid; gap: 16px; align-content: start; }
+  .vi__hd :global(.vi__t) { font-size: clamp(30px, 3.8vw, 60px); }
+  .vi__dl div { position: relative; display: grid; grid-template-columns: 6.5em 1fr; padding: 14px 0; }
+  .vi__dl .rule { position: absolute; left: 0; right: 0; bottom: 0; }
+  @media (min-width: 900px) { .vi__in { grid-template-columns: 5fr 7fr; column-gap: 6vw; align-items: start; } }
+  .sp__in { padding: 16svh var(--m) 16svh; display: grid; gap: 12svh; }
+  .sp__wall { position: relative; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); row-gap: 6svh; }
+  .sp__f { display: grid; gap: 8px; }
+  .sp__pi { aspect-ratio: 4 / 5; }
+  .sp__pi > span { position: absolute; inset: -8% 0; }
+  .sp__pi img { width: 100%; height: 100%; object-fit: cover; }
+  .sp__f--0 { grid-column: 1 / span 4; }
+  .sp__f--1 { grid-column: 4 / span 3; margin-top: -14svh; z-index: 2; }
+  .sp__f--2 { grid-column: 2 / span 4; }
+  @media (min-width: 900px) {
+    .sp__wall { grid-template-columns: repeat(12, minmax(0, 1fr)); }
+    .sp__f--0 { grid-column: 1 / span 5; }
+    .sp__f--1 { grid-column: 5 / span 3; margin-top: 26svh; }
+    .sp__f--2 { grid-column: 9 / span 4; grid-row: 1; margin-top: -4svh; }
   }
-  .sg { row-gap: var(--v5); align-items: end; }
-  .sg__f--0 { grid-column: 1 / span 5; }
-  .sg__f--1 { grid-column: 4 / span 3; }
-  .sg__f--2 { grid-column: 1 / span 3; margin-top: calc(var(--v13) * -1); }
-  @media (min-width: 768px) {
-    .sg__f--0 { grid-column: 2 / span 4; grid-row: 1; }
-    .sg__f--1 { grid-column: 7 / span 2; grid-row: 1; }
-    .sg__f--2 { grid-column: 10 / span 2; grid-row: 1; margin: 0 0 var(--v13); }
-  }
-  .vi { margin-top: var(--v21); row-gap: var(--v3); }
-  .vi__k { grid-column: 1 / -1; }
-  .vi__dl { grid-column: 1 / -1; border-top: 1px solid var(--ink); font-size: var(--fs-cap); }
-  .vi__dl div { display: grid; grid-template-columns: 6em 1fr; padding: 12px 0 11px; border-bottom: 1px solid var(--line); align-items: baseline; }
-  .tbd { margin-left: 1em; color: var(--ink-3); border: 1px solid var(--line); padding: 0 6px; }
-  .vi__rsv { grid-column: 1 / -1; font-size: var(--fs-lead); letter-spacing: 0.12em; margin-top: var(--v3); }
-  @media (min-width: 768px) {
-    .vi__k { grid-column: 3 / span 2; }
-    .vi__dl { grid-column: 5 / span 6; grid-row: 1; }
-    .vi__rsv { grid-column: 5 / span 6; }
-  }
+  .sp__end { display: grid; gap: 28px; justify-items: start; }
+  .sp__end :global(.sp__q) { font-family: var(--mincho); font-weight: 500; font-size: clamp(34px, 6vw, 96px); line-height: 1.35; letter-spacing: 0.06em; }
 </style>
