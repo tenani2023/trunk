@@ -382,3 +382,96 @@ export const mCut: Drawing = {
 
 /** 静かなカルテ：毛流れ 2 本と、切ったあとの赤い線だけ */
 export const hairQuiet: Drawing = { w: 1000, h: 1250, s: [hairBack.s[3]!, hairBack.s[4]!, { ...hairBack.s[8]!, dash: 0, w: 1 }] };
+
+/**
+ * 髪型ごとの見立て図（後ろから）。長さで切る位置が変わり、悩みのメモ（事例のデータ）が添えられる。箱 560×480
+ * 説明用の図であり、実際の施術記録ではない（ページ側で明記する）。
+ */
+export function styleChart(style: string, notes: string[] = []): Drawing {
+  const cutY = ({ short: 248, mens: 232, kids: 252, bob: 300, medium: 372, long: 446 } as Record<string, number>)[style] ?? 300;
+  const flare = cutY > 340 ? (cutY - 340) * 0.28 : 0;
+  const L = 98 - flare;
+  const R = 342 + flare;
+  const s: StrokeDef[] = [];
+  // 首と肩（髪の下）
+  if (cutY <= 340) {
+    const n0 = Math.min(300, cutY + 2);
+    s.push(
+      { p: [[186, n0], [182, 360], [176, 404]], w: 0.7 },
+      { p: [[254, n0], [258, 360], [264, 404]], w: 0.7 },
+      { p: [[176, 404], [110, 424], [36, 446]], w: 0.7 },
+      { p: [[264, 404], [330, 424], [404, 446]], w: 0.7 },
+    );
+  } else {
+    s.push({ p: [[L - 2, 418], [80, 430], [30, 446]], w: 0.7 }, { p: [[R + 2, 418], [360, 430], [410, 446]], w: 0.7 });
+  }
+  if (cutY < 280) s.push({ p: ell(104, 214, 10, 22, Math.PI * 0.55, Math.PI * 1.45, 8), w: 0.7 }, { p: ell(336, 214, 10, 22, -Math.PI * 0.45, Math.PI * 0.45, 8), w: 0.7 });
+  // 髪の輪郭
+  s.push({ p: [[L + 4, cutY], [L, cutY - 60 > 170 ? cutY - 70 : 200], [104, 140], [150, 78], [220, 56], [290, 78], [336, 140], [R, cutY - 60 > 170 ? cutY - 70 : 200], [R - 4, cutY]], w: 1.15 });
+  // つむじと毛流れ
+  const sp: Pt[] = [];
+  for (let i = 0; i <= 12; i++) { const a = i * 0.6; const r = 3 + i * 1.6; sp.push([236 + Math.cos(a) * r, 104 + Math.sin(a) * r * 0.8]); }
+  s.push({ p: sp, w: 0.55 });
+  for (const [x0, x1] of [[200, 150], [232, 236], [262, 314]] as [number, number][]) s.push({ p: [[x0, 92], [(x0 + x1) / 2, (92 + cutY) / 2], [x1, cutY - 10]], w: 0.5 });
+  if (style === 'mens') for (let i = 0; i < 4; i++) s.push({ p: [[178, 258 + i * 12], [262, 258 + i * 12]], w: 0.4, dash: 5 });
+  // 切るライン（赤）
+  s.push({ p: [[L - 8, cutY], [220, cutY + 12], [R + 8, cutY]], w: 1.1, dash: 12, c: 'red' });
+  s.push(...arrow(470, cutY + 42, R + 10, cutY + 6, 0.2).map((a) => ({ ...a, c: 'red' as const })));
+  const txt: NonNullable<Drawing['txt']> = [{ x: 440, y: cutY + 70, s: 'ここで切る', size: 22, at: 0.75, c: 'red' }];
+  notes.slice(0, 2).forEach((n, i) => {
+    const y = 120 + i * 92;
+    s.push(...arrow(430, y - 6, 330 - i * 30, y + 30, -0.2));
+    txt.push({ x: 380, y: y - 16, s: n, size: 21, at: 0.6 + i * 0.08 });
+  });
+  return { w: 560, h: 480, s, txt };
+}
+
+/** 前から見た前髪の範囲（前髪だけ／全体）。顔は描かない（輪郭だけ）。箱 520×460 */
+export const frontBangs: Drawing = {
+  w: 520,
+  h: 460,
+  s: [
+    { p: ell(220, 250, 92, 124, Math.PI * 0.12, Math.PI * 0.88, 14), w: 0.6 },
+    { p: [[96, 330], [94, 200], [120, 110], [220, 62], [320, 110], [346, 200], [344, 330]], w: 1.15 },
+    { p: [[132, 186], [176, 196], [220, 200], [264, 196], [308, 186]], w: 1 },
+    { p: [[140, 120], [180, 104], [220, 100], [260, 104], [300, 120]], w: 0.9, dash: 10, c: 'red' },
+    { p: [[140, 120], [134, 186]], w: 0.9, dash: 10, c: 'red' },
+    { p: [[300, 120], [306, 186]], w: 0.9, dash: 10, c: 'red' },
+    { p: [[180, 110], [176, 150], [170, 190]], w: 0.45 },
+    { p: [[220, 104], [220, 150], [220, 196]], w: 0.45 },
+    { p: [[260, 110], [264, 150], [270, 190]], w: 0.45 },
+    ...arrow(440, 120, 312, 150, -0.2).map((a) => ({ ...a, c: 'red' as const })),
+    ...arrow(450, 300, 350, 280, 0.2),
+  ],
+  txt: [
+    { x: 400, y: 100, s: '前髪だけ', size: 24, at: 0.6, c: 'red' },
+    { x: 410, y: 340, s: '全体', size: 24, at: 0.75 },
+  ],
+};
+
+/** 色味のメモ：赤みを、少しずつ落ち着かせる（色見本の丸）。箱 520×260 */
+export const toneSwatch: Drawing = (() => {
+  const s: StrokeDef[] = [];
+  [100, 250, 400].forEach((cx, i) => {
+    s.push({ p: ell(cx, 120, 52, 50, -0.4, Math.PI * 2 - 0.3, 16), w: 1 });
+    for (let k = 0; k < 6 - i * 2; k++) s.push({ p: [[cx - 34 + k * 12, 150 - k * 2], [cx - 14 + k * 12, 92 - k * 2]], w: 0.4, t: 6 });
+  });
+  s.push(...arrow(156, 120, 196, 120, 0.1), ...arrow(306, 120, 346, 120, 0.1));
+  s.push({ p: [[60, 200], [250, 206], [440, 198]], w: 0.8, dash: 10, c: 'red' });
+  return { w: 520, h: 260, s, txt: [{ x: 66, y: 240, s: '赤み', size: 22, at: 0.7, c: 'red' }, { x: 370, y: 240, s: 'おさえる', size: 22, at: 0.8 }] };
+})();
+
+/** カルテを理由ごとに分けた図（1 流れ／2 残す／3 切る）。線・言葉・理由を一対一にする */
+export function hairGroup(k: 1 | 2 | 3): Drawing {
+  const S = hairBack.s;
+  const T = hairBack.txt!;
+  if (k === 1) return { w: 1000, h: 1250, s: [1, 2, 3, 4, 5, 12, 13, 14, 15, 16, 17].map((i) => S[i]!), txt: [T[0]!, T[1]!, T[2]!, { x: 862, y: 330, s: '1', size: 46, at: 0.5, c: 'red' }] };
+  if (k === 2)
+    return {
+      w: 1000,
+      h: 1250,
+      s: [S[0]!, S[6]!, S[7]!, ...arrow(110, 690, 190, 560, -0.25)],
+      txt: [{ x: 24, y: 760, s: '重さは', size: 40, at: 0.6 }, { x: 24, y: 812, s: '残す', size: 40, at: 0.65 }, { x: 40, y: 690, s: '2', size: 46, at: 0.5, c: 'red' }],
+    };
+  return { w: 1000, h: 1250, s: [S[8]!, S[9]!, S[10]!, S[11]!], txt: [T[3]!, T[4]!, { x: 900, y: 650, s: '3', size: 46, at: 0.5, c: 'red' }] };
+}

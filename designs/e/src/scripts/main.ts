@@ -15,6 +15,7 @@ const fine = matchMedia('(hover: hover) and (pointer: fine)').matches;
 const isPC = () => innerWidth >= 900;
 const page = d.dataset.page ?? '';
 (window as unknown as { __HAND: boolean }).__HAND = true;
+(window as unknown as { __ink: typeof ink }).__ink = ink;
 
 ink.mount(motion);
 ink.scan();
@@ -72,7 +73,7 @@ for (const it of byOn('hover')) {
 }
 
 // ---------------------------------------------------------------- 文字は「書かれる」（左から。縦組みは上から）
-const writes = [...document.querySelectorAll<HTMLElement>('.sec-k, .sec-h h2, [data-write], .hero__h > span, .tl__h > span, .sk__h, .pg-h h1, .pg-k')];
+const writes = [...document.querySelectorAll<HTMLElement>('.sec-k, .sec-h h2, [data-write], .tl__h > span, .pg-h h1, .pg-k')];
 writes.forEach((el) => el.classList.add('w'));
 if (motion) {
   writes.forEach((el) => {
@@ -111,8 +112,6 @@ if (logoIt) draw(logoIt, 1, page === 'top' && motion ? 0.7 : 0.6, 0.05);
 function setChart(open: boolean, dur = 0.6) {
   if (!chart || !quiet) return;
   live.open = open;
-  seeBtn?.setAttribute('aria-pressed', String(open));
-  if (seeBtn) seeBtn.textContent = open ? '見立てを閉じる' : 'この髪の見立てを見る';
   if (!motion) {
     chart.alpha = open ? 1 : 0;
     quiet.alpha = open ? 0 : 1;
@@ -145,7 +144,7 @@ async function opening() {
   const seen = d.classList.contains('seen');
   try { sessionStorage.setItem('e7-seen', '1'); } catch {}
   gsap.set(chartImg, { opacity: 0, scale: 1.035 });
-  heroWrites.forEach((el, i) => setTimeout(() => el.classList.add('is-w'), (seen ? 0 : 300) + i * 260));
+  heroWrites.forEach((el) => el.classList.add('is-w'));
   const ready = Promise.all([
     document.fonts?.ready,
     (chartImg as HTMLImageElement).complete ? null : new Promise((r) => { chartImg.addEventListener('load', r, { once: true }); chartImg.addEventListener('error', r, { once: true }); }),
@@ -159,97 +158,44 @@ async function opening() {
     tl.to(chart, { prog: 1, duration: fast ? 0.25 : 0.4, ease: 'power1.out' })
       .to(chartImg, { opacity: 1, scale: 1, duration: fast ? 0.5 : 0.9, ease: 'power2.out' }, fast ? 0 : 0.15)
       .to(chart, { tone: 1, duration: 0.45, ease: 'none' }, fast ? 0.1 : 0.35)
-      .call(() => { live.cut = performance.now(); }, [], fast ? 0.4 : 0.9);
+      .call(() => { live.cut = performance.now(); setChart(false, 0.9); }, [], fast ? 0.6 : 1.9);
   };
   const skip = () => reveal(true);
   addEventListener('pointerdown', skip, { once: true });
   // 読み込みに合わせて描く（初回 1.5 秒で 85%、準備ができたら残り。最長 2.2 秒）
-  const first = gsap.to(chart, { prog: 0.85, duration: seen ? 0.5 : 1.5, ease: 'power1.inOut', onUpdate: dirty });
-  await Promise.race([Promise.all([ready, first.then()]), new Promise((r) => setTimeout(r, seen ? 900 : 2200))]);
+  const first = gsap.to(chart, { prog: 0.85, duration: seen ? 0.45 : 1.15, ease: 'power1.inOut', onUpdate: dirty });
+  await Promise.race([Promise.all([ready, first.then()]), new Promise((r) => setTimeout(r, seen ? 700 : 1700))]);
   removeEventListener('pointerdown', skip);
   reveal(seen);
 }
 opening();
 
-// ハサミが一度だけ切るラインを進む → 説明の線が消える → 静かなカルテ（光がときどき毛流れをすべる）
-if (chart && quiet && motion) {
-  Promise.all([import('./ink/stroke'), import('./ink/drawings')]).then(([S, D]) => {
-    const snips = [S.prepDrawing(D.snip(1)), S.prepDrawing(D.snip(0.15))];
-    let cut: ReturnType<typeof S.prep> | null = null;
-    let quieted = false;
-    ink.overlays.push((ctx) => {
-      if (live.cut < 0) return;
-      const now = performance.now();
-      const T = now - live.cut;
-      // 1) 切る（2.2 秒）
-      if (T < 2600 && live.open) {
-        const pl = ink.place(chart);
-        if (!pl) return;
-        const { pd, o } = pl;
-        const c = chart.clip!.getBoundingClientRect();
-        ctx.save();
-        ctx.beginPath();
-        ctx.rect(c.left, c.top, c.width, c.height);
-        ctx.clip();
-        if (!cut) cut = { ...pd.s[D.HAIR_CUT]!, dash: 0 };
-        const ct = Math.min(1, Math.max(0, T / 2200));
-        const e = ct < 0.5 ? 2 * ct * ct : 1 - (-2 * ct + 2) ** 2 / 2;
-        ctx.fillStyle = '#d9603f';
-        S.drawStroke(ctx, cut, { ...o, lw: o.lw * 1.2, prog: e, boil: -1, amp: 0 });
-        if (ct < 1) {
-          const L = cut.len * e;
-          let i = 1;
-          while (i < cut.c.length - 1 && cut.c[i]! < L) i++;
-          const x = o.ox + cut.x[i]! * o.sc;
-          const y = o.oy + cut.y[i]! * o.sc;
-          const ang = Math.atan2(cut.y[i]! - cut.y[i - 1]!, cut.x[i]! - cut.x[i - 1]!);
-          const sp = snips[Math.floor(T / 130) % 2]!;
-          const so = { ox: x, oy: y, sc: o.sc * 1.5, lw: o.lw * 0.9, prog: 1, boil: ink.boil % 3, amp: 0.5, rot: ang, cx: 0, cy: 0 };
-          ctx.fillStyle = 'rgba(43,36,28,.38)';
-          S.PEN.shadow = true;
-          S.drawDrawing(ctx, sp, { ...so, lw: so.lw + 2 });
-          S.PEN.shadow = false;
-          ctx.fillStyle = '#fffaf1';
-          S.drawDrawing(ctx, sp, so);
-        }
-        ctx.restore();
-        ink.dirty = true;
-        return;
-      }
-      if (!quieted) {
-        quieted = true;
-        setChart(false, 0.9);
-        live.t0 = now;
-      }
-      // 2) 静かなカルテ：6 秒に一度、光が毛流れをすべる
-      if (live.open) return;
-      const pl = ink.place(quiet);
-      if (!pl) return;
-      const { pd, o } = pl;
-      const t = ((now - live.t0) % 6000) / 6000;
-      const c = quiet.clip!.getBoundingClientRect();
-      ctx.save();
-      ctx.beginPath();
-      ctx.rect(c.left, c.top, c.width, c.height);
-      ctx.clip();
-      ctx.globalAlpha = quiet.alpha;
-      ctx.fillStyle = '#fffaf1';
-      [0, 1].forEach((k) => {
-        const p = t * 2.2 - 0.3 - k * 0.25;
-        if (p <= 0.02 || p > 1.25) return;
-        S.drawStroke(ctx, pd.s[k]!, { ...o, lw: o.lw * 2.2, from: Math.max(0.001, p - 0.28), prog: Math.min(1, p), boil: -1, amp: 0 });
-      });
-      ctx.restore();
-      ink.dirty = true;
-    });
+// 「この髪の、切り方の理由」：番号の理由を選ぶと、その理由の線だけが写真の上に描かれる
+const why = document.getElementById('why');
+const groups = [1, 2, 3].map((k) => ink.items.find((i) => i.kind === `hair-${k}`));
+groups.forEach((g) => { if (g) { g.prog = 0; g.tone = 1; } });
+function showWhy(k: number | null) {
+  if (!chart || !quiet) return;
+  if (chart.alpha > 0) gsap.to(chart, { alpha: 0, duration: 0.3, onUpdate: dirty, overwrite: true });
+  gsap.to(quiet, { alpha: k ? 0.25 : 1, duration: 0.4, onUpdate: dirty, overwrite: true });
+  groups.forEach((g, i) => {
+    if (!g) return;
+    if (i + 1 === k) { g.prog = 0; g.alpha = 1; draw(g, 1, 1.1); }
+    else draw(g, 0, 0.25);
   });
+  why?.querySelectorAll<HTMLButtonElement>('[data-why]').forEach((b) => b.setAttribute('aria-pressed', String(+b.dataset.why! === k)));
 }
-seeBtn?.addEventListener('click', () => setChart(!live.open));
-const fig = document.querySelector<HTMLElement>('.hero__chart');
-if (fig && fine && motion) {
-  fig.addEventListener('pointerenter', () => { if (live.cut > 0 && performance.now() - live.cut > 2600 && !live.open) setChart(true); });
-  fig.addEventListener('pointerleave', () => { if (live.cut > 0 && performance.now() - live.cut > 2600 && live.open) setChart(false); });
-}
+seeBtn?.addEventListener('click', () => {
+  if (!why) return;
+  const open = why.hidden;
+  why.hidden = !open;
+  seeBtn.setAttribute('aria-expanded', String(open));
+  if (open && motion) gsap.fromTo(why, { opacity: 0, y: -8 }, { opacity: 1, y: 0, duration: 0.45, ease: 'power2.out' });
+  showWhy(open ? 1 : null);
+  ScrollTrigger.refresh();
+});
+why?.querySelectorAll<HTMLButtonElement>('[data-why]').forEach((b) => b.addEventListener('click', () => showWhy(+b.dataset.why!)));
+why?.querySelector('[data-why-close]')?.addEventListener('click', () => { why.hidden = true; seeBtn?.setAttribute('aria-expanded', 'false'); showWhy(null); seeBtn?.focus(); });
 
 // ---------------------------------------------------------------- 映像の帯：スクロールで映像がわずかに寄る
 if (motion) {

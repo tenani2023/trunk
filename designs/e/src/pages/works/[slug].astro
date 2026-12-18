@@ -6,7 +6,7 @@ import { getWorks, coverOf, getRelatedWorks, findMenuItem, formatYen } from '@/l
 import { SAMPLE_LABEL, getHairstyle, getConcern } from '@/data/works';
 import { adjustments } from '@/data/menu';
 import { getStaff } from '@/data/staff';
-import { reserveHref, area } from '@/data/site';
+import { area } from '@/data/site';
 import { toCard } from '~/lib/data';
 import type { GetStaticPaths } from 'astro';
 
@@ -50,12 +50,17 @@ const next = all[(all.findIndex((w) => w.id === work.id) + 1) % all.length]!;
         {c.price && <div><dt>料金の目安</dt><dd><b>{c.price}</b>（税込）{c.minutes && <span>　{c.minutes}分ほど</span>}</dd></div>}
         <div><dt>日付</dt><dd>{c.date}</dd></div>
       </dl>
+      <div class="chart" aria-hidden="true">
+        <p class="chart__h">この髪型の見立て</p>
+        <i class="chart__d" data-ink="style-chart" data-ink-style={d.hairstyle} data-ink-notes={d.concerns.map((x) => getConcern(x).short).join('|')} data-ink-on="view"></i>
+        <p class="note">図は説明のためのイメージです（{h.label}・来店時の悩みから）。</p>
+      </div>
       <ol class="memo">
         {notes.map((n) => <li><h3>{n.k}</h3><p>{n.v}</p></li>)}
         {priceCond && <li><h3>料金が変わる条件</h3><p>{priceCond}</p></li>}
       </ol>
       <p class="cta">
-        <a class="btn btn--fill" href={reserveHref} data-r5="reserve" data-magnetic data-cursor="予約">この髪型で相談する</a>
+        <a class="btn btn--fill" href={`/reserve?work=${work.id}`} data-r5="reserve" data-magnetic data-cursor="予約">この見立てで相談する</a>
         {st && <a href={`/staff/${st.id}`} data-r5="staff-link" class="more-l" data-cursor="会う">{st.name}について →</a>}
         <span class="note">予約は送信されません（デモ）。</span>
       </p>

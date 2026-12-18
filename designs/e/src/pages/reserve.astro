@@ -2,7 +2,13 @@
 import Base from '~/layouts/Base.astro';
 import PageHead from '~/components/PageHead.astro';
 import { hours, contact, reserveChannels } from '@/data/site';
-import { staff } from '@/data/staff';
+import { staff, getStaff } from '@/data/staff';
+import { getWorks, workPrice, formatYen } from '@/lib/works';
+import { getHairstyle, getConcern, concerns } from '@/data/works';
+const worksJson = JSON.stringify(Object.fromEntries((await getWorks()).map((w) => {
+  const p = workPrice(w);
+  return [w.id, { t: w.data.title, s: w.data.hairstyle, sj: getHairstyle(w.data.hairstyle).label, st: w.data.staffId ? getStaff(w.data.staffId)?.name ?? '' : '', p: p ? formatYen(p) : '', m: w.data.menu.join('・'), c: w.data.concerns.map((x) => getConcern(x).short) }];
+})));
 const nominatable = staff.filter((s) => s.nominatable);
 const steps = [
   { t: 'メニューを決める', p: '迷ったら「カット」だけで大丈夫です。当日に変えられます。' },
@@ -11,8 +17,18 @@ const steps = [
   { t: '写真があれば', p: 'なりたい髪型と、避けたい髪型の写真があると、相談が早く進みます。' },
 ];
 ---
-<Base page="reserve" title="予約について" description="美容室 TRUNK の予約について。">
-  <PageHead k="予約について" title="予約" lead="予約の窓口が決まると、このページから予約できるようになります。" art="miki-wave" />
+<Base page="reserve" title="予約・来店前の相談メモ" description="美容室 TRUNK の予約方法と、来店前の相談メモ。">
+  <PageHead k="予約・来店前の相談メモ" title="予約" lead="上は予約の方法、下は来店前に書いておける相談メモです。メモはこの端末の中だけに残り、お店には送信されません。" art="miki-wave" />
+  <section class="memo-w" data-memo data-works={worksJson} data-concerns={JSON.stringify(concerns.map((c) => [c.id, c.short]))} hidden aria-labelledby="memo-h">
+    <h2 id="memo-h">来店前の相談メモ</h2>
+    <dl class="facts" data-memo-facts></dl>
+    <p class="memo-w__chg"><a href="/works">髪型を選び直す →</a></p>
+    <fieldset class="memo-w__c"><legend>気になっていること（選ぶと、下の見立ての図も変わります）</legend><div data-memo-chips></div></fieldset>
+    <details class="memo-w__d" open><summary>この髪型の見立て（図）</summary><i class="chart__d" data-memo-chart data-ink="style-chart" data-ink-on="first"></i><p class="note">図は説明のためのイメージです。</p></details>
+    <label class="memo-w__t">ほかに伝えたいこと<textarea rows="3" placeholder="例：雨の日に後ろが広がる" data-memo-text></textarea></label>
+    <p class="note">このメモはお店には送信されません。</p>
+    <p class="cta" style="margin-top:10px"><button type="button" class="btn" data-memo-copy>メモをコピーする</button><span class="note" data-memo-msg aria-live="polite"></span></p>
+  </section>
   <div class="status" role="note">
     <b>いまは予約を受け付けていません。</b>
     <p>予約の窓口（LINE・ホットペッパービューティーなど）が決まると、ここから予約できるようになります。いまは送信や仮押さえは行われません。</p>
@@ -26,3 +42,60 @@ const steps = [
     <div><dt>電話</dt><dd>{contact.phoneDisplay.value}</dd></div>
   </dl>
 </Base>
+
+<script>
+  // ?work=… のとき、その事例（髪型・担当・料金・悩み）を相談メモとして表示する。気になる点を選ぶと見立ての図が描き直される（送信しない）
+  type Ink = { drop(e: Element): void; scan(e: ParentNode): void; get(e: Element | null): { prog: number } | undefined; dirty: boolean };
+  const m = document.querySelector<HTMLElement>('[data-memo]');
+  const id = new URLSearchParams(location.search).get('work');
+  const W = m ? JSON.parse(m.dataset.works || '{}') : {};
+  if (m && id && W[id]) {
+    const w = W[id];
+    m.hidden = false;
+    const C: [string, string][] = JSON.parse(m.dataset.concerns || '[]');
+    const K = 'e7-memo-' + id;
+    let saved: { c?: string[]; t?: string } = {};
+    try { saved = JSON.parse(localStorage.getItem(K) || '{}'); } catch {}
+    let picked: string[] = saved.c ?? C.filter(([, v]) => w.c.includes(v)).map(([k]) => k);
+    const save = () => { try { localStorage.setItem(K, JSON.stringify({ c: picked, t: ta.value })); } catch {} };
+    const dl = m.querySelector<HTMLElement>('[data-memo-facts]')!;
+    const rows: [string, string][] = [['髪型', `${w.sj}｜${w.t}`], ['担当', w.st || '指名なし'], ['メニュー', w.m], ['料金の目安', w.p ? `${w.p}（税込）` : '—']];
+    rows.forEach(([k, v]) => { const d = document.createElement('div'); const dt = document.createElement('dt'); dt.textContent = k; const dd = document.createElement('dd'); dd.textContent = v; d.append(dt, dd); dl.append(d); });
+    const ch = m.querySelector<HTMLElement>('[data-memo-chart]')!;
+    ch.dataset.inkStyle = w.s;
+    const ink = (window as unknown as { __ink?: Ink }).__ink;
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const redraw = () => {
+      ch.dataset.inkNotes = C.filter(([k]) => picked.includes(k)).slice(0, 2).map(([, v]) => v).join('|');
+      if (!ink) return;
+      ink.drop(m);
+      ink.scan(m);
+      const it = ink.get(ch);
+      if (!it) return;
+      it.prog = 0;
+      const t0 = performance.now();
+      const step = () => { it.prog = reduce ? 1 : Math.min(1, (performance.now() - t0) / 1400); ink.dirty = true; if (it.prog < 1) requestAnimationFrame(step); };
+      step();
+    };
+    const box = m.querySelector<HTMLElement>('[data-memo-chips]')!;
+    C.forEach(([k, v]) => {
+      const l = document.createElement('label');
+      const i = document.createElement('input');
+      i.type = 'checkbox';
+      i.checked = picked.includes(k);
+      i.addEventListener('change', () => { picked = i.checked ? [...picked, k] : picked.filter((x) => x !== k); save(); redraw(); });
+      l.append(i, document.createTextNode(v));
+      box.append(l);
+    });
+    const ta = m.querySelector<HTMLTextAreaElement>('[data-memo-text]')!;
+    ta.value = saved.t ?? '';
+    ta.addEventListener('input', save);
+    setTimeout(redraw, 250);
+    m.querySelector('[data-memo-copy]')!.addEventListener('click', async () => {
+      const cs = C.filter(([k]) => picked.includes(k)).map(([, v]) => v);
+      const text = ['【TRUNK 来店前の相談メモ】', ...rows.map(([k, v]) => `${k}：${v}`), cs.length ? `気になっていること：${cs.join('／')}` : '', ta.value ? `ほかに：${ta.value}` : ''].filter(Boolean).join('\n');
+      const msg = m.querySelector<HTMLElement>('[data-memo-msg]')!;
+      try { await navigator.clipboard.writeText(text); msg.textContent = 'コピーしました。予約のときや来店時にお使いください。'; } catch { msg.textContent = 'コピーできませんでした。画面をそのままお見せください。'; }
+    });
+  } else if (m) m.remove();
+</script>

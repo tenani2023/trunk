@@ -35,15 +35,25 @@ const tools = ['scissors', 'comb', 'leaf', 'chair'];
     <figure class="hero__chart" data-chart>
       <Image class="hero__img" src={back.src} alt={back.alt} widths={[420, 640, 900, 1200]} sizes="(min-width: 900px) 44vw, 92vw" format="webp" quality={80} loading="eager" fetchpriority="high" style="object-position:50% 40%" />
       <i class="hero__ink" data-ink="hair" data-ink-on="chart" data-ink-cover="0.8" data-ink-pos="50 40" data-ink-clip=".hero__chart"></i>
+      {[1, 2, 3].map((k) => <i class="hero__ink" data-ink={`hair-${k}`} data-ink-on="why" data-ink-tone="chalk" data-ink-cover="0.8" data-ink-pos="50 40" data-ink-clip=".hero__chart"></i>)}
       <i class="hero__ink" data-ink="hair-quiet" data-ink-on="quiet" data-ink-tone="chalk" data-ink-cover="0.8" data-ink-pos="50 40" data-ink-clip=".hero__chart"></i>
       <figcaption class="cap">イメージ写真</figcaption>
+      <button class="hero__see" type="button" aria-expanded="false" aria-controls="why">この髪の、切り方の理由</button>
     </figure>
     <div class="hero__copy">
+      <div class="why" id="why" hidden>
+        <p class="why__h">この髪の、切り方の理由<button type="button" class="why__x" data-why-close>閉じる</button></p>
+        <ol class="why__list">
+          <li><button type="button" data-why="1" aria-pressed="false"><b>1</b><span><em>流れ</em>つむじから、右から左へ落ちる髪。分け目は流れに合わせます。</span></button></li>
+          <li><button type="button" data-why="2" aria-pressed="false"><b>2</b><span><em>残す</em>内側の重さは残して、乾かすだけでまとまる形に。</span></button></li>
+          <li><button type="button" data-why="3" aria-pressed="false"><b>3</b><span><em>切る</em>毛先は2cm。肩に当たって外へはねない長さで止めます。</span></button></li>
+        </ol>
+        <p class="note">写真と線は、説明のためのイメージです。</p>
+      </div>
       <p class="hero__k">{area.city}の{brand.kind} TRUNK</p>
       <h1 class="hero__h" id="hero-h"><span>髪の流れから、</span><span>似合う形へ。</span></h1>
       <p class="hero__lead">{brand.lead}</p>
-      <p class="hero__go"><a href="/works" data-cursor="見る">髪型を見る</a><a href={reserveHref} data-r5="reserve" data-cursor="予約">予約について</a></p>
-      <button class="hero__see" type="button" aria-pressed="true">見立てを閉じる</button>
+      <p class="hero__go"><a class="btn btn--fill" href="/works" data-cursor="見る" data-magnetic>髪型を見る</a><a href={reserveHref} data-r5="reserve" data-cursor="予約">予約について</a></p>
     </div>
     <p class="hero__scroll" aria-hidden="true"><span>scroll</span><i data-ink="arrow" data-ink-on="view" data-ink-arrow="0.5 0 0.5 1" data-ink-bend="0.12" data-ink-lw="0.8"></i></p>
   </section>

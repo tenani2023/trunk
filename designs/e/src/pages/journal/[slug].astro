@@ -25,7 +25,7 @@ const next = js[(js.findIndex((a) => a.id === article.id) + 1) % js.length]!;
   <article class="dt">
     <figure class="dt__ph">
       {d.photo ? <><Image data-vt-hero src={d.photo.src} alt={d.photo.alt} widths={[480, 720, 960]} sizes="(min-width: 900px) 40vw, 92vw" format="webp" quality={76} loading="eager" /><figcaption class="cap">イメージ写真</figcaption></> : (
-        <div class="dt__note" aria-hidden="true"><span class="hand">相談ノート</span><i data-ink="head" data-ink-on="first" data-ink-lw="1"></i></div>
+        <div class="dt__note" aria-hidden="true"><span class="hand">相談ノート（説明の図）</span><i data-ink={d.topics.includes('straight') ? 'front-bangs' : d.topics.includes('color') || d.topics.includes('bleach') ? 'tone-swatch' : 'style-chart'} data-ink-style="bob" data-ink-notes="結べる長さ" data-ink-on="first" data-ink-lw="1"></i></div>
       )}
     </figure>
     <div class="dt__body">

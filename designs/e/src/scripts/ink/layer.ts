@@ -60,12 +60,17 @@ const named: Record<string, () => Drawing> = {
   head: () => D.headBack,
   hair: () => D.hairBack,
   'hair-quiet': () => D.hairQuiet,
+  'hair-1': () => D.hairGroup(1),
+  'hair-2': () => D.hairGroup(2),
+  'hair-3': () => D.hairGroup(3),
   scissors: () => D.scissors,
   comb: () => D.comb,
   chair: () => D.chair,
   leaf: () => D.leaf,
   route: () => D.route,
   'm-flow': () => D.mFlow,
+  'front-bangs': () => D.frontBangs,
+  'tone-swatch': () => D.toneSwatch,
   'm-sect': () => D.mSect,
   'm-cut': () => D.mCut,
 };
@@ -181,6 +186,8 @@ class Layer {
       pd = frames[0]!;
     } else if (dyn) {
       pd = prepDrawing({ w: 10, h: 10, s: [] });
+    } else if (kind === 'style-chart') {
+      pd = prepDrawing(D.styleChart(el.dataset.inkStyle ?? 'bob', (el.dataset.inkNotes ?? '').split('|').filter(Boolean)));
     } else {
       pd = prepDrawing((named[kind] ?? named.leaf!)());
     }
