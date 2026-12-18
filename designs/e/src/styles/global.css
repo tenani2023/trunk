@@ -941,3 +941,17 @@ h1, h2, .rec__t, .row__title, .win__title, .dhead__h, .ph__h, .intro__h, .sec__t
   .after .sec__body { padding-left: calc(var(--m) + 60px); padding-right: var(--m); }
   .after .sec { margin-top: 140px; }
 }
+
+/* v3 (3)：375×667 でもボタンまで、タブレットの表紙、SP の目次の行 */
+@media (max-width: 767px) {
+  .win--cover .win__stage { height: calc(100svh - var(--demo) - 372px); min-height: 250px; }
+  .intro__h { order: 2; margin-top: 8px; font-size: 17px; line-height: 1.65; }
+  .intro__go { order: 3; margin-top: 14px; }
+  .intro__k { font-size: 14px; color: var(--ink-2); }
+  .ix:not(.ix--thumbs) .row__a { min-height: 64px; padding-top: 13px; padding-bottom: 13px; align-content: center; }
+}
+@media (min-width: 768px) and (max-width: 1023px) {
+  .win--cover .win__stage { height: min(68svh, 820px); }
+  .win--cover .win__stage > img { scale: 1; object-position: 50% 12% !important; }
+  .intro__h { font-size: 24px; }
+}
