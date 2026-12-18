@@ -1,63 +1,37 @@
 ---
 import Base from '~/layouts/Base.astro';
-import { menu, menuNotes, menuStatus } from '@/data/menu';
+import Mast from '~/components/Mast.astro';
+import JP from '~/components/JP.astro';
+import Odo from '~/components/Odo.astro';
+import { menu, menuNotes } from '@/data/menu';
 import { reserveHref } from '@/data/site';
-import { formatYen } from '@/lib/works';
+import { p2 } from '~/lib/issue';
 const count = menu.reduce((n, c) => n + c.items.length, 0);
 ---
-<Base page="menu" title="料金" description="美容室 TRUNK のメニューと料金（税込）。">
-  <header class="ph" style="view-transition-name:entry" data-vt-static>
-    <p class="ph__k"><b>料金</b><span>{count}品目</span><span>税込</span></p>
-    <h1 class="ph__h">料金は、<br class="sp" />先にすべて書いておきます。</h1>
-    <p class="ph__p">「〜」の付いた料金は、長さや量で変わります。変わる場合は、施術の前にお伝えします。</p>
+<Base page="menu" title="料金" folio="P.05 — PRICE" description="美容室 TRUNK のメニューと料金（税込）。">
+  <header class="pg">
+    <p class="pg__k"><span><b>05</b>　PRICE / 料金</span><span>{p2(count)} ITEMS　TAX INCL.</span></p>
+    <Mast word="PRICE" as="h1" variant="page" intro label="料金" />
+    <div class="pg__body">
+      <JP as="p" class="h2 pg__h" text="料金は、|先に|すべて|書いておきます。" mode="mask" />
+      <p class="pg__p">「〜」の付いた料金は、長さや量で変わります。変わる場合は、施術の前にお伝えします。</p>
+    </div>
   </header>
-  <nav class="jump" aria-label="分類">
-    {menu.map((c, i) => <a href={`#m-${c.id}`}><span class="mono">{String(i + 1).padStart(2, '0')}</span>{c.label}</a>)}
-  </nav>
-  {menu.map((c, i) => (
+  {menu.map((c) => (
     <section class="mc" id={`m-${c.id}`} aria-labelledby={`mh-${c.id}`}>
-      <header class="mc__h"><span class="mono">{String(i + 1).padStart(2, '0')}</span><h2 id={`mh-${c.id}`}>{c.label}</h2>{c.lead && <p>{c.lead}</p>}</header>
-      <table class="ptable">
-        <thead class="sr"><tr><th>品名</th><th>時間</th><th>料金</th></tr></thead>
-        <tbody>
-          {c.items.map((it) => (
-            <tr>
-              <th scope="row">{it.name}{it.note && <small>{it.note}</small>}</th>
-              <td class="min">{it.minutes ? <>{it.minutes}<span class="u">分</span></> : ''}</td>
-              <td class="yen">{formatYen({ price: it.price })}<i>{it.from ? '〜' : ''}</i></td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      <header class="mc__h"><span class="mc__en" lang="en" aria-hidden="true" style={`--n:${c.en.length}`}>{c.en}</span><h2 class="mc__ja" id={`mh-${c.id}`}>{c.label}</h2></header>
+      {c.lead && <p class="mc__lead">{c.lead}</p>}
+      <ul class="mc__items">
+        {c.items.map((it) => (
+          <li class="mc__it">
+            <span class="mc__n">{it.name}</span>
+            <span class="mc__s">{[it.minutes ? `${it.minutes}分ほど` : '', it.note ?? ''].filter(Boolean).join('　')}</span>
+            <span class="mc__y"><i>¥</i><Odo value={it.price.toLocaleString('ja-JP')} />{it.from && <em>〜</em>}</span>
+          </li>
+        ))}
+      </ul>
     </section>
   ))}
-  <section class="mn" aria-label="注記">
-    <ol>{menuNotes.map((n, i) => <li><span class="mono">{String(i + 1).padStart(2, '0')}</span>{n}</li>)}</ol>
-    <a class="btn-reserve mn__btn" href={reserveHref} data-r5="reserve">予約する</a>
-  </section>
+  <ol class="notes-list">{menuNotes.map((n, i) => <li><span>{p2(i + 1)}</span>{n}</li>)}</ol>
+  <p style="padding:40px var(--m) 0"><a class="btn" href={reserveHref} data-r5="reserve" data-magnetic><span>予約する</span><i aria-hidden="true">↗</i></a></p>
 </Base>
-<style>
-  .sp { display: inline; }
-  @media (min-width: 768px) { .sp { display: none; } }
-  .jump { display: flex; flex-wrap: wrap; gap: 6px 20px; padding: 14px var(--m); border-bottom: 1px solid var(--rule); font-size: 13.5px; }
-  .jump a { display: inline-flex; gap: 6px; align-items: baseline; color: var(--ink-2); padding: 4px 0; }
-  .jump a:hover { color: var(--ink); }
-  .jump .mono { font-size: 10px; color: var(--ink-3); }
-  .mc { padding: 48px var(--m) 0; scroll-margin-top: 70px; }
-  .mc__h { display: grid; grid-template-columns: 36px 1fr; align-items: baseline; margin-bottom: 14px; }
-  .mc__h .mono { font-size: 11px; color: var(--ink-2); }
-  .mc__h h2 { font-size: 20px; font-weight: 500; letter-spacing: 0.04em; }
-  .mc__h p { grid-column: 2; font-size: 12.5px; color: var(--ink-2); line-height: 1.7; margin-top: 4px; }
-  .mc .ptable tr:first-child > * { border-top-color: var(--ink); }
-  .mn { margin: 56px var(--m) 0; display: grid; gap: 28px; }
-  .mn li { display: grid; grid-template-columns: 30px 1fr; padding: 8px 0; font-size: 13px; line-height: 1.8; color: var(--ink-2); border-bottom: 1px solid var(--rule); }
-  .mn .mono { font-size: 10.5px; color: var(--ink-3); padding-top: 3px; }
-  @media (min-width: 1024px) {
-    .mc { display: grid; grid-template-columns: 280px minmax(0, 880px); gap: 40px; padding-top: 72px; }
-    .mc__h { display: block; }
-    .mc__h .mono { display: block; margin-bottom: 6px; }
-    .mc__h p { margin-top: 10px; }
-    .mn { margin-left: calc(var(--m) + 320px); max-width: 880px; }
-    .mn__btn { width: 300px; }
-  }
-</style>

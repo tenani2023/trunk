@@ -1,0 +1,60 @@
+---
+/**
+ * 事例の目次。大きな文字のリスト（INDEX）と写真の版面（PLATES）を切り替えられ、髪型で絞り込める。
+ * 組み替えは GSAP Flip（JS）。PC はホバーで WebGL の写真がカーソルに付いて現れ、SP は画面の中央に来た行の写真がひらく。
+ * JS が無いときは全件の INDEX がそのまま読める（切り替え・絞り込みの UI は出ない）。
+ */
+import { Image, getImage } from 'astro:assets';
+import type { Entry } from '~/lib/issue';
+import { no } from '~/lib/issue';
+import { SAMPLE_LABEL } from '@/data/works';
+
+interface Props { entries: Entry[]; filters?: { id: string; en: string; ja: string; n: number }[]; concerns?: { id: string; ja: string; n: number }[]; label: string; eager?: number; id?: string; start?: string }
+const { entries, filters, concerns, label, eager = 0, id = 'index', start } = Astro.props;
+const rows = await Promise.all(entries.map(async (e) => ({
+  e,
+  gl: e.img ? (await getImage({ src: e.img.src, width: 720, format: 'webp', quality: 72 })).src : '',
+})));
+---
+<div class="wi" data-wi id={id} data-start={start}>
+  {filters && (
+    <div class="wi__bar" data-wi-bar hidden>
+      <div class="wi__groups">
+        <div class="wi__flt" role="group" aria-label="髪型で絞り込む">
+          <button type="button" data-f="all" aria-pressed="true"><span class="en">ALL</span><sup>{entries.length}</sup></button>
+          {filters.map((f) => <button type="button" data-f={f.id} aria-pressed="false"><span class="en">{f.en}</span><span class="ja">{f.ja}</span><sup>{f.n}</sup></button>)}
+        </div>
+        {concerns && concerns.length > 0 && (
+          <div class="wi__flt wi__flt--c" role="group" aria-label="悩みで絞り込む">
+            {concerns.map((c) => <button type="button" data-c={c.id} aria-pressed="false">{c.ja}<sup>{c.n}</sup></button>)}
+          </div>
+        )}
+      </div>
+      <p class="wi__sum" aria-live="polite"><b data-wi-sum></b><button type="button" data-wi-clear>条件を外す</button><a href="/reserve" data-r5="reserve" data-wi-go>この条件で相談メモをつくる ↗</a></p>
+      <div class="wi__view" role="group" aria-label="表示">
+        <button type="button" data-v="index" aria-pressed="true">INDEX</button>
+        <button type="button" data-v="plates" aria-pressed="false">PLATES</button>
+      </div>
+    </div>
+  )}
+  <ol class="wi__list" aria-label={label}>
+    {rows.map(({ e, gl }, k) => (
+      <li class="wi__i" data-style={e.style} data-concerns={e.concerns?.join(' ')} data-flip-id={`w-${e.id}`}>
+        <a href={e.href} data-r5="work-link" data-cursor="view" data-gl={gl} data-gl-focus={e.img?.focus} data-vt={`w-${e.id}`}>
+          <span class="wi__no">No.{no(e.no)}</span>
+          <span class="wi__en" aria-hidden="true">{e.styleEn}</span>
+          <span class="wi__t">{e.title}</span>
+          <span class="wi__m">{e.staffName}{e.price && <> <i>/</i> {e.price}</>}</span>
+          {e.judgment && <span class="wi__why"><b>どう対応したか</b>{e.judgment}</span>}
+          {e.img && (
+            <span class="wi__ph" data-vt-img>
+              <Image src={e.img.src} alt={e.img.alt} widths={[200, 400, 640]} sizes="(min-width:1024px) 22vw, (min-width:700px) 30vw, 46vw" format="webp" quality={72} loading={k < eager ? 'eager' : 'lazy'} style={e.img.focus ? `object-position:${e.img.focus}` : undefined} />
+            </span>
+          )}
+        </a>
+      </li>
+    ))}
+  </ol>
+  <p class="wi__empty" data-wi-empty hidden>この組み合わせの事例は、まだありません。髪型か悩みを外してみてください。</p>
+  {entries.some((e) => e.sample) && <p class="note wi__note">写真はすべて{SAMPLE_LABEL}。</p>}
+</div>

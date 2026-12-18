@@ -1,34 +1,23 @@
 ---
 import Base from '~/layouts/Base.astro';
-import IndexList from '~/components/IndexList.astro';
-import { getEntries, ymd } from '~/lib/entries';
+import Mast from '~/components/Mast.astro';
+import JP from '~/components/JP.astro';
+import WorkIndex from '~/components/WorkIndex.astro';
+import { worksOf, getStyles, getConcerns, ymd, p2 } from '~/lib/issue';
 import { area } from '@/data/site';
-const works = (await getEntries()).filter((e) => e.kind === 'work');
+const works = await worksOf();
+const styles = await getStyles();
+const concerns = await getConcerns();
 const oldest = works[works.length - 1]!;
 ---
-<Base title="施術事例" page="works" description={`${area.city}の美容室 TRUNK の施術事例。写真と、つくり方の判断を記録しています。`}>
-  <header class="ph wph">
-    <p class="ph__k"><b>施術事例</b><span>{works.length}件</span><span>{ymd(oldest.date)} — {ymd(works[0]!.date)}</span></p>
-    <h1 class="ph__h">写真と、そのとき<br class="sp" />何を考えたか。</h1>
-    <p class="ph__p">一件ごとに、担当・施術・時間・料金の目安と、そのとき工夫したことを残しています。</p>
-    <div class="vsw" data-view-switch hidden role="group" aria-label="表示の切り替え">
-      <span class="lbl">表示</span>
-      <button type="button" data-v="photo" aria-pressed="true">写真</button>
-      <button type="button" data-v="rows" aria-pressed="false">行</button>
+<Base title="施術事例" page="works" folio="P.02 — WORKS" description={`${area.city}の美容室 TRUNK の施術事例。写真と、つくり方の判断を記録しています。`}>
+  <header class="pg">
+    <p class="pg__k"><span><b>02</b>　WORKS / 施術事例</span><span>{p2(works.length)} STYLES　{ymd(oldest.date)} — {ymd(works[0]!.date)}</span></p>
+    <Mast word="WORKS" as="h1" variant="page" intro label="施術事例" />
+    <div class="pg__body">
+      <JP as="p" class="h2 pg__h" text="写真と、|そのとき|何を|考えたか。" mode="mask" />
+      <p class="pg__p">一件ごとに、担当・時間・料金の目安と、工夫したことを残しています。髪型と、悩み（朝の手間・似合う長さなど）で絞り込み、文字の目次（INDEX）と写真の版面（PLATES）を切り替えられます。</p>
     </div>
   </header>
-  <IndexList entries={works} filters="treatment" variant="works" thumbs grid lead eagerThumbs={6} months collapse label="施術事例" />
+  <WorkIndex entries={works} label="施術事例" eager={4} filters={styles.map((s) => ({ id: s.id, en: s.en, ja: s.ja, n: s.items.length }))} concerns={concerns} />
 </Base>
-
-<style>
-  .wph { position: relative; }
-  .wph__note { margin-top: 10px; font-size: 11.5px; color: var(--ink-2); }
-  .sp { display: inline; }
-  @media (min-width: 768px) { .sp { display: none; } }
-  .vsw { display: flex; gap: 16px; align-items: baseline; margin-top: 24px; }
-  .vsw[hidden] { display: none; }
-  .vsw button { font-size: 13.5px; color: var(--ink-2); padding: 4px 0; position: relative; }
-  .vsw button[aria-pressed='true'] { color: var(--ink); }
-  .vsw button[aria-pressed='true']::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 1.5px; background: var(--signal); }
-  @media (min-width: 1024px) { .vsw { position: absolute; right: var(--m); bottom: 36px; margin: 0; } }
-</style>

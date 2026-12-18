@@ -1,47 +1,54 @@
 ---
 import Base from '~/layouts/Base.astro';
-import Window from '~/components/Window.astro';
+import Mast from '~/components/Mast.astro';
+import JP from '~/components/JP.astro';
 import { Image } from 'astro:assets';
 import { mediaR5ByKey } from '@/data/media-r5';
 import { location, hours, contact, area, reserveHref, brand } from '@/data/site';
 const main = mediaR5ByKey['space-concrete']!;
-const more = ['space-chairs', 'space-light-wall', 'space-mirror'].map((k) => mediaR5ByKey[k]!);
+const more = ['space-chairs', 'space-light-wall', 'space-mirror', 'space-shoji', 'detail-bottles'].map((k) => mediaR5ByKey[k]!);
 ---
-<Base split page="salon" title="サロン・アクセス" description={`美容室 TRUNK（${area.pref}${area.city}）の店舗情報。`}>
-  <Window slot="window" img={{ src: main.src, alt: main.alt, focus: main.focus }} vt="win" no="店" date={`${area.pref}${area.city}`} note="空間イメージ（店舗の写真ではありません）" />
-  <header class="ph" style="view-transition-name:entry" data-vt-static>
-    <p class="ph__k"><b>サロン・アクセス</b><span>{area.city}</span></p>
-    <h1 class="ph__h">{area.city}の、<br class="sp" />光の入る小さな店。</h1>
-    <p class="ph__p">{brand.concept[1]}</p>
-  </header>
-  <div class="sl">
-    <dl class="spec">
-      <div><dt>所在地</dt><dd>{location.postal.value}<br />{location.address.value}</dd></div>
-      <div><dt>アクセス</dt><dd>{location.access.value}</dd></div>
-      <div><dt>営業</dt><dd>平日 <span class="mono">{hours.weekdays.value}</span><br />土日祝 <span class="mono">{hours.weekends.value}</span></dd></div>
-      <div><dt>最終受付</dt><dd>{hours.lastEntry.value}</dd></div>
-      <div><dt>定休</dt><dd>{hours.closed.value}</dd></div>
-      <div><dt>電話</dt><dd>{contact.phoneDisplay.value.replace('（デモ表示）', '')}</dd></div>
-      <div><dt>支払い</dt><dd>{contact.payment.value.join('・')}</dd></div>
-      <div><dt>近く</dt><dd>{area.nearby.join('・')}からも</dd></div>
-    </dl>
-    <p class="map">地図は、住所が確定してから表示します。</p>
-    <ul class="strip">
-      {more.map((m) => <li><Image src={m.src} alt={m.alt} widths={[320, 480, 640]} sizes="(min-width:1024px) 17vw, 31vw" format="webp" quality={72} style={m.focus ? `object-position:${m.focus}` : undefined} /></li>)}
-    </ul>
-    <p class="cap">空間イメージ・店舗ではありません</p>
-    <a class="btn-reserve sl__btn" href={reserveHref} data-r5="reserve">予約する</a>
-  </div>
+<Base page="salon" title="サロン・アクセス" folio="P.07 — SALON" description={`美容室 TRUNK（${area.pref}${area.city}）の店舗情報。`}>
+  <article class="ar">
+    <header class="ar__hero">
+      <div class="ar__top">
+        <p class="ar__no"><small>SALON — {area.pref}{area.city}</small>07</p>
+        <p class="ar__date">KUSATSU<br />SHIGA</p>
+      </div>
+      <figure class="ar__ph" data-gl-hero data-cursor="view">
+        <Image src={main.src} alt={main.alt} widths={[480, 720, 960]} sizes="(min-width:1024px) 34vw, 100vw" format="webp" quality={74} loading="eager" fetchpriority="high" style={`object-position:${main.focus}`} />
+        <figcaption class="ar__cap">空間イメージ（店舗の写真ではありません）</figcaption>
+      </figure>
+      <Mast word="SALON" as="h1" variant="page" intro class="ar__style" label="サロン・アクセス" />
+    </header>
+    <div class="ar__body">
+      <div class="ar__main">
+        <JP as="p" class="ar__t" text={`${area.city}の、|光の入る|小さな店。`} mode="mask" />
+        <p class="ar__lead">{brand.concept[1]}</p>
+        <dl class="info" style="padding:0">
+          <div><dt>所在地</dt><dd>{location.postal.value}<br />{location.address.value}</dd></div>
+          <div><dt>アクセス</dt><dd>{location.access.value}</dd></div>
+          <div><dt>営業</dt><dd>平日 {hours.weekdays.value}<br />土日祝 {hours.weekends.value}</dd></div>
+          <div><dt>最終受付</dt><dd>{hours.lastEntry.value}</dd></div>
+          <div><dt>定休</dt><dd>{hours.closed.value}</dd></div>
+          <div><dt>電話</dt><dd>{contact.phoneDisplay.value.replace('（デモ表示）', '')}</dd></div>
+          <div><dt>支払い</dt><dd>{contact.payment.value.join('・')}</dd></div>
+          <div><dt>近く</dt><dd>{area.nearby.join('・')}からも</dd></div>
+        </dl>
+        <p class="note">地図は、住所が確定してから表示します。</p>
+      </div>
+      <aside class="ar__side">
+        <div class="cta"><a class="btn" href={reserveHref} data-r5="reserve" data-magnetic><span>予約する</span><i aria-hidden="true">↗</i></a></div>
+      </aside>
+    </div>
+    <section class="drag" aria-label="空間のイメージ">
+      <div class="drag__h"><h2 lang="en">INSIDE</h2><p>空間イメージ — DRAG</p></div>
+      <div class="drag__vp" data-cursor="drag">
+        <ul class="drag__tr">
+          {more.map((m) => <li class="drag__it"><span class="drag__ph" style="display:block"><Image src={m.src} alt={m.alt} widths={[320, 480, 640]} sizes="(min-width:1024px) 22vw, 62vw" format="webp" quality={72} style={`object-position:${m.focus}`} /></span></li>)}
+        </ul>
+      </div>
+      <p class="note" style="padding:12px var(--m) 0">写真はイメージです（店舗の写真ではありません）。</p>
+    </section>
+  </article>
 </Base>
-<style>
-  .sp { display: inline; }
-  @media (min-width: 768px) { .sp { display: none; } }
-  .dn { font-size: 12px !important; margin-top: 8px !important; }
-  .sl { padding: 32px var(--m) 0; }
-  .map { margin-top: 18px; padding: 18px; border: 1px dashed var(--rule-2); font-size: 12.5px; color: var(--ink-2); text-align: center; }
-  .strip { margin-top: 40px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-  .strip img { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; }
-  .cap { margin-top: 8px; font-size: 11px; color: var(--ink-2); }
-  .sl__btn { margin-top: 40px; }
-  @media (min-width: 1024px) { .sl { padding-top: 44px; } .sl__btn { width: 300px; } }
-</style>

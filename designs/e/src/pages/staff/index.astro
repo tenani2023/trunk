@@ -1,62 +1,41 @@
 ---
 import Base from '~/layouts/Base.astro';
-import { Image } from 'astro:assets';
+import Mast from '~/components/Mast.astro';
+import JP from '~/components/JP.astro';
+import { Image, getImage } from 'astro:assets';
 import { staff } from '@/data/staff';
 import { staffPhoto } from '@/data/r5';
-import { getEntries, ymd } from '~/lib/entries';
+import { getEntries, p2 } from '~/lib/issue';
 const entries = await getEntries();
-const list = staff.map((s, i) => {
+const list = await Promise.all(staff.map(async (s, i) => {
+  const ph = staffPhoto(s)!;
   const mine = entries.filter((e) => e.staffId === s.id);
-  return { s, i, ph: staffPhoto(s)!, works: mine.filter((e) => e.kind === 'work').length, cols: mine.filter((e) => e.kind === 'journal').length, last: mine[0] };
-});
+  return { s, i, ph, gl: (await getImage({ src: ph.src, width: 720, format: 'webp', quality: 72 })).src, works: mine.filter((e) => e.kind === 'work').length, cols: mine.filter((e) => e.kind === 'journal').length };
+}));
 ---
-<Base title="スタッフ" page="staff" description="美容室 TRUNK のスタッフ4人。">
-  <header class="ph">
-    <p class="ph__k"><b>スタッフ</b><span>{staff.length}人</span></p>
-    <h1 class="ph__h">相談したいことで、<br class="sp" />担当を選べます。</h1>
-    <p class="ph__p">得意なことと、こんな相談をしてほしい、という一言を添えています。指名はなくても大丈夫です。</p>
+<Base title="スタッフ" page="staff" folio="P.04 — PEOPLE" description="美容室 TRUNK のスタッフ4人。">
+  <header class="pg">
+    <p class="pg__k"><span><b>04</b>　PEOPLE / スタッフ</span><span>{p2(staff.length)} PEOPLE</span></p>
+    <Mast word="PEOPLE" as="h1" variant="page" intro label="スタッフ" />
+    <div class="pg__body">
+      <JP as="p" class="h2 pg__h" text="相談したいことで、|担当を|選べます。" mode="mask" />
+      <p class="pg__p">得意なことと、「こんな相談をしてほしい」という一言を添えています。指名はなくても大丈夫です。</p>
+    </div>
   </header>
-  <ol class="ppl">
-    {list.map(({ s, i, ph, works, cols, last }) => (
-      <li class="ppl__i">
-        <a href={`/staff/${s.id}`} data-r5="staff-link" data-vt-key={`staff-${s.id}`}>
-          <span class="ppl__ph"><Image src={ph.src} alt={ph.alt} widths={[320, 480, 720]} sizes="(min-width:1024px) 22vw, (min-width:768px) 30vw, 38vw" format="webp" quality={74} loading="eager" style={ph.focus ? `object-position:${ph.focus}` : undefined} data-vt-photo /></span>
-          <span class="ppl__tx">
-            <span class="ppl__k mono"><span>{String(i + 1).padStart(2, '0')}</span><span>{s.nameEn}</span></span>
-            <span class="ppl__n">{s.name}</span>
-            <span class="ppl__r">{s.role}{s.nominatable ? '' : '（指名なし）'}</span>
-            <span class="ppl__a">{s.askMe}</span>
-            <span class="ppl__c mono">事例 {String(works).padStart(2, '0')}　コラム {String(cols).padStart(2, '0')}{last && <>　最新 {ymd(last.date)}</>}</span>
+  <ol class="st__list">
+    {list.map(({ s, i, ph, gl, works, cols }) => (
+      <li class="st__i">
+        <a href={`/staff/${s.id}`} data-r5="staff-link" data-cursor="view" data-gl={gl} data-gl-focus={ph.focus} data-vt={`s-${s.id}`}>
+          <span class="st__ph" data-vt-img><Image src={ph.src} alt={ph.alt} widths={[240, 400, 600]} sizes="(min-width:1024px) 200px, 34vw" format="webp" quality={72} loading={i < 2 ? 'eager' : 'lazy'} style={ph.focus ? `object-position:${ph.focus}` : undefined} /></span>
+          <span class="st__tx">
+            <span class="st__n">{p2(i + 1)} — {s.nominatable ? 'STYLIST' : 'ASSISTANT'}</span>
+            <span class="st__en" lang="en">{s.nameEn.split(' ')[0]!.toUpperCase()}</span>
+            <span class="st__name">{s.name}<small>{s.role}{!s.nominatable && '（指名なし）'}・事例 {works}{cols > 0 && `・コラム ${cols}`}</small></span>
+            <span class="st__ask">{s.askMe}</span>
           </span>
         </a>
       </li>
     ))}
   </ol>
-  <p class="demo-note pad">写真はイメージです（実在のスタッフではありません）。</p>
+  <p class="note" style="padding:20px var(--m) 0">写真はイメージです（実在のスタッフではありません）。</p>
 </Base>
-<style>
-  .sp { display: inline; }
-  @media (min-width: 768px) { .sp { display: none; } }
-  .ppl { border-top: 1px solid var(--ink); margin-top: -1px; }
-  .ppl__i { border-bottom: 1px solid var(--rule); }
-  .ppl__i a { display: grid; grid-template-columns: 38% 1fr; gap: 16px; padding: 16px var(--m); }
-  .ppl__ph { aspect-ratio: 3 / 4; overflow: hidden; background: var(--paper-2); }
-  .ppl__ph img { width: 100%; height: 100%; object-fit: cover; filter: grayscale(1) contrast(1.04); transition: filter var(--t2) linear, transform var(--t3) var(--ease); }
-  .ppl__tx { display: flex; flex-direction: column; gap: 4px; }
-  .ppl__k { display: flex; justify-content: space-between; font-size: 10.5px; color: var(--ink-2); }
-  .ppl__n { margin-top: 6px; font-size: 19px; font-weight: 500; line-height: 1.4; letter-spacing: 0.04em; }
-  .ppl__r { font-size: 11.5px; color: var(--ink-2); }
-  .ppl__a { margin-top: 10px; font-size: 13.5px; line-height: 1.75; }
-  .ppl__c { margin-top: auto; padding-top: 12px; font-size: 10.5px; color: var(--ink-2); line-height: 1.6; }
-  .pad { padding: 0 var(--m); }
-  @media (hover: hover) { .ppl__i a:hover img { filter: none; transform: scale(1.02); } .ppl__i a:hover .ppl__n { color: var(--signal); } }
-  @media (min-width: 1024px) {
-    .ppl { display: grid; grid-template-columns: repeat(4, 1fr); border-bottom: 1px solid var(--rule); }
-    .ppl__i { border-bottom: 0; border-right: 1px solid var(--rule); }
-    .ppl__i:last-child { border-right: 0; }
-    .ppl__i a { grid-template-columns: 1fr; padding: 24px 20px 28px; height: 100%; }
-    .ppl { padding: 0 calc(var(--m) - 20px); }
-    .ppl__n { font-size: 22px; }
-    .ppl__tx { min-height: 220px; }
-  }
-</style>

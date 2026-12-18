@@ -1,14 +1,15 @@
 ---
 import Base from '~/layouts/Base.astro';
-import IndexList from '~/components/IndexList.astro';
+import Mast from '~/components/Mast.astro';
+import JP from '~/components/JP.astro';
 import { Image } from 'astro:assets';
-import { getJournal, findMenuItem, formatYen } from '@/lib/works';
-import { journalTopicLabel } from '@/data/works';
+import { getJournal, findMenuItem } from '@/lib/works';
 import { getStaff } from '@/data/staff';
 import { staffPhoto } from '@/data/r5';
 import { reserveHref } from '@/data/site';
+import { SAMPLE_LABEL } from '@/data/works';
 import { render } from 'astro:content';
-import { getEntries, entryOf, ymd, no } from '~/lib/entries';
+import { getEntries, entryOf, ymd, no, p2 } from '~/lib/issue';
 import type { GetStaticPaths } from 'astro';
 export const getStaticPaths = (async () => (await getJournal()).map((a) => ({ params: { slug: a.id }, props: { article: a } }))) satisfies GetStaticPaths;
 const { article } = Astro.props;
@@ -22,126 +23,66 @@ const reviewer = d.reviewerId ? getStaff(d.reviewerId) : undefined;
 const aPh = author ? staffPhoto(author) : undefined;
 const rel = d.relatedWorks.map((id) => all.find((x) => x.kind === 'work' && x.id === id)).filter((x): x is NonNullable<typeof x> => !!x);
 const menuRows = d.relatedMenu.map((n) => ({ n, i: findMenuItem(n) })).filter((x) => x.i);
-const lead = rel[0];
-const otherQs = all.filter((x) => x.kind === 'journal' && x.id !== article.id);
+const js = all.filter((x) => x.kind === 'journal');
+const next = js[(js.findIndex((x) => x.id === e.id) + 1) % js.length]!;
 ---
-<Base page="journal" title={d.title} description={d.answer}>
-  <article class="jr">
-    <header class="jr__head">
-      <div class="dhead" style="view-transition-name:entry" data-vt-static>
-        <p class="dhead__k mono"><span>{ymd(d.date)}</span><span class="jp">コラム</span><span class="jp">{d.topics.map(journalTopicLabel).join('・')}</span></p>
-        <h1 class="dhead__h jr__h">{d.title}</h1>
-      </div>
+<Base page="journal" title={d.title} folio={`Q.${no(e.no)}`} description={d.answer}>
+  <article class="ar">
+    <header class="pg">
+      <p class="pg__k"><span><b>Q.{no(e.no)}</b>　JOURNAL / コラム</span><span>{ymd(d.date)}　{e.cats.join(' / ')}</span></p>
+      <Mast word="Q&A" variant="page" intro label="質問と答え" />
+      <JP as="h1" class="ar__t pg__h" text={d.title} mode="mask" />
     </header>
-
-    <section class="ans" aria-label="結論から">
-      <p class="ans__k lbl">結論から</p>
-      <p class="ans__t">{d.answer}</p>
-      {lead?.img && (
-        <figure class="jr__fig">
-          <a href={lead.href} data-r5="work-link"><Image src={lead.img.src} alt={lead.img.alt} widths={[360, 540, 720]} sizes="(min-width:1024px) 180px, 36vw" format="webp" quality={74} loading="eager" style={lead.img.focus ? `object-position:${lead.img.focus}` : undefined} /></a>
-          <figcaption class="mono">近い髪型の記録<br /><span class="jp">スタイルイメージ／実際の施術例ではありません</span></figcaption>
-        </figure>
-      )}
-    </section>
-
-    <div class="jr__grid">
-      <aside class="toc">
-        <p class="lbl">この記事の目次</p>
-        <ol>{h2.map((h, i) => <li><a href={`#${h.slug}`}><span class="mono">{String(i + 1).padStart(2, '0')}</span>{h.text}</a></li>)}</ol>
-        <dl class="by">
-          {author && <div><dt class="lbl">書いた人</dt><dd><a href={`/staff/${author.id}`} data-r5="staff-link">{aPh && <Image src={aPh.src} alt="" widths={[96]} sizes="36px" format="webp" quality={70} />}<span>{author.name}<small>{author.role}</small></span></a></dd></div>}
-          {reviewer && <div><dt class="lbl">確認した人</dt><dd>{reviewer.name}</dd></div>}
-          {d.updated && <div><dt class="lbl">更新</dt><dd class="mono">{ymd(d.updated)}</dd></div>}
-        </dl>
-      </aside>
-      <div class="body prose">
-        <Content />
+    <div class="ar__body" style="padding-top:0">
+      <div class="ar__main">
+        <p class="kick"><span>A.</span>結論から</p>
+        <p class="ans">{d.answer}</p>
+        <div class="prose"><Content /></div>
+        {menuRows.length > 0 && (
+          <section aria-labelledby="m-h">
+            <p class="kick" id="m-h"><span>¥</span>関係するメニュー（税込）</p>
+            <ul class="mc__items" style="padding:0;margin-top:10px">
+              {menuRows.map(({ n, i }) => <li class="mc__it"><span class="mc__n">{n}</span><span class="mc__s">{i!.minutes ? `${i!.minutes}分ほど` : ''}</span><span class="mc__y"><i>¥</i>{i!.price.toLocaleString('ja-JP')}{i!.from && <em>〜</em>}</span></li>)}
+            </ul>
+          </section>
+        )}
       </div>
+      <aside class="ar__side" aria-label="この記事について">
+        {h2.length > 0 && (<nav class="toc" aria-label="この記事の目次"><p class="kick"><span>—</span>CONTENTS</p>{h2.map((h, k) => <a href={`#${h.slug}`}><span>{p2(k + 1)}</span>{h.text}</a>)}</nav>)}
+        <dl class="spec">
+          {author && <div style="grid-column:1/-1"><dt>WRITER 書いた人</dt><dd><a class="who" href={`/staff/${author.id}`} data-r5="staff-link">{aPh && <Image src={aPh.src} alt="" widths={[96]} sizes="40px" format="webp" quality={70} />}<span>{author.name}<small>{author.role}</small></span></a></dd></div>}
+          {reviewer && <div><dt>CHECK 確認</dt><dd>{reviewer.name}</dd></div>}
+          {d.updated && <div><dt>UPDATED 更新</dt><dd>{ymd(d.updated)}</dd></div>}
+        </dl>
+        <div class="cta">
+          <a class="btn" href={reserveHref} data-r5="reserve" data-magnetic><span>相談して予約する</span><i aria-hidden="true">↗</i></a>
+          <p>読んで迷ったことは、そのまま相談してください。</p>
+        </div>
+      </aside>
     </div>
-
-    {menuRows.length > 0 && (
-      <section class="jr__sec" aria-labelledby="m-h">
-        <h2 class="rel__h" id="m-h"><span class="mono">—</span>関係するメニュー</h2>
-        <table class="ptable jr__pt">
-          <tbody>{menuRows.map(({ n, i }) => <tr><th scope="row">{n}</th><td class="min">{i!.minutes ? `${i!.minutes}分` : ''}</td><td class="yen">{formatYen({ price: i!.price })}<i>{i!.from ? '〜' : ''}</i></td></tr>)}</tbody>
-        </table>
-        <p class="jr__s">税込</p>
-      </section>
-    )}
-
     {rel.length > 0 && (
-      <section class="jr__sec" aria-labelledby="r-h">
-        <h2 class="rel__h" id="r-h"><span class="mono">—</span>この話に近い記録</h2>
-        <IndexList entries={rel} filters="none" variant="works" gridOnly label="近い記録" />
+      <section class="drag" aria-labelledby="rel-h">
+        <div class="drag__h"><h2 id="rel-h" lang="en">SEE ALSO</h2><p>この話に近い髪型</p></div>
+        <div class="drag__vp" data-cursor="drag">
+          <ul class="drag__tr">
+            {rel.map((r) => (
+              <li class="drag__it">
+                <a href={r.href} data-r5="work-link" data-vt={`w-${r.id}`}>
+                  <span class="drag__ph" data-vt-img><Image src={r.img!.src} alt={r.img!.alt} widths={[320, 480, 640]} sizes="(min-width:1024px) 22vw, 62vw" format="webp" quality={72} style={r.img!.focus ? `object-position:${r.img!.focus}` : undefined} /></span>
+                  <span class="drag__en" lang="en">{r.styleEn}</span>
+                  <span class="drag__t">{r.title}</span>
+                  <span class="drag__m">{SAMPLE_LABEL}</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
       </section>
     )}
-
-    <div class="jr__cta">
-      <p class="jr__ctat">読んで迷ったことは、そのまま相談してください。</p>
-      <a class="btn-reserve" href={reserveHref} data-r5="reserve">予約する</a>
-    </div>
-
-    {otherQs.length > 0 && (
-      <section class="jr__sec" aria-labelledby="q-h">
-        <h2 class="rel__h" id="q-h"><span class="mono">—</span>ほかの質問</h2>
-        <IndexList entries={otherQs} filters="none" thumbs label="ほかのコラム" />
-      </section>
-    )}
+    <a class="next" data-dark href={next.href} data-cursor="read">
+      <span class="next__k"><span>NEXT QUESTION</span><b>Q.{no(next.no)}</b></span>
+      <span class="next__en" lang="en">NEXT Q.</span>
+      <span class="next__t">{next.title}</span>
+    </a>
   </article>
 </Base>
-<style>
-  .jr__head { border-bottom: 1px solid var(--rule); }
-  .jr__h { font-size: 27px; }
-  .ans { margin: 0 var(--m); padding: 22px 0 24px; border-bottom: 1px solid var(--ink); display: grid; grid-template-columns: 1fr 34%; column-gap: 16px; align-items: start; }
-  .ans__k, .ans__t { grid-column: 1; }
-  .jr__fig { grid-column: 2; grid-row: 1 / span 2; }
-  .jr__fig img { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; }
-  .jr__fig figcaption { margin-top: 6px; font-size: 10.5px; color: var(--ink-2); line-height: 1.5; }
-  .jr__fig .jp { font-family: var(--jp); }
-  @media (max-width: 1023px) {
-    .ans { grid-template-columns: 1fr; }
-    .jr__fig { grid-column: 1; grid-row: auto; display: grid; grid-template-columns: 72px 1fr; gap: 12px; align-items: end; margin-top: 18px; }
-    .jr__fig figcaption { margin: 0; }
-  }
-  .ans__t { margin-top: 10px; font-size: 18px; line-height: 1.85; font-weight: 500; letter-spacing: 0.02em; }
-  .jr__grid { display: grid; gap: 36px; padding: 32px var(--m) 0; }
-  .toc ol { margin-top: 10px; border-top: 1px solid var(--rule-2); }
-  .toc a { display: grid; grid-template-columns: 30px 1fr; padding: 10px 0; border-bottom: 1px solid var(--rule); font-size: 13.5px; line-height: 1.6; }
-  .toc a .mono { font-size: 11px; color: var(--ink-3); padding-top: 2px; }
-  .toc a:hover { color: var(--signal); }
-  .by { margin-top: 24px; display: grid; gap: 12px; }
-  .by dd { margin-top: 6px; font-size: 14px; }
-  .by a { display: inline-flex; gap: 10px; align-items: center; }
-  .by img { width: 36px; height: 45px; object-fit: cover; filter: grayscale(1); }
-  .by small { display: block; font-size: 11px; color: var(--ink-2); line-height: 1.4; }
-  .body { counter-reset: h; max-width: 36em; }
-  .body :global(h2) { counter-increment: h; margin: 2.4em 0 0.6em; padding-top: 14px; border-top: 1px solid var(--rule-2); font-size: 19px; line-height: 1.6; font-weight: 500; letter-spacing: 0.02em; scroll-margin-top: 80px; }
-  .body :global(h2:first-child) { margin-top: 0; }
-  .body :global(h2)::before { content: counter(h, decimal-leading-zero); display: block; font-family: var(--mono); font-size: 11px; font-weight: 400; color: var(--ink-3); margin-bottom: 6px; }
-  .body :global(ul) { margin: 1.2em 0; }
-  .body :global(li) { padding: 4px 0 4px 1.6em; position: relative; line-height: 1.8; }
-  .body :global(li)::before { content: '—'; position: absolute; left: 0; color: var(--ink-3); }
-  .body__demo { margin-top: 2.4em !important; font-size: 11.5px; color: var(--ink-2); }
-  .jr__sec { margin-top: 72px; }
-  .jr__pt { margin: 0 var(--m); width: calc(100% - 2 * var(--m)); }
-  .jr__s { padding: 10px var(--m) 0; font-size: 11px; color: var(--ink-2); }
-  .rel__h { display: flex; gap: 14px; align-items: baseline; padding: 0 var(--m) 12px; font-size: 15px; font-weight: 500; }
-  .rel__h .mono { color: var(--ink-3); }
-  .jr__cta { margin: 72px var(--m) 0; padding-top: 20px; border-top: 1px solid var(--ink); display: grid; gap: 18px; }
-  .jr__ctat { font-size: 18px; line-height: 1.7; font-weight: 500; }
-  @media (min-width: 1024px) {
-    .jr__h { font-size: clamp(34px, 3vw, 46px); line-height: 1.4; max-width: 20em; }
-    .ans { grid-template-columns: 220px 1fr 150px; column-gap: 0; padding: 32px 0 36px; }
-    .ans__k { grid-column: 1; }
-    .ans__t { grid-column: 2; grid-row: 1; margin: 0; font-size: 22px; max-width: 26em; padding-right: 40px; }
-    .jr__fig { grid-column: 3; grid-row: 1; }
-    .jr__grid { grid-template-columns: 220px minmax(0, 1fr); padding-top: 56px; gap: 0; }
-    .toc { position: sticky; top: 88px; align-self: start; padding-right: 40px; }
-    .body { font-size: 16px; }
-    .jr__pt, .jr__sec :global(.rows) { margin-left: calc(var(--m) + 220px); width: auto; }
-    .jr__sec .rel__h, .jr__s { padding-left: calc(var(--m) + 220px); }
-    .jr__pt { margin-right: var(--m); }
-    .jr__cta { margin-left: calc(var(--m) + 220px); grid-template-columns: 1fr 300px; align-items: center; }
-  }
-</style>
