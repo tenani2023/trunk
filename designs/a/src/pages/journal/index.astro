@@ -5,16 +5,16 @@ import { journalTopicLabel } from '@/data/works';
 import { getStaff } from '@/data/staff';
 const journal = await getJournal();
 ---
-<Base title="コラム" description="相談の前に読む、TRUNK のスタイリストの短いコラム。（デモ記事）">
+<Base title="コラム" description="相談の前に読む、TRUNK のスタイリストの短いコラム。">
   <section class="jl wrap">
     <p class="lbl mute">Notes</p>
     <h1 class="jl__h hd">相談の前に読む</h1>
-    <p class="jl__lead mute">よく聞かれることに、担当のスタイリストが短く答えます。デモの記事です。</p>
+    <p class="jl__lead mute">よく聞かれることに、担当のスタイリストが短く答えます。</p>
     <ol class="jl__list">
       {journal.map((a, i) => (
         <li>
           <a href={`/journal/${a.id}`}>
-            <span class="dsp jl__no">{String(i + 1).padStart(2, '0')}</span>
+            <span class="num jl__no">{String(i + 1).padStart(2, '0')}</span>
             <span class="jl__w">
               <span class="lbl faint">{formatDate(a.data.date)} — {a.data.topics.map(journalTopicLabel).join('・')}</span>
               <span class="jl__t">{a.data.title}</span>
@@ -32,8 +32,8 @@ const journal = await getJournal();
   .jl__h { font-size: 30px; letter-spacing: 0.12em; margin: 12px 0 12px; }
   .jl__lead { font-size: 13.5px; margin-bottom: 40px; }
   .jl__list { border-top: 1px solid var(--rule); }
-  .jl__list a { display: grid; grid-template-columns: 52px 1fr; gap: 12px; padding: 22px 0; border-bottom: 1px solid var(--rule); }
-  .jl__no { font-size: 44px; line-height: 0.8; color: var(--p40); }
+  .jl__list a { display: grid; grid-template-columns: 32px 1fr; gap: 12px; padding: 22px 0; border-bottom: 1px solid var(--rule); }
+  .jl__no { font-size: 11px; letter-spacing: 0.1em; color: var(--p40); padding-top: 6px; }
   .jl__w { display: grid; gap: 6px; }
   .jl__t { font-weight: 700; font-size: 18px; line-height: 1.6; letter-spacing: 0.05em; }
   .jl__a { font-size: 13.5px; line-height: 1.9; }
@@ -44,7 +44,6 @@ const journal = await getJournal();
     .jl > :global(*) { grid-column: 1 / span 4; }
     .jl__list { grid-column: 5 / -1; grid-row: 1 / span 4; }
     .jl__list a { grid-template-columns: 120px 1fr; padding: 32px 0; }
-    .jl__no { font-size: 96px; }
     .jl__t { font-size: 24px; }
     .jl__h { font-size: 40px; }
   }

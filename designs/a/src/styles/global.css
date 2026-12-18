@@ -7,6 +7,11 @@
  *   head    … Zen Kaku Gothic New 700・17〜28px（和文の見出し）
  * 動き: 切り替えは「カット」。イージングは1種類（--cut）、時間は 0.2 / 0.5 / 0.9s の3段。
  */
+/* 欧文: Archivo（OFL・可変。幅 62〜125%・太さ 100〜900）を ASCII と記号だけに */
+@font-face { font-family: 'Archivo Variable'; font-style: normal; font-weight: 100 900; font-stretch: 62% 125%; font-display: swap; src: url('/fonts/archivo-v.woff2') format('woff2-variations'), url('/fonts/archivo-v.woff2') format('woff2'); }
+/* 和文: このサイトで使う字だけに削った Zen Kaku Gothic New（OFL。tools/subset-jp.py で生成）。含まれない字は端末のゴシック */
+@font-face { font-family: 'Zen Kaku Gothic New'; font-style: normal; font-weight: 400; font-display: swap; src: url('/fonts/zkg-400.woff2') format('woff2'); }
+@font-face { font-family: 'Zen Kaku Gothic New'; font-style: normal; font-weight: 700; font-display: swap; src: url('/fonts/zkg-700.woff2') format('woff2'); }
 :root {
   --ink: #0d0d0c;
   --ink-2: #171715;
@@ -87,6 +92,7 @@ ul, ol { padding: 0; list-style: none; }
 }
 .hd { font-weight: 700; letter-spacing: 0.06em; line-height: 1.55; }
 h1, h2, h3, .hd { word-break: auto-phrase; text-wrap: balance; }
+p, dd, li { text-wrap: pretty; }
 .mute { color: var(--p60); }
 .faint { color: var(--p40); }
 .num { font-family: var(--display); font-stretch: 100%; font-variant-numeric: tabular-nums; letter-spacing: 0.02em; }
@@ -136,13 +142,11 @@ h1, h2, h3, .hd { word-break: auto-phrase; text-wrap: balance; }
 }
 
 /* reveal（JS があり、動き抑制でないときだけ隠す） */
-.js .rv { clip-path: inset(100% 0 0 0); }
+.js .rv { opacity: 0; }
 /* 後続の JS が読めなかったときの保険: 3秒で見せる */
 .js:not(.ready) .rv { animation: rv-safe 0s linear 3s forwards; }
-@keyframes rv-safe { to { clip-path: inset(0); } }
-.js .rv.in { clip-path: inset(0 0 0 0); transition: clip-path var(--t3) var(--cut); }
-.js .rv img { transform: scale(1.12); transform-origin: 50% 100%; }
-.js .rv.in img { transform: none; transition: transform 1.3s var(--out); }
+@keyframes rv-safe { to { opacity: 1; } }
+.js .rv.in { opacity: 1; transition: opacity 0.45s linear; }
 
 /* 紙の節（黒の連続を切る）。中の色の変数を墨に入れ替える */
 .paper { background: var(--paper); color: var(--ink); --p60: var(--i60); --p40: rgba(13, 13, 12, 0.46); --rule: var(--irule); --ink-3: var(--paper-2); }
@@ -165,7 +169,6 @@ h1, h2, h3, .hd { word-break: auto-phrase; text-wrap: balance; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.001s !important; animation-delay: 0s !important; transition-duration: 0.001s !important; scroll-behavior: auto !important; }
-  .js .rv { clip-path: none; }
-  .js .rv img { transform: none; }
+  .js .rv { opacity: 1; }
   @view-transition { navigation: none; }
 }

@@ -7,9 +7,8 @@
 import Base from '~/layouts/Base.astro';
 import Photo from '~/components/Photo.astro';
 import { getLooks, sampleLabel } from '~/lib/looks';
-import { getRelatedWorks, formatDate } from '@/lib/works';
+import { getRelatedWorks } from '@/lib/works';
 import { getStaff } from '@/data/staff';
-import { staffPhoto } from '@/data/r5';
 import { reserveHref } from '@/data/site';
 import type { GetStaticPaths } from 'astro';
 
@@ -25,7 +24,6 @@ const prev = looks[(i - 1 + looks.length) % looks.length]!;
 const next = looks[(i + 1) % looks.length]!;
 const d = look.work.data;
 const member = d.staffId ? getStaff(d.staffId) : undefined;
-const mph = member ? staffPhoto(member) : undefined;
 const related = (await getRelatedWorks(look.work, 3)).map((w) => looks.find((l) => l.slug === w.id)!);
 const notes = [
   d.finish ? { k: '仕上がり', v: d.finish } : null,
@@ -41,43 +39,20 @@ const notes = [
     </div>
 
     <div class="lk__body">
-      {look.sample && <p class="lk__demo">{sampleLabel}（担当はデモの設定）</p>}
-      <header class="lk__head">
-        <p class="lk__count lbl mute">Look {look.nn} / {String(looks.length).padStart(2, '0')}　{look.length}</p>
-        <h1 class="lk__t hd">{look.title}</h1>
-      </header>
-      {member && (
-        <a class="lk__credit" href={`/staff/${member.id}`} data-r5="staff-link">
-          {mph && <Photo src={mph.src} alt="" sizes="64px" widths={[160]} focus={mph.focus} class="lk__cph" />}
-          <span class="lk__cw">
-            <span class="lbl mute">{member.role === 'アシスタント' ? 'Assist' : 'Hair'}</span>
-            <span class="lk__cn">{member.name}</span>
-            <span class="lk__cs">{member.tagline}</span>
-          </span>
-          <span class="arrow lbl" aria-hidden="true"></span>
-        </a>
-      )}
-      <p class="lk__lead">{d.lead}</p>
+      {look.sample && <p class="lk__demo">{sampleLabel}</p>}
+      <!-- 写真直下は 4 つだけ：題・担当・料金と時間・予約 -->
+      <h1 class="lk__t hd">{look.title}</h1>
+      <p class="lk__facts">
+        {member && <a class="lk__who" href={`/staff/${member.id}`} data-r5="staff-link">担当　<span>{member.name}</span></a>}
+        {(look.price || look.minutes) && <span class="lk__pm">{look.price && <span class="num">{look.price}</span>}{look.minutes && <span class="num">{look.minutes}分</span>}</span>}
+      </p>
+      <a class="btn lk__btn" href={reserveHref} data-r5="reserve"><span>このスタイルで相談・予約</span><span class="arrow lbl" aria-hidden="true"></span></a>
 
-
-      <dl class="lk__spec">
-        <div><dt>施術</dt><dd>{look.treatments.join('・')}</dd></div>
-        <div><dt>長さ</dt><dd>{look.length}{d.design.length > 0 && <span class="mute">（{d.design.join('・')}）</span>}</dd></div>
-        {look.minutes && <div><dt>時間の目安</dt><dd class="num">{look.minutes}分</dd></div>}
-        {look.price && <div><dt>料金の目安</dt><dd class="num">{look.price}<span class="mute lk__tax">税込・仮の料金</span></dd></div>}
-        <div><dt>掲載</dt><dd class="num">{formatDate(d.date)}</dd></div>
-      </dl>
-
-      <div class="lk__cta">
-        <a class="btn" href={reserveHref} data-r5="reserve"><span>このスタイルで相談・予約</span><span class="arrow lbl" aria-hidden="true"></span></a>
-        <p class="lk__ctan mute">写真を見せて「LOOK {look.nn}」と伝えていただければ大丈夫です。{member?.nominatable && <>{member.name.split(' ')[0]}を指名する場合は、予約のときにお知らせください。</>}</p>
+      <div class="lk__text">
+        <p class="lk__lead">{d.lead}</p>
+        {notes.map((n) => <section class="lk__note"><h2 class="hd">{n.k}</h2><p>{n.v}</p></section>)}
+        <p class="lk__sub">LOOK {look.nn}／{look.length}{d.design.length > 0 && <>（{d.design.join('・')}）</>}／{look.treatments.join('・')}／料金は税込の目安。予約のときに「LOOK {look.nn}」と伝えていただければ伝わります。</p>
       </div>
-      <ol class="lk__notes">
-        {notes.map((n, k) => (
-          <li><h2 class="lk__nk hd"><span class="lk__nn num">{String(k + 1).padStart(2, '0')}</span>{n.k}</h2><p>{n.v}</p></li>
-        ))}
-      </ol>
-
     </div>
   </article>
 
@@ -122,30 +97,18 @@ const notes = [
         @keyframes lk-in { from { clip-path: inset(100% 0 0 0); transform: translateY(20px); } to { clip-path: inset(0); transform: none; } }
 
   .lk__body { padding: 16px var(--m) 0; }
-  .lk__t { font-size: 24px; line-height: 1.45; letter-spacing: 0.06em; margin: 4px 0 0; }
-  .lk__lead { font-size: 15.5px; color: var(--p60); margin-top: 18px; }
-  .lk__credit {
-    display: grid; grid-template-columns: 44px 1fr auto; gap: 14px; align-items: center;
-    margin-top: 10px; padding: 8px 0; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule);
-  }
-  .lk__credit :global(.lk__cph) { aspect-ratio: 3 / 4; }
-  .lk__credit :global(.lk__cph img) { filter: grayscale(1); }
-  .lk__cw { display: grid; gap: 1px; }
-  .lk__cn { font-weight: 700; font-size: 16px; letter-spacing: 0.1em; }
-  .lk__cs { font-size: 12px; color: var(--p60); line-height: 1.6; }
-  .lk__cd { font-size: 10.5px; color: var(--p40); }
-  .lk__spec { margin-top: 24px; font-size: 13.5px; }
-  .lk__spec div { display: grid; grid-template-columns: 96px 1fr; padding: 9px 0; border-bottom: 1px solid var(--rule); }
-  .lk__spec dt { color: var(--p60); }
-  .lk__tax { font-size: 11px; margin-left: 10px; font-family: var(--jp); }
-  .lk__notes { margin-top: 44px; display: grid; gap: 30px; }
-  .lk__notes li { border-top: 1px solid var(--rule); padding-top: 12px; }
-  .lk__nn { font-size: 10.5px; color: var(--p40); margin-right: 10px; letter-spacing: 0.1em; }
-  .lk__nk { font-size: 15px; margin-bottom: 6px; display: flex; align-items: baseline; }
-  .lk__notes p { font-size: 15.5px; line-height: 2; }
-  .lk__cta { margin-top: 24px; }
-  .lk__cta .btn { width: 100%; }
-  .lk__ctan { font-size: 12.5px; margin-top: 12px; line-height: 1.8; }
+  .lk__demo { font-size: 11px; color: var(--p60); margin-bottom: 14px; }
+  .lk__t { font-size: 24px; line-height: 1.45; letter-spacing: 0.06em; }
+  .lk__facts { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 6px 16px; margin: 12px 0 16px; font-size: 14px; }
+  .lk__who { color: var(--p60); }
+  .lk__who span { color: var(--paper); font-weight: 700; letter-spacing: 0.08em; text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; }
+  .lk__pm { display: flex; gap: 14px; font-size: 15px; }
+  .lk__btn { width: 100%; }
+  .lk__text { margin-top: 48px; display: grid; gap: 28px; max-width: 34em; }
+  .lk__lead { font-size: 15px; line-height: 2; }
+  .lk__note h2 { font-size: 15px; margin-bottom: 4px; }
+  .lk__note p { font-size: 15px; line-height: 2; color: var(--p60); }
+  .lk__sub { font-size: 12px; line-height: 1.8; color: var(--p60); }
 
   .pn { margin-top: 96px; display: grid; grid-template-columns: 1fr 1fr; gap: 0 var(--g); border-top: 1px solid var(--rule); padding-top: 18px; }
   .pn__a { display: grid; gap: 4px; align-content: start; }
@@ -171,8 +134,7 @@ const notes = [
     .lk__media { position: sticky; top: 0; height: 100vh; }
     .lk__body { padding: calc(var(--hh) + 64px) 7vw 0 5vw; max-width: 760px; }
     .lk__t { font-size: 26px; }
-    .lk__notes p { font-size: 16px; }
-    .lk__cta .btn { width: auto; min-width: 360px; }
+    .lk__btn { width: auto; min-width: 340px; }
     .pn { grid-template-columns: 1fr 2fr 1fr; align-items: end; }
     .pn__prev { grid-column: 1; grid-row: 1; }
     .pn__ticks { grid-column: 2; grid-row: 1; margin: 0 40px; }

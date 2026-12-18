@@ -17,11 +17,11 @@ const notes = await getJournalByAuthor(s.id);
 const nomination = menu.flatMap((c) => c.items).find((i) => i.name === '指名料');
 const others = staff.filter((x) => x.id !== s.id);
 ---
-<Base title={`${s.name}（${s.role}）`} description={`${s.name}｜${s.tagline} 得意なこと: ${s.specialties.join('・')}。（デモプロフィール）`}>
+<Base title={`${s.name}（${s.role}）`} description={`${s.name}｜${s.tagline} 得意なこと: ${s.specialties.join('・')}。`}>
   <article class="pf">
     <div class="pf__media">
       <Photo src={ph.src} alt={ph.alt} sizes="(min-width: 1024px) 42vw, 100vw" widths={[640, 960, 1280]} focus={ph.focus} priority class="pf__ph" vt={`staff-${s.id}`} />
-      <p class="sample pf__demo">デモプロフィール／実在のスタッフではありません</p>
+      <p class="sample pf__demo">写真はイメージです（実在のスタッフではありません）</p>
     </div>
     <div class="pf__body">
       <p class="lbl mute">Credits {String(idx + 1).padStart(2, '0')} — {s.role === 'アシスタント' ? 'Assistant' : 'Hair'}</p>

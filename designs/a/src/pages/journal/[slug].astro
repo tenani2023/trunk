@@ -68,14 +68,13 @@ const no = all.findIndex((a) => a.id === article.id) + 1;
           </a>
         )}
         {reviewer && <p class="mute jr__rv">確認：{reviewer.name}</p>}
-        <p class="jr__demo">デモの記事です。執筆者はデモプロフィールです。</p>
       </aside>
 
       {menuItems.length > 0 && (
         <section class="jr__menu" aria-labelledby="jm-h">
           <h2 class="hd jr__mh" id="jm-h">この話に関係するメニュー</h2>
           <dl>{menuItems.map((m) => <div><dt>{m.name}</dt><dd class="num">{formatPrice(m)}</dd></div>)}</dl>
-          <p class="mute jr__mn">税込・仮の料金です。<a class="tl" href="/menu">料金表</a></p>
+          <p class="mute jr__mn">税込。<a class="tl" href="/menu">料金表</a></p>
         </section>
       )}
 

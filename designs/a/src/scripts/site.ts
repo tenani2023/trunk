@@ -1,7 +1,4 @@
 // A 案の操作。すべて「無くても使える」上乗せ（JS なしでは :target のメニュー、横スクロール、通常のリンク）。
-// 和文（Zen Kaku Gothic New）は描画を止めないよう後から読み込む（unicode-range で使う字の分だけ）。JS が無いときは端末のゴシック。
-import('@fontsource/zen-kaku-gothic-new/400.css');
-import('@fontsource/zen-kaku-gothic-new/700.css');
 const doc = document.documentElement;
 const mq = matchMedia('(prefers-reduced-motion: reduce)');
 const reduced = () => mq.matches;
