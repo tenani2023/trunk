@@ -5,13 +5,10 @@
  * - JS が無くても：本文・ナビ（目次は :target で開く）・予約導線が使える。
  * - 予約の入口は reserveHref。外部への送信はしない。
  */
-import '@fontsource/zen-old-mincho/400.css';
-import '@fontsource/zen-old-mincho/600.css';
-import '@fontsource/ibm-plex-sans-jp/400.css';
 import '@fontsource/libre-caslon-display/400.css';
 import '../styles/global.css';
-import { sections } from '../lib/mono';
-import { brand, reserveHref, location, hours, area } from '@/data/site';
+import { sections, shop } from '../lib/mono';
+import { brand, reserveHref, hours, area } from '@/data/site';
 
 interface Props { title?: string; description?: string; cover?: boolean; current?: string }
 const { title, description = brand.description, cover = false, current = '' } = Astro.props;
@@ -30,12 +27,13 @@ const isCur = (h: string) => current === h || current.startsWith(h + '/');
     <meta name="robots" content="noindex, nofollow" />
     <meta name="theme-color" content="#e9e6df" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="preload" href="/fonts/zen-old-mincho-600.c.woff2" as="font" type="font/woff2" crossorigin />
     <script is:inline>document.documentElement.classList.add('js');</script>
     <slot name="head" />
   </head>
   <body>
     <a class="sr skip" href="#main">本文へ</a>
-    <p class="demo"><b>DEMO</b>店舗・料金・スタッフ・写真は仮。<wbr />予約は送信されません。</p>
+    <p class="demo"><b>DEMO</b>店舗情報・料金・写真はイメージです。<wbr />予約は送信されません。</p>
     <header class:list={['hd', { 'hd--cover': cover }]} data-hd>
       <a class="hd__mark" href="/" aria-label="TRUNK トップへ">TRUNK<small>美容室</small></a>
       <nav class="hd__nav" data-r5="nav" aria-label="主要なページ">
@@ -58,7 +56,7 @@ const isCur = (h: string) => current === h || current.startsWith(h + '/');
         </ul>
         <div class="idx__foot">
           <a class="btn-res" href={reserveHref} data-r5="reserve">予約の方法<span aria-hidden="true">→</span></a>
-          <p class="small">{hours.weekdays.value}（平日）／{hours.weekends.value}（土日祝）<br />定休 {hours.closed.value}<br />{location.access.value}<br /><span class="lbl">仮の情報です</span></p>
+          <p class="small">{hours.weekdays.value}（平日）／{hours.weekends.value}（土日祝）<br />定休 {hours.closed.value}<br />{shop.access}</p>
         </div>
       </div>
     </div>
@@ -70,7 +68,7 @@ const isCur = (h: string) => current === h || current.startsWith(h + '/');
         <p class="colophon__ttl" aria-hidden="true">奥付</p>
         <dl>
           <div><dt>店名</dt><dd>{brand.kind} TRUNK（トランク）</dd></div>
-          <div><dt>所在</dt><dd>{location.postal.value} {location.address.value}<br />{location.access.value}</dd></div>
+          <div><dt>所在</dt><dd>{shop.address}<br />{shop.access}</dd></div>
           <div><dt>営業</dt><dd>平日 {hours.weekdays.value}／土日祝 {hours.weekends.value}<br />定休 {hours.closed.value}</dd></div>
           <div><dt>予約</dt><dd><a href={reserveHref} data-r5="reserve" style="border-bottom:1px solid currentColor">予約の方法 →</a></dd></div>
         </dl>
@@ -81,7 +79,7 @@ const isCur = (h: string) => current === h || current.startsWith(h + '/');
         </nav>
         <div class="colophon__mark"><span class="big" aria-hidden="true">TRUNK</span></div>
         <p class="colophon__note">
-          {area.pref}{area.city}の美容室（デモサイト）。店舗情報・料金・スタッフ名は仮のものです。写真はすべてデモ用の素材写真で、TRUNK のお客様・スタッフ・施術例ではありません。
+          {area.pref}{area.city}の美容室。掲載中の店舗情報・料金・スタッフ・写真はイメージです。写真は TRUNK のお客様・スタッフ・施術例ではありません。
         </p>
       </div>
     </footer>

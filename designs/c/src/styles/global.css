@@ -1,6 +1,9 @@
 /* C — CREATIVE / MONOGRAPH（第2版：削る）
-   紙（彩度を落とした生成り）・墨・朱。和文は Zen Old Mincho、補助（小さな情報・数字・欧文）は IBM Plex Sans JP の1系統。
+   紙（彩度を落とした生成り）・墨・朱。明朝（Zen Old Mincho 600・この案の文字だけの1ファイル）は縦書きの主コピーと章タイトルだけ。本文・料金・担当・操作は端末のゴシック。
    例外は店名の字（Libre Caslon Display）だけ。縦組みは表紙の主コピーだけ。朱は図版番号と現在地だけ。 */
+
+/* 明朝はこの案で使う文字だけの 1 ファイル（designs/c/tools/subset-mincho.py で作る。Zen Old Mincho 600, SIL OFL 1.1） */
+@font-face { font-family: 'Zen Old Mincho C'; font-style: normal; font-weight: 600; font-display: swap; src: url('/fonts/zen-old-mincho-600.c.woff2') format('woff2'); }
 
 :root {
   --paper: #e9e6df;
@@ -13,8 +16,9 @@
   --rule-2: rgb(34 31 26 / 0.12);
   --shu: #a8442a; /* 朱。図版番号・訂正線・現在地だけに使う */
 
-  --mincho: 'Zen Old Mincho', 'Hiragino Mincho ProN', 'Yu Mincho', 'YuMincho', serif;
-  --sans: 'IBM Plex Sans JP', 'Hiragino Sans', 'Yu Gothic', sans-serif;
+  --mincho: 'Zen Old Mincho C', 'Hiragino Mincho ProN', 'Yu Mincho', 'YuMincho', serif;
+  /* 第5版：本文・料金・担当・操作は端末のゴシック（読み込みゼロ）。明朝は縦書きの主コピーと章タイトルだけ */
+  --sans: 'Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'Yu Gothic UI', 'Yu Gothic', YuGothic, Meiryo, system-ui, sans-serif;
   --caslon: var(--sans);
   --mono: var(--sans);
   --display: 'Libre Caslon Display', Georgia, serif; /* 店名の字だけ */
@@ -36,11 +40,11 @@
 html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; scroll-padding-top: calc(var(--hd) + 12px); }
 body {
   margin: 0; background: var(--paper); color: var(--ink);
-  font-family: var(--mincho); font-weight: 400; font-size: 15.5px; line-height: 1.95; letter-spacing: 0.04em;
+  font-family: var(--sans); font-weight: 400; font-size: 15px; line-height: 1.8; letter-spacing: 0.03em;
   font-kerning: normal; line-break: strict; hanging-punctuation: allow-end;
   -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility;
 }
-@media (min-width: 1024px) { body { font-size: 16px; } }
+@media (min-width: 1024px) { body { font-size: 15.5px; } }
 img, video, svg { display: block; max-width: 100%; }
 img { height: auto; }
 a { color: inherit; text-decoration: none; }
@@ -139,7 +143,7 @@ html.menu-open { overflow: hidden; }
 .plate__row .m { font-size: 10.5px; letter-spacing: 0.16em; color: var(--ink-2); }
 .plate__cap .t { word-break: auto-phrase; font-size: 14px; line-height: 1.65; letter-spacing: 0.06em; font-feature-settings: 'palt'; }
 .plate__cap .t span { background: linear-gradient(var(--ink), var(--ink)) left bottom / 0 1px no-repeat; transition: background-size 0.5s var(--ease); }
-.plate__cap .m2 { font-family: var(--sans); font-size: 11.5px; letter-spacing: 0.06em; color: var(--ink-2); line-height: 1.6; }
+.plate__cap .m2 { display: flex; flex-wrap: wrap; gap: 0 12px; font-family: var(--sans); font-size: 12.5px; letter-spacing: 0.06em; color: var(--ink-2); line-height: 1.6; }
 .plate__cap .m2 .sample { display: block; font-size: 11px; color: var(--ink-2); }
 @media (hover: hover) {
   a.plate:hover .plate__frame::after, a:hover > .plate .plate__frame::after { opacity: 1; transform: none; }
@@ -224,3 +228,13 @@ html.js [data-rv='line'].is-in { transform: none; }
   html.js [data-rv] { opacity: 1 !important; transform: none !important; clip-path: none !important; }
   @view-transition { navigation: none; }
 }
+
+/* 第5版：詳細の名称（h1）は章タイトルとして明朝 */
+.wd-tb .tb__name, .ja-text h2 { font-family: var(--mincho); }
+b, strong { font-weight: 600; }
+
+/* 第5版：一文字だけの行を避ける */
+p, li, dd, td, blockquote { text-wrap: pretty; }
+h1, h2, h3, .tb__name { text-wrap: balance; word-break: auto-phrase; }
+.read__t, .plate__cap .t, .wd-pn .t { text-wrap: balance; word-break: auto-phrase; }
+.plate__cap .m2__who { color: var(--ink); }

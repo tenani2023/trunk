@@ -21,12 +21,12 @@ const others = staff.filter((x) => x.id !== s.id);
     <div class="sd-top">
       <figure class="sd-fig">
         <span class="plate__frame sd-frame"><Image src={ph.src} alt={ph.alt} widths={[400, 700, 1000]} sizes="(min-width: 1024px) 34vw, 70vw" loading="eager" fetchpriority="high" style={`object-position:${ph.focus}`} /></span>
-        <figcaption class="sample">デモ用プロフィール写真（実在のスタッフではありません）</figcaption>
+        <figcaption class="sample">写真はイメージです（実在のスタッフではありません）</figcaption>
       </figure>
       <h1 class="sd-name jp-h">{s.name}</h1>
       <div class="sd-intro">
         <p class="num">{pad(index + 1)} ／ {s.role}</p>
-        <p class="jp-h sd-tag">{s.tagline}</p>
+        <p class="sd-tag">{s.tagline}</p>
       </div>
     </div>
 
@@ -35,11 +35,11 @@ const others = staff.filter((x) => x.id !== s.id);
       <dl class="sd-dl">
         <div><dt>得意</dt><dd>{s.specialties.join('・')}</dd></div>
         <div><dt>相談を</dt><dd>{s.askMe}</dd></div>
-        <div><dt>指名</dt><dd>{s.nominatable ? '指名できます（指名料 ¥550・仮）' : '指名は受け付けていません'}</dd></div>
+        <div><dt>指名</dt><dd>{s.nominatable ? '指名できます（指名料 ¥550）' : '指名は受け付けていません'}</dd></div>
         <div><dt>よみ</dt><dd>{s.kana}</dd></div>
       </dl>
       <a class="shop__res" href={reserveHref} data-r5="reserve">
-        <span class="t jp-h">{s.nominatable ? `${s.name.split(' ')[1]}に相談する` : '予約について'}</span>
+        <span class="t">{s.nominatable ? `${s.name.split(' ')[1]}に相談する` : '予約について'}</span>
         <span class="small">予約の窓口と、はじめての方へのご案内。</span>
         <i aria-hidden="true">→</i>
       </a>
@@ -57,15 +57,15 @@ const others = staff.filter((x) => x.id !== s.id);
 
     {articles.length > 0 && (
       <section class="sd-read" aria-labelledby="sd-r-h">
-        <h2 class="jp-h sd-sec" id="sd-r-h">書いた読み物</h2>
+        <h2 class="jp-h sd-sec" id="sd-r-h">書いたコラム</h2>
         <ul class="read__list">
-          {articles.map((a, i) => <li><a href={`/journal/${a.id}`}><span class="num read__no">No.{pad(i + 1)}</span><span class="read__t jp-h">{a.data.title}</span><span class="read__m num">{formatDate(a.data.date)}</span></a></li>)}
+          {articles.map((a, i) => <li><a href={`/journal/${a.id}`}><span class="num read__no">No.{pad(i + 1)}</span><span class="read__t">{a.data.title}</span><span class="read__m num">{formatDate(a.data.date)}</span></a></li>)}
         </ul>
       </section>
     )}
 
     <nav class="sd-others" aria-label="ほかのスタッフ">
-      {others.map((o) => <a href={`/staff/${o.id}`} data-r5="staff-link"><span class="small">{o.role}</span><span class="jp-h">{o.name}</span></a>)}
+      {others.map((o) => <a href={`/staff/${o.id}`} data-r5="staff-link"><span class="small">{o.role}</span><span>{o.name}</span></a>)}
     </nav>
   </article>
 </Base>

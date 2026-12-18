@@ -1,6 +1,6 @@
 ---
 import Base from '../layouts/Base.astro';
-import { hours, reserveChannels, isDemo } from '@/data/site';
+import { hours, reserveChannels } from '@/data/site';
 import { staff } from '@/data/staff';
 import { menuNotes } from '@/data/menu';
 ---
@@ -18,8 +18,8 @@ import { menuNotes } from '@/data/menu';
         <ul class="rv-list">{reserveChannels.map((c) => <li><a href={c.href} rel="noopener">{c.label}<i aria-hidden="true">→</i></a></li>)}</ul>
       ) : (
         <div class="rv-empty">
-          <p class="jp-h">{isDemo ? 'このサイトはデモです。' : '予約窓口を準備しています。'}</p>
-          <p class="small">{isDemo ? 'ここから予約は送信されず、どこにもつながりません。公開時には LINE・予約サイト・電話のうち、店舗で使うものだけをここに並べます。' : '準備ができ次第、ここに掲載します。'}</p>
+          <p class="rv-empty__t">予約の窓口は準備中です。</p>
+          <p class="small">LINE・予約サイト・お電話の窓口を、ここにご案内します（このサイトから予約は送信されません）。</p>
         </div>
       )}
     </section>
@@ -34,7 +34,7 @@ import { menuNotes } from '@/data/menu';
     </section>
 
     <section class="rv-hours" aria-labelledby="rv-h-h">
-      <h2 class="lbl" id="rv-h-h">営業時間（仮）</h2>
+      <h2 class="lbl" id="rv-h-h">営業時間</h2>
       <dl class="sd-dl">
         <div><dt>平日</dt><dd>{hours.weekdays.value}</dd></div>
         <div><dt>土日祝</dt><dd>{hours.weekends.value}</dd></div>

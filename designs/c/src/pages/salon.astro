@@ -1,7 +1,8 @@
 ---
+import { shop } from '../lib/mono';
 import Base from '../layouts/Base.astro';
 import { Image } from 'astro:assets';
-import { brand, area, hours, location, contact, reserveHref } from '@/data/site';
+import { brand, area, hours, contact, reserveHref } from '@/data/site';
 import { mediaR5ByKey as M } from '@/data/media-r5';
 const a = M['space-chairs']!, b = M['space-shoji']!, c = M['space-floor-light']!;
 ---
@@ -18,21 +19,21 @@ const a = M['space-chairs']!, b = M['space-shoji']!, c = M['space-floor-light']!
       <figure class="sl-c"><Image src={c.src} alt={c.alt} widths={[300, 500, 800]} sizes="(min-width: 1024px) 16vw, 40vw" style={`object-position:${c.focus}`} /></figure>
     </div>
     <section class="sl-info" aria-labelledby="sl-i-h">
-      <h2 class="lbl" id="sl-i-h">店舗の情報（仮）</h2>
+      <h2 class="lbl" id="sl-i-h">店舗の情報</h2>
       <dl class="sd-dl">
         <div><dt>店名</dt><dd>{brand.kind} TRUNK</dd></div>
-        <div><dt>所在</dt><dd>{location.postal.value}<br />{location.address.value}</dd></div>
-        <div><dt>交通</dt><dd>{location.access.value}</dd></div>
+        <div><dt>所在</dt><dd>{shop.postal && <>{shop.postal}<br /></>}{shop.address}</dd></div>
+        <div><dt>交通</dt><dd>{shop.access}</dd></div>
         <div><dt>平日</dt><dd>{hours.weekdays.value}</dd></div>
         <div><dt>土日祝</dt><dd>{hours.weekends.value}</dd></div>
         <div><dt>最終受付</dt><dd>{hours.lastEntry.value}</dd></div>
         <div><dt>定休</dt><dd>{hours.closed.value}</dd></div>
-        <div><dt>電話</dt><dd>{contact.phoneDisplay.value}</dd></div>
+        <div><dt>電話</dt><dd>{shop.phone}</dd></div>
         <div><dt>支払い</dt><dd>{contact.payment.value.join('・')}</dd></div>
       </dl>
-      <p class="sample">住所・営業時間・電話番号はデモ表示です。地図は住所の確定後に掲載します。</p>
+      <p class="sample">地図は準備中です。</p>
       <p class="small">{area.city}のほか、{area.nearby.join('・')}からも通いやすい場所を想定しています。</p>
-      <a class="shop__res" href={reserveHref} data-r5="reserve"><span class="t jp-h">予約の方法</span><i aria-hidden="true">→</i></a>
+      <a class="shop__res" href={reserveHref} data-r5="reserve"><span class="t">予約の方法</span><i aria-hidden="true">→</i></a>
     </section>
   </div>
 </Base>

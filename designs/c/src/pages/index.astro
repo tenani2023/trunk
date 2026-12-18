@@ -4,15 +4,15 @@ import Plate from '../components/Plate.astro';
 import TitleBlock from '../components/TitleBlock.astro';
 import SpecList from '../components/SpecList.astro';
 import { Image } from 'astro:assets';
-import { brand, area, hours, location, reserveHref } from '@/data/site';
+import { brand, area, hours, reserveHref } from '@/data/site';
 import { staff } from '@/data/staff';
 import { staffPhoto } from '@/data/r5';
 import { mediaR5ByKey as M } from '@/data/media-r5';
-import { getWorks, getJournal, formatDate, findMenuItem } from '@/lib/works';
-import { journalTopicLabel, SAMPLE_LABEL } from '@/data/works';
-import { menu, priceGuide, formatPrice } from '@/data/menu';
+import { getWorks, getJournal, formatDate, findMenuItem, workPrice, formatYen } from '@/lib/works';
+import { journalTopicLabel } from '@/data/works';
+import { priceGuide, formatPrice } from '@/data/menu';
 import { getStaff } from '@/data/staff';
-import { pad } from '../lib/mono';
+import { pad, shop } from '../lib/mono';
 
 const works = await getWorks();
 // 第2版：トップの図版は「髪の形の研究」になる後ろ・横・襟足の写真で選ぶ（デモ写真。実写真に差し替えたら手動選出に戻す）
@@ -26,6 +26,8 @@ const journal = (await getJournal()).slice(0, 3);
 const A = M['style-bob-01']!, B = M['style-mens-02']!;
 const warm = staff.find((x) => x.id === 'aoi')!;
 const H = M['detail-cut']!;
+// 第5版：揃った2枚に「髪型・担当・料金」を対応させる（同じ写真を使う事例）
+const pair = ['bob-window', 'mens-fade'].map((id) => byId(id)).filter(Boolean).map((w) => ({ w: w!, st: w!.data.staffId ? getStaff(w!.data.staffId) : undefined, p: workPrice(w!) }));
 const comboRows = priceGuide.combos.map((c) => {
   const items = c.items.map(findMenuItem);
   const sum = items.reduce((n, i) => n + (i?.price ?? 0), 0);
@@ -41,27 +43,33 @@ const singles = priceGuide.single.map((n) => findMenuItem(n)!).filter(Boolean);
     <div class="cv__stage" data-cv-stage>
 
       <figure class="cv__fig cv__a" data-cv-fig="a">
-        <Image src={A.src} alt={A.alt} widths={[400, 640, 900, 1200]} sizes="(min-width: 768px) 32vw, 260px" loading="eager" fetchpriority="high" style={`object-position:${A.focus}`} />
+        <Image src={A.src} alt={A.alt} widths={[400, 640, 900, 1200]} sizes="(min-width: 768px) 30vw, 68vw" loading="eager" fetchpriority="high" style={`object-position:${A.focus}`} />
       </figure>
       <figure class="cv__fig cv__b" data-cv-fig="b">
-        <Image src={B.src} alt={B.alt} widths={[240, 400, 640]} sizes="(min-width: 768px) 14vw, 120px" loading="eager" style={`object-position:${B.focus}`} />
+        <Image src={B.src} alt={B.alt} widths={[240, 400, 640]} sizes="(min-width: 768px) 14vw, 26vw" loading="eager" style={`object-position:${B.focus}`} />
       </figure>
-      <p class="cv__cap" data-cv-cap>あごの線のボブ<br />襟足の刈り上げ<span>{SAMPLE_LABEL}</span></p>
+      <p class="cv__cap" data-cv-cap>スタイルイメージ</p>
 
       <h1 class="cv__copy vert-main jp-h" id="cv-copy" data-cv-copy><span>骨格から、</span><span>線を引く。</span></h1>
       <p class="cv__mark" data-cv-mark aria-label="TRUNK">TRUNK</p>
-      <p class="cv__sub" data-cv-sub>{area.pref}{area.city}の{brand.kind}<br />カット {formatPrice(singles[0]!)}（税込・仮）</p>
+      <p class="cv__sub" data-cv-sub>{area.pref}{area.city}の{brand.kind}<br />カット {formatPrice(singles[0]!)}（税込）</p>
       <a class="cv__res" href={reserveHref} data-cv-res data-r5="reserve"><span>予約の方法</span><i aria-hidden="true">→</i></a>
 
       <div class="cv__slots" aria-hidden="true"><i data-slot="a"></i><i data-slot="b"></i></div>
+      <ul class="cv__lbls" data-cv-lbls>
+        {pair.map(({ w, st, p }, i) => (
+          <li class={`cv__lbl cv__lbl--${i ? 'b' : 'a'}`}>
+            <a href={`/works/${w.id}`} data-r5="work-link"><b>{w.data.title.split('、').pop()}</b><span>{st?.name}{p ? `　${formatYen(p)}` : ''}</span></a>
+          </li>
+        ))}
+      </ul>
     </div>
   </section>
 
   <!-- ===== 店の基本情報 ===== -->
   <section class="facts page" aria-label="TRUNK の概要">
-    <p class="facts__lead jp-h">{brand.concept[0]}</p>
     <dl class="facts__dl">
-      <div><dt>場所</dt><dd>{area.pref}{area.city}<span class="small">{location.access.value}</span></dd></div>
+      <div><dt>場所</dt><dd>{area.pref}{area.city}<span class="small">{shop.access}</span></dd></div>
       <div><dt>カット</dt><dd>{formatPrice(singles[0]!)}<span class="small">約{singles[0]!.minutes}分・税込</span></dd></div>
       <div><dt>営業</dt><dd>{hours.weekdays.value}<span class="small">定休 {hours.closed.value}</span></dd></div>
       <div><dt>スタッフ</dt><dd>{staff.length}人（スタイリスト {staff.filter((x) => x.nominatable).length}人）<span class="small">担当は相談の内容で決めます</span></dd></div>
@@ -77,8 +85,9 @@ const singles = priceGuide.single.map((n) => findMenuItem(n)!).filter(Boolean);
       <h2 class="warm__h jp-h" id="warm-h">相談から、はじめます。</h2>
       <blockquote class="warm__q">
         <p>{warm.bio[1]}</p>
-        <footer><a href={`/staff/${warm.id}`} data-r5="staff-link">{warm.name}</a>（{warm.role}・デモのプロフィール）</footer>
+        <footer><a href={`/staff/${warm.id}`} data-r5="staff-link">{warm.name}</a>（{warm.role}）</footer>
       </blockquote>
+      <a class="arrow-link" href={reserveHref} data-r5="reserve">はじめての方へ・予約の方法 <i>→</i></a>
     </div>
   </section>
 
@@ -102,7 +111,7 @@ const singles = priceGuide.single.map((n) => findMenuItem(n)!).filter(Boolean);
     <div class="works__row">
       {third.map((w, i) => <Plate work={w} class={`works__r${i}`} sizes="(min-width: 1024px) 18vw, 44vw" />)}
       <a class="works__all" href="/works">
-        <span class="t jp-h">スタイルをすべて見る</span>
+        <span class="t">スタイルをすべて見る</span>
         <span class="num">{works.length}点 →</span>
       </a>
     </div>
@@ -133,7 +142,7 @@ const singles = priceGuide.single.map((n) => findMenuItem(n)!).filter(Boolean);
     <div class="people__hd">
       <p class="lbl" data-rv>スタッフ</p>
       <h2 class="jp-h people__h" id="people-h" data-rv>4人で、ひとつの店。</h2>
-      <p class="small" data-rv>指名なしでも、相談の内容に合わせて担当を決めます。<br />写真はデモ用の素材で、実際のスタッフではありません。</p>
+      <p class="small" data-rv>指名なしでも、相談の内容に合わせて担当を決めます。<br />写真はイメージで、実在のスタッフではありません。</p>
     </div>
     <ol class="people__list">
       {staff.map((s, i) => {
@@ -159,7 +168,7 @@ const singles = priceGuide.single.map((n) => findMenuItem(n)!).filter(Boolean);
     <div class="price__in">
       <h2 class="price__h jp-h" id="price-h" data-rv>料金の目安</h2>
       <div class="price__body">
-        <p class="lbl" data-rv>税込・仮の料金</p>
+        <p class="lbl" data-rv>税込</p>
         <table class="spec" data-rv style="--d:1">
           <caption class="sr">よく選ばれる組み合わせの料金と時間の目安</caption>
           <thead><tr><th scope="col">内容</th><th scope="col">時間</th><th scope="col">料金</th></tr></thead>
@@ -183,7 +192,7 @@ const singles = priceGuide.single.map((n) => findMenuItem(n)!).filter(Boolean);
         <li data-rv style={`--d:${i}`}>
           <a href={`/journal/${a.id}`}>
             <span class="num read__no">{pad(i + 1)}</span>
-            <span class="read__t jp-h">{a.data.title}</span>
+            <span class="read__t">{a.data.title}</span>
             <span class="read__m num">{formatDate(a.data.date)}　{a.data.topics.map(journalTopicLabel).join('・')}　{getStaff(a.data.authorId)?.name}</span>
           </a>
         </li>
@@ -202,13 +211,13 @@ const singles = priceGuide.single.map((n) => findMenuItem(n)!).filter(Boolean);
       <p class="lbl">アクセス</p>
       <h2 class="jp-h shop__h" id="shop-h">{area.cityShort}の、静かな一席。</h2>
       <dl class="shop__dl">
-        <div><dt>所在</dt><dd>{location.address.value}<br /><span class="small">{location.access.value}</span></dd></div>
+        <div><dt>所在</dt><dd>{shop.address}<br /><span class="small">{shop.access}</span></dd></div>
         <div><dt>平日</dt><dd>{hours.weekdays.value}</dd></div>
         <div><dt>土日祝</dt><dd>{hours.weekends.value}</dd></div>
         <div><dt>定休</dt><dd>{hours.closed.value}</dd></div>
       </dl>
       <a class="shop__res" href={reserveHref} data-r5="reserve">
-        <span class="t jp-h">予約の方法</span>
+        <span class="t">予約の方法</span>
         <span class="small">LINE・予約サイト・電話など、予約の窓口をまとめています。</span>
         <i aria-hidden="true">→</i>
       </a>
@@ -226,53 +235,65 @@ const singles = priceGuide.single.map((n) => findMenuItem(n)!).filter(Boolean);
   .cv__fig img { width: 100%; height: 100%; object-fit: cover; display: block; }
   .cv__fig > picture, .cv__fig > img { width: 100%; height: 100%; }
 
-  /* SP：主役 約248px・補助 約116px・重なり 20px。コピーは写真から 18px 離す */
-  .cv { --aw: clamp(232px, 63vw, 256px); --bw: clamp(108px, 30vw, 122px); }
-  @media (max-width: 767px) { .cv__stage { max-height: 680px; } }
-  .cv__a { left: 0; top: 3%; width: var(--aw); height: 50%; }
-  .cv__b { left: calc(var(--aw) - 20px); top: 41%; width: var(--bw); aspect-ratio: 4 / 5; outline: 4px solid var(--paper); z-index: 3; }
-  .cv__cap { position: absolute; left: var(--m); top: calc(3% + 50% + 10px); width: calc(var(--aw) - 20px - var(--m) - 12px); z-index: 4; font-family: var(--sans); font-size: 12.5px; line-height: 1.6; letter-spacing: 0.04em; color: var(--ink); }
-  .cv__cap span { display: block; margin-top: 2px; font-size: 11.5px; color: var(--ink-2); }
+  /* SP（第5版）：主役 幅68%・補助 幅26%・重なり 20px。補助の下に一行の説明、その 24px 下に店名 */
+  .cv { --aw: 68vw; --bw: 26vw; --ah: 52%; }
+  @media (max-width: 767px) { .cv__stage { max-height: 600px; } }
+  .cv__a { left: 0; top: 3%; width: var(--aw); height: var(--ah); }
+  .cv__b { left: calc(var(--aw) - 20px); top: calc(3% + var(--ah) - 72px); width: var(--bw); aspect-ratio: 4 / 5; outline: 4px solid var(--paper); z-index: 3; }
+  .cv__cap { position: absolute; left: calc(var(--aw) - 20px); top: calc(3% + var(--ah) - 72px + var(--bw) * 1.25 + 6px); z-index: 4; font-family: var(--sans); font-size: 11px; line-height: 1.4; letter-spacing: 0.04em; color: var(--ink-2); white-space: nowrap; }
 
-  .cv__copy { position: absolute; left: calc(var(--aw) + 18px); top: 3%; z-index: 4; font-size: clamp(22px, 6vw, 24px); line-height: 1.35; letter-spacing: 0.14em; font-weight: 600; }
+  .cv__copy { position: absolute; left: calc(var(--aw) + 16px); top: 3%; z-index: 4; font-size: clamp(21px, 5.9vw, 24px); line-height: 1.35; letter-spacing: 0.12em; font-weight: 600; }
   .cv__copy span { display: block; }
   .cv__copy span:last-child { margin-top: 1.4em; }
-  .cv__mark { position: absolute; left: calc(var(--m) - 0.05em); bottom: 16%; z-index: 4; font-family: var(--display); font-size: clamp(48px, 14vw, 60px); letter-spacing: 0.08em; line-height: 0.8; }
-  .cv__sub { position: absolute; left: var(--m); bottom: 1.5%; z-index: 4; font-family: var(--sans); font-size: 13px; line-height: 1.7; letter-spacing: 0.04em; color: var(--ink-2); }
-  .cv__res { position: absolute; right: var(--m); bottom: 2.5%; z-index: 4; display: inline-flex; align-items: center; gap: 10px; padding: 10px 0 8px; border-bottom: 1px solid var(--ink); font-size: 14px; letter-spacing: 0.12em; }
+  .cv__mark { position: absolute; left: calc(var(--m) - 0.05em); top: calc(3% + var(--ah) - 72px + var(--bw) * 1.25 + 46px); z-index: 4; font-family: var(--display); font-size: clamp(46px, 13.5vw, 58px); letter-spacing: 0.08em; line-height: 0.8; }
+  .cv__sub { position: absolute; left: var(--m); top: calc(3% + var(--ah) - 72px + var(--bw) * 1.25 + 112px); z-index: 4; font-family: var(--sans); font-size: 13px; line-height: 1.7; letter-spacing: 0.04em; color: var(--ink-2); }
+  .cv__res { position: absolute; right: var(--m); top: calc(3% + var(--ah) - 72px + var(--bw) * 1.25 + 110px); z-index: 4; display: inline-flex; align-items: center; gap: 10px; padding: 10px 0 8px; border-bottom: 1px solid var(--ink); font-size: 14px; letter-spacing: 0.1em; }
   .cv__res i { font-style: normal; transition: transform 0.4s var(--ease); }
   .cv__res:hover i { transform: translateX(5px); }
   /* 組み替えの行き先：舞台の下端に2枚が揃う（そのまま次の節の頭になる） */
-  .cv__slots { position: absolute; inset: 0 var(--m); display: grid; grid-template-columns: repeat(var(--cols), 1fr); column-gap: var(--gap); grid-template-rows: 1fr 40%; visibility: hidden; pointer-events: none; }
+  .cv__slots, .cv__lbls { position: absolute; inset: 0 var(--m); display: grid; grid-template-columns: repeat(var(--cols), 1fr); column-gap: var(--gap); grid-template-rows: 1fr 34% 64px; visibility: hidden; pointer-events: none; margin: 0; padding: 0; }
+  .cv__lbls { display: none; z-index: 5; }
+  html.cv-on .cv__lbls { display: grid; }
+  .cv__lbl { grid-row: 3; align-self: start; padding-top: 10px; }
+  .cv__lbl--a { grid-column: 1 / 5; }
+  .cv__lbl--b { grid-column: 5 / 7; }
+  .cv__lbl a { pointer-events: auto; display: grid; gap: 2px; font-size: 12.5px; line-height: 1.5; }
+  .cv__lbl b { font-weight: 600; font-size: 13px; }
+  .cv__lbl span { color: var(--ink-2); }
+  .cv__lbl a:hover b { text-decoration: underline; text-underline-offset: 4px; }
   .cv__slots [data-slot='a'] { grid-column: 1 / 5; grid-row: 2; }
   .cv__slots [data-slot='b'] { grid-column: 5 / 7; grid-row: 2; }
 
   @media (min-width: 768px) {
-    .cv { --aw: 30%; --bw: 14%; }
+    .cv { --aw: 30%; --bw: 14%; --ah: 80%; }
     .cv__stage { min-height: 640px; }
-    .cv__a { left: var(--m); top: 6%; height: 80%; }
+    .cv__a { left: var(--m); top: 6%; }
     .cv__b { left: calc(var(--m) + 30% + 8%); top: 46%; outline: 0; }
-    .cv__cap { left: calc(var(--m) + 30% + 8%); top: calc(46% + 18.7vw + 12px); width: 22%; }
+    .cv__cap { left: calc(var(--m) + 30% + 8%); top: calc(46% + 17.5vw + 10px); }
     .cv__copy { left: calc(var(--m) + 30% + 3%); top: 7%; font-size: clamp(30px, 2.6vw, 42px); }
-    .cv__mark { left: auto; right: var(--m); bottom: 5%; font-size: clamp(64px, 7.4vw, 140px); }
-    .cv__res { right: auto; left: calc(var(--m) + 30% + 8% + 14% + 4%); bottom: auto; top: 46%; }
-    .cv__sub { left: calc(var(--m) + 30% + 8% + 14% + 4%); right: var(--m); bottom: auto; top: calc(46% + 60px); }
-    .cv__slots { grid-template-rows: 1fr 55%; }
-    .cv__slots [data-slot='a'] { grid-column: 1 / 5; }
-    .cv__slots [data-slot='b'] { grid-column: 5 / 8; }
+    .cv__mark { top: auto; left: auto; right: var(--m); bottom: 5%; font-size: clamp(64px, 7.4vw, 140px); }
+    /* 予約と店の情報は、右下の店名の真上に右端をそろえて一まとまりに */
+    .cv__res { left: auto; right: var(--m); top: auto; bottom: calc(5% + 7.4vw * 0.8 + 92px); }
+    .cv__sub { left: auto; right: var(--m); top: auto; bottom: calc(5% + 7.4vw * 0.8 + 28px); text-align: right; }
+    .cv__slots, .cv__lbls { grid-template-rows: 1fr 52% 72px; }
+    .cv__slots [data-slot='a'], .cv__lbl--a { grid-column: 1 / 5; }
+    .cv__slots [data-slot='b'], .cv__lbl--b { grid-column: 5 / 8; }
   }
   @media (min-width: 768px) and (max-width: 1199px) {
     .cv__mark { font-size: 6.4vw; }
-    .cv__cap { width: 26%; }
   }
   @media (max-width: 767px) and (max-height: 720px) {
-    .cv__a { height: 47%; }
-    .cv__b { top: 37%; }
-    .cv__cap { top: calc(3% + 47% + 8px); }
-    .cv__cap span { font-size: 10.5px; }
-    .cv__mark { font-size: 46px; bottom: 17%; }
+    .cv { --ah: 48%; }
+    .cv__mark { font-size: 44px; }
   }
   html.cv-on .cv__fig { will-change: left, top, width, height; }
+  html.cv-on .cv__lbls { visibility: hidden; opacity: 0; }
+  /* 入場：短いフェードだけ（写真 → 主コピー → 店名と予約）。同じタブの再訪では省く */
+  @keyframes cv-fade { from { opacity: 0; } }
+  html.cv-intro .cv__a { animation: cv-fade 0.6s ease-out both; }
+  html.cv-intro .cv__b { animation: cv-fade 0.6s ease-out 0.12s both; }
+  html.cv-intro .cv__copy { animation: cv-fade 0.6s ease-out 0.24s both; }
+  html.cv-intro :is(.cv__mark, .cv__sub, .cv__res, .cv__cap) { animation: cv-fade 0.6s ease-out 0.36s both; }
 
   /* ---------- 人の温度 ---------- */
   .warm { margin-top: 72px; display: grid; grid-template-columns: 58% 1fr; gap: 16px; align-items: end; }
@@ -459,51 +480,53 @@ const singles = priceGuide.single.map((n) => findMenuItem(n)!).filter(Boolean);
 </style>
 
 <script>
-  import { gsap } from 'gsap';
-  import { ScrollTrigger } from 'gsap/ScrollTrigger';
-
+  // 第5版：GSAP を使わず、スクロール量に合わせて位置と大きさを補間するだけの小さなスクリプト（読み込みを軽く）
   const root = document.querySelector<HTMLElement>('[data-cv]');
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
-  // 動き抑制を途中で切り替えたら、状態を作り直す（読み込み直し）
   reduce.addEventListener('change', () => location.reload());
-  // 横向きのスマホや低い画面では組み替えをしない（静止した構図のまま）
   const roomy = innerHeight >= 560 && (innerWidth >= 768 || innerHeight > innerWidth);
   if (root && !reduce.matches && roomy) {
-    gsap.registerPlugin(ScrollTrigger);
-    document.documentElement.classList.add('cv-on');
+    const html = document.documentElement;
+    html.classList.add('cv-on');
+    try { if (!sessionStorage.getItem('c-intro')) html.classList.add('cv-intro'); sessionStorage.setItem('c-intro', '1'); } catch {}
     const stage = root.querySelector<HTMLElement>('[data-cv-stage]')!;
     const figs = ['a', 'b'].map((k) => root.querySelector<HTMLElement>(`[data-cv-fig="${k}"]`)!);
     const slots = ['a', 'b'].map((k) => root.querySelector<HTMLElement>(`[data-slot="${k}"]`)!);
-    const rel = (el: HTMLElement) => { const r = el.getBoundingClientRect(), s = stage.getBoundingClientRect(); return { x: r.left - s.left, y: r.top - s.top, w: r.width, h: r.height }; };
-    // 最初の配置（CSS）と、舞台の下端の枠（slot）を測り、その間を位置と大きさで補間する（縦横比を保つ）
-    const home: ReturnType<typeof rel>[] = [], dest: ReturnType<typeof rel>[] = [];
+    const fades = Array.from(root.querySelectorAll<HTMLElement>('[data-cv-copy], [data-cv-mark], [data-cv-sub], [data-cv-res], [data-cv-cap]'));
+    const lbls = root.querySelector<HTMLElement>('[data-cv-lbls]');
+    type R = { x: number; y: number; w: number; h: number };
+    const rel = (el: HTMLElement): R => { const r = el.getBoundingClientRect(), t = stage.getBoundingClientRect(); return { x: r.left - t.left, y: r.top - t.top, w: r.width, h: r.height }; };
+    let home: R[] = [], dest: R[] = [], span = 1;
     const measure = () => {
-      gsap.set(figs, { clearProps: 'left,top,right,bottom,width,height' });
-      figs.forEach((f, i) => { home[i] = rel(f); dest[i] = rel(slots[i]!); });
+      figs.forEach((f) => { f.style.left = f.style.top = f.style.width = f.style.height = f.style.right = f.style.bottom = ''; });
+      home = figs.map(rel); dest = slots.map(rel); span = Math.max(1, innerHeight * 0.55);
+    };
+    const clamp = (v: number) => Math.min(1, Math.max(0, v));
+    const ease = (t: number) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
+    const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
+    const setVis = (el: HTMLElement, o: number) => { el.style.opacity = String(o); el.style.visibility = o < 0.02 ? 'hidden' : 'visible'; };
+    let last = -1;
+    const frame = () => {
+      const p = clamp(scrollY / span);
+      if (p === last) return; last = p;
+      if (p === 0) { figs.forEach((f) => { f.style.left = f.style.top = f.style.width = f.style.height = f.style.right = f.style.bottom = f.style.outlineWidth = ''; }); }
+      else {
+        const e = ease(p);
+        figs.forEach((f, i) => {
+          const a = home[i]!, b = dest[i]!;
+          f.style.right = f.style.bottom = 'auto';
+          f.style.left = lerp(a.x, b.x, e) + 'px'; f.style.top = lerp(a.y, b.y, e) + 'px';
+          f.style.width = lerp(a.w, b.w, e) + 'px'; f.style.height = lerp(a.h, b.h, e) + 'px';
+          f.style.outlineWidth = lerp(4, 0, e) + 'px';
+        });
+      }
+      fades.forEach((el) => setVis(el, 1 - clamp(p / 0.3)));
+      if (lbls) setVis(lbls, clamp((p - 0.3) / 0.3));
     };
     measure();
-    ScrollTrigger.addEventListener('refreshInit', measure);
-
-    // 入場：短いフェードだけ（写真 → 主コピー → 店名と予約）
-    const intro = gsap.timeline({ defaults: { ease: 'power2.out', duration: 0.6 } });
-    intro.from(figs[0]!, { opacity: 0 }, 0)
-      .from(figs[1]!, { opacity: 0 }, 0.12)
-      .from('[data-cv-copy]', { opacity: 0 }, 0.24)
-      .from('[data-cv-mark], [data-cv-sub], [data-cv-res], [data-cv-cap]', { opacity: 0 }, 0.36);
-    try { if (sessionStorage.getItem('c-intro')) intro.progress(1); sessionStorage.setItem('c-intro', '1'); } catch {}
-
-    // スクロールの最初の半画面だけで、2枚が舞台の下端に揃う。固定（ピン留め）はしない。次の節は常に画面の下に見えている
-    const tl = gsap.timeline({ defaults: { ease: 'none' } });
-    tl.to('[data-cv-copy], [data-cv-mark], [data-cv-sub], [data-cv-res], [data-cv-cap]', { autoAlpha: 0, duration: 0.35 }, 0);
-    figs.forEach((f, i) => {
-      tl.fromTo(f,
-        { left: () => home[i]!.x, top: () => home[i]!.y, width: () => home[i]!.w, height: () => home[i]!.h, right: 'auto', bottom: 'auto' },
-        { left: () => dest[i]!.x, top: () => dest[i]!.y, width: () => dest[i]!.w, height: () => dest[i]!.h, outlineWidth: 0, duration: 1, ease: 'power2.inOut', immediateRender: false },
-        0);
-    });
-    ScrollTrigger.create({
-      trigger: root, start: 'top top', end: () => '+=' + Math.round(innerHeight * 0.55), scrub: 0.4, animation: tl, invalidateOnRefresh: true,
-      onEnter: () => intro.progress(1),
-    });
+    let ticking = false;
+    addEventListener('scroll', () => { if (!ticking) { ticking = true; requestAnimationFrame(() => { ticking = false; frame(); }); } }, { passive: true });
+    addEventListener('resize', () => { measure(); last = -1; frame(); });
+    frame();
   }
 </script>

@@ -1,23 +1,25 @@
 ---
 // 図版：写真＋図版番号＋短いキャプション。事例へのリンク（data-r5="work-link"）。
 import { Image } from 'astro:assets';
-import { coverOf, type Work } from '@/lib/works';
-import { getHairstyle, SAMPLE_LABEL } from '@/data/works';
+import { coverOf, workPrice, formatYen, type Work } from '@/lib/works';
+import { getHairstyle } from '@/data/works';
 import { getStaff } from '@/data/staff';
 import { plateNo, ratioOf } from '../lib/mono';
-interface Props { work: Work; ratio?: string; sizes?: string; eager?: boolean; class?: string; style?: string; meta?: boolean; widths?: number[]; who?: boolean }
-const { work, ratio = ratioOf(work), sizes = '(min-width: 1024px) 30vw, 50vw', eager = false, class: cls, style, meta = true, widths = [360, 560, 800, 1100], who = false } = Astro.props;
+interface Props { work: Work; ratio?: string; sizes?: string; eager?: boolean; class?: string; style?: string; meta?: boolean; widths?: number[] }
+const { work, ratio = ratioOf(work), sizes = '(min-width: 1024px) 30vw, 50vw', eager = false, class: cls, style, meta = true, widths = [360, 560, 800, 1100] } = Astro.props;
 const no = await plateNo(work);
 const c = coverOf(work);
 const st = work.data.staffId ? getStaff(work.data.staffId) : undefined;
+const price = workPrice(work);
 ---
 <a class:list={['plate', cls]} href={`/works/${work.id}`} data-r5="work-link" style={style}>
   <span class="plate__frame" style={`aspect-ratio:${ratio};view-transition-name:pl-${work.id}`}>
     <Image src={c.src} alt={c.alt} widths={widths} sizes={sizes} loading={eager ? 'eager' : 'lazy'} fetchpriority={eager ? 'high' : 'auto'} style={`object-position:${c.focus ?? '50% 35%'}`} />
   </span>
   <span class="plate__cap">
-    <span class="plate__row"><span class="pl">Pl.<b>{no}</b></span><span class="plate__rule" aria-hidden="true"></span><span class="lbl--jp m">{who && st ? st.name : getHairstyle(work.data.hairstyle).label}</span></span>
+    <span class="plate__row"><span class="pl">Pl.<b>{no}</b></span><span class="plate__rule" aria-hidden="true"></span><span class="lbl--jp m">{getHairstyle(work.data.hairstyle).label}</span></span>
     <span class="t"><span>{work.data.title}</span></span>
+    {meta && (st || price) && <span class="m2"><span class="m2__who">{st?.name}</span>{price && <span class="m2__p">{formatYen(price)}</span>}</span>}
     {work.data.kind !== 'sample' && <span class="m2">掲載許諾済みの施術例</span>}
   </span>
 </a>

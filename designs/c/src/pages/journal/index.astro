@@ -6,7 +6,7 @@ import { getStaff } from '@/data/staff';
 import { pad } from '../../lib/mono';
 const list = await getJournal();
 ---
-<Base title="読み物（コラム）" description="草津の美容室 TRUNK のコラム。相談でよく聞かれることを、スタッフが一つずつ文章にしています。" current="/journal">
+<Base title="コラム" description="草津の美容室 TRUNK のコラム。相談でよく聞かれることを、スタッフが一つずつ文章にしています。" current="/journal">
   <div class="page jx">
     <header class="jx-hd">
       <p class="lbl">コラム</p>
@@ -18,14 +18,13 @@ const list = await getJournal();
         <li>
           <a href={`/journal/${a.id}`}>
             <span class="num read__no">No.{pad(list.length - i)}</span>
-            <span class="read__t jp-h">{a.data.title}</span>
+            <span class="read__t">{a.data.title}</span>
             <span class="read__a">{a.data.answer}</span>
             <span class="read__m num">{formatDate(a.data.date)}　{a.data.topics.map(journalTopicLabel).join('・')}　{getStaff(a.data.authorId)?.name}</span>
           </a>
         </li>
       ))}
     </ol>
-    {list.some((a) => a.data.isDemo) && <p class="sample jx-demo">掲載中の読み物は紙面の見本です（デモ）。</p>}
   </div>
 </Base>
 

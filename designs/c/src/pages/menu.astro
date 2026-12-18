@@ -13,7 +13,6 @@ const figs = ['detail-tools', 'detail-cut', 'detail-comb-light', 'detail-bottles
       <p class="lbl">メニューと料金</p>
       <h1 class="jp-h mx-h">料金表</h1>
       <p class="mx-lead">すべて税込。「〜」の付いた料金は、長さと髪の状態で変わります。施術の前に、合計をお伝えしてから始めます。</p>
-      <p class="sample">料金・時間は仮のものです（デモ）。</p>
       <nav class="mx-toc" aria-label="分類">{menu.map((c, i) => <a href={`#${c.id}`}><span class="num">{pad(i + 1)}</span>{c.label}</a>)}</nav>
     </header>
 
@@ -50,7 +49,7 @@ const figs = ['detail-tools', 'detail-cut', 'detail-comb-light', 'detail-bottles
     <section class="mx-notes" aria-labelledby="mx-n-h">
       <h2 class="lbl" id="mx-n-h">注記</h2>
       <ol>{menuNotes.map((n, i) => <li><span class="num">{pad(i + 1)}</span>{n}</li>)}</ol>
-      <a class="shop__res" href={reserveHref} data-r5="reserve"><span class="t jp-h">予約の方法</span><span class="small">予約の窓口と、はじめての方へのご案内</span><i aria-hidden="true">→</i></a>
+      <a class="shop__res" href={reserveHref} data-r5="reserve"><span class="t">予約の方法</span><span class="small">予約の窓口と、はじめての方へのご案内</span><i aria-hidden="true">→</i></a>
     </section>
   </div>
 </Base>
