@@ -88,13 +88,14 @@ document.querySelectorAll<HTMLVideoElement>('video[data-pc]').forEach((v) => {
   const pc = isPC();
   v.poster = (pc ? v.dataset.posterPc : v.dataset.posterSp) ?? v.poster;
   if (!motion || saveData) return;
-  v.src = (pc ? v.dataset.pc : v.dataset.sp)!;
-  v.preload = 'auto';
   v.addEventListener('playing', () => v.closest('figure')?.classList.add('is-playing'), { once: true });
+  // 近づいてから読み込む（最初の画面の転送量を増やさない）。画面外では止める
   new IntersectionObserver(([e]) => {
-    if (e!.isIntersecting) v.play().catch(() => {});
-    else v.pause();
-  }, { rootMargin: '80px' }).observe(v);
+    if (e!.isIntersecting) {
+      if (!v.src) { v.src = (pc ? v.dataset.pc : v.dataset.sp)!; v.preload = 'auto'; }
+      v.play().catch(() => {});
+    } else v.pause();
+  }, { rootMargin: '300px' }).observe(v);
 });
 
 // ---------------------------------------------------------------- オープニング＝カルテ（トップ）
@@ -154,11 +155,11 @@ async function opening() {
   const tl = gsap.timeline({ onUpdate: dirty, delay: seen ? 0 : 0.15 });
   // 1) 毛束が肩まで落ちる  2) 肩に当たって外へはねる（止まる）  3) 手前に切る印  4) 印より先が消える
   tl.to(quiet, { prog: strandEnd, duration: seen ? 0.3 : 0.6, ease: 'power1.in', overwrite: true });
-  if (tip) { tip.tone = 1; tl.to(tip, { prog: 1, duration: seen ? 0.1 : 0.18, ease: 'none' }); }
+  if (tip) { tip.tone = 1; tl.to(tip, { prog: 1, duration: seen ? 0.1 : 0.18, ease: 'none' }); tl.to({}, { duration: seen ? 0 : 0.25 }); }
   if (flip) { flip.tone = 0; tl.to(flip, { prog: 1, duration: seen ? 0.2 : 0.5, ease: 'power2.out' }); }
   tl.call(() => d.classList.add('say-1'));
-  tl.to(quiet, { prog: quiet.pd.span[1]![1], duration: seen ? 0.2 : 0.35, ease: 'power1.inOut' }, seen ? '+=0.1' : '+=0.45');
-  tl.to([tip, flip].filter(Boolean), { alpha: 0, duration: 0.5, ease: 'power1.in' }, '+=0.1');
+  tl.to(quiet, { prog: quiet.pd.span[1]![1], duration: seen ? 0.2 : 0.35, ease: 'power1.inOut' }, seen ? '+=0.1' : '+=0.75');
+  tl.to([tip, flip].filter(Boolean), { alpha: 0, duration: 0.6, ease: 'power1.in' }, '+=0.35');
   tl.call(() => d.classList.add('say-2'));
   tl.to(quiet, { prog: 1, duration: 0.5, ease: 'power1.inOut' });
   live.cut = performance.now();
