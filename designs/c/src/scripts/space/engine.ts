@@ -191,7 +191,7 @@ export async function startSpace(opt: SpaceOptions) {
     S = (2 * dBase * tanH) / H; // 1px あたりのワールド寸法（停留点で等倍）
     floorY = sp ? -2.2 : -1.85;
 
-    let personSide = 1, workInRoom = 0, room = 0, roomLayout = '';
+    let personSide = -1, workInRoom = 0, room = 0, roomLayout = ''; // 最初の肖像は入口の言葉（右）と反対側へ
     let z = 0;
     stops.forEach((st, i) => {
       st.z = z;
