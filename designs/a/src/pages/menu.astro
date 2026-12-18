@@ -1,11 +1,11 @@
 ---
-/** 料金。罫線だけの表。各品目に参考の LOOK を添え、写真と料金を行き来できるように。 */
+/** 料金。区分ごとに、左から拭うように現れる行。各品目に参考の LOOK。PC は行にホバーで写真が追従する。 */
 import Base from '~/layouts/Base.astro';
 import { menu, menuNotes, priceGuide, formatPrice } from '@/data/menu';
 import { reserveHref } from '@/data/site';
 import { getLooks } from '~/lib/looks';
+import { texUrl } from '~/lib/img';
 const looks = await getLooks();
-const looksFor = (name: string) => looks.filter((l) => l.work.data.menu.includes(name)).slice(0, 4);
 const items = menu.flatMap((c) => c.items);
 const find = (n: string) => items.find((i) => i.name === n)!;
 const cut = find('カット');
@@ -13,83 +13,97 @@ const combos = priceGuide.combos.map((c) => {
   const its = c.items.map(find);
   return { label: c.label, price: its.reduce((n, i) => n + i.price, 0), from: its.some((i) => i.from) };
 });
+const refs = new Map<string, { slug: string; nn: string; title: string; img: string }>();
+for (const i of items) {
+  const l = looks.find((x) => x.work.data.menu.includes(i.name));
+  if (l) refs.set(i.name, { slug: l.slug, nn: l.nn, title: l.title, img: await texUrl(l.cover.src, 720) });
+}
 ---
 <Base title="料金" description="TRUNK の料金表。カット・カラー・パーマ・トリートメント（税込）。">
   <section class="mn">
     <header class="mn__head wrap">
-      <p class="lbl mute">Price list</p>
-      <h1 class="mn__h hd">料金</h1>
-      <p class="mn__cap">税込。カットは {formatPrice(cut)}（カウンセリング・シャンプー・ブロー込み）。品目の下に、参考になるスタイルを添えています。</p>
+      <p class="lbl faint" data-hero-in>Price</p>
+      <h1 class="mn__h mc" data-hero-in>料金</h1>
+      <p class="mn__cap mute" data-hero-in>税込。カットは <span class="num">{formatPrice(cut)}</span>（カウンセリング・シャンプー・ブロー込み）。品目の横の LOOK は、そのメニューの参考になるスタイルです。</p>
     </header>
 
     <div class="mn__combos wrap">
-      <h2 class="hd mn__h2">よくある組み合わせ</h2>
-      <dl>
-        {combos.map((c) => <div><dt>{c.label}</dt><dd class="num">¥{c.price.toLocaleString('ja-JP')}{c.from ? '〜' : ''}</dd></div>)}
+      <h2 class="lbl faint">Combination</h2>
+      <dl data-wipe>
+        {combos.map((c) => <div><dt class="mc">{c.label}</dt><dd class="num">¥{c.price.toLocaleString('ja-JP')}{c.from ? '〜' : ''}</dd></div>)}
       </dl>
-      <ul class="mn__extra">{priceGuide.extras.map((e) => <li>{e}</li>)}</ul>
+      <ul class="mn__extra mute">{priceGuide.extras.map((e) => <li>{e}</li>)}</ul>
     </div>
 
     <div class="mn__cats wrap">
-      {menu.map((c, k) => (
+      {menu.map((c) => (
         <section class="mn__cat" aria-labelledby={`c-${c.id}`}>
           <div class="mn__ch">
-            <h2 class="hd mn__ct" id={`c-${c.id}`}>{c.label}</h2>
+            <p class="lbl faint">{c.en}</p>
+            <h2 class="mn__ct mc" id={`c-${c.id}`} data-split="rise">{c.label}</h2>
             {c.lead && <p class="mn__cl mute">{c.lead}</p>}
           </div>
-          <dl class="mn__rows">
-            {c.items.map((i) => (
-              <div>
-                <dt>{i.name}{i.note && <span class="mn__note mute">{i.note}</span>}{looksFor(i.name)[0] && <span class="mn__lk"><a href={`/works/${looksFor(i.name)[0]!.slug}`}>参考：LOOK {looksFor(i.name)[0]!.nn}「{looksFor(i.name)[0]!.title}」</a></span>}</dt>
-                <dd><span class="num">{formatPrice(i)}</span>{i.minutes && <span class="mn__min faint num">{i.minutes}分</span>}</dd>
-              </div>
-            ))}
+          <dl class="mn__rows" data-wipe data-follow>
+            {c.items.map((i) => {
+              const r = refs.get(i.name);
+              return (
+                <div data-img={r?.img}>
+                  <dt>
+                    <span class="mn__nm">{i.name}</span>
+                    {i.note && <span class="mn__note faint">{i.note}</span>}
+                    {r && <a class="mn__lk" href={`/works/${r.slug}`} data-cursor="VIEW">参考 LOOK {r.nn}「{r.title}」</a>}
+                  </dt>
+                  <dd><span class="num mn__p">{formatPrice(i)}</span>{i.minutes && <span class="mn__min faint num">{i.minutes}分</span>}</dd>
+                </div>
+              );
+            })}
           </dl>
         </section>
       ))}
     </div>
 
     <div class="mn__notes wrap">
-      <ul>{menuNotes.map((n) => <li>{n}</li>)}</ul>
-      <a class="btn" href={reserveHref} data-r5="reserve"><span>予約について</span><span class="arrow lbl" aria-hidden="true"></span></a>
+      <ul class="mute">{menuNotes.map((n) => <li>{n}</li>)}</ul>
+      <a class="btn" href={reserveHref} data-r5="reserve" data-magnet="0.25"><span>予約について</span><span class="ar" aria-hidden="true">→</span></a>
     </div>
   </section>
 </Base>
 
 <style>
-  .mn { padding-top: calc(var(--hh) + 36px); }
-  .mn__h { font-size: 30px; letter-spacing: 0.12em; margin: 10px 0 10px; }
-  .mn__lk { display: flex; flex-wrap: wrap; gap: 2px 10px; margin-top: 4px; font-size: 12px; }
-  .mn__lk a { color: var(--p60); text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
-  .mn__cap { font-size: 14px; margin-top: 14px; }
-  .mn__demo { font-size: 11px; color: var(--p60); margin-top: 6px; }
-  .mn__combos { margin-top: 64px; }
-  .mn__h2 { font-size: 18px; margin-bottom: 12px; }
-  .mn__combos dl div { display: flex; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid var(--rule); font-size: 15px; }
-  .mn__combos dl div:first-child { border-top: 1px solid var(--rule); }
-  .mn__extra { margin-top: 14px; display: grid; gap: 4px; font-size: 12.5px; color: var(--p60); }
-  .mn__extra li::before { content: '— '; }
-  .mn__cats { margin-top: 80px; display: grid; gap: 56px; }
-  .mn__ch { margin-bottom: 12px; }
-  .mn__ct { font-size: 20px; letter-spacing: 0.12em; line-height: 1.2; }
-  .mn__cl { font-size: 12px; line-height: 1.7; margin-top: 4px; }
-  .mn__rows div { display: grid; grid-template-columns: 1fr auto; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--rule); font-size: 14.5px; }
-  .mn__rows div:first-child { border-top: 1px solid var(--paper); }
+  .mn { padding-top: calc(var(--hh) + 40px); }
+  .mn__h { font-size: clamp(48px, 16vw, 160px); line-height: 1.1; margin: 6px 0 16px; letter-spacing: 0.1em; }
+  .mn__cap { font-size: 13.5px; max-width: 34em; }
+  .mn__combos { margin-top: 72px; }
+  .mn__combos dl { margin-top: 12px; border-top: 1px solid var(--rule); }
+  .mn__combos dl div { display: flex; justify-content: space-between; align-items: baseline; padding: 16px 0; border-bottom: 1px solid var(--rule); }
+  .mn__combos dt { font-size: 18px; }
+  .mn__combos dd { font-size: clamp(20px, 5.4vw, 36px); font-weight: 300; }
+  .mn__extra { margin-top: 14px; font-size: 12.5px; display: grid; gap: 4px; }
+  .mn__cats { margin-top: 100px; display: grid; gap: 90px; }
+  .mn__ct { font-size: clamp(30px, 8.6vw, 72px); line-height: 1.2; margin: 6px 0 8px; }
+  .mn__cl { font-size: 13px; }
+  .mn__rows { margin-top: 20px; border-top: 1px solid var(--rule); }
+  .mn__rows > div { display: grid; grid-template-columns: 1fr auto; gap: 12px; padding: 16px 0 14px; border-bottom: 1px solid var(--rule); }
+  .mn__rows dt { display: grid; gap: 2px; }
+  .mn__nm { font-size: 16px; }
+  .mn__note { font-size: 12px; }
+  .mn__lk { font-size: 12px; color: var(--b72); text-decoration: underline; text-decoration-color: var(--b20); text-underline-offset: 4px; }
+  .mn__lk:hover { color: var(--light); }
   .mn__rows dd { text-align: right; display: grid; justify-items: end; }
-  .mn__note { display: block; font-size: 11.5px; }
-  .mn__min { font-size: 11px; }
-  .mn__notes { margin-top: 72px; display: grid; gap: 28px; }
-  .mn__notes ul { display: grid; gap: 6px; font-size: 13px; color: var(--p60); }
-  .mn__notes .btn { max-width: 360px; }
-  @media (min-width: 1024px) {
-    .mn__head { display: grid; grid-template-columns: repeat(12, 1fr); column-gap: var(--g); }
-    .mn__head > :global(*) { grid-column: 1 / -1; }
-    .mn__h { font-size: 44px; }
-    .mn__cap, .mn__demo { grid-column: 1 / span 6; }
-    .mn__combos { display: grid; grid-template-columns: repeat(12, 1fr); column-gap: var(--g); margin-top: 120px; }
-    .mn__h2 { grid-column: 1 / span 4; }
-    .mn__combos dl, .mn__extra { grid-column: 5 / -1; }
-    .mn__cats { grid-template-columns: 1fr 1fr; column-gap: 80px; row-gap: 72px; margin-top: 140px; }
-    .mn__notes { grid-template-columns: 1fr auto; align-items: end; }
+  .mn__p { font-size: 19px; }
+  .mn__min { font-size: 11.5px; }
+  .mn__notes { margin-top: 90px; display: grid; gap: 28px; }
+  .mn__notes ul { display: grid; gap: 6px; font-size: 13px; list-style: '・'; padding-left: 1em; }
+  .mn__notes .btn { width: 100%; max-width: 380px; }
+  @media (min-width: 768px) {
+    .mn__combos { display: grid; grid-template-columns: 3fr 9fr; column-gap: var(--g); }
+    .mn__combos dl, .mn__extra { grid-column: 2; }
+    .mn__combos dl { margin-top: 0; }
+    .mn__cat { display: grid; grid-template-columns: 3fr 9fr; column-gap: var(--g); }
+    .mn__rows { margin-top: 0; }
+    .mn__rows > div { grid-template-columns: 1fr auto; padding: 22px 0 20px; }
+    .mn__nm { font-size: 18px; }
+    .mn__p { font-size: 24px; }
+    .mn__notes { grid-template-columns: 7fr 5fr; align-items: end; }
   }
 </style>
