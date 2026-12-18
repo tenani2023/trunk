@@ -291,7 +291,7 @@ function initParts(ctx: Ctx) {
     const cap = document.querySelector<HTMLElement>(`[data-cap="${host.id}"]`);
     const items = [...host.querySelectorAll<HTMLAnchorElement>('[data-item]')];
     const c = carousel(host, ctx.gl, {
-      drift: SP ? 0.25 : 0.4,
+      drift: 0, // 読んでいる間は止まっている（自動では流れない）
       onOpen: (a) => ctx.open(a),
       onActive: (i) => {
         if (!cap) return;
@@ -304,9 +304,10 @@ function initParts(ctx: Ctx) {
         const bar = cap.querySelector<HTMLElement>('[data-k="bar"]');
         if (bar) gsap.to(bar, { scaleX: (i + 1) / items.length, duration: 0.8, ease: 'expo.out' });
         if (!swap) { doSet(); return; }
-        gsap.to(swap, { clipPath: 'inset(0 0 100% 0)', y: -8, duration: 0.25, ease: 'power2.in', onComplete: () => {
+        // 文字は切り抜かず、薄く消して入れ替える（途中のコマでも字形が崩れない）
+        gsap.to(swap, { opacity: 0, y: -6, duration: 0.2, ease: 'power1.in', overwrite: true, onComplete: () => {
           doSet();
-          gsap.fromTo(swap, { clipPath: 'inset(100% 0 0 0)', y: 10 }, { clipPath: 'inset(0% 0 0 0)', y: 0, duration: 0.6, ease: 'expo.out' });
+          gsap.fromTo(swap, { opacity: 0, y: 8 }, { opacity: 1, y: 0, duration: 0.5, ease: 'power2.out' });
         } });
       },
     });

@@ -17,7 +17,7 @@ import TrunkMark from '~/components/TrunkMark.astro';
 import LookCarousel from '~/components/LookCarousel.astro';
 import Wind from '~/components/Wind.astro';
 import { mediaR5ByKey as M, videoR5 } from '@/data/media-r5';
-import { area, brand, hours, location, reserveHref } from '@/data/site';
+import { area, brand, hours, reserveHref } from '@/data/site';
 import { staff } from '@/data/staff';
 import { staffPhoto } from '@/data/r5';
 import { menu, formatPrice } from '@/data/menu';
@@ -25,6 +25,7 @@ import { hairstyles } from '@/data/works';
 import { getJournal, formatDate } from '@/lib/works';
 import { getLooks } from '~/lib/looks';
 import { texUrl } from '~/lib/img';
+import { addressLines } from '~/lib/info';
 
 const looks = await getLooks();
 const journal = await getJournal();
@@ -64,7 +65,7 @@ const flipPoster = await texUrl(M['hero-long-wind']!.src, 900);
       <Ph src={h0.cover.src} alt={h0.cover.alt} sizes="100vw" widths={[640, 900, 1200, 1600, 1920]} priority focus="50% 26%"
         flow={1.15} pointer={1.6} reveal="line" class="hero__ph" quality={70} id="hero-ph" data-hero-ph="" data-wait="1" data-vel-amt="0" />
       <div class="hero__shade" aria-hidden="true"></div>
-      <h1 class="hero__copy mc tate" data-hero-txt><span class="vh">TRUNK　</span>髪は、流れる。</h1>
+      <h1 class="hero__copy mc tate" data-hero-txt><span class="vh">TRUNK　髪は、流れる。</span><span aria-hidden="true">髪は<span class="hero__p">︑</span>流れる<span class="hero__p">︒</span></span></h1>
       <p class="hero__where" data-hero-txt><span class="mc">滋賀・{area.cityShort}の美容室</span></p>
       <div class="hero__cap" data-hero-txt>
         <div class="hero__ci" data-hero-cap>
@@ -217,7 +218,7 @@ const flipPoster = await texUrl(M['hero-long-wind']!.src, 900);
         <div><dt>土日祝</dt><dd class="num">{hours.weekends.value}</dd></div>
         <div><dt>最終受付</dt><dd>{hours.lastEntry.value}</dd></div>
         <div><dt>定休日</dt><dd>{hours.closed.value}</dd></div>
-        <div><dt>場所</dt><dd>{location.address.value}<br /><span class="mute">{location.access.value}</span></dd></div>
+        <div><dt>場所</dt><dd>{addressLines[0]}<br /><span class="mute">{addressLines[1]}</span></dd></div>
       </dl>
       <p class="ph-note">映像・空間の写真はイメージで、店舗ではありません。</p>
       <div class="sl__act">
@@ -248,6 +249,7 @@ const flipPoster = await texUrl(M['hero-long-wind']!.src, 900);
   .hero :global(.hero__ph) { position: absolute; inset: 0; background: transparent; }
   .hero__shade { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(10, 9, 8, 0.45) 0%, rgba(10, 9, 8, 0) 22%, rgba(10, 9, 8, 0) 48%, rgba(10, 9, 8, 0.7) 100%); pointer-events: none; }
   .hero__copy { position: absolute; right: calc(var(--m) - 4px); top: calc(var(--hh) + 52px); font-size: 22px; letter-spacing: 0.04em; line-height: 1.5; }
+  .hero__p { font-feature-settings: normal; }
   .hero__where { position: absolute; left: var(--m); top: calc(var(--hh) + 40px); color: var(--b72); }
   .hero__cap { position: absolute; left: var(--m); right: var(--m); bottom: calc((100vw - var(--m) * 2) * 0.2805 + 34px); display: flex; align-items: end; justify-content: space-between; gap: 16px; }
   .hero__ci a { display: grid; gap: 2px; }
@@ -267,7 +269,9 @@ const flipPoster = await texUrl(M['hero-long-wind']!.src, 900);
   .hero__mark :global(svg) { width: 100%; height: auto; overflow: visible; }
 
   /* ---------- 流れ（ヒーローにかぶさる） ---------- */
-  .flow { position: relative; margin-top: -80svh; padding-top: 34svh; padding-bottom: 12vh; background: linear-gradient(180deg, rgba(10, 9, 8, 0) 0, var(--ink) 34svh); }
+  /* 背景は透明（背面の WebGL の映像の板を隠さない）。ヒーローは WebGL 側で沈んで消える */
+  .flow { position: relative; margin-top: -80svh; padding-top: 34svh; padding-bottom: 12vh; }
+  :global(html:not(.gl-on)) .flow { background: linear-gradient(180deg, rgba(10, 9, 8, 0) 0, var(--ink) 34svh); }
   .flow__lb { margin-bottom: 18px; }
   .flow__h { font-size: clamp(26px, 7.2vw, 72px); line-height: 1.6; letter-spacing: 0.06em; max-width: 17em; }
   .flow__row { display: grid; gap: 28px; margin-top: 56px; }
@@ -401,7 +405,8 @@ const flipPoster = await texUrl(M['hero-long-wind']!.src, 900);
     .sl__act .btn { width: 300px; }
     .sl__ph { grid-column: 1 / -1; height: 60vw; margin-top: 140px; }
     .sl__ph :global(.sl__p1) { width: 56vw; left: 0; }
-    .sl__ph :global(.sl__p2) { width: 26vw; right: 4vw; }
+    .sl__ph :global(.sl__p2) { width: 26vw; right: 4vw; bottom: 64px; }
+    .sl__cap { left: auto; right: 4vw; width: 26vw; }
   }
   :global(.rm) .len__stick, :global(html:not(.gl-on)) .len__stick { display: none; }
   :global(html:not(.gl-on)) .len__list { margin-top: 0; }

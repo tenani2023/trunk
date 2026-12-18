@@ -1,10 +1,11 @@
 ---
 /** 予約について。デモでは予約先が未設定のため、送信は一切しない。設定された予約方法だけを表示する。 */
 import Base from '~/layouts/Base.astro';
-import { reserveChannels, hours, contact } from '@/data/site';
+import { reserveChannels, hours } from '@/data/site';
 import { menuNotes } from '@/data/menu';
 import { staff } from '@/data/staff';
 import { getLooks } from '~/lib/looks';
+import { phoneText } from '~/lib/info';
 const looks = await getLooks();
 const ref = { looks: Object.fromEntries(looks.map((l) => [l.nn, { t: l.title, s: l.stylist?.name ?? '' }])), staff: Object.fromEntries(staff.map((s) => [s.id, s.name])) };
 const nominatable = staff.filter((s) => s.nominatable);
@@ -31,7 +32,7 @@ const nominatable = staff.filter((s) => s.nominatable);
       <div><dt class="faint">営業時間</dt><dd>平日 <span class="num">{hours.weekdays.value}</span>／土日祝 <span class="num">{hours.weekends.value}</span></dd></div>
       <div><dt class="faint">最終受付</dt><dd>{hours.lastEntry.value}</dd></div>
       <div><dt class="faint">定休日</dt><dd>{hours.closed.value}</dd></div>
-      <div><dt class="faint">電話</dt><dd>{contact.phoneDisplay.value}</dd></div>
+      <div><dt class="faint">電話</dt><dd>{phoneText}</dd></div>
     </dl>
     <ul class="rs__notes mute">{menuNotes.map((n) => <li>{n}</li>)}</ul>
     <p class="rs__links"><a class="tl" href="/works">スタイルを見る</a><a class="tl" href="/menu">料金表</a><a class="tl" href="/staff">スタッフ</a></p>
