@@ -5,7 +5,7 @@ import { mediaR5ByKey as M } from '@/data/media-r5';
 import { brand, location, hours, contact, area, reserveHref } from '@/data/site';
 const shots = ['space-concrete', 'space-light-wall', 'space-floor-light'].map((k) => M[k]!);
 ---
-<Base title="サロン・アクセス" description={`${area.pref}${area.city}の美容室 TRUNK の場所・営業時間・アクセス。（デモ：住所・営業時間は仮）`}>
+<Base title="サロン・アクセス" description={`${area.pref}${area.city}の美容室 TRUNK の場所・営業時間・アクセス。`}>
   <section class="sa">
     <header class="sa__head wrap">
       <p class="lbl mute">Salon — {area.pref}{area.city}</p>
@@ -26,7 +26,6 @@ const shots = ['space-concrete', 'space-light-wall', 'space-floor-light'].map((k
         <div><dt>電話</dt><dd>{contact.phoneDisplay.value}</dd></div>
         <div><dt>お支払い</dt><dd>{contact.payment.value.join('・')}</dd></div>
       </dl>
-      <p class="sa__demo">住所・電話・営業時間・お支払い方法はすべて仮のもの（デモ）です。地図は住所が決まってから掲載します。</p>
       <a class="btn" href={reserveHref} data-r5="reserve"><span>予約について</span><span class="arrow lbl" aria-hidden="true"></span></a>
     </div>
   </section>

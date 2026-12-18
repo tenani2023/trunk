@@ -1,8 +1,11 @@
 ---
-/** 料金。最初の画面は「カット 6,600円」の大きな数字ひとつ（この画面の display）。以下は罫線だけの表。 */
+/** 料金。罫線だけの表。各品目に参考の LOOK を添え、写真と料金を行き来できるように。 */
 import Base from '~/layouts/Base.astro';
 import { menu, menuNotes, priceGuide, formatPrice } from '@/data/menu';
 import { reserveHref } from '@/data/site';
+import { getLooks } from '~/lib/looks';
+const looks = await getLooks();
+const looksFor = (name: string) => looks.filter((l) => l.work.data.menu.includes(name)).slice(0, 4);
 const items = menu.flatMap((c) => c.items);
 const find = (n: string) => items.find((i) => i.name === n)!;
 const cut = find('カット');
@@ -11,14 +14,12 @@ const combos = priceGuide.combos.map((c) => {
   return { label: c.label, price: its.reduce((n, i) => n + i.price, 0), from: its.some((i) => i.from) };
 });
 ---
-<Base title="料金" description="TRUNK の料金表。カット・カラー・パーマ・トリートメント（税込・デモの仮料金）。">
+<Base title="料金" description="TRUNK の料金表。カット・カラー・パーマ・トリートメント（税込）。">
   <section class="mn">
     <header class="mn__head wrap">
-      <p class="lbl mute">Price list — 税込</p>
-      <h1 class="vh">料金</h1>
-      <p class="mn__big" aria-label={`カット ${cut.price.toLocaleString('ja-JP')}円`}><span class="dsp">{cut.price.toLocaleString('ja-JP')}</span><span class="mn__yen hd">円</span></p>
-      <p class="mn__cap">カット。カウンセリング、シャンプー、ブローまで含みます。</p>
-      <p class="mn__demo">表示している料金はすべて仮のもの（デモ）です。</p>
+      <p class="lbl mute">Price list</p>
+      <h1 class="mn__h hd">料金</h1>
+      <p class="mn__cap">税込。カットは {formatPrice(cut)}（カウンセリング・シャンプー・ブロー込み）。品目の下は、参考になる LOOK です。</p>
     </header>
 
     <div class="mn__combos wrap">
@@ -33,14 +34,13 @@ const combos = priceGuide.combos.map((c) => {
       {menu.map((c, k) => (
         <section class="mn__cat" aria-labelledby={`c-${c.id}`}>
           <div class="mn__ch">
-            <span class="dsp mn__cn">{String(k + 1).padStart(2, '0')}</span>
             <h2 class="hd mn__ct" id={`c-${c.id}`}>{c.label}</h2>
             {c.lead && <p class="mn__cl mute">{c.lead}</p>}
           </div>
           <dl class="mn__rows">
             {c.items.map((i) => (
               <div>
-                <dt>{i.name}{i.note && <span class="mn__note mute">{i.note}</span>}</dt>
+                <dt>{i.name}{i.note && <span class="mn__note mute">{i.note}</span>}{looksFor(i.name).length > 0 && <span class="mn__lk">{looksFor(i.name).map((l) => <a href={`/works/${l.slug}`}>LOOK {l.nn}</a>)}</span>}</dt>
                 <dd><span class="num">{formatPrice(i)}</span>{i.minutes && <span class="mn__min faint num">{i.minutes}分</span>}</dd>
               </div>
             ))}
@@ -58,9 +58,9 @@ const combos = priceGuide.combos.map((c) => {
 
 <style>
   .mn { padding-top: calc(var(--hh) + 36px); }
-  .mn__big { display: flex; align-items: flex-end; gap: 8px; margin-top: 18px; }
-  .mn__big .dsp { font-size: calc((100vw - var(--m) * 2 - 40px) / 2.6); line-height: 0.74; }
-  .mn__yen { font-size: 22px; }
+  .mn__h { font-size: 30px; letter-spacing: 0.12em; margin: 10px 0 10px; }
+  .mn__lk { display: flex; flex-wrap: wrap; gap: 2px 10px; margin-top: 4px; font-size: 11px; letter-spacing: 0.08em; }
+  .mn__lk a { color: var(--p60); text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
   .mn__cap { font-size: 14px; margin-top: 14px; }
   .mn__demo { font-size: 11px; color: var(--p60); margin-top: 6px; }
   .mn__combos { margin-top: 64px; }
@@ -70,10 +70,9 @@ const combos = priceGuide.combos.map((c) => {
   .mn__extra { margin-top: 14px; display: grid; gap: 4px; font-size: 12.5px; color: var(--p60); }
   .mn__extra li::before { content: '— '; }
   .mn__cats { margin-top: 80px; display: grid; gap: 56px; }
-  .mn__ch { display: grid; grid-template-columns: auto 1fr; column-gap: 12px; align-items: end; margin-bottom: 12px; }
-  .mn__cn { font-size: 48px; line-height: 0.78; color: var(--p40); grid-row: 1 / span 2; }
+  .mn__ch { margin-bottom: 12px; }
   .mn__ct { font-size: 20px; letter-spacing: 0.12em; line-height: 1.2; }
-  .mn__cl { font-size: 12px; line-height: 1.7; grid-column: 2; }
+  .mn__cl { font-size: 12px; line-height: 1.7; margin-top: 4px; }
   .mn__rows div { display: grid; grid-template-columns: 1fr auto; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--rule); font-size: 14.5px; }
   .mn__rows div:first-child { border-top: 1px solid var(--paper); }
   .mn__rows dd { text-align: right; display: grid; justify-items: end; }
@@ -85,7 +84,7 @@ const combos = priceGuide.combos.map((c) => {
   @media (min-width: 1024px) {
     .mn__head { display: grid; grid-template-columns: repeat(12, 1fr); column-gap: var(--g); }
     .mn__head > :global(*) { grid-column: 1 / -1; }
-    .mn__big .dsp { font-size: 260px; }
+    .mn__h { font-size: 44px; }
     .mn__cap, .mn__demo { grid-column: 1 / span 6; }
     .mn__combos { display: grid; grid-template-columns: repeat(12, 1fr); column-gap: var(--g); margin-top: 120px; }
     .mn__h2 { grid-column: 1 / span 4; }

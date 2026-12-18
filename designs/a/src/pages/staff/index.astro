@@ -8,13 +8,13 @@ import { getLooks } from '~/lib/looks';
 const looks = await getLooks();
 const rows = staff.map((s) => ({ s, ph: staffPhoto(s)!, looks: looks.filter((l) => l.stylist?.id === s.id) }));
 ---
-<Base title="スタイリスト" description="TRUNK の4人。担当したスタイルから選んで、そのまま指名できます。（デモプロフィール）">
+<Base title="スタイリスト" description="TRUNK の4人。担当したスタイルから選んで、そのまま指名できます。">
   <section class="sf">
     <header class="sf__head wrap">
       <p class="lbl mute">Credits</p>
       <h1 class="sf__h hd">髪を見て、<br />人を選ぶ。</h1>
       <p class="sf__lead mute">4人それぞれ、得意な長さと質感があります。気になったスタイルの担当を、そのまま指名してください。</p>
-      <p class="sf__demo">デモプロフィールです。写真・氏名・紹介文は実在のスタッフではありません。</p>
+      <p class="sf__demo">写真・紹介はイメージです（実在のスタッフではありません）。</p>
     </header>
     <ol class="sf__list">
       {rows.map(({ s, ph, looks: ls }, i) => (
@@ -22,7 +22,7 @@ const rows = staff.map((s) => ({ s, ph: staffPhoto(s)!, looks: looks.filter((l) 
           <a class="sf__a" href={`/staff/${s.id}`} data-r5="staff-link">
             <Photo src={ph.src} alt={ph.alt} sizes="(min-width: 1024px) 30vw, 66vw" widths={[480, 720, 960]} focus={ph.focus} class="sf__ph rv" vt={`staff-${s.id}`} loading={i === 0 ? 'eager' : 'lazy'} />
             <span class="sf__cap">
-              <span class="dsp sf__no">{String(i + 1).padStart(2, '0')}</span>
+              <span class="num sf__no">{String(i + 1).padStart(2, '0')}</span>
               <span class="sf__w">
                 <span class="lbl mute">{s.role === 'アシスタント' ? 'Assistant' : 'Hair'} — {s.nameEn}</span>
                 <span class="sf__name">{s.name}</span>
@@ -34,7 +34,7 @@ const rows = staff.map((s) => ({ s, ph: staffPhoto(s)!, looks: looks.filter((l) 
           {ls.length > 0 && (
             <p class="sf__looks"><span class="lbl faint">Looks</span>{ls.map((l) => <a href={`/works/${l.slug}`} class="num">{l.nn}</a>)}</p>
           )}
-          {!s.nominatable && <p class="sf__nn mute">指名予約は受け付けていません（デモ設定）。</p>}
+          {!s.nominatable && <p class="sf__nn mute">指名予約はありません。</p>}
         </li>
       ))}
     </ol>
@@ -55,7 +55,7 @@ const rows = staff.map((s) => ({ s, ph: staffPhoto(s)!, looks: looks.filter((l) 
   .sf__a :global(.sf__ph) { aspect-ratio: 4 / 5; }
   .sf__a :global(.sf__ph img) { filter: grayscale(1) contrast(1.05); transition: filter var(--t2) linear, transform 0.9s var(--out); }
   .sf__cap { display: grid; grid-template-columns: auto 1fr; gap: 12px; padding-top: 12px; }
-  .sf__no { font-size: 56px; line-height: 0.78; color: var(--p40); }
+  .sf__no { font-size: 11px; letter-spacing: 0.1em; color: var(--p40); padding-top: 4px; }
   .sf__w { display: grid; gap: 2px; }
   .sf__name { font-weight: 700; font-size: 20px; letter-spacing: 0.12em; }
   .sf__tag { font-size: 13.5px; line-height: 1.7; }

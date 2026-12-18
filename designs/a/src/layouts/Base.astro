@@ -5,9 +5,7 @@
  * - JS が無くても本文・ナビ（#menu の :target とフッター）・予約導線が使える
  * - 動き抑制では入場・切り抜き・ページ遷移を止める
  */
-import '@fontsource-variable/archivo/wdth.css';
 import '~/styles/global.css';
-import archivoUrl from '@fontsource-variable/archivo/files/archivo-latin-wdth-normal.woff2?url';
 import { brand, isDemo } from '@/data/site';
 import Header from '~/components/Header.astro';
 import Menu from '~/components/Menu.astro';
@@ -27,14 +25,13 @@ const fullTitle = title ? `${title}｜${brand.name}` : `${brand.name}｜滋賀�
     {isDemo && <meta name="robots" content="noindex, nofollow" />}
     <meta name="theme-color" content="#0d0d0c" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-    <link rel="preload" href={archivoUrl} as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/archivo-v.woff2" as="font" type="font/woff2" crossorigin />
     <script is:inline>
       (function () {
         var d = document.documentElement; d.classList.add('js');
         try {
           var rm = matchMedia('(prefers-reduced-motion: reduce)').matches;
           if (rm) d.classList.add('rm');
-          if (!rm && d.dataset.page === 'home' && !sessionStorage.getItem('a-intro')) d.classList.add('intro-on');
         } catch (e) {}
       })();
     </script>
@@ -43,8 +40,7 @@ const fullTitle = title ? `${title}｜${brand.name}` : `${brand.name}｜滋賀�
     <a class="skip" href="#main">本文へ移動</a>
     {isDemo && (
       <p class="demo" data-demo-note>
-        <span class="lbl lbl--s">Demo</span>
-        <span>情報・写真はすべて仮。予約は送信されません。</span>
+        <span>試作サイトです。情報・料金・写真は仮で、予約は送信されません。</span>
       </p>
     )}
     <Header cover={cover} />
@@ -65,5 +61,5 @@ const fullTitle = title ? `${title}｜${brand.name}` : `${brand.name}｜滋賀�
     font-size: 10.5px; line-height: 1.5; letter-spacing: 0.04em;
     color: var(--p60); background: var(--ink);
   }
-  .demo .lbl { color: var(--paper); }
+  @media (max-width: 400px) { .demo { font-size: 10px; letter-spacing: 0; } }
 </style>
