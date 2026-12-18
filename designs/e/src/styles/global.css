@@ -186,7 +186,7 @@ html[data-tone='ink'] .demo span { color: var(--bone); }
 .cv__ph::after { content: ''; position: absolute; inset: 0; background: #000; opacity: calc(var(--dim) * 0.45); pointer-events: none; }
 @media (min-width: 1024px) {
   .cv { min-height: 680px; }
-  .cv__ph { top: 0; left: 50%; right: auto; width: 38vw; transform: translateX(-50%); }
+  .cv__ph { top: var(--hd); left: 50%; right: auto; width: 38vw; transform: translateX(-50%); }
   .cv__mast { top: calc(var(--hd) + 2vh); }
   .cv__vol { left: auto; right: var(--m); width: calc(31vw - var(--m) - 24px); top: auto; bottom: 52%; flex-direction: column; gap: 4px; align-items: flex-start; }
   .cv__copy { top: auto; right: auto; left: calc(50% + 19vw + 28px); bottom: 64px; color: var(--ink); font-size: clamp(22px, 1.9vw, 32px); }
