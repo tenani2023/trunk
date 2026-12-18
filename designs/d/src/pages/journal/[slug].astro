@@ -1,90 +1,80 @@
 ---
-/** コラム = 脚本の 1 ページ（明るい紙）。問いが題、短い答えが冒頭の字幕、本文はト書きのように読む。 */
-import Base from '../../layouts/Base.astro';
-import Reel from '../../components/Reel.astro';
-import { staff } from '@/data/staff';
-import { reserveHref } from '@/data/site';
-import { journalTopicLabel, journalPath } from '@/data/works';
-import { getJournal, getWorks, formatDate, findMenuItem, formatYen } from '@/lib/works';
+import Base from '~/layouts/Base.astro';
+import { Image } from 'astro:assets';
 import { render } from 'astro:content';
 import type { GetStaticPaths } from 'astro';
-export const getStaticPaths = (async () => (await getJournal()).map((a) => ({ params: { slug: a.id }, props: { article: a } }))) satisfies GetStaticPaths;
-const { article } = Astro.props;
-const { Content } = await render(article);
-const d = article.data;
-const author = staff.find((s) => s.id === d.authorId);
-const reviewer = staff.find((s) => s.id === d.reviewerId);
-const all = await getWorks();
-const rel = d.relatedWorks.map((id) => all.find((w) => w.id === id)).filter((w): w is NonNullable<typeof w> => !!w);
-const menuRel = d.relatedMenu.map((n) => ({ n, i: findMenuItem(n) })).filter((x) => x.i);
-const list = await getJournal();
-const no = String(list.findIndex((a) => a.id === article.id) + 1).padStart(2, '0');
-const others = list.filter((a) => a.id !== article.id).slice(0, 2);
+import { getJournal, getWorks, formatDate, findMenuItem, formatYen } from '@/lib/works';
+import { journalPath, journalTopicLabel, workPath } from '@/data/works';
+import { getStaff } from '@/data/staff';
+import { reserveHref } from '@/data/site';
+import { workFacts, focusOf, pad2, isColour } from '~/lib/d';
+export const getStaticPaths = (async () => (await getJournal()).map((a) => ({ params: { slug: a.id } }))) satisfies GetStaticPaths;
+const all = await getJournal();
+const i = all.findIndex((a) => a.id === Astro.params.slug);
+const a = all[i]!;
+const { Content, headings } = await render(a);
+const author = getStaff(a.data.authorId);
+const reviewer = a.data.reviewerId ? getStaff(a.data.reviewerId) : undefined;
+const works = (await getWorks()).filter((w) => a.data.relatedWorks.includes(w.id));
+const menuItems = a.data.relatedMenu.map((n) => ({ n, it: findMenuItem(n) })).filter((x) => x.it);
+const next = all[(i + 1) % all.length]!;
+const h2 = headings.filter((h) => h.depth === 2);
 ---
-<Base page="paper" title={d.title} description={d.answer} chapter={`04 — Notes / No. ${no}`}>
-  <article class="page" data-chapter={`04 — Notes / No. ${no}`}>
-    <header class="ph">
-      <p class="mono ph-k"><b>Note No. {no}</b>　{formatDate(d.date)}　{d.topics.map(journalTopicLabel).join('・')}</p>
-      <h1 class="ph-t" data-fx="rise" data-fx-start="top 100%" data-fx-delay="0.4">{d.title}</h1>
-      <div class="ph-a">
-        <p class="mono">Short answer</p>
-        <p class="ans" data-fx="type" data-fx-delay="0.9" data-fx-start="top 100%">{d.answer}</p>
-      </div>
-      <p class="mono by">Written by {author?.name ?? '—'}{reviewer && reviewer.id !== author?.id ? ` / checked by ${reviewer.name}` : ''}</p>
+<Base title={a.data.title} description={a.data.answer} page="article" tone="light" crumb={`Journal — ${pad2(i + 1)}`}>
+  <article class="ar">
+    <header class="ar-h wrap">
+      <p class="lbl"><a href="/journal">Journal</a> — <span class="num">{pad2(i + 1)}</span></p>
+      <p class="display ar-q" aria-hidden="true">Q.</p>
+      <h1 class="mc ar-t">{a.data.title}</h1>
+      <div class="ar-ans"><span class="display ar-a" aria-hidden="true">A.</span><p>{a.data.answer}</p></div>
+      <p class="small mute ar-m"><span class="num">{formatDate(a.data.date)}</span>　{a.data.topics.map(journalTopicLabel).join('・')}　文 {author?.name}{reviewer && `／確認 ${reviewer.name}`}</p>
     </header>
-    <div class="prose"><Content /></div>
-    {menuRel.length > 0 && (
-      <dl class="mr">
-        <p class="mono">Programme — この話に出てくるメニュー（税込）</p>
-        {menuRel.map((x) => <div><dt>{x.n}</dt><dd class="la">{formatYen(x.i!)}</dd></div>)}
-      </dl>
+    <div class="ar-body wrap">
+      {h2.length > 1 && <nav class="ar-toc" aria-label="目次"><p class="lbl">Contents</p><ol>{h2.map((h, k) => <li><a href={`#${h.slug}`}><span class="num mute">{pad2(k + 1)}</span>{h.text}</a></li>)}</ol></nav>}
+      <div class="ar-content"><Content /></div>
+    </div>
+    {(works.length > 0 || menuItems.length > 0) && (
+      <aside class="ar-rel wrap" aria-label="関連">
+        {works.length > 0 && <ul class="ar-wl">{works.map((w) => { const f = workFacts(w); return (
+          <li data-vt-href={workPath(w.id)}><a href={workPath(w.id)} data-r5="work-link" data-vt="1" data-cursor="Open"><span class={`plate mono ar-wph ${isColour(w) ? 'hue' : ''}`}><Image src={f.cover.src} alt={f.cover.alt} width={360} loading="lazy" style={`object-position:${focusOf(w)}`} /><i class="lit"></i></span><span class="mc small">{w.data.title}</span></a></li>); })}</ul>}
+        {menuItems.length > 0 && <ul class="ar-ml">{menuItems.map((m) => <li><span>{m.n}</span><span class="num">{formatYen(m.it!)}</span></li>)}</ul>}
+        <a class="btn" href={reserveHref} data-r5="reserve" data-magnet><span>予約について</span><span class="ar">Reserve</span></a>
+      </aside>
     )}
-    <p class="go"><a class="btn dark" href={reserveHref} data-r5="reserve" data-magnetic data-cursor="book"><span>{author?.nominatable ? `${author.name.split(' ')[0]}さんに相談する` : '予約について'}</span><span class="la">→</span></a></p>
+    <nav class="ar-next wrap" aria-label="次のコラム"><a href={journalPath(next.id)}><span class="lbl">Next question</span><span class="mc">{next.data.title}</span></a></nav>
   </article>
-
-  {rel.length > 0 && (
-    <section class="rel" aria-labelledby="rel-h">
-      <h2 id="rel-h" class="mono rel-h"><b class="amber">Scenes</b>　この話に近い場面</h2>
-      <Reel works={rel} small label="この話に近い場面" />
-    </section>
-  )}
-  <section class="oth" aria-labelledby="oth-h">
-    <h2 id="oth-h" class="mono"><b class="amber">Notes</b>　ほかのコラム</h2>
-    <ul>{others.map((a) => <li><a href={journalPath(a.id)} data-af><span class="mono">{formatDate(a.data.date)}</span><span>{a.data.title}</span></a></li>)}</ul>
-  </section>
 </Base>
-
 <style>
-  .page { position: relative; z-index: 1; background: var(--paper); color: var(--ink); padding: calc(var(--hdr) + 64px) var(--pad) 96px; }
-  .ph { display: grid; gap: 24px; padding-bottom: 48px; border-bottom: 1px solid var(--ink); }
-  .ph-k { color: #6c665b; }
-  .ph-t { font-weight: 500; font-size: clamp(28px, 4.6vw, 64px); line-height: 1.5; letter-spacing: 0.1em; max-width: 18em; }
-  .ph-a { display: grid; gap: 8px; padding: 22px 0 0; border-top: 1px solid rgba(11,11,10,.2); max-width: 36em; }
-  .ph-a .mono { color: #a0612a; }
-  .ans { font-size: clamp(17px, 1.6vw, 21px); line-height: 2; letter-spacing: 0.08em; }
-  .by { color: #6c665b; }
-  .prose { counter-reset: h; padding-top: 40px; max-width: 34em; font-size: 16px; line-height: 2.2; letter-spacing: 0.07em; }
-  .prose :global(h2) { margin: 56px 0 16px; font-weight: 500; font-size: 20px; line-height: 1.7; letter-spacing: 0.1em; padding-left: 1.6em; position: relative; }
-  .prose :global(h2::before) { counter-increment: h; content: counter(h, decimal-leading-zero); position: absolute; left: 0; top: 0.35em; font-family: var(--la); font-stretch: 75%; font-size: 10px; letter-spacing: 0.1em; color: #a0612a; }
-  .prose :global(p) { margin-top: 14px; }
-  .prose :global(ul) { margin-top: 14px; display: grid; gap: 6px; }
-  .prose :global(li) { padding-left: 1.4em; position: relative; }
-  .prose :global(li::before) { content: '—'; position: absolute; left: 0; }
-  .mr { margin-top: 56px; max-width: 34em; display: grid; gap: 4px; }
-  .mr .mono { color: #6c665b; margin-bottom: 6px; }
-  .mr div { display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid rgba(11,11,10,.16); }
-  .mr dd { font-size: 22px; font-weight: 700; font-stretch: 75%; }
-  .go { margin-top: 48px; }
-  .btn.dark { background: var(--ink); color: var(--paper); }
-  .rel { padding: 80px 0 16px; }
-  .rel-h, .oth h2 { padding: 0 var(--pad) 12px; color: var(--mute); }
-  .oth { padding: 56px var(--pad) 96px; }
-  .oth h2 { padding: 0 0 12px; }
-  .oth a { display: grid; gap: 4px; padding: 16px 0; border-bottom: 1px solid var(--line); font-size: 16px; }
-  .oth a .mono { color: var(--mute); }
-  @media (min-width: 1024px) {
-    .page { padding: calc(var(--hdr) + 96px) 8vw 120px; display: grid; grid-template-columns: 1fr 34em 1fr; }
-    .ph { grid-column: 1 / -1; }
-    .prose, .mr, .go { grid-column: 2; }
+  .ar-h { padding-top: calc(var(--hh) + 48px); display: grid; gap: 18px; }
+  .ar-q { font-size: clamp(90px, 26vw, 280px); line-height: 0.8; margin-left: -0.05em; }
+  .ar-t { font-size: clamp(26px, 7vw, 56px); line-height: 1.5; letter-spacing: 0.06em; max-width: 20em; }
+  .ar-ans { display: grid; grid-template-columns: auto 1fr; gap: 16px; align-items: start; padding: 22px 0; border-top: 1px solid var(--rule-d); border-bottom: 1px solid var(--rule-d); max-width: 46em; }
+  .ar-a { font-size: 54px; line-height: 0.9; }
+  .ar-ans p { font-family: var(--mincho); font-size: 17px; line-height: 2; }
+  .ar-body { margin-top: 64px; display: grid; gap: 40px; }
+  .ar-toc ol { margin-top: 10px; display: grid; gap: 4px; font-size: 13.5px; }
+  .ar-toc a { display: flex; gap: 12px; padding: 4px 0; }
+  .ar-content { max-width: 38em; font-size: 15.5px; line-height: 2.1; }
+  .ar-content :global(h2) { font-family: var(--mincho); font-weight: 500; font-size: 22px; line-height: 1.6; letter-spacing: 0.06em; margin: 64px 0 18px; padding-top: 18px; border-top: 1px solid var(--rule-d); scroll-margin-top: 100px; }
+  .ar-content :global(p) { margin: 0 0 1.2em; }
+  .ar-content :global(ul) { list-style: '— '; padding-left: 1.4em; margin: 0 0 1.2em; }
+  .ar-rel { margin-top: 100px; display: grid; gap: 34px; justify-items: start; }
+  .ar-wl { display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--gap); width: 100%; }
+  .ar-wl a { display: grid; gap: 8px; }
+  .ar-wph { aspect-ratio: 4 / 5; display: block; }
+  .ar-ml { width: 100%; border-top: 1px solid var(--rule-d); }
+  .ar-ml li { display: flex; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid var(--rule-d); }
+  .ar-next { margin-top: 110px; padding-bottom: 120px; }
+  .ar-next a { display: grid; gap: 8px; padding-top: 20px; border-top: 1px solid var(--rule-d); font-size: 19px; }
+  @media (min-width: 900px) {
+    .ar-h { grid-template-columns: repeat(12, 1fr); column-gap: var(--gap); }
+    .ar-h > * { grid-column: 1 / -1; }
+    .ar-t { grid-column: 1 / span 9; }
+    .ar-ans { grid-column: 4 / span 8; }
+    .ar-body { grid-template-columns: repeat(12, 1fr); column-gap: var(--gap); }
+    .ar-toc { grid-column: 1 / span 3; position: sticky; top: calc(var(--hh) + 20px); align-self: start; }
+    .ar-content { grid-column: 4 / span 7; }
+    .ar-rel { grid-template-columns: 1fr 1fr; align-items: end; }
+    .ar-wl { grid-template-columns: repeat(3, 1fr); grid-column: 1 / -1; }
   }
 </style>

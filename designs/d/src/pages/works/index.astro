@@ -1,54 +1,130 @@
 ---
-/** 施術事例 = 場面集。髪型ごとに 1 本のフィルム（横に流れる帯）。PC はドラッグ、SP はスワイプ。 */
-import Base from '../../layouts/Base.astro';
-import Slate from '../../components/Slate.astro';
-import Reel from '../../components/Reel.astro';
-import { mediaR5ByKey as M } from '@/data/media-r5';
-import { hairstyles, SAMPLE_LABEL } from '@/data/works';
+import Base from '~/layouts/Base.astro';
+import PageHead from '~/components/PageHead.astro';
+import { Image } from 'astro:assets';
 import { getWorks } from '@/lib/works';
-
+import { workPath, SAMPLE_LABEL, concerns } from '@/data/works';
+import { indexGroups, keysOf, workFacts, focusOf, pad2, isColour } from '~/lib/d';
 const works = await getWorks();
-const reels = hairstyles.map((h) => ({ ...h, works: works.filter((w) => w.data.hairstyle === h.id) })).filter((r) => r.works.length);
-const hasSample = works.some((w) => w.data.kind === 'sample');
+const groups = await indexGroups();
+const usedConcerns = concerns.map((c) => ({ ...c, n: works.filter((w) => w.data.concerns.includes(c.id)).length })).filter((c) => c.n > 0);
 ---
-<Base title="施術事例" chapter="01 — Scenes" description="草津の美容室 TRUNK の施術事例（現在はスタイルイメージ）。ショート・ボブ・ミディアム・ロング・メンズを、髪型ごとのフィルムで。">
-  <Slate n="01" en="Scenes" jp="施術事例" media={M['style-perm-03']!} focus="50% 40%">
-    <p class="lede">{works.length} の場面を、髪型ごとに {reels.length} 本のフィルムに。写真を押すと、担当・料金・つくり方へ。</p>
-    {hasSample && <p class="small">{SAMPLE_LABEL}。素材写真による見本で、TRUNK のお客様・施術ではありません。</p>}
-  </Slate>
-
-  <nav class="jump" aria-label="髪型で探す">
-    {reels.map((r, i) => <a href={`#${r.id}`} data-af><span class="mono amber">R{i + 1}</span><span class="j-en big">{r.en}</span><span class="j-jp">{r.label}<span class="mono"> {r.works.length}</span></span></a>)}
+<Base title="施術事例" description="草津の美容室 TRUNK の施術事例とスタイルイメージ。長さと施術で探せます。" page="works" crumb="Works — 施術事例">
+  <PageHead en="Works" ja="施術事例" label="Index of styles" lead={`髪型の名前・担当・料金の目安まで。写真はすべてスタイルイメージ（素材写真）で、実際の施術例ではありません。`} />
+  <nav class="wf wrap" aria-label="髪型で絞り込む" data-wf>
+    <a class="wf-a on" id="all" href="#all" data-f="all"><span class="display">All</span><span class="num">{pad2(works.length)}</span></a>
+    {groups.map((g) => <a class="wf-a" id={g.id} href={`#${g.id}`} data-f={g.id}><span class="display">{g.en}</span><span class="num">{pad2(g.works.length)}</span><span class="wf-j">{g.ja}</span></a>)}
   </nav>
-
-  {reels.map((r, i) => (
-    <section class="rl" id={r.id} data-chapter={`01 — Scenes / ${r.en}`} aria-labelledby={`h-${r.id}`}>
-      <header class="rl-h">
-        <p class="mono rl-k"><b class="amber">Reel {String(i + 1).padStart(2, '0')}</b>　{r.works.length} scenes</p>
-        <h2 id={`h-${r.id}`} class="rl-t"><span class="big rl-en" aria-hidden="true" data-fx="stretch">{r.en}</span><span class="rl-jp">{r.label}</span></h2>
-        <p class="rl-lead" data-fx="type">{r.lead}</p>
-      </header>
-      <Reel works={r.works} label={`${r.label}の事例`} />
-    </section>
-  ))}
+  <nav class="wc wrap" aria-label="悩みから絞り込む" data-wf>
+    <span class="lbl">Concern — 悩みから</span>
+    {usedConcerns.map((c) => <a class="wc-a" id={`c-${c.id}`} href={`#c-${c.id}`} data-f={`c-${c.id}`}>{c.short}<span class="num">{c.n}</span></a>)}
+  </nav>
+  <p class="wrap wf-state lbl" aria-live="polite" data-wf-state>{works.length} works</p>
+  <ol class="wl wrap" data-wl>
+    {works.map((w, i) => {
+      const f = workFacts(w);
+      return (
+        <li class="wl-i" data-keys={[...keysOf(w), ...w.data.concerns.map((c) => `c-${c}`)].join(' ')} data-vt-href={workPath(w.id)} data-wl-i>
+          <a href={workPath(w.id)} data-r5="work-link" data-vt="1" data-cursor="Open">
+            <span class={`plate mono wl-ph ${isColour(w) ? 'hue' : ''}`}>
+              <Image src={f.cover.src} alt={f.cover.alt} widths={[360, 560, 760]} sizes="(min-width: 900px) 30vw, 46vw" loading={i < 4 ? 'eager' : 'lazy'} style={`object-position:${focusOf(w)}`} />
+              <i class="lit"></i>
+            </span>
+            <span class="wl-meta">
+              <span class="num wl-n">{pad2(i + 1)}</span>
+              <span class="it mute wl-s">{f.style.en}{f.treatment.id !== 'cut' ? ` / ${f.treatment.en}` : ''}</span>
+            </span>
+            <span class="mc wl-t">{w.data.title}</span>
+            <span class="wl-f small mute">{f.staff ? `${f.staff.name}` : ''}{f.price ? `　${f.price}` : ''}</span>
+          </a>
+        </li>
+      );
+    })}
+  </ol>
+  <p class="wrap sample wl-note">{SAMPLE_LABEL}</p>
 </Base>
-
 <style>
-  .jump { display: grid; grid-template-columns: 1fr 1fr; padding: 40px var(--pad) 24px; gap: 0 20px; }
-  .jump a { display: grid; grid-template-columns: auto 1fr; column-gap: 10px; align-items: baseline; padding: 12px 0; border-bottom: 1px solid var(--line); }
-  .j-en { font-size: 34px; transition: font-stretch 0.5s var(--ease), color 0.3s; }
-  .jump a:hover .j-en { font-stretch: 125%; color: var(--amber); }
-  .j-jp { grid-column: 2; font-size: 12px; letter-spacing: 0.2em; color: var(--mute); }
-  .rl { padding: 96px 0 24px; }
-  .rl-h { padding: 0 var(--pad) 28px; display: grid; gap: 10px; }
-  .rl-k { color: var(--mute); }
-  .rl-en { display: block; font-size: clamp(76px, 20vw, 240px); }
-  .rl-jp { display: block; margin-top: 6px; font-size: 15px; letter-spacing: 0.4em; }
-  .rl-lead { font-size: 15px; letter-spacing: 0.08em; }
-  @media (min-width: 1024px) {
-    .jump { grid-template-columns: repeat(6, 1fr); padding-top: 56px; }
-    .rl-h { grid-template-columns: 1fr auto; align-items: end; }
-    .rl-k, .rl-t { grid-column: 1; }
-    .rl-lead { grid-column: 2; grid-row: 2; max-width: 22em; padding-bottom: 20px; }
+  .wf { position: sticky; top: 0; z-index: 20; display: flex; gap: 6px 22px; overflow-x: auto; padding-top: calc(var(--hh) - 6px); padding-bottom: 14px; margin-top: 18px; background: linear-gradient(var(--slate) 82%, rgba(27,29,34,0)); scrollbar-width: none; scroll-margin-top: 0; }
+  .wf::-webkit-scrollbar { display: none; }
+  .wf-a { flex: 0 0 auto; display: inline-flex; align-items: baseline; gap: 6px; min-height: 44px; padding-top: 6px; color: var(--fog-d); transition: color 0.5s; scroll-margin-top: 200px; }
+  .wf-a .display { font-size: clamp(28px, 7vw, 44px); line-height: 1; letter-spacing: -0.01em; }
+  .wf-a .num { font-size: 10.5px; align-self: flex-start; }
+  .wf-j { display: none; }
+  .wf-a:hover, .wf-a.on { color: var(--paper); }
+  .wf-a.on .display { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.16em; }
+  .wc { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 4px 0 10px; }
+  .wc .lbl { margin-right: 6px; }
+  .wc-a { display: inline-flex; gap: 6px; align-items: baseline; min-height: 36px; padding: 6px 14px; border: 1px solid var(--rule-d); border-radius: 999px; font-size: 13px; color: var(--fog); transition: color 0.4s, border-color 0.4s, background 0.4s; }
+  .wc-a .num { font-size: 10px; }
+  .wc-a:hover { color: var(--paper); border-color: var(--paper); }
+  .wc-a.on { color: var(--ink); background: var(--paper); border-color: var(--paper); }
+  .wf-state { margin: 4px 0 22px; }
+  .wl { display: grid; grid-template-columns: repeat(2, 1fr); column-gap: var(--gap); row-gap: 44px; padding-bottom: 80px; }
+  .wl-i a { display: grid; gap: 8px; }
+  .wl-ph { aspect-ratio: 4 / 5; display: block; }
+  .wl-ph img { transition: transform 1.4s var(--e-out), filter 0.9s; }
+  .wl-i a:hover .wl-ph img { transform: scale(1.035); }
+  .wl-meta { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-top: 4px; }
+  .wl-n { font-size: 11px; color: var(--fog); }
+  .wl-s { font-size: 12px; }
+  .wl-t { font-size: 14.5px; line-height: 1.7; letter-spacing: 0.04em; }
+  .wl-f { font-size: 12px; }
+  .wl-i.off { display: none; }
+  .wl-note { padding-bottom: 120px; }
+  @media (min-width: 900px) {
+    .wf { gap: 10px 34px; }
+    .wf-j { display: inline; font-size: 11px; letter-spacing: 0.1em; color: var(--fog); }
+    .wl { grid-template-columns: repeat(3, 1fr); row-gap: 88px; }
+    .wl-i.c2 { margin-top: 9vw; }
+    .wl-i.c3 { margin-top: 3vw; }
+    .wl-t { font-size: 16px; }
   }
+  @media (max-width: 899px) { .wl-i.c2s { margin-top: 18vw; } }
 </style>
+<script>
+  import { gsap, RM, E, ScrollTrigger, lenis } from '../../scripts/main';
+  const items = [...document.querySelectorAll<HTMLElement>('[data-wl-i]')];
+  const links = [...document.querySelectorAll<HTMLAnchorElement>('[data-wf] a')];
+  const labelOf = (a?: HTMLAnchorElement) => a?.querySelector('.display')?.textContent ?? a?.childNodes[0]?.textContent ?? '';
+  const state = document.querySelector<HTMLElement>('[data-wf-state]');
+  // 段組みのずれ（表示中の並びで付け直す）
+  const layout = () => {
+    const vis = items.filter((i) => !i.classList.contains('off'));
+    items.forEach((i) => i.classList.remove('c2', 'c3', 'c2s'));
+    vis.forEach((i, k) => { if (k % 3 === 1) i.classList.add('c2'); if (k % 3 === 2) i.classList.add('c3'); if (k % 2 === 1) i.classList.add('c2s'); });
+  };
+  const apply = (f: string, animate: boolean) => {
+    links.forEach((a) => a.classList.toggle('on', a.dataset.f === f));
+    items.forEach((i) => i.classList.toggle('off', f !== 'all' && !(i.dataset.keys || '').split(' ').includes(f)));
+    layout();
+    const n = items.filter((i) => !i.classList.contains('off')).length;
+    if (state) state.textContent = `${n} works${f !== 'all' ? ` — ${labelOf(links.find((a) => a.dataset.f === f))}` : ''}`;
+    if (animate && !RM) {
+      const vis = items.filter((i) => !i.classList.contains('off'));
+      gsap.fromTo(vis.map((v) => v.querySelector('.wl-ph')), { clipPath: 'inset(100% 0 0 0)' }, { clipPath: 'inset(0% 0 0 0)', duration: 1.1, ease: E.out, stagger: 0.05 });
+      gsap.fromTo(vis.map((v) => v.querySelectorAll('.wl-meta, .wl-t, .wl-f')), { opacity: 0 }, { opacity: 1, duration: 0.9, stagger: 0.04, delay: 0.25 });
+      ScrollTrigger.refresh();
+    }
+  };
+  links.forEach((a) => a.addEventListener('click', (e) => {
+    e.preventDefault();
+    const f = a.dataset.f!;
+    history.replaceState(null, '', f === 'all' ? location.pathname : `#${f}`);
+    apply(f, true);
+    a.scrollIntoView({ inline: 'center', block: 'nearest', behavior: RM ? 'auto' : 'smooth' });
+    const list = document.querySelector<HTMLElement>('[data-wl]')!;
+    const y = list.getBoundingClientRect().top + scrollY - 200;
+    if (scrollY > y) { if (lenis) lenis.scrollTo(y, { duration: 1.2 }); else scrollTo(0, y); }
+  }));
+  const h = location.hash.slice(1);
+  apply(links.some((a) => a.dataset.f === h) ? h : 'all', false);
+  if (h) requestAnimationFrame(() => window.scrollTo(0, 0));
+  // 初回: 写真が下から開く（スクロールで順に）
+  if (!RM) {
+    items.forEach((it) => {
+      const ph = it.querySelector('.wl-ph');
+      gsap.fromTo(ph, { clipPath: 'inset(18% 0 0 0)' }, { clipPath: 'inset(0% 0 0 0)', duration: 1.4, ease: E.out, scrollTrigger: { trigger: it, start: 'top 95%', once: true } });
+      gsap.fromTo(ph!.querySelector('img'), { scale: 1.16 }, { scale: 1, duration: 1.8, ease: E.out, scrollTrigger: { trigger: it, start: 'top 95%', once: true } });
+    });
+  }
+</script>

@@ -1,62 +1,72 @@
 ---
-/** スタッフ = 出演者。4 人をクレジットの順に。写真はシャッターで開き、名前は字間が締まりながら止まる。 */
-import Base from '../../layouts/Base.astro';
-import Slate from '../../components/Slate.astro';
-import Plate from '../../components/Plate.astro';
-import { mediaR5ByKey as M } from '@/data/media-r5';
+import Base from '~/layouts/Base.astro';
+import PageHead from '~/components/PageHead.astro';
+import { Image } from 'astro:assets';
 import { staff } from '@/data/staff';
 import { staffPhoto } from '@/data/r5';
 import { getWorksByStaff } from '@/lib/works';
-const counts = await Promise.all(staff.map(async (s) => (await getWorksByStaff(s.id)).length));
+import { pad2 } from '~/lib/d';
+import { reserveHref } from '@/data/site';
+const counts = await Promise.all(staff.map((s) => getWorksByStaff(s.id).then((w) => w.length)));
 ---
-<Base title="スタッフ" chapter="02 — Cast" description="草津の美容室 TRUNK のスタッフ 4 人。得意なこと、相談してほしいこと。">
-  <Slate n="02" en="Cast" jp="スタッフ" media={M['space-concrete']!} focus="50% 60%" caption="空間イメージ（店内ではありません）" short>
-    <p class="lede">4 人の小さなサロンです。誰に何を相談すればいいか、ひとりずつ。</p>
-    <p class="small">プロフィールと写真はデモです（実在のスタッフではありません）。</p>
-  </Slate>
-
-  <ol class="cast">
+<Base title="スタッフ" description="草津の美容室 TRUNK のスタッフ4人。" page="staff" crumb="People — スタッフ">
+  <PageHead en="People" ja="四人のスタッフ" label="Stylists & assistant" lead="指名がなくても、相談の内容に合わせて得意なスタッフが担当します。写真・プロフィールはデモ用（実際のスタッフではありません）。" />
+  <ol class="sl wrap">
     {staff.map((s, i) => {
-      const p = staffPhoto(s)!;
+      const ph = staffPhoto(s);
       return (
-        <li class:list={['c', i % 2 && 'is-r']} data-chapter={`02 — Cast / ${s.nameEn}`}>
-          <a href={`/staff/${s.id}`} data-r5="staff-link" data-cursor="view">
-            <Plate class="c-ph" src={p.src} alt={p.alt} focus={p.focus} sizes="(min-width: 1024px) 34vw, 86vw" widths={[480, 768, 1080]} depth={1.1} fx="shutter" />
-            <span class="c-tx">
-              <span class="mono"><b class="amber">{String(i + 1).padStart(2, '0')}</b>　{s.role === 'アシスタント' ? 'Assistant' : 'Stylist'}　{counts[i]} scenes</span>
-              <span class="c-name" data-fx="rise">{s.name}</span>
-              <span class="it c-en">{s.nameEn}</span>
-              <span class="c-tag">{s.tagline}</span>
-              <span class="c-ask"><span class="mono">Ask me</span>{s.askMe}</span>
-              <span class="c-spec">{s.specialties.join('・')}{!s.nominatable && '（指名予約はできません）'}</span>
+        <li class="sl-i" data-sl>
+          <a href={`/staff/${s.id}`} data-r5="staff-link" data-cursor="Profile" class="sl-a">
+            <span class="plate mono sl-ph">{ph && <Image src={ph.src} alt={ph.alt} widths={[360, 640]} sizes="(min-width: 900px) 30vw, 100vw" loading={i < 2 ? 'eager' : 'lazy'} style={`object-position:${ph.focus}`} />}<i class="lit"></i></span>
+            <span class="sl-b">
+              <span class="num sl-n">{pad2(i + 1)}</span>
+              <span class="display sl-en">{s.nameEn}</span>
+              <span class="mc sl-ja">{s.name}<small class="mute">{s.role}</small></span>
+              <span class="sl-tag">{s.tagline}</span>
+              <span class="small sl-ask"><span class="it mute">Ask me when</span>{s.askMe}</span>
+              <span class="small mute sl-sp">{s.specialties.join('・')}</span>
+              <span class="small sl-c"><span class="it mute">Works</span> <span class="num">{pad2(counts[i]!)}</span>　{s.nominatable ? '指名できます' : '指名は受けていません'}</span>
             </span>
           </a>
+          <p class="sl-cta small">
+            <a class="tl" href={`/staff/${s.id}`} data-r5="staff-link"><span>プロフィールと事例</span><span class="it">Profile</span></a>
+            {s.nominatable ? <a class="tl" href={`${reserveHref}?staff=${s.id}`} data-r5="reserve"><span>この担当で予約</span><span class="it">Reserve</span></a> : <span class="mute">指名は受けていません</span>}
+          </p>
         </li>
       );
     })}
   </ol>
 </Base>
-
 <style>
-  .cast { padding: 40px var(--pad) 120px; display: grid; gap: 96px; }
-  .c a { display: grid; gap: 22px; }
-  .c :global(.c-ph) { aspect-ratio: 4 / 5; width: 86%; }
-  .is-r :global(.c-ph) { justify-self: end; }
-  .c-tx { display: grid; gap: 8px; }
-  .c-tx .mono { color: var(--mute); }
-  .c-name { font-size: clamp(34px, 5vw, 72px); letter-spacing: 0.2em; line-height: 1.35; transition: color 0.3s; }
-  .c a:hover .c-name { color: var(--amber); }
-  .c-en { font-size: 22px; color: var(--mute); }
-  .c-tag { margin-top: 6px; font-size: 16px; letter-spacing: 0.1em; }
-  .c-ask { display: grid; gap: 2px; font-size: 14.5px; line-height: 1.9; }
-  .c-ask .mono { color: var(--amber); }
-  .c-spec { font-size: 13px; color: var(--mute); letter-spacing: 0.1em; }
-  @media (min-width: 1024px) {
-    .cast { padding: 96px 8vw 160px; gap: 160px; }
-    .c a { grid-template-columns: 34vw 1fr; column-gap: 6vw; align-items: end; }
-    .c :global(.c-ph) { width: 100%; }
-    .is-r a { grid-template-columns: 1fr 34vw; }
-    .is-r :global(.c-ph) { grid-column: 2; grid-row: 1; }
-    .is-r .c-tx { grid-column: 1; grid-row: 1; text-align: right; justify-items: end; }
+  .sl { margin: 40px 0 140px; border-top: 1px solid var(--rule-d); }
+  .sl-a { display: grid; gap: 20px; padding: 28px 0 36px; border-bottom: 1px solid var(--rule-d); }
+  .sl-ph { aspect-ratio: 4 / 5; display: block; }
+  .sl-b { display: grid; gap: 8px; align-content: start; }
+  .sl-n { font-size: 11px; color: var(--fog); }
+  .sl-en { font-size: clamp(44px, 12vw, 120px); line-height: 0.95; letter-spacing: -0.02em; transition: transform 0.9s var(--e-out); }
+  .sl-ja { font-size: 17px; display: flex; gap: 14px; align-items: baseline; }
+  .sl-ja small { font-family: var(--sans); font-size: 12px; }
+  .sl-tag { font-family: var(--mincho); font-size: 15px; margin-top: 8px; }
+  .sl-c { margin-top: 6px; }
+  .sl-ask { display: grid; gap: 2px; margin-top: 4px; }
+  .sl-a { border-bottom: 0; padding-bottom: 14px; }
+  .sl-cta { display: flex; flex-wrap: wrap; gap: 8px 28px; padding: 0 0 30px; border-bottom: 1px solid var(--rule-d); }
+  @media (min-width: 900px) {
+    .sl-a { grid-template-columns: repeat(12, 1fr); column-gap: var(--gap); align-items: end; padding: 40px 0; }
+    .sl-ph { grid-column: 1 / span 3; }
+    .sl-b { grid-column: 5 / span 8; }
+    .sl-a:hover .sl-en { transform: translateX(20px); }
+    .sl-cta { padding-left: calc((100% + var(--gap)) / 12 * 4); }
+    .sl-i:nth-child(even) .sl-cta { padding-left: 0; }
+    .sl-i:nth-child(even) .sl-ph { grid-column: 10 / span 3; grid-row: 1; }
+    .sl-i:nth-child(even) .sl-b { grid-column: 1 / span 8; grid-row: 1; }
   }
 </style>
+<script>
+  import { gsap, RM, E } from '../../scripts/main';
+  if (!RM) document.querySelectorAll<HTMLElement>('[data-sl]').forEach((el) => {
+    const ph = el.querySelector('.sl-ph');
+    gsap.fromTo(ph, { clipPath: 'inset(0 0 100% 0)' }, { clipPath: 'inset(0 0 0% 0)', duration: 1.5, ease: E.out, scrollTrigger: { trigger: el, start: 'top 85%', once: true } });
+    gsap.fromTo(el.querySelectorAll('.sl-b > *'), { opacity: 0, x: -16 }, { opacity: 1, x: 0, duration: 1.2, ease: E.out, stagger: 0.06, delay: 0.2, scrollTrigger: { trigger: el, start: 'top 85%', once: true } });
+  });
+</script>

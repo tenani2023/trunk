@@ -1,49 +1,13 @@
 ---
-/** 映写中の表示（HUD）。店名・今の章・タイムコード・予約・目次。画面の明暗に合わせて反転（difference）。 */
 import { reserveHref } from '@/data/site';
-interface Props { chapter?: string }
-const { chapter = '' } = Astro.props;
+interface Props { crumb?: string }
+const { crumb = '' } = Astro.props;
 ---
-<header class="hud" data-hud>
-  <a class="hud-mark la" href="/" aria-label="TRUNK トップへ" data-af>TRUNK</a>
-  <p class="hud-ch mono" aria-hidden="true"><span class="rec"></span><span data-hud-ch>{chapter}</span></p>
-  <p class="hud-tc mono" aria-hidden="true" data-tc>00:00:00:00</p>
-  <nav class="hud-r" aria-label="主要">
-    <a class="hud-rsv" href={reserveHref} data-r5="reserve" data-af data-magnetic>予約</a>
-    <a class="hud-idx" href="#index" data-r5="menu-open" data-menu-open aria-controls="index" aria-expanded="false" data-af data-magnetic>
-      <span class="mono">Index</span><span class="bars" aria-hidden="true"><i></i><i></i></span><span class="vh">目次を開く</span>
-    </a>
-  </nav>
+<header class="hd" data-hd>
+  <a class="hd-logo" href="/" aria-label="TRUNK トップへ" data-cursor="Home">TRUNK<small>Hair salon — Kusatsu, Shiga</small></a>
+  <div class="hd-r">
+    <a class="hd-rs" href={reserveHref} data-r5="reserve" data-magnet>予約</a>
+    <a class="hd-menu" href="#menu" aria-label="目次を開く" aria-controls="menu" data-r5="menu-open" data-menu-open data-magnet><i></i><i></i></a>
+  </div>
 </header>
-
-<style>
-  .hud {
-    position: fixed; z-index: 70; left: 0; right: 0; top: 0; height: var(--hdr); padding: 0 var(--pad);
-    display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 18px; color: var(--fg); pointer-events: none;
-  }
-  /* スクロールしたら上に細い黒帯（映写の上の帯）を敷き、見出しや写真と文字が重ならないようにする */
-  .hud::before { content: ''; position: absolute; inset: 0; background: var(--ink); transform: translateY(-101%); transition: transform 0.6s var(--cut); z-index: -1; pointer-events: none; }
-  :global(html.scrolled) .hud::before { transform: none; }
-  .hud > * { pointer-events: auto; }
-  .hud-mark { font-weight: 800; font-stretch: 125%; font-size: 17px; letter-spacing: 0.32em; margin-right: -0.32em; padding: 10px 0; }
-  .hud-ch { display: flex; align-items: center; gap: 10px; color: rgba(236,232,223,.78); white-space: nowrap; overflow: hidden; pointer-events: none; }
-  .rec { width: 6px; height: 6px; border-radius: 50%; background: var(--amber); animation: rec 2s steps(1) infinite; }
-  @keyframes rec { 50% { opacity: 0.15; } }
-  .hud-tc { display: none; }
-  .hud-r { display: flex; align-items: center; gap: 6px; }
-  .hud-rsv { padding: 10px 14px; font-size: 14px; letter-spacing: 0.2em; }
-  .hud-idx { display: flex; align-items: center; gap: 10px; padding: 10px 0 10px 12px; }
-  .bars { display: grid; gap: 5px; width: 24px; }
-  .bars i { display: block; height: 1.5px; background: currentColor; transition: transform 0.5s var(--ease); }
-  .hud-idx:hover .bars i:last-child { transform: scaleX(0.55); transform-origin: right; }
-  @media (max-width: 520px) {
-    .hud { gap: 10px; }
-    .hud-mark { font-size: 15px; letter-spacing: 0.22em; margin-right: -0.22em; }
-    .hud-ch { font-size: 9.5px; letter-spacing: 0.04em; gap: 6px; }
-    .hud-rsv { padding: 10px 8px; }
-  }
-  @media (min-width: 900px) {
-    .hud { grid-template-columns: auto 1fr auto auto; gap: 40px; }
-    .hud-tc { display: block; color: rgba(236,232,223,.6); margin-right: 18px; }
-  }
-</style>
+{crumb && <p class="hd-crumb lbl" aria-hidden="true">{crumb}</p>}

@@ -1,111 +1,67 @@
 ---
 /**
- * D — TITLE SEQUENCE の共通レイアウト。
- * - デモ中は noindex。本文・ナビ・予約は JS なしでも読める（目次は :target、写真は <img>）。
- * - JS があると: シャッター（ページ間の「カット」）、映写の層（WebGL: 動く写真＋グレイン・光漏れ）、カーソル（ファインダー）。
- * - 動き抑制（html.rm）: シャッター・WebGL・慣性スクロール・ピン留めをすべて止めた静的版。
+ * D — QUIET LIGHT の共通レイアウト。
+ * - デモ中は noindex。本文・ナビ・予約は JS なしでも読める（目次は :target で開く）。
+ * - JS があると: 慣性スクロール（Lenis）＋ScrollTrigger、カーソル、磁力、写真の光、ページ間の View Transition。
+ * - 動き抑制（html.rm）: 映像はポスター静止画、ピン留め・光・慣性スクロールなし。
  */
 import '../styles/global.css';
 import Header from '../components/Header.astro';
-import IndexMenu from '../components/IndexMenu.astro';
-import EndCard from '../components/EndCard.astro';
+import Menu from '../components/Menu.astro';
+import Footer from '../components/Footer.astro';
 import { brand, isDemo } from '@/data/site';
-interface Props { title?: string; description?: string; chapter?: string; page?: string }
-const { title, description = brand.lead, chapter = '', page = 'page' } = Astro.props;
+interface Props { title?: string; description?: string; page?: string; crumb?: string; tone?: 'dark' | 'light' }
+const { title, description = brand.lead, page = 'page', crumb = '', tone = 'dark' } = Astro.props;
 const fullTitle = title ? `${title} — ${brand.name}` : `${brand.name} — 草津の${brand.kind}`;
 ---
 <!doctype html>
-<html lang="ja" data-page={page}>
+<html lang="ja" data-page={page} data-tone={tone}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>{fullTitle}</title>
     <meta name="description" content={description} />
     {isDemo && <meta name="robots" content="noindex, nofollow" />}
-    <meta name="theme-color" content="#0b0b0a" />
+    <meta name="theme-color" content="#1b1d22" />
+    <link rel="expect" href="#vt-ready" blocking="render" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-    <link rel="preload" href="/type/archivo-wdth.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/type/caslon-display.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/type/caslon-italic.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="/type/shippori-500.woff2" as="font" type="font/woff2" crossorigin />
     <script is:inline>
       (function () {
-        var d = document.documentElement, s = null;
+        var d = document.documentElement;
         d.classList.add('js');
         var rm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+        var c = navigator.connection;
         if (rm) d.classList.add('rm');
-        try {
-          if (sessionStorage.getItem('d-seen')) d.classList.add('seen');
-          s = sessionStorage.getItem('d-cut'); sessionStorage.removeItem('d-cut');
-        } catch (e) {}
-        if (rm) return;
-        if (s === 'push') d.classList.add('push-in');
-        else if (!s && d.dataset.page === 'home' && !d.classList.contains('seen')) d.classList.add('boot');
-        if (s !== 'push') d.classList.add('shut');
+        if (c && (c.saveData || /(^|-)2g$/.test(c.effectiveType || ''))) d.classList.add('lite');
+        try { if (sessionStorage.getItem('d7-seen')) d.classList.add('seen'); } catch (e) {}
+        if (!rm && d.dataset.page === 'home') d.classList.add(d.classList.contains('seen') ? 'boot-short' : 'boot');
+        // 文書間 View Transition の到着側: 詳細→一覧に戻るとき、同じ写真のカードを「photo」にする（描画前に必要なので inline）
+        addEventListener('pagereveal', function (ev) {
+          var vt = ev.viewTransition; if (!vt) return;
+          if (rm) { vt.skipTransition(); return; }
+          var from = window.navigation && navigation.activation && navigation.activation.from && navigation.activation.from.url;
+          var hash = location.hash.slice(1);
+          var el = null;
+          if (from) { var p = new URL(from).pathname.replace(/\/$/, ''); el = document.querySelector('[data-vt-href="' + p + '"] img'); }
+          if (!el && hash && d.dataset.page === 'works') el = document.querySelector('[data-keys~="' + hash + '"] img');
+          if (el && !document.querySelector('[data-vt-self]')) { el.style.viewTransitionName = 'photo'; vt.finished.finally(function () { el.style.viewTransitionName = ''; }); }
+        });
       })();
     </script>
   </head>
   <body>
     <a class="skip" href="#main">本文へ</a>
-    <canvas class="gl gl-plates" aria-hidden="true" data-gl-plates></canvas>
-    <Header chapter={chapter} />
-    <main id="main" data-chapter={chapter}><slot /></main>
-    <EndCard />
-    <IndexMenu />
-    <div class="shutter" aria-hidden="true" data-shutter>
-      <i class="sh-t"></i><i class="sh-b"></i>
-      <div class="sh-hud">
-        <p class="mono sh-k">TRUNK — <span data-sh-to>美容室 ／ 滋賀県草津市</span></p>
-        <p class="la sh-n" data-sh-n>00</p>
-        <p class="mono sh-tc" data-sh-tc>00:00:00:00</p>
-        <p class="mono sh-skip"><span>Loading reel</span><span class="sh-skip-b">Skip ›</span></p>
-      </div>
-      <i class="sh-slit"></i>
-    </div>
-    <canvas class="gl gl-proj" aria-hidden="true" data-gl-proj></canvas>
-    <div class="af" aria-hidden="true" data-af-cursor><i class="c tl"></i><i class="c tr"></i><i class="c bl"></i><i class="c br"></i><i class="dot"></i><span class="mono af-l" data-af-l></span></div>
+    <Header crumb={crumb} />
+    <main id="main" class={tone}><slot /></main>
+    <i id="vt-ready" hidden></i>
+    <Footer />
+    <Menu />
+    <div class="cur" aria-hidden="true" data-cur><i class="cur-dot"></i><i class="cur-ring"><span data-cur-l></span></i></div>
     <script>
       import '../scripts/main';
     </script>
   </body>
 </html>
-
-<style is:global>
-  /* ページ間のつなぎはシャッターとプッシュ・インが担う（地はどのページも黒なので白い瞬きは出ない） */
-  .gl { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; display: block; }
-  .gl-plates { z-index: 0; }
-  .gl-proj { z-index: 105; mix-blend-mode: screen; opacity: 0; transition: opacity 1s; }
-  .gl-proj.on { opacity: 1; }
-  html.rm .gl { display: none; }
-
-  /* シャッター: JS があり動き抑制でない時だけ。閉じた状態で始まり、main.ts が開く（3 秒で必ず開く保険つき） */
-  .shutter { position: fixed; inset: 0; z-index: 100; pointer-events: none; visibility: hidden; }
-  .shutter i.sh-t, .shutter i.sh-b { position: absolute; left: 0; right: 0; height: 50.5%; background: var(--ink); will-change: transform; }
-  .sh-t { top: 0; transform: translateY(-101%); }
-  .sh-b { bottom: 0; transform: translateY(101%); }
-  html.shut .shutter { visibility: visible; }
-  html.shut .sh-t, html.shut .sh-b { transform: none; }
-  html.shut:not(.shutter-js) .shutter { animation: sh-safety 0.01s 3s forwards; }
-  @keyframes sh-safety { to { visibility: hidden; } }
-  .shutter.busy { pointer-events: auto; }
-  .sh-hud { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 10px; opacity: 0; }
-  .sh-k { color: var(--mute); }
-  .sh-n { font-weight: 800; font-stretch: 62%; font-size: clamp(72px, 16vw, 200px); line-height: 0.85; font-variant-numeric: tabular-nums; }
-  .sh-tc { color: var(--amber); }
-  .sh-skip { position: fixed; left: var(--pad); right: var(--pad); bottom: calc(28px + env(safe-area-inset-bottom)); display: flex; justify-content: space-between; align-items: center; color: var(--mute); }
-  .sh-skip-b { color: var(--fg); font-size: 14px; min-height: 48px; min-width: 96px; display: inline-flex; align-items: center; justify-content: center; padding: 0 20px; border: 1px solid rgba(236,232,223,.35); border-radius: 999px; }
-  html:not(.boot) .sh-skip { display: none; }
-  /* 初回の立ち上がりは大きな数字を出さず、映写機の光の線が読み込みに合わせて伸びる */
-  html.boot .sh-n { display: none; }
-  html.boot .sh-hud { padding-bottom: 88px; }
-  .sh-slit { position: absolute; left: 0; right: 0; top: 50%; height: 1px; margin-top: -0.5px; background: var(--fg); transform: scaleX(0); opacity: 0; box-shadow: 0 0 18px 2px rgba(226,164,87,.55); }
-
-  /* ファインダーのカーソル（PC のみ・main.ts が有効化） */
-  .af { position: fixed; left: 0; top: 0; z-index: 110; pointer-events: none; width: 0; height: 0; display: none; mix-blend-mode: difference; color: #fff; }
-  html.has-af .af { display: block; }
-  .af .c { position: absolute; width: 9px; height: 9px; border: 0 solid currentColor; }
-  .af .tl { border-top-width: 1.5px; border-left-width: 1.5px; }
-  .af .tr { border-top-width: 1.5px; border-right-width: 1.5px; }
-  .af .bl { border-bottom-width: 1.5px; border-left-width: 1.5px; }
-  .af .br { border-bottom-width: 1.5px; border-right-width: 1.5px; }
-  .af .dot { position: absolute; width: 4px; height: 4px; margin: -2px 0 0 -2px; background: currentColor; border-radius: 50%; }
-  .af-l { position: absolute; white-space: nowrap; font-size: 10.5px; letter-spacing: 0.16em; transform: translate(-50%, 0); }
-</style>

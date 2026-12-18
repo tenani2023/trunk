@@ -1,148 +1,201 @@
 ---
-/**
- * 事例 = ひとつの場面。一覧から押した写真がそのまま全画面で始まり（プッシュ・イン）、
- * 黒帯が開くと字幕のように題。すぐ下にクレジット（担当・料金・時間・メニュー）と予約。
- * 台本（つくり方・仕上がり・お手入れ）→ 手元のインサート → 次の場面。施術前後の比較は出さない。
- */
-import Base from '../../layouts/Base.astro';
-import Plate from '../../components/Plate.astro';
-import Reel from '../../components/Reel.astro';
-import { mediaR5ByKey as M } from '@/data/media-r5';
-import { reserveHref } from '@/data/site';
-import { staff } from '@/data/staff';
-import { getTreatment, getHairstyle, getConcern, SAMPLE_LABEL, workPath } from '@/data/works';
-import { getWorks, getRelatedWorks, coverOf, workPrice, workMinutes, formatYen, formatDate } from '@/lib/works';
-import { no2 } from '~/lib/film';
+/** 事例の詳細（第二のトップ）: 一覧の白黒の写真が、そのまま色を取り戻して全面に広がる */
+import Base from '~/layouts/Base.astro';
+import { Image } from 'astro:assets';
 import type { GetStaticPaths } from 'astro';
+import { getWorks, getRelatedWorks, formatMonth } from '@/lib/works';
+import { getConcern, workPath, SAMPLE_LABEL } from '@/data/works';
+import { reserveHref } from '@/data/site';
+import { staffPhoto } from '@/data/r5';
+import { workFacts, focusOf, keysOf, indexKeys, pad2, isColour } from '~/lib/d';
 
-export const getStaticPaths = (async () => (await getWorks()).map((w) => ({ params: { slug: w.id }, props: { work: w } }))) satisfies GetStaticPaths;
-const { work } = Astro.props;
-const all = await getWorks();
-const idx = all.findIndex((w) => w.id === work.id);
-const no = no2(idx);
-const next = all[(idx + 1) % all.length]!;
-const d = work.data;
-const c = coverOf(work);
-const nc = coverOf(next);
-const member = staff.find((s) => s.id === d.staffId);
-const price = workPrice(work);
-const minutes = workMinutes(work);
-const related = await getRelatedWorks(work, 4);
-const isSample = d.kind === 'sample';
-const hs = getHairstyle(d.hairstyle);
-const script = [
-  { en: 'Direction', jp: 'つくり方', text: d.judgment },
-  d.finish ? { en: 'Finish', jp: '仕上がり', text: d.finish } : null,
-  d.care ? { en: 'At home', jp: 'お手入れ', text: d.care } : null,
-].filter(Boolean) as { en: string; jp: string; text: string }[];
-const insert = M['detail-cut']!;
-const cta = member?.nominatable ? `${member.name.split(' ')[0]}さんに相談・予約する` : 'この髪型を相談する';
+export const getStaticPaths = (async () => (await getWorks()).map((w) => ({ params: { slug: w.id } }))) satisfies GetStaticPaths;
+const works = await getWorks();
+const idx = works.findIndex((w) => w.id === Astro.params.slug);
+const w = works[idx]!;
+const f = workFacts(w);
+const related = await getRelatedWorks(w, 3);
+const prev = works[(idx - 1 + works.length) % works.length]!;
+const next = works[(idx + 1) % works.length]!;
+const sp = f.staff ? staffPhoto(f.staff) : undefined;
+const key = keysOf(w)[0];
+const word = indexKeys.find((k) => k.id === key)?.en ?? f.style.en;
+const rows = [
+  { en: 'Judgment', ja: 'いちばん考えたこと', t: w.data.judgment },
+  ...(w.data.finish ? [{ en: 'Finish', ja: '仕上がり', t: w.data.finish }] : []),
+  ...(w.data.care ? [{ en: 'Care', ja: '家での扱い', t: w.data.care }] : []),
+];
 ---
-<Base title={d.title} description={d.lead} chapter={`Sc. ${no} — ${hs.en}`}>
-  <section class="hero" data-slate data-chapter={`Sc. ${no} — ${hs.en}`}>
-    <Plate class="hero-ph" src={c.src} alt={c.alt} focus={c.focus ?? '50% 32%'} eager sizes="100vw" widths={[640, 960, 1280, 1600, 1920]} depth={1.3} />
-    <div class="lb lb-t" data-slate-lb></div><div class="lb lb-b" data-slate-lb></div>
-    <div class="sl-tx hero-tx">
-      <p class="mono"><b class="amber">Sc. {no}</b>　{hs.en} — {d.treatments.map((t) => getTreatment(t).en).join(' / ')}</p>
-      <h1 class="hero-t">{d.title}</h1>
-      <p class="hero-meta">{member && <span>担当 {member.name}</span>}{price && <span class="la">{formatYen(price)}</span>}{minutes && <span>約 {minutes} 分</span>}</p>
-      {isSample && <p class="hero-demo">{SAMPLE_LABEL}</p>}
+<Base title={w.data.title} description={w.data.lead} page="work" crumb={`Works — ${pad2(idx + 1)}`}>
+  <article class="wd">
+    <div class="wd-hero">
+      <figure class="wd-ph" data-vt-self style="view-transition-name: photo">
+        <Image src={f.cover.src} alt={f.cover.alt} widths={[600, 900, 1400]} sizes="(min-width: 900px) 58vw, 100vw" loading="eager" fetchpriority="high" style={`object-position:${focusOf(w)}`} />
+        <canvas class="wd-gl" aria-hidden="true" data-wd-gl></canvas>
+        <i class="wd-lit" aria-hidden="true"></i>
+        <p class="wd-hint it" aria-hidden="true" data-wd-hint>Move the light — 光を当てて、質感を見る</p>
+      </figure>
+      <p class="wd-word display" aria-hidden="true" data-wd-word>{word}.</p>
+      <div class="wd-head wrap">
+        <p class="lbl"><a href={`/works#${key}`}>Works</a> — <span class="num">{pad2(idx + 1)}</span> / <span class="num">{pad2(works.length)}</span></p>
+        <h1 class="mc wd-t">{w.data.title}</h1>
+        <p class="wd-lead">{w.data.lead}</p>
+        <p class="wd-quick small"><span>{f.style.label}・{f.treatment.label}</span>{f.staff && <span>担当 {f.staff.name}</span>}{f.price && <span class="num">{f.price}{f.minutes ? `／約${f.minutes}分` : ''}</span>}</p>
+        <p><a class="btn wd-btn" href={`${reserveHref}?work=${w.id}`} data-r5="reserve"><span>この髪型で予約する</span><span class="ar">Reserve</span></a></p>
+        {w.data.kind === 'sample' && <p class="sample">{SAMPLE_LABEL}</p>}
+      </div>
     </div>
-  </section>
 
-  <section class="cr" data-chapter={`Sc. ${no} — Credits`} aria-label="担当と料金">
-    <dl class="credits" data-fx="wipe">
-      {member && <div><dt>Hair<span class="jp">担当</span></dt><dd><a class="ul" href={`/staff/${member.id}`} data-r5="staff-link" data-af>{member.name}</a>（{member.role}）</dd></div>}
-      {price && <div><dt>Price<span class="jp">料金の目安</span></dt><dd><span class="la">{formatYen(price)}</span>（税込）</dd></div>}
-      {minutes && <div><dt>Time<span class="jp">時間の目安</span></dt><dd>約 {minutes} 分</dd></div>}
-      {d.menu.length > 0 && <div><dt>Menu<span class="jp">メニュー</span></dt><dd>{d.menu.join(' ＋ ')}</dd></div>}
-      <div><dt>Style<span class="jp">髪型</span></dt><dd>{hs.label}{d.design.length ? `（${d.design.join('・')}）` : ''}</dd></div>
-      {d.concerns.length > 0 && <div><dt>For<span class="jp">こんな悩みに</span></dt><dd>{d.concerns.map((x) => getConcern(x).short).join('・')}</dd></div>}
-    </dl>
-    <p class="cr-go"><a class="btn" href={reserveHref} data-r5="reserve" data-magnetic data-cursor="book"><span>{cta}</span><span class="la">→</span></a></p>
-  </section>
-
-  <article class="scr" data-chapter={`Sc. ${no} — Script`}>
-    <p class="scr-lead" data-fx="type">{d.lead}</p>
-    {script.map((s, i) => (
-      <section class="beat">
-        <h2 class="beat-h"><span class="mono amber">{String(i + 1).padStart(2, '0')}</span><span class="it beat-en">{s.en}</span><span class="beat-jp">{s.jp}</span></h2>
-        <p class="beat-t">{s.text}</p>
-      </section>
-    ))}
-    <figure class="ins">
-      <Plate class="ins-ph" src={insert.src} alt={insert.alt} focus="55% 50%" sizes="(min-width: 1024px) 36vw, 80vw" widths={[480, 768, 1080]} fx="shutter" />
-      <figcaption class="mono">Insert — 手元のイメージ（この事例の施術写真ではありません）</figcaption>
-    </figure>
-    <p class="small meta">掲載 <span class="la">{formatDate(d.date)}</span>{isSample && <>　この場面は素材写真によるスタイルイメージです。写真の方は TRUNK のお客様ではありません。</>}</p>
-  </article>
-
-  <a class="nx" href={workPath(next.id)} data-push data-r5="work-link" data-cursor="view" data-chapter="Next scene">
-    <Plate class="nx-ph" src={nc.src} alt={nc.alt} focus={nc.focus ?? '50% 32%'} sizes="100vw" widths={[640, 960, 1280, 1600]} depth={1.2} />
-    <span class="nx-tx">
-      <span class="mono">Next scene — Sc. {no2(idx + 1 >= all.length ? 0 : idx + 1)}</span>
-      <span class="big nx-w" aria-hidden="true">Next</span>
-      <span class="nx-t">{next.data.title}</span>
-    </span>
-  </a>
-
-  {related.length > 0 && (
-    <section class="rel" aria-labelledby="rel-h">
-      <h2 id="rel-h" class="mono rel-h"><b class="amber">Related</b>　近い場面</h2>
-      <Reel works={related} small label="近い場面" />
-      <p class="rel-go"><a class="cue" href="/works" data-af>場面集にもどる<span class="mono">Scenes</span><span class="arr">→</span></a></p>
+    <section class="wd-facts wrap grid" aria-label="この髪型の情報">
+      <dl class="wd-dl">
+        <div><dt class="lbl">Style</dt><dd>{f.style.label}</dd></div>
+        <div><dt class="lbl">Treatment</dt><dd>{f.treatment.label}{w.data.design.length > 0 && <span class="mute">　{w.data.design.join('・')}</span>}</dd></div>
+        {f.staff && <div><dt class="lbl">Stylist</dt><dd><a class="tl" href={`/staff/${f.staff.id}`} data-r5="staff-link">{f.staff.name}<span class="it mute">{f.staff.nameEn}</span></a></dd></div>}
+        <div><dt class="lbl">Menu</dt><dd>{w.data.menu.join(' ＋ ') || '—'}</dd></div>
+        {f.price && <div><dt class="lbl">Price</dt><dd><span class="num wd-p">{f.price}</span>{f.minutes && <span class="mute small">　約{f.minutes}分</span>}<br /><span class="small mute">料金は目安（仮）。長さ・状態で変わります。</span></dd></div>}
+        {w.data.concerns.length > 0 && <div><dt class="lbl">For</dt><dd>{w.data.concerns.map((c) => getConcern(c).short).join('・')}</dd></div>}
+        <div><dt class="lbl">Date</dt><dd class="num">{formatMonth(w.data.date)}</dd></div>
+      </dl>
+      <div class="wd-cta">
+        <a class="btn" href={`${reserveHref}?work=${w.id}`} data-r5="reserve" data-magnet><span>この髪型で予約する</span><span class="ar">Reserve</span></a>
+        <p class="small mute">予約のときに「{w.data.title}」とお伝えください。</p>
+      </div>
     </section>
-  )}
+
+    <section class="wd-notes wrap" aria-label="つくり方">
+      {rows.map((r, i) => (
+        <div class="wd-row grid" data-rise>
+          <p class="wd-rn num">{pad2(i + 1)}</p>
+          <h2 class="wd-rh"><span class="it">{r.en}</span><span class="mc">{r.ja}</span></h2>
+          <p class="wd-rt">{r.t}</p>
+        </div>
+      ))}
+    </section>
+
+    {f.staff && (
+      <section class="wd-st wrap" aria-label="担当">
+        <a href={`/staff/${f.staff.id}`} class="wd-st-a" data-r5="staff-link" data-cursor="Profile">
+          {sp && <span class="plate mono wd-st-ph"><Image src={sp.src} alt={sp.alt} width={240} loading="lazy" style={`object-position:${sp.focus}`} /><i class="lit"></i></span>}
+          <span class="wd-st-b"><span class="lbl">Stylist</span><span class="display wd-st-en">{f.staff.nameEn}</span><span class="mc">{f.staff.name}　<span class="mute small">{f.staff.tagline}</span></span></span>
+        </a>
+      </section>
+    )}
+
+    {related.length > 0 && (
+      <section class="wd-rel wrap" aria-labelledby="rel-h">
+        <h2 id="rel-h" class="lbl">Related — 近い髪型</h2>
+        <ul class="wd-rel-l">
+          {related.map((r) => {
+            const rf = workFacts(r);
+            return (
+              <li data-vt-href={workPath(r.id)}>
+                <a href={workPath(r.id)} data-r5="work-link" data-vt="1" data-cursor="Open">
+                  <span class={`plate mono wd-rel-ph ${isColour(r) ? 'hue' : ''}`}><Image src={rf.cover.src} alt={rf.cover.alt} widths={[300, 480]} sizes="(min-width: 900px) 24vw, 44vw" loading="lazy" style={`object-position:${focusOf(r)}`} /><i class="lit"></i></span>
+                  <span class="it mute small">{rf.style.en}</span>
+                  <span class="mc wd-rel-t">{r.data.title}</span>
+                </a>
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+    )}
+
+    <nav class="wd-pn wrap" aria-label="前後の事例">
+      <a href={workPath(prev.id)} data-r5="work-link"><span class="it mute">Previous</span><span class="mc">{prev.data.title}</span></a>
+      <a href={workPath(next.id)} data-r5="work-link"><span class="it mute">Next</span><span class="mc">{next.data.title}</span></a>
+    </nav>
+  </article>
 </Base>
-
 <style>
-  .hero { --lb: 12svh; position: relative; min-height: 100svh; display: grid; align-content: end; overflow: hidden; }
-  .hero :global(.hero-ph) { position: absolute; inset: 0; height: 100%; }
-  .hero-tx { position: relative; z-index: 4; padding: 0 var(--pad) calc(var(--lb) * 0.35 + 28px); display: grid; gap: 12px; text-align: center; justify-items: center; }
-  .hero-t { font-weight: 500; font-size: clamp(22px, 3vw, 42px); line-height: 1.6; letter-spacing: 0.12em; max-width: 22em; text-shadow: 0 1px 24px rgba(0,0,0,.5); }
-  .hero-meta { display: flex; flex-wrap: wrap; gap: 4px 18px; align-items: baseline; font-size: 15px; letter-spacing: 0.08em; text-shadow: 0 1px 14px rgba(0,0,0,.7); }
-  .hero-meta .la { font-size: 22px; font-weight: 600; font-stretch: 80%; }
-  .hero-demo { font-size: 11px; color: rgba(236,232,223,.7); }
-  html:not(.js) .lb, html.rm .lb { display: none; }
-
-  .cr { padding: 72px var(--pad) 40px; display: grid; gap: 36px; max-width: 980px; margin: 0 auto; }
-  .cr-go .btn { width: 100%; }
-
-  .scr { padding: 80px var(--pad) 96px; display: grid; gap: 56px; }
-  .scr-lead { font-size: clamp(19px, 2.2vw, 30px); line-height: 1.9; letter-spacing: 0.1em; max-width: 24em; }
-  .beat { display: grid; gap: 12px; border-top: 1px solid var(--line); padding-top: 22px; }
-  .beat-h { display: flex; align-items: baseline; gap: 14px; font-weight: 500; }
-  .beat-en { font-size: 30px; }
-  .beat-jp { font-size: 12px; letter-spacing: 0.24em; color: var(--mute); }
-  .beat-t { font-size: 16px; line-height: 2.15; letter-spacing: 0.08em; max-width: 30em; }
-  .ins { display: grid; gap: 10px; width: 80%; justify-self: end; }
-  .ins :global(.ins-ph) { aspect-ratio: 4 / 5; }
-  .ins figcaption { color: var(--mute); text-transform: none; letter-spacing: 0.04em; }
-  .meta { max-width: 40em; }
-
-  .nx { position: relative; display: grid; min-height: 86svh; align-content: end; overflow: hidden; }
-  .nx :global(.nx-ph) { position: absolute; inset: 0; height: 100%; }
-  .nx-tx { position: relative; z-index: 2; padding: 40px var(--pad); display: grid; gap: 8px; background: linear-gradient(transparent, rgba(11,11,10,.7)); }
-  .nx-w { font-size: clamp(96px, 26vw, 360px); transition: font-stretch 0.8s var(--ease), color 0.4s; }
-  .nx:hover .nx-w { font-stretch: 125%; color: var(--amber); }
-  .nx-t { font-size: 16px; letter-spacing: 0.1em; }
-  .rel { padding: 96px 0 40px; }
-  .rel-h { padding: 0 var(--pad) 10px; color: var(--mute); }
-  .rel-go { padding: 28px var(--pad) 0; }
-
-  @media (min-width: 1024px) {
-    /* PC: 写真は左に縦長のまま（頭から毛先まで見える）、右に題とすぐの情報 */
-    .hero { --lb: 0px; grid-template-columns: 5fr 6fr; align-content: stretch; }
-    .hero .lb { display: none; }
-    .hero :global(.hero-ph) { position: relative; grid-column: 1; height: 100svh; }
-    .hero-tx { grid-column: 2; align-content: center; justify-items: start; text-align: left; padding: 0 8vw 0 5vw; }
-    .hero-t { font-size: clamp(28px, 2.6vw, 44px); }
-    .cr { grid-template-columns: 1.4fr 1fr; align-items: center; column-gap: 6vw; padding-top: 112px; max-width: 1280px; }
-    .scr { grid-template-columns: repeat(12, 1fr); column-gap: 2vw; row-gap: 72px; padding: 120px 8vw; }
-    .scr-lead { grid-column: 1 / 9; }
-    .beat { grid-column: 1 / 7; grid-template-columns: 14em 1fr; column-gap: 2vw; }
-    .beat-h { flex-direction: column; gap: 4px; }
-    .ins { grid-column: 8 / 13; grid-row: 2 / 5; width: auto; align-self: start; position: sticky; top: 100px; }
-    .meta { grid-column: 1 / 8; }
+  .wd-hero { position: relative; }
+  .wd-ph { position: relative; height: 64svh; overflow: hidden; background: var(--slate-2); }
+  .wd-ph img { width: 100%; height: 100%; object-fit: cover; }
+  .wd-gl { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity 0.8s; }
+  .wd-gl.on { opacity: 1; }
+  .wd-hint { position: absolute; z-index: 3; right: 16px; top: calc(var(--hh) + 4px); font-size: 12px; color: #fff; mix-blend-mode: difference; opacity: 0; transition: opacity 0.8s; }
+  .wd-hint.on { opacity: 0.9; }
+  .wd-quick { display: flex; flex-wrap: wrap; gap: 4px 16px; padding: 12px 0; border-top: 1px solid var(--rule-d); border-bottom: 1px solid var(--rule-d); }
+  .wd-btn { margin-top: 4px; }
+  .wd-lit { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(27,29,34,0) 50%, rgba(27,29,34,0.9)); }
+  .wd-word { position: absolute; z-index: 2; left: var(--pad); top: calc(64svh - 0.74em); font-size: clamp(84px, 30vw, 360px); line-height: 1; color: var(--paper); pointer-events: none; mix-blend-mode: difference; white-space: nowrap; }
+  .wd-head { position: relative; z-index: 3; padding-top: 28px; display: grid; gap: 14px; }
+  .wd-t { font-size: clamp(24px, 6.4vw, 44px); line-height: 1.55; letter-spacing: 0.06em; }
+  .wd-lead { font-size: 15px; max-width: 34em; }
+  .wd-facts { margin-top: 56px; row-gap: 36px; }
+  .wd-dl { grid-column: 1 / -1; border-top: 1px solid var(--rule-d); font-size: 14.5px; }
+  .wd-dl > div { display: grid; grid-template-columns: 7em 1fr; padding: 14px 0; border-bottom: 1px solid var(--rule-d); align-items: baseline; }
+  .wd-dl .tl { gap: 12px; }
+  .wd-p { font-size: 26px; }
+  .wd-cta { grid-column: 1 / -1; display: grid; gap: 12px; justify-items: start; align-self: start; }
+  .wd-notes { margin-top: 96px; display: grid; gap: 0; }
+  .wd-row { padding: 30px 0; border-top: 1px solid var(--rule-d); row-gap: 10px; }
+  .wd-rn { grid-column: 1 / span 1; font-size: 11px; color: var(--fog); }
+  .wd-rh { grid-column: 2 / -1; display: grid; gap: 2px; font-weight: 400; }
+  .wd-rh .it { font-size: clamp(26px, 6.4vw, 40px); line-height: 1.1; }
+  .wd-rh .mc { font-size: 13px; color: var(--fog); }
+  .wd-rt { grid-column: 2 / -1; font-size: 15px; line-height: 2.05; max-width: 36em; }
+  .wd-st { margin-top: 96px; }
+  .wd-st-a { display: grid; grid-template-columns: 96px 1fr; gap: 18px; align-items: end; padding: 22px 0; border-top: 1px solid var(--rule-d); border-bottom: 1px solid var(--rule-d); }
+  .wd-st-ph { aspect-ratio: 3 / 4; display: block; }
+  .wd-st-b { display: grid; gap: 6px; }
+  .wd-st-en { font-size: clamp(30px, 8vw, 64px); line-height: 1; }
+  .wd-rel { margin-top: 110px; }
+  .wd-rel-l { margin-top: 20px; display: grid; grid-template-columns: repeat(2, 1fr); gap: 32px var(--gap); }
+  .wd-rel-l li:nth-child(3) { display: none; }
+  .wd-rel-l a { display: grid; gap: 6px; }
+  .wd-rel-ph { aspect-ratio: 4 / 5; display: block; margin-bottom: 4px; }
+  .wd-rel-t { font-size: 14px; line-height: 1.7; }
+  .wd-pn { margin: 110px 0 0; padding-bottom: 110px; display: grid; grid-template-columns: 1fr 1fr; gap: var(--gap); }
+  .wd-pn a { display: grid; gap: 6px; padding-top: 18px; border-top: 1px solid var(--rule-d); font-size: 14px; }
+  .wd-pn a:last-child { text-align: right; }
+  @media (min-width: 900px) {
+    .wd-hero { display: grid; grid-template-columns: repeat(12, 1fr); column-gap: var(--gap); min-height: 100svh; }
+    .wd-ph { grid-column: 6 / -1; grid-row: 1; height: 100svh; }
+    .wd-hint { top: auto; bottom: 22px; right: 22px; }
+    .wd-lit { background: linear-gradient(90deg, rgba(27,29,34,0.55), rgba(27,29,34,0) 30%); }
+    .wd-word { top: auto; bottom: -0.1em; left: var(--pad); font-size: 19vw; }
+    .wd-head { grid-column: 1 / span 5; grid-row: 1; align-self: start; padding-top: calc(var(--hh) + 96px); padding-right: 0; }
+    .wd-facts { margin-top: 120px; }
+    .wd-dl { grid-column: 1 / span 7; }
+    .wd-cta { grid-column: 9 / span 4; }
+    .wd-notes { margin-top: 140px; }
+    .wd-row { grid-template-columns: repeat(12, 1fr); }
+    .wd-rn { grid-column: 1 / span 1; }
+    .wd-rh { grid-column: 2 / span 4; }
+    .wd-rt { grid-column: 7 / span 6; }
+    .wd-st-a { grid-template-columns: 160px 1fr; gap: 32px; }
+    .wd-rel-l { grid-template-columns: repeat(3, 1fr); }
+    .wd-rel-l li:nth-child(3) { display: block; }
   }
 </style>
+<script>
+  import { gsap, RM, E, LITE } from '../../scripts/main';
+  import { createLight } from '../../scripts/light';
+  // 光を当てて質感を見る: 写真の上で指・カーソルを動かすと、その位置から柔らかな光が当たる
+  const fig = document.querySelector<HTMLElement>('.wd-ph');
+  const img = fig?.querySelector('img');
+  const cv = document.querySelector<HTMLCanvasElement>('[data-wd-gl]');
+  const hint = document.querySelector<HTMLElement>('[data-wd-hint]');
+  if (!RM && !LITE && fig && img && cv) {
+    const pos = (img.style.objectPosition || '50% 35%').split(' ').map((v) => parseFloat(v) / 100) as [number, number];
+    const start = () => {
+      const L = createLight(cv, img, { colour: true, focus: pos, wander: false, target: fig });
+      if (!L) return;
+      L.onReady(() => { cv.classList.add('on'); hint?.classList.add('on'); });
+      const io = new IntersectionObserver(([e]) => L.setActive(!!e?.isIntersecting));
+      io.observe(fig);
+    };
+    if (img.complete) setTimeout(start, 1100); else img.addEventListener('load', () => setTimeout(start, 1100), { once: true });
+  }
+  if (!RM) {
+    const word = document.querySelector('[data-wd-word]');
+    if (word) {
+      gsap.fromTo(word, { yPercent: 40, opacity: 0 }, { yPercent: 0, opacity: 1, duration: 1.6, ease: E.out, delay: 0.5 });
+      gsap.to(word, { xPercent: -8, ease: 'none', scrollTrigger: { trigger: '.wd-hero', start: 'top top', end: 'bottom top', scrub: 1 } });
+    }
+    gsap.fromTo('.wd-head > *', { opacity: 0, y: 18 }, { opacity: 1, y: 0, duration: 1.2, ease: E.out, stagger: 0.08, delay: 0.55 });
+    if (fig) gsap.to(fig.querySelectorAll('img, canvas'), { yPercent: 8, scale: 1.06, ease: 'none', scrollTrigger: { trigger: '.wd-hero', start: 'top top', end: 'bottom top', scrub: 1 } });
+    gsap.fromTo('.wd-dl > div', { clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0% 0 0)', duration: 1.2, ease: E.out, stagger: 0.06, scrollTrigger: { trigger: '.wd-dl', start: 'top 85%', once: true } });
+  }
+</script>

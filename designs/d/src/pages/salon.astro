@@ -1,65 +1,47 @@
 ---
-/** サロン = ロケーション。窓の光の写真に奥行き、縦組みの地名、空間の写真はシャッターで開く。情報はクレジットの組み方。 */
-import Base from '../layouts/Base.astro';
-import Slate from '../components/Slate.astro';
-import Plate from '../components/Plate.astro';
-import { brand, area, location, hours, contact, reserveHref } from '@/data/site';
-import { mediaR5ByKey as M } from '@/data/media-r5';
-import { isConfirmed } from '~/lib/film';
-const a = M['space-chairs']!, b = M['space-floor-light']!, c = M['space-mirror']!;
+import Base from '~/layouts/Base.astro';
+import PageHead from '~/components/PageHead.astro';
+import { Image } from 'astro:assets';
+import { brand, location, hours, contact, area, reserveHref } from '@/data/site';
+import { mediaR5ByKey } from '@/data/media-r5';
+const shots = ['space-floor-light', 'space-concrete', 'space-mirror'].map((k) => mediaR5ByKey[k]!);
 ---
-<Base title="サロン・アクセス" chapter="05 — Location" description={`${area.pref}${area.city}の美容室 TRUNK の場所・営業時間。`}>
-  <Slate n="05" en="Location" jp="サロン・アクセス" media={M['space-shoji']!} focus="45% 55%" caption="空間イメージ（店内ではありません）">
-    <p class="lede">{brand.concept[1]}</p>
-  </Slate>
-
-  <section class="place" data-chapter="05 — Location">
-    <p class="tate place-t" data-fx="type">{area.pref}<br />{area.city}</p>
-    <div class="place-tx">
-      <p class="mono"><b class="amber">Ext.</b>　{area.region}</p>
-      <p class="place-lead">琵琶湖の東、{area.region}の{area.city}。{area.nearby.join('・')}からも通いやすい場所を予定しています。</p>
-      <p class="small">住所と地図は、所在地の確定後に掲載します。</p>
-    </div>
+<Base title="サロン・アクセス" description="草津の美容室 TRUNK の場所・営業時間・アクセス。" page="salon" crumb="Salon — サロン">
+  <PageHead en="Salon" ja="サロンについて" label="Four chairs, quiet light" lead={brand.concept.join('')} />
+  <section class="sa wrap grid">
+    <figure class="plate mono sa-ph sa-1" data-aperture><Image src={shots[0]!.src} alt={shots[0]!.alt} widths={[600, 1100]} sizes="(min-width: 900px) 58vw, 100vw" loading="eager" /><i class="lit"></i></figure>
+    <figure class="plate mono sa-ph sa-2" data-aperture><Image src={shots[1]!.src} alt={shots[1]!.alt} widths={[400, 700]} sizes="(min-width: 900px) 30vw, 60vw" loading="lazy" /><i class="lit"></i></figure>
+    <p class="sample sa-n">写真は空間のイメージです（店舗ではありません）。</p>
   </section>
-
-  <section class="pics" aria-label="空間のイメージ">
-    <Plate class="p1" src={a.src} alt={a.alt} focus={a.focus} sizes="(min-width: 1024px) 44vw, 84vw" widths={[480, 768, 1080]} fx="shutter" depth={1.4} />
-    <Plate class="p2" src={b.src} alt={b.alt} focus={b.focus} sizes="(min-width: 1024px) 26vw, 56vw" widths={[480, 768]} fx="shutter" depth={1.4} />
-    <Plate class="p3" src={c.src} alt={c.alt} focus={c.focus} sizes="(min-width: 1024px) 30vw, 64vw" widths={[480, 768]} fx="shutter" depth={1.4} />
-    <p class="small cap">写真は空間のイメージです。TRUNK の店内ではありません。</p>
-  </section>
-
-  <section class="info" data-chapter="05 — Location / Info">
-    <dl class="credits" data-fx="wipe">
-      <div><dt>Hours<span class="jp">営業時間</span></dt><dd>平日 {hours.weekdays.value}<br />土日祝 {hours.weekends.value}</dd></div>
-      <div><dt>Last entry<span class="jp">最終受付</span></dt><dd>{hours.lastEntry.value}</dd></div>
-      <div><dt>Closed<span class="jp">定休日</span></dt><dd>{hours.closed.value}</dd></div>
-      <div><dt>Place<span class="jp">所在地</span></dt><dd>{isConfirmed(location.address) ? <>{location.postal.value}<br />{location.address.value}</> : `${area.pref}${area.city}（確定後に掲載）`}</dd></div>
-      {isConfirmed(location.access) && <div><dt>Access<span class="jp">アクセス</span></dt><dd>{location.access.value}</dd></div>}
-      {contact.phone && <div><dt>Tel<span class="jp">電話</span></dt><dd>{contact.phoneDisplay.value}</dd></div>}
-      <div><dt>Payment<span class="jp">お支払い</span></dt><dd>{contact.payment.value.join('・')}</dd></div>
+  <section class="si wrap grid" aria-label="店舗情報">
+    <dl class="si-dl">
+      <div><dt class="lbl">Address</dt><dd>{location.postal.value}<br />{location.address.value}</dd></div>
+      <div><dt class="lbl">Access</dt><dd>{location.access.value}<br /><span class="small mute">{area.pref}{area.city}・{area.region}（{area.nearby.join('・')}からも）</span></dd></div>
+      <div><dt class="lbl">Hours</dt><dd>平日 <span class="num">{hours.weekdays.value}</span><br />土日祝 <span class="num">{hours.weekends.value}</span><br /><span class="small mute">最終受付 {hours.lastEntry.value}</span></dd></div>
+      <div><dt class="lbl">Closed</dt><dd>{hours.closed.value}</dd></div>
+      <div><dt class="lbl">Tel</dt><dd>{contact.phoneDisplay.value}</dd></div>
+      <div><dt class="lbl">Payment</dt><dd>{contact.payment.value.join('・')}</dd></div>
     </dl>
-    <p class="go"><a class="btn" href={reserveHref} data-r5="reserve" data-magnetic data-cursor="book"><span>予約について</span><span class="la">→</span></a></p>
+    <div class="si-r">
+      <p class="small mute">住所・電話番号・地図は準備中です（表示は仮のものです）。</p>
+      <a class="btn" href={reserveHref} data-r5="reserve" data-magnet><span>予約について</span><span class="ar">Reserve</span></a>
+    </div>
   </section>
 </Base>
 <style>
-  .place { padding: 96px var(--pad) 40px; display: grid; grid-template-columns: 1fr auto; gap: 24px; }
-  .place-t { grid-column: 2; grid-row: 1 / 3; font-size: clamp(36px, 8vw, 110px); line-height: 1.3; font-weight: 500; letter-spacing: 0.24em; }
-  .place-tx { display: grid; gap: 14px; align-content: end; }
-  .place-tx .mono { color: var(--mute); }
-  .place-lead { font-size: 16px; line-height: 2.1; max-width: 22em; }
-  .pics { padding: 48px var(--pad) 80px; display: grid; gap: 24px; }
-  .pics :global(.p1) { aspect-ratio: 4 / 5; width: 86%; margin-left: calc(var(--pad) * -1); }
-  .pics :global(.p2) { aspect-ratio: 3 / 4; width: 56%; justify-self: end; margin-top: -80px; }
-  .pics :global(.p3) { aspect-ratio: 4 / 5; width: 64%; }
-  .info { padding: 64px var(--pad) 120px; display: grid; gap: 40px; max-width: 900px; margin: 0 auto; }
-  @media (min-width: 1024px) {
-    .place { padding: 140px 8vw 64px; grid-template-columns: 1fr 1fr; }
-    .place-t { justify-self: center; }
-    .pics { padding: 64px 8vw 120px; grid-template-columns: repeat(12, 1fr); column-gap: 2vw; align-items: start; }
-    .pics :global(.p1) { grid-column: 1 / 7; width: auto; margin-left: -8vw; }
-    .pics :global(.p2) { grid-column: 8 / 11; width: auto; margin-top: 30vh; }
-    .pics :global(.p3) { grid-column: 4 / 9; width: auto; margin-top: -10vh; }
-    .cap { grid-column: 9 / 13; align-self: end; }
+  .sa { margin-top: 48px; row-gap: 14px; }
+  .sa-ph { display: block; }
+  .sa-1 { grid-column: 1 / -1; aspect-ratio: 4 / 5; }
+  .sa-2 { grid-column: 2 / -1; aspect-ratio: 4 / 5; margin-top: -18vw; z-index: 2; }
+  .sa-n { grid-column: 1 / -1; }
+  .si { margin: 100px 0 140px; row-gap: 40px; }
+  .si-dl { grid-column: 1 / -1; border-top: 1px solid var(--rule-d); font-size: 15px; }
+  .si-dl div { display: grid; grid-template-columns: 7em 1fr; padding: 16px 0; border-bottom: 1px solid var(--rule-d); }
+  .si-r { grid-column: 1 / -1; display: grid; gap: 20px; justify-items: start; }
+  @media (min-width: 900px) {
+    .sa-1 { grid-column: 1 / span 7; aspect-ratio: 5 / 4; }
+    .sa-2 { grid-column: 9 / span 4; margin-top: 14vw; }
+    .si-dl { grid-column: 1 / span 7; }
+    .si-r { grid-column: 9 / span 4; align-self: start; }
   }
 </style>

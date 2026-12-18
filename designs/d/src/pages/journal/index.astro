@@ -1,20 +1,35 @@
 ---
-import Base from '../../layouts/Base.astro';
-import Slate from '../../components/Slate.astro';
-import NoteList from '../../components/NoteList.astro';
-import { mediaR5ByKey as M } from '@/data/media-r5';
-import { getJournal } from '@/lib/works';
-const notes = await getJournal();
+import Base from '~/layouts/Base.astro';
+import PageHead from '~/components/PageHead.astro';
+import { getJournal, formatDate } from '@/lib/works';
+import { journalPath, journalTopicLabel } from '@/data/works';
+import { getStaff } from '@/data/staff';
+import { pad2 } from '~/lib/d';
+const items = await getJournal();
 ---
-<Base title="コラム" chapter="04 — Notes" description="草津の美容室 TRUNK のコラム。来店前によく聞かれることに、スタッフが短く答えます。">
-  <Slate n="04" en="Notes" jp="コラム" media={M['hero-shoji-wide']!} focus="50% 50%" caption="イメージ写真（店舗ではありません）" short>
-    <p class="lede">髪の悩みとお手入れ。来店の前によく聞かれることに、スタッフが短く答えます。</p>
-  </Slate>
-  <section class="wrap" data-chapter="04 — Notes">
-    <NoteList notes={notes} />
-  </section>
+<Base title="コラム" description="草津の美容室 TRUNK のコラム。来店前によくある問いに、スタッフが答えます。" page="journal" tone="light" crumb="Journal — コラム">
+  <PageHead en="Journal" ja="よくある問いに" label="Notes from the chair" lead="来店前によく聞かれることに、担当したスタッフが答えます。" />
+  <ol class="jl wrap">
+    {items.map((a, i) => (
+      <li><a href={journalPath(a.id)} class="jl-a" data-cursor="Read">
+        <span class="num mute jl-n">{pad2(i + 1)}</span>
+        <span class="jl-b">
+          <span class="mc jl-t">{a.data.title}</span>
+          <span class="small mute jl-x">{a.data.answer}</span>
+          <span class="small jl-m"><span class="num">{formatDate(a.data.date)}</span>　{a.data.topics.map(journalTopicLabel).join('・')}　{getStaff(a.data.authorId)?.name}</span>
+        </span>
+      </a></li>
+    ))}
+  </ol>
 </Base>
 <style>
-  .wrap { padding: 72px var(--pad) 120px; }
-  @media (min-width: 1024px) { .wrap { padding: 96px 8vw 160px; } }
+  .jl { margin: 40px 0 140px; border-top: 1px solid var(--rule-d); }
+  .jl-a { display: grid; grid-template-columns: 2.6em 1fr; gap: 10px; padding: 30px 0; border-bottom: 1px solid var(--rule-d); }
+  .jl-n { font-size: 11px; padding-top: 10px; }
+  .jl-b { display: grid; gap: 10px; }
+  .jl-t { font-size: clamp(21px, 5.6vw, 38px); line-height: 1.55; transition: transform 0.9s var(--e-out); }
+  .jl-a:hover .jl-t { transform: translateX(14px); }
+  .jl-x { max-width: 40em; }
+  .jl-m { color: var(--fog); }
+  @media (min-width: 900px) { .jl-a { grid-template-columns: 4em 1fr; padding: 44px 0; } }
 </style>
