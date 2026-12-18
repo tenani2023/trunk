@@ -44,7 +44,6 @@ const extra = d.photos.slice(1);
       </p>
       <h1 class="dhead__h">{d.title}</h1>
       <p class="dhead__lead">{d.lead}</p>
-      {d.kind === 'sample' && <p class="dhead__sample">{SAMPLE_LABEL}</p>}
     </header>
 
     <dl class="spec wk__spec">
@@ -58,6 +57,11 @@ const extra = d.photos.slice(1);
       )}
     </dl>
 
+    <div class="wk__cta">
+      <p>この髪型をもとに、長さや色を相談できます。{st ? `担当は${st.name}。` : ''}指名しなくても大丈夫です。</p>
+      <a class="btn-reserve" href={reserveHref} data-r5="reserve"><span class="sq" aria-hidden="true"></span>この髪型で相談する（予約案内）</a>
+    </div>
+
     <ol class="notes">
       {notes.map((n, i) => (
         <li><p class="notes__k"><span class="mono">{String(i + 1).padStart(2, '0')}</span>{n.k}</p><p class="notes__v">{n.v}</p></li>
@@ -70,11 +74,7 @@ const extra = d.photos.slice(1);
       </div>
     )}
 
-    <div class="wk__cta">
-      <p>この髪型をもとに、長さや色を相談できます。写真を見せるだけでも大丈夫です。</p>
-      <a class="btn-reserve" href={reserveHref} data-r5="reserve"><span class="sq" aria-hidden="true"></span>この髪型で相談する（予約案内）</a>
-      <p class="wk__ctas">デモのため、予約は送信されません。</p>
-    </div>
+
 
     <nav class="pn" aria-label="前後の記録">
       {older ? <a href={older.href} class="pn__a" data-r5={older.kind === 'work' ? 'work-link' : undefined}><span class="mono pn__k">← No.{no(older.no)}　前の記録</span><span class="pn__t">{older.title}</span></a> : <span />}
@@ -111,7 +111,7 @@ const extra = d.photos.slice(1);
   .crop figcaption { font-size: 12.5px; line-height: 1.8; color: var(--ink-2); }
   .crop figcaption .mono { display: block; font-size: 11px; color: var(--ink); margin-bottom: 4px; }
   @media (min-width: 1024px) { .crop { grid-template-columns: 240px 1fr; gap: 28px; } }
-  .wk__cta { margin: 48px var(--m) 0; padding: 24px 0 0; border-top: 1px solid var(--ink); display: grid; gap: 16px; }
+  .wk__cta { margin: 28px var(--m) 0; padding: 24px 0 0; border-top: 1px solid var(--ink); display: grid; gap: 16px; }
   .wk__cta p { font-size: 14px; color: var(--ink-2); line-height: 1.9; }
   .wk__cta .wk__ctas { font-size: 11.5px; margin-top: -6px; }
   .pn { margin: 64px var(--m) 0; display: grid; grid-template-columns: 1fr 1fr; border-top: 1px solid var(--rule-2); border-bottom: 1px solid var(--rule-2); }

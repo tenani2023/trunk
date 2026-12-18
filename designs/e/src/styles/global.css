@@ -816,3 +816,103 @@ body { font-variant-emoji: text; }
   [data-page='works'] .vsw { order: 2; position: static; }
   [data-page='works'] .ph__h { order: 3; flex-basis: 100%; margin-top: 6px; }
 }
+
+/* =====================================================================
+   v3（横断レビュー2）：最初の一画面は「髪を見て、この店だと分かる」
+   - 和文の見出し・本文は Zen Kaku Gothic New。IBM Plex は日付・番号・分類だけ
+   - PC の窓を 48vw に。FV 右は 一行の紹介・3件・予約案内まで
+   - SP は下の帯をやめ、ヘッダー一か所（表紙の上は透明、過ぎたら紙色で固定）
+   ===================================================================== */
+:root { --jp: 'Zen Kaku Gothic New', 'Hiragino Sans', 'Yu Gothic', system-ui, sans-serif; --meta: 'IBM Plex Mono', 'IBM Plex Sans JP', ui-monospace, monospace; --win: 48vw; --tab: 0px; }
+@media (min-width: 1024px) and (max-width: 1279px) { :root { --win: 44vw; } }
+body { padding-bottom: 0; }
+.tab { display: none !important; }
+/* 情報の文字（Plex）：11〜12px */
+.row__no, .row__date, .row__kind, .row__cat, .row__who, .dhead__k, .win__k, .win__meta, .sheet__k, .sheet__m, .rec__m, .person__k, .person__r, .filt__name, .mon, .ph__k, .stats dt, .qa__k, .qa__w, .pn__k, .notes__k .mono, .spec dt, .hd__today, .ft__no, .ft__n { font-family: var(--meta); }
+.row__kind, .row__who, .row__cat, .win__meta, .sheet__m, .rec__m { font-size: 11.5px; letter-spacing: 0.02em; }
+/* 見出し（和文）：18〜22px */
+.row__title { font-size: 16.5px; font-weight: 500; }
+.win__title, .rec__t { font-weight: 500; }
+@media (min-width: 1024px) { .row__title { font-size: 18px; } }
+
+/* ---- intro + 来店理由 ---- */
+.intro__k { font-family: var(--jp); font-size: 15px; color: var(--ink); letter-spacing: 0.06em; margin-bottom: 12px; display: block; }
+.intro__go { display: flex; flex-wrap: wrap; gap: 10px 12px; margin-top: 24px; }
+.go { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 48px; padding: 0 20px; border: 1px solid var(--ink); font-size: 14px; font-weight: 500; letter-spacing: 0.06em; transition: background-color var(--t1) linear, color var(--t1) linear; }
+.go--main { background: var(--ink); color: var(--paper); }
+.go .sq { margin-right: 0; }
+@media (hover: hover) { .go:hover { background: var(--ink); color: var(--paper); } .go--main:hover { background: var(--paper); color: var(--ink); } }
+@media (max-width: 767px) { .intro__go .go { flex: 1; } }
+
+/* ---- 3件 ---- */
+.rec { padding: 36px var(--m) 0; }
+.rec__h { font-size: 13px; font-weight: 500; letter-spacing: 0.08em; color: var(--ink-2); padding-bottom: 12px; }
+.rec__list { display: grid; grid-template-columns: 1fr 1fr; gap: 26px 12px; }
+.rec__i:first-child { grid-column: 1 / -1; }
+.rec__i a { display: block; }
+.rec__ph { display: block; aspect-ratio: 4 / 5; overflow: hidden; background: var(--paper-2); }
+.rec__i:first-child .rec__ph { aspect-ratio: 5 / 4; }
+.rec__ph img { width: 100%; height: 100%; object-fit: cover; }
+.rec__t { display: block; margin-top: 10px; font-size: 16px; line-height: 1.55; word-break: auto-phrase; }
+.rec__i:first-child .rec__t { font-size: 20px; }
+.rec__m { display: block; margin-top: 4px; color: var(--ink-2); }
+@media (min-width: 768px) and (max-width: 1023px) { .rec__list { grid-template-columns: repeat(3, 1fr); } .rec__i:first-child { grid-column: auto; } .rec__i:first-child .rec__ph { aspect-ratio: 4 / 5; } .rec__i:first-child .rec__t { font-size: 16px; } }
+@media (min-width: 1024px) {
+  .intro { padding: 56px var(--m) 8px; }
+  .intro__h { font-size: clamp(26px, 2.2vw, 34px); }
+  .rec { padding-top: 32px; }
+  .rec__list { display: block; border-top: 1px solid var(--ink); }
+  .rec__i a { display: grid; grid-template-columns: 76px 1fr; grid-template-areas: 'ph t' 'ph m'; column-gap: 20px; align-content: center; padding: 12px 0; border-bottom: 1px solid var(--rule); transition: background-color var(--t1) linear; }
+  .rec__i:first-child .rec__ph, .rec__ph { grid-area: ph; aspect-ratio: 4 / 5; }
+  .rec__t, .rec__i:first-child .rec__t { grid-area: t; align-self: end; margin: 0; font-size: 19px; }
+  .rec__m { grid-area: m; align-self: start; }
+  .rec__i a:hover { background: var(--paper-2); }
+}
+
+/* ---- 目次（FV の外） ---- */
+.ixs { margin-top: 72px; }
+.ixs__h { display: block; padding: 16px var(--m) 18px; }
+.ixs__title { font-size: 20px; }
+.ixs__lead { margin-top: 8px; font-size: 13px; line-height: 1.8; color: var(--ink-2); }
+@media (min-width: 1024px) { .ixs { margin-top: 120px; } }
+@media (max-width: 767px) { .ixs__lead { display: block !important; } }
+
+/* SP：目次はテキストの行（56〜64px） */
+@media (max-width: 767px) {
+  .ix:not(.ix--thumbs) .row__thumb { display: none; }
+  .ix:not(.ix--thumbs) .row__a { grid-template-columns: auto auto auto 1fr; grid-template-areas: 'title title title title' 'no date kind who'; column-gap: 10px; padding-top: 11px; padding-bottom: 11px; }
+  .ix:not(.ix--thumbs) .row__title { margin: 0 0 3px; font-size: 15.5px; line-height: 1.5; }
+  .ix:not(.ix--thumbs) .row__who { margin: 0; }
+  .ix:not(.ix--thumbs) .row__flag { display: none; }
+  .row--journal .row__title, .row--journal .row__who { grid-column: auto; }
+}
+
+/* ---- SP ヘッダー：一か所。表紙の上は透明、過ぎたら紙色で固定。ほかのページは常に紙色で固定 ---- */
+@media (max-width: 1023px) {
+  .hd { position: sticky; top: 0; }
+  .split .hd { position: sticky; }
+  .hd--cover { position: fixed; top: var(--demo); left: 0; right: 0; transition: background-color 200ms linear, color 200ms linear, top 200ms linear; }
+  .hd-solid .hd--cover { top: 0; background: var(--paper); color: var(--ink); border-bottom: 1px solid var(--rule); }
+  .hd-solid .hd--cover::before { opacity: 0; }
+  .hd-solid .hd--cover .mark__sub { color: var(--ink-2); }
+  .hd-solid .hd--cover .hd__reserve .sq { background: var(--signal); }
+  .hd--cover::before { transition: opacity 200ms linear; }
+}
+
+/* 詳細：相談の導線は 価格と担当の直後 */
+.wk__cta { border-top: 0; padding-top: 0; }
+@media (max-width: 1023px) {
+  .hd--cover { position: absolute; top: 0; }
+  .hd-solid .hd--cover { position: fixed; top: 0; animation: hd-in 260ms var(--ease) both; }
+}
+@keyframes hd-in { from { transform: translateY(-100%); } to { transform: none; } }
+@media (max-width: 1023px) {
+  .split .hd--cover { position: absolute; top: 0; }
+  .hd-solid .split .hd--cover { position: fixed; top: 0; }
+}
+@media (max-width: 767px) {
+  .ix:not(.ix--thumbs) .row .row__title { grid-area: title; }
+  .ix:not(.ix--thumbs) .row .row__who { grid-area: who; }
+  .ix:not(.ix--thumbs) .row .row__no { grid-area: no; }
+}
+h1, .rec__t, .row__title, .win__title, .dhead__h, .ph__h, .intro__h { font-feature-settings: 'palt' 1; letter-spacing: 0.03em; }

@@ -23,7 +23,6 @@ const others = staff.filter((x) => x.id !== s.id);
       <p class="dhead__k mono"><span class="dhead__no">{String(i + 1).padStart(2, '0')}</span><span class="jp">{s.role}</span><span>{s.nameEn}</span></p>
       <h1 class="dhead__h">{s.name}<span class="kana">{s.kana}</span></h1>
       <p class="dhead__lead">{s.tagline}</p>
-      <p class="dhead__sample">デモのプロフィールです（氏名・紹介は仮）。</p>
     </header>
     <div class="bio">
       {s.bio.map((p) => <p>{p}</p>)}
