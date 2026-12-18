@@ -22,6 +22,8 @@ export interface Card {
   sample: boolean;
   date: string;
   lead: string;
+  /** 切るときの判断の一文目（カード用） */
+  judge: string;
 }
 
 export const toCard = (w: Work): Card => {
@@ -45,6 +47,7 @@ export const toCard = (w: Work): Card => {
     sample: w.data.kind === 'sample',
     date: formatDate(w.data.date),
     lead: w.data.lead,
+    judge: (w.data.judgment.split('。')[0] ?? '').replace(/、$/, '') + '。',
   };
 };
 

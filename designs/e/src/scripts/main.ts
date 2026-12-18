@@ -131,43 +131,33 @@ function setChart(open: boolean, dur = 0.6) {
 
 async function opening() {
   if (page !== 'top' || !chart || !quiet || !chartImg) return;
-  quiet.alpha = 0;
-  quiet.prog = 1;
+  chart.alpha = 0;
+  chart.prog = 1;
+  chart.tone = 1;
   quiet.tone = 1;
-  if (!motion) {
-    chart.prog = 1;
-    chart.tone = 1;
-    heroWrites.forEach((el) => el.classList.add('is-w'));
-    setChart(false);
-    return;
-  }
+  quiet.alpha = 1;
+  if (!motion) { quiet.prog = 1; d.classList.add('say-1', 'say-2'); dirty(); return; }
+  quiet.prog = 0;
   const seen = d.classList.contains('seen');
   try { sessionStorage.setItem('e7-seen', '1'); } catch {}
-  chart.tone = 1;
-  const loaded = (chartImg as HTMLImageElement).complete && (chartImg as HTMLImageElement).naturalWidth > 0;
+  const img = chartImg as HTMLImageElement;
+  const loaded = img.complete && img.naturalWidth > 0;
   gsap.set(chartImg, { opacity: loaded ? 1 : 0 });
-  heroWrites.forEach((el) => el.classList.add('is-w'));
-  const ready = Promise.all([
-    document.fonts?.ready,
-    (chartImg as HTMLImageElement).complete ? null : new Promise((r) => { chartImg.addEventListener('load', r, { once: true }); chartImg.addEventListener('error', r, { once: true }); }),
-  ]);
-  let done = false;
-  const reveal = (fast: boolean) => {
-    if (done) return;
-    done = true;
-    gsap.killTweensOf(chart);
-    const tl = gsap.timeline({ onUpdate: dirty });
-    tl.to(chart, { prog: 1, duration: fast ? 0.2 : 0.3, ease: 'power1.out' })
-      .to(chartImg, { opacity: 1, duration: 0.25, ease: 'none' }, 0)
-      .call(() => { live.cut = performance.now(); if (!d.classList.contains('why-open')) setChart(false, 0.7); }, [], fast ? 0.5 : 1.2);
-  };
-  const skip = () => reveal(true);
-  addEventListener('pointerdown', skip, { once: true });
-  // 読み込みに合わせて描く（初回 1.5 秒で 85%、準備ができたら残り。最長 2.2 秒）
-  const first = gsap.to(chart, { prog: 0.88, duration: seen ? 0.4 : 0.9, ease: 'power1.inOut', onUpdate: dirty });
-  await Promise.race([Promise.all([ready, first.then()]), new Promise((r) => setTimeout(r, seen ? 600 : 1400))]);
-  removeEventListener('pointerdown', skip);
-  reveal(seen);
+  const ready = loaded ? Promise.resolve() : new Promise((r) => { img.addEventListener('load', r, { once: true }); img.addEventListener('error', r, { once: true }); setTimeout(r, 1500); });
+  // 読み込みのあいだ：暗い板の上に一本目の毛束を描きはじめる → 写真が出たら、肩で外へはねる → 切る印 → はねが消える
+  const flip = ink.items.find((i) => i.kind === 'hair-flip');
+  const strandEnd = quiet.pd.span[0]![1];
+  gsap.to(quiet, { prog: strandEnd * 0.5, duration: seen ? 0.3 : 0.6, ease: 'power1.inOut', onUpdate: dirty });
+  await ready;
+  gsap.to(chartImg, { opacity: 1, duration: 0.25, ease: 'none' });
+  const tl = gsap.timeline({ onUpdate: dirty, delay: seen ? 0 : 0.15 });
+  tl.to(quiet, { prog: strandEnd, duration: seen ? 0.3 : 0.6, ease: 'power1.inOut', overwrite: true });
+  if (flip) { flip.tone = 0; tl.to(flip, { prog: 1, duration: seen ? 0.2 : 0.45, ease: 'power1.out' }); }
+  tl.call(() => d.classList.add('say-1'));
+  tl.to(quiet, { prog: 1, duration: seen ? 0.3 : 0.7, ease: 'power1.inOut' }, seen ? '+=0.1' : '+=0.6');
+  if (flip) tl.to(flip, { alpha: 0, duration: 0.6, ease: 'power1.in' }, '<0.15');
+  tl.call(() => d.classList.add('say-2'));
+  live.cut = performance.now();
 }
 opening();
 
@@ -239,9 +229,11 @@ if (wk) {
     ScrollTrigger.refresh();
     dirty();
   };
-  chips.forEach((c) => c.addEventListener('click', () => pick(c.dataset.styleChip!)));
-  pick('all', false);
-  ScrollTrigger.create({ trigger: wk, start: 'top 80%', once: true, onEnter: () => pick('all', false) });
+  chips.forEach((c) => c.addEventListener('click', () => { pick(c.dataset.styleChip!); try { sessionStorage.setItem('e7-style', c.dataset.styleChip!); } catch {} }));
+  let st = 'all';
+  try { st = sessionStorage.getItem('e7-style') || 'all'; } catch {}
+  pick(chips.some((c) => c.dataset.styleChip === st) ? st : 'all', false);
+  ScrollTrigger.create({ trigger: wk, start: 'top 80%', once: true, onEnter: () => pick(chips.find((c) => c.getAttribute('aria-pressed') === 'true')?.dataset.styleChip ?? 'all', false) });
 }
 
 // ---------------------------------------------------------------- スタッフ：写真は少し遅れてついてくる（PC）

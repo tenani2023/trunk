@@ -25,7 +25,7 @@ const steps = [
     <p class="memo-w__chg"><a href="/works">髪型を選び直す →</a></p>
     <fieldset class="memo-w__c"><legend>気になっていること（選ぶと、下の見立ての図も変わります）</legend><div data-memo-chips></div></fieldset>
     <details class="memo-w__d" open><summary>当日、相談したいところ（図）</summary><i class="chart__d" data-memo-chart data-ink="style-chart" data-ink-on="first"></i><p class="note">赤い線は選んだ髪型の参考の線です。選んだことが、相談したいところとして書き込まれます（診断ではありません）。</p></details>
-    <label class="memo-w__t">ほかに伝えたいこと<textarea rows="3" placeholder="例：雨の日に後ろが広がる" data-memo-text></textarea></label>
+    <label class="memo-w__t">当日伝えるメモ（書きかえられます）<textarea rows="4" data-memo-text></textarea></label>
     <p class="note">このメモはお店には送信されません。</p>
     <p class="cta" style="margin-top:10px"><button type="button" class="btn" data-memo-copy>メモをコピーする</button><span class="note" data-memo-msg aria-live="polite"></span></p>
   </section>
@@ -54,10 +54,16 @@ const steps = [
     m.hidden = false;
     const C: [string, string][] = JSON.parse(m.dataset.concerns || '[]');
     const K = 'e7-memo-' + id;
-    let saved: { c?: string[]; t?: string } = {};
+    let saved: { c?: string[]; t?: string; e?: boolean } = {};
     try { saved = JSON.parse(localStorage.getItem(K) || '{}'); } catch {}
     let picked: string[] = saved.c ?? C.filter(([, v]) => w.c.includes(v)).map(([k]) => k);
-    const save = () => { try { localStorage.setItem(K, JSON.stringify({ c: picked, t: ta.value })); } catch {} };
+    let edited = !!saved.e;
+    const save = () => { try { localStorage.setItem(K, JSON.stringify({ c: picked, t: ta.value, e: edited })); } catch {} };
+    const SAY: Record<string, string> = { frizz: '広がり', damage: '傷み', time: '朝のセット', length: '長さ', volume: 'ボリューム', tone: '色味', gray: '白髪' };
+    const compose = () => {
+      const cs = C.filter(([k]) => picked.includes(k)).map(([k]) => SAY[k] ?? k);
+      return `「${w.t}」（${w.sj}）が気になっています。` + (cs.length ? `${cs.join('と、')}について相談したいです。` : '') + (w.st ? `担当は${w.st}さんを希望します。` : '');
+    };
     const dl = m.querySelector<HTMLElement>('[data-memo-facts]')!;
     const rows: [string, string][] = [['髪型', `${w.sj}｜${w.t}`], ['担当', w.st || '指名なし'], ['メニュー', w.m], ['料金の目安', w.p ? `${w.p}（税込）` : '—']];
     rows.forEach(([k, v]) => { const d = document.createElement('div'); const dt = document.createElement('dt'); dt.textContent = k; const dd = document.createElement('dd'); dd.textContent = v; d.append(dt, dd); dl.append(d); });
@@ -84,17 +90,17 @@ const steps = [
       const i = document.createElement('input');
       i.type = 'checkbox';
       i.checked = picked.includes(k);
-      i.addEventListener('change', () => { picked = i.checked ? [...picked, k] : picked.filter((x) => x !== k); save(); redraw(); });
+      i.addEventListener('change', () => { picked = i.checked ? [...picked, k] : picked.filter((x) => x !== k); if (!edited) ta.value = compose(); save(); redraw(); });
       l.append(i, document.createTextNode(v));
       box.append(l);
     });
     const ta = m.querySelector<HTMLTextAreaElement>('[data-memo-text]')!;
-    ta.value = saved.t ?? '';
-    ta.addEventListener('input', save);
+    ta.value = edited && saved.t ? saved.t : compose();
+    ta.addEventListener('input', () => { edited = true; save(); });
     setTimeout(redraw, 250);
     m.querySelector('[data-memo-copy]')!.addEventListener('click', async () => {
       const cs = C.filter(([k]) => picked.includes(k)).map(([, v]) => v);
-      const text = ['【TRUNK 来店前の相談メモ】', ...rows.map(([k, v]) => `${k}：${v}`), cs.length ? `気になっていること：${cs.join('／')}` : '', ta.value ? `ほかに：${ta.value}` : ''].filter(Boolean).join('\n');
+      const text = ['【TRUNK 来店前の相談メモ】', ta.value, '', ...rows.map(([k, v]) => `${k}：${v}`), cs.length ? `気になっていること：${cs.join('／')}` : ''].filter((x, i) => i !== 2 || x === '').join('\n');
       const msg = m.querySelector<HTMLElement>('[data-memo-msg]')!;
       try { await navigator.clipboard.writeText(text); msg.textContent = 'コピーしました。予約のときや来店時にお使いください。'; } catch { msg.textContent = 'コピーできませんでした。画面をそのままお見せください。'; }
     });

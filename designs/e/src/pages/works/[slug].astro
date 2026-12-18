@@ -60,7 +60,7 @@ const next = all[(all.findIndex((w) => w.id === work.id) + 1) % all.length]!;
         {priceCond && <li><h3>料金が変わる条件</h3><p>{priceCond}</p></li>}
       </ol>
       <p class="cta">
-        <a class="btn btn--fill" href={`/reserve?work=${work.id}`} data-r5="reserve" data-magnetic data-cursor="予約">この見立てで相談する</a>
+        <a class="btn btn--fill" href={`/reserve?work=${work.id}`} data-r5="reserve" data-magnetic data-cursor="予約">この髪型について相談メモを作る</a>
         {st && <a href={`/staff/${st.id}`} data-r5="staff-link" class="more-l" data-cursor="会う">{st.name}について →</a>}
         <span class="note">予約は送信されません（デモ）。</span>
       </p>

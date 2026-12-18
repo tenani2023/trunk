@@ -60,6 +60,7 @@ const named: Record<string, () => Drawing> = {
   head: () => D.headBack,
   hair: () => D.hairBack,
   'hair-quiet': () => D.hairQuiet,
+  'hair-flip': () => D.hairFlip,
   'hair-1': () => D.hairGroup(1),
   'hair-2': () => D.hairGroup(2),
   'hair-3': () => D.hairGroup(3),

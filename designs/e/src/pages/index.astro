@@ -30,22 +30,18 @@ const cols = (await articles()).slice(0, 3);
 const tools = ['scissors', 'comb', 'leaf', 'chair'];
 ---
 <Base page="top">
-  <nav class="idx" data-idx aria-label="このページの目次">
-    <i class="idx__line" data-ink="flow" data-ink-on="manual" data-ink-lines="0.5,0 0.42,0.3 0.56,0.62 0.5,1" data-ink-lw="0.7"></i>
-    {[['st', '考え方'], ['wk', '髪型'], ['pp', 'スタッフ'], ['pr', '料金'], ['jn', 'コラム'], ['sl', 'サロン']].map(([id, ja]) => (
-      <a href={`#${id}`}><span>{ja}</span><i data-ink="circle" data-ink-on="manual" data-ink-tone="red" data-ink-box="-0.9 -0.14 2.8 1.28" data-ink-lw="0.7"></i></a>
-    ))}
-  </nav>
   <section class="hero" aria-labelledby="hero-h">
     <div class="hero__left">
     <figure class="hero__chart" data-chart>
       <Image class="hero__img" src={back.src} alt={back.alt} widths={[420, 640, 900, 1200]} sizes="(min-width: 900px) 44vw, 92vw" format="webp" quality={80} loading="eager" fetchpriority="high" style="object-position:50% 40%" />
       <i class="hero__ink" data-ink="hair" data-ink-on="chart" data-ink-cover="0.8" data-ink-pos="50 40" data-ink-clip=".hero__chart"></i>
       {[1, 2, 3].map((k) => <i class="hero__ink" data-ink={`hair-${k}`} data-ink-on="why" data-ink-tone="chalk" data-ink-cover="0.8" data-ink-pos="50 40" data-ink-clip=".hero__chart"></i>)}
-      <i class="hero__ink" data-ink="hair-quiet" data-ink-on="quiet" data-ink-tone="chalk" data-ink-cover="0.8" data-ink-pos="50 40" data-ink-clip=".hero__chart"></i>
+      <i class="hero__ink" data-ink="hair-flip" data-ink-on="flip" data-ink-lw="1.3" data-ink-cover="0.8" data-ink-pos="50 40" data-ink-clip=".hero__chart"></i>
+      <i class="hero__ink" data-ink="hair-quiet" data-ink-on="quiet" data-ink-tone="chalk" data-ink-lw="1.3" data-ink-cover="0.8" data-ink-pos="50 40" data-ink-clip=".hero__chart"></i>
       <figcaption class="cap">イメージ写真</figcaption>
       <button class="hero__see" type="button" aria-expanded="false" aria-controls="why">この髪の、切り方の理由</button>
     </figure>
+    <p class="hero__say" aria-live="polite"><span class="hero__say1">肩に当たる毛先は、外へはねる。</span><span class="hero__say2">だから、少し手前で切る。</span></p>
     <div class="why" id="why" hidden>
       <div class="why__tabs" role="tablist" aria-label="切り方の理由">
         <button type="button" role="tab" data-why="1" aria-selected="false" data-t="右から左へ落ちる流れを生かし、分け目を無理に変えません。"><b>1</b>流れ</button>
@@ -111,7 +107,7 @@ const tools = ['scissors', 'comb', 'leaf', 'chair'];
           <div class="ft-w__chart" aria-hidden="true"><i data-ink="style-chart" data-ink-style={feat.style} data-ink-notes={featNotes.join('|')} data-ink-on="view"></i></div>
           <p class="ft-w__j"><span class="hand red">切るときの判断</span>{featJudgment}</p>
           <p class="ft-w__m"><span>担当 {feat.staffName ?? '—'}</span><b>{feat.price}</b></p>
-          <p class="ft-w__go"><a class="btn" href={`/reserve?work=${feat.id}`} data-r5="reserve" data-cursor="相談">この見立てで相談する</a></p>
+          <p class="ft-w__go"><a class="btn" href={`/reserve?work=${feat.id}`} data-r5="reserve" data-cursor="相談">この髪型について相談メモを作る</a></p>
         </div>
       </article>
     )}

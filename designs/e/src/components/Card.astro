@@ -12,6 +12,7 @@ const { c, i = 0, eager = false } = Astro.props;
   </figure>
   <p class="wk__style"><span class="hand">{c.styleJa}</span><i class="wk__ring" data-ink="circle" data-ink-on="hover" data-ink-seed={i} data-ink-tone="red" data-ink-lw="0.85"></i></p>
   <p class="wk__t">{c.title}</p>
+  <p class="wk__j">{c.judge}</p>
   <p class="wk__m"><span>{c.staffName ?? '—'}</span>{c.price && <b>{c.price}</b>}</p>
   {c.sample && <p class="wk__s">{SAMPLE_LABEL}</p>}
 </a>
