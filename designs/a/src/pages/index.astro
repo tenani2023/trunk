@@ -67,7 +67,7 @@ const introFrames = await Promise.all([looks[5]!, looks[10]!, looks[13]!].map(as
   <!-- 01 STATEMENT（写真は置かず、すぐ LOOK へ） -->
   <section class="st wrap" aria-labelledby="st-h">
     <h2 class="st__h hd" id="st-h">髪は、毎日着るもの。</h2>
-    <p class="st__p">服は季節で替えても、髪は毎朝同じものを着て出かけます。草津にある4人の美容室 TRUNK の、この春夏の{looks.length}スタイル。乾かすだけで形が決まる長さと、光で分かる質感を集めました。</p>
+    <p class="st__p">服は季節で替えても、髪は毎朝同じものを着て出かけます。草津にある4人の美容室 TRUNK の、この春夏の{looks.length}スタイル。乾かすだけで形が決まる長さと、光で分かる質感を集めました。相談は、写真より先に「どんな日の自分に合わせたいか」を聞くところから始めます。</p>
   </section>
 
   <!-- 02 LOOKS（署名のストリップ） -->
@@ -191,7 +191,7 @@ const introFrames = await Promise.all([looks[5]!, looks[10]!, looks[13]!].map(as
   .cover__row { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
   .cover__title { font-weight: 700; font-size: 17px; letter-spacing: 0.12em; line-height: 1.4; }
   .cover__meta { font-size: 12px; letter-spacing: 0.12em; color: var(--p60); }
-  .cover__go { font-size: 12px; font-weight: 700; letter-spacing: 0.08em; padding: 6px 0; white-space: nowrap; }
+  .cover__go { display: inline-flex; align-items: center; min-height: 44px; font-size: 12.5px; font-weight: 700; letter-spacing: 0.08em; white-space: nowrap; text-decoration: underline; text-underline-offset: 5px; text-decoration-thickness: 1px; }
   .cover__go span { margin-left: 6px; font-family: var(--display); }
   .mast { position: absolute; z-index: 3; left: 16px; bottom: 20px; width: var(--MW); color: var(--paper); line-height: 0; }
   .mast :global(svg) { display: block; width: 100%; height: auto; }
@@ -292,7 +292,8 @@ const introFrames = await Promise.all([looks[5]!, looks[10]!, looks[13]!].map(as
   @media (min-width: 768px) {
     .cover { height: calc(100vh - 26px); min-height: 640px; }
     /* PC: ワードマークは写真の手前の黒い欄に収め、K の端だけ写真の縁に掛ける */
-    .cover { --MW: calc(44vw - var(--m) + 3vw); }
+    /* PC: ワードマークは左の黒い欄の中で完結させ、写真との境に余白を取る */
+    .cover { --MW: calc(44vw - var(--m) * 2.5); }
     .cover__go { display: none; }
     .cover :global(.cover__ph) { left: auto; width: 56vw; bottom: 0; }
     .cover__where { font-size: 11px; }

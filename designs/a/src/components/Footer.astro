@@ -1,6 +1,7 @@
 ---
 import { brand, location, hours, reserveHref, area } from '@/data/site';
 import { navA, COLLECTION } from '~/lib/nav';
+import TrunkMark from './TrunkMark.astro';
 ---
 <footer class="ft" id="footer">
   <div class="ft__grid wrap">
@@ -27,7 +28,7 @@ import { navA, COLLECTION } from '~/lib/nav';
     <span class="lbl faint">Lookbook {COLLECTION.season} — {area.pref}{area.city}</span>
     <span class="lbl faint">© 2026 TRUNK (demo)</span>
   </div>
-  <p class="ft__mark dsp" aria-hidden="true">TRUNK</p>
+  <div class="ft__mark" aria-hidden="true"><TrunkMark /></div>
 </footer>
 
 <style>
@@ -44,12 +45,9 @@ import { navA, COLLECTION } from '~/lib/nav';
   .ft__info .hd { font-size: 14px; }
   .ft__demo { font-size: 11.5px; color: var(--p60); border-left: 1px solid var(--p40); padding-left: 10px; }
   .ft__base { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding-bottom: 14px; }
-  .ft__mark {
-    font-size: calc((100vw - var(--m) * 2) / 2.45);
-    margin: 0 var(--m); line-height: 0.74; height: 0.56em; overflow: hidden;
-    color: var(--ink-3);
-    user-select: none;
-  }
+  /* 末尾のロゴは控えめに（最後の印象は予約・場所・営業時間に） */
+  .ft__mark { width: 42%; max-width: 360px; margin: 8px var(--m) 24px; color: var(--ink-3); line-height: 0; }
+  .ft__mark :global(svg) { display: block; width: 100%; height: auto; }
   @media (min-width: 1024px) {
     .ft { margin-top: 180px; }
     .ft__grid { grid-template-columns: 5fr 3fr 4fr; gap: var(--g); padding-top: 72px; padding-bottom: 64px; }
