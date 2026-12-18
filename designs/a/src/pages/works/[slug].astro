@@ -7,6 +7,7 @@ import Base from '~/layouts/Base.astro';
 import Ph from '~/components/Ph.astro';
 import Wind from '~/components/Wind.astro';
 import { hairPoints } from '~/lib/hair-points';
+import { texUrl } from '~/lib/img';
 import { getLooks, sampleLabel } from '~/lib/looks';
 import { getRelatedWorks } from '@/lib/works';
 import { getStaff } from '@/data/staff';
@@ -33,6 +34,7 @@ const notes = [
 ].filter(Boolean) as { k: string; v: string }[];
 const total = String(looks.length).padStart(2, '0');
 // 拡大して読む部分（写真の質感の地図から: 全体の流れ・毛先・顔まわり。lib/hair-points.ts）
+const locThumb = await texUrl(look.cover.src, 200, 60);
 const pts = await hairPoints(look.cover.src, look.cover.focus ?? '50% 30%');
 const pc = (p: { x: number; y: number }) => `${Math.round(p.x * 100)}% ${Math.round(p.y * 100)}%`;
 const crops = [
@@ -82,13 +84,15 @@ const crops = [
             <Ph src={look.cover.src} alt="" sizes="(min-width: 768px) 16vw, 34vw" widths={[480, 720, 960]} focus="50% 50%" flow={0.7} pointer={1.2}
               class="lk__crop" data-zoom={String(crops[k % crops.length]!.z - 1)} data-center={crops[k % crops.length]!.c}
               style={`--z:${crops[k % crops.length]!.z};--c:${crops[k % crops.length]!.c}`} />
+            <!-- 元の写真のどこを拡大しているか（小さな全体写真と枠） -->
+            <span class="lk__loc" aria-hidden="true" style={`background-image:url(${locThumb});--x:${crops[k % crops.length]!.c.split(' ')[0]};--y:${crops[k % crops.length]!.c.split(' ')[1]};--s:${(100 / crops[k % crops.length]!.z).toFixed(1)}%`}><i></i></span>
             <div>
               <h2 class="lbl faint"><span class="num">{String(k + 1).padStart(2, '0')}</span>　{n.k}<span class="lk__cl">{crops[k % crops.length]!.label}</span></h2>
               <p>{n.v}</p>
             </div>
           </section>
         ))}
-        <p class="ph-note lk__cn">左の小さな写真は、上の写真の一部を拡大したものです。</p>
+        <p class="ph-note lk__cn">左の写真は、上の写真の一部を拡大したものです。隅の小さな写真の枠が、その位置です。</p>
       </div>
       <p class="lk__sub faint">{look.treatments.join('・')}{d.design.length > 0 && <>／{d.design.join('・')}</>}</p>
     </div>
@@ -160,7 +164,10 @@ const crops = [
   .lk__mk:global(.is-on) em { opacity: 1; }
   .lk__notes { display: grid; gap: 28px; margin-top: 56px; }
   .lk__note { display: grid; grid-template-columns: 28vw 1fr; gap: 16px; align-items: start; }
+  .lk__note { position: relative; }
   .lk__note :global(.lk__crop) { aspect-ratio: 4 / 5; background: transparent; }
+  .lk__loc { position: absolute; left: 6px; top: calc(28vw * 1.25 - 6px); transform: translateY(-100%); width: 34%; max-width: 40px; aspect-ratio: 4 / 5; background: center / cover no-repeat; box-shadow: 0 0 0 1px rgba(239, 233, 223, 0.5); }
+  .lk__loc i { position: absolute; left: var(--x); top: var(--y); width: var(--s); height: var(--s); transform: translate(-50%, -50%); box-shadow: 0 0 0 1.5px var(--light); }
   .lk__note :global(.lk__crop img) { transform: scale(var(--z)); transform-origin: var(--c); }
   :global(.gl-on) .lk__note :global(.lk__crop.is-gl img) { transform: none; }
   .lk__cl { display: block; margin-top: 4px; font-family: var(--mincho); font-size: 15px; letter-spacing: 0.06em; text-transform: none; color: var(--bone); }
@@ -188,6 +195,7 @@ const crops = [
     .lk__lead { grid-column: 3; grid-row: 1 / span 3; margin-top: 0; }
     .lk__notes { grid-column: 3; }
     .lk__note { grid-template-columns: 15vw 1fr; gap: 28px; }
+    .lk__loc { top: calc(15vw * 1.25 - 6px); width: 26%; max-width: 56px; }
     .lk__sub { grid-column: 3; }
     .nx__a :global(.nx__ph) { height: 86svh; margin-inline: var(--m); }
     .rel { display: grid; grid-template-columns: 3fr 9fr; column-gap: var(--g); }

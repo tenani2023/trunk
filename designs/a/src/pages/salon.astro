@@ -3,8 +3,9 @@
 import Base from '~/layouts/Base.astro';
 import Ph from '~/components/Ph.astro';
 import { mediaR5ByKey as M, videoR5 } from '@/data/media-r5';
-import { brand, location, hours, contact, area, reserveHref } from '@/data/site';
+import { brand, hours, contact, area, reserveHref } from '@/data/site';
 import { texUrl } from '~/lib/img';
+import { addressLines, accessText, phoneText } from '~/lib/info';
 const shots = ['space-concrete', 'space-floor-light'].map((k) => M[k]!);
 const win = videoR5.find((v) => v.key === 'light-window')!;
 const poster = await texUrl(M['space-light-wall']!.src, 900);
@@ -21,12 +22,12 @@ const poster = await texUrl(M['space-light-wall']!.src, 900);
     </div>
     <div class="sa__info wrap">
       <dl data-wipe>
-        <div><dt class="faint">住所</dt><dd>{location.postal.value}<br />{location.address.value}</dd></div>
-        <div><dt class="faint">アクセス</dt><dd>{location.access.value}</dd></div>
+        <div><dt class="faint">住所</dt><dd>{addressLines[0]}<br />{addressLines[1]}</dd></div>
+        <div><dt class="faint">アクセス</dt><dd>{accessText}</dd></div>
         <div><dt class="faint">営業時間</dt><dd>平日 <span class="num">{hours.weekdays.value}</span><br />土日祝 <span class="num">{hours.weekends.value}</span></dd></div>
         <div><dt class="faint">最終受付</dt><dd>{hours.lastEntry.value}</dd></div>
         <div><dt class="faint">定休日</dt><dd>{hours.closed.value}</dd></div>
-        <div><dt class="faint">電話</dt><dd>{contact.phoneDisplay.value}</dd></div>
+        <div><dt class="faint">電話</dt><dd>{phoneText}</dd></div>
         <div><dt class="faint">お支払い</dt><dd>{contact.payment.value.join('・')}</dd></div>
       </dl>
       <a class="btn" href={reserveHref} data-r5="reserve" data-magnet="0.25"><span>予約について</span><span class="ar" aria-hidden="true">→</span></a>

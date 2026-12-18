@@ -1,7 +1,8 @@
 ---
-import { brand, location, hours, reserveHref, area } from '@/data/site';
+import { brand, hours, reserveHref, area } from '@/data/site';
 import { navA } from '~/lib/nav';
 import TrunkMark from './TrunkMark.astro';
+import { addressLines, accessText } from '~/lib/info';
 ---
 <footer class="ft" id="footer">
   <div class="ft__cta wrap">
@@ -19,7 +20,7 @@ import TrunkMark from './TrunkMark.astro';
     </nav>
     <div class="ft__info">
       <p class="mc">{brand.kind} {brand.name}</p>
-      <p class="mute">{location.postal.value}<br />{location.address.value}<br />{location.access.value}</p>
+      <p class="mute">{addressLines[0]}<br />{addressLines[1]}<br />{accessText}</p>
       <p class="mute">平日 <span class="num">{hours.weekdays.value}</span>／土日祝 <span class="num">{hours.weekends.value}</span><br />定休日 {hours.closed.value}</p>
       <p class="ft__demo">公開前の試作サイトです。住所・営業時間・料金・スタッフ・写真は仮のもので、予約や送信は行われません。</p>
     </div>

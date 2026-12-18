@@ -82,12 +82,12 @@ export function initHome(ctx: Ctx) {
     if (gl) gl.swap(ph, l.src, 1.6);
     if (cap) {
       const a = cap.querySelector<HTMLAnchorElement>('a');
-      gsap.to(cap, { clipPath: 'inset(0 0 100% 0)', y: -10, duration: 0.35, ease: 'power2.in', onComplete: () => {
+      gsap.to(cap, { opacity: 0, y: -8, duration: 0.3, ease: 'power1.in', onComplete: () => {
         cap.querySelector('[data-c="nn"]')!.textContent = l.nn;
         cap.querySelector('[data-c="title"]')!.textContent = l.title;
         cap.querySelector('[data-c="who"]')!.textContent = l.who;
         if (a) a.href = l.href;
-        gsap.fromTo(cap, { clipPath: 'inset(100% 0 0 0)', y: 12 }, { clipPath: 'inset(0% 0 0 0)', y: 0, duration: 0.9, ease: 'expo.out', delay: 0.5 });
+        gsap.fromTo(cap, { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.8, ease: 'power2.out', delay: 0.5 });
       } });
     }
     hero.querySelectorAll<HTMLElement>('[data-hero-dot]').forEach((d, k) => d.classList.toggle('is-on', k === idx));
@@ -101,13 +101,16 @@ export function initHome(ctx: Ctx) {
   };
   hero.querySelectorAll<HTMLButtonElement>('[data-hero-dot]').forEach((d, k) => d.addEventListener('click', () => { show(k); timer?.restart(); }));
   ScrollTrigger.create({ trigger: hero, start: 'top top', end: 'bottom top', onToggle: (st) => { inView = st.isActive; if (inView) timer?.resume(); else timer?.pause(); } });
-  ScrollTrigger.create({ trigger: hero, start: 'top top', end: '55% top', onToggle: (st) => root.classList.toggle('on-hero', st.isActive) });
-  root.classList.add('on-hero');
+  ScrollTrigger.create({ trigger: hero.parentElement!, start: 'top top', end: '22% top', toggleClass: { targets: root, className: 'on-hero' } });
 
   // ---- スクロール: 写真は沈み、流れが強くなる。TRUNK は字ごとに違う速さで溶けるように上へ
   const it = gl?.get(ph);
   const st = { trigger: hero, start: 'top top', end: 'bottom top', scrub: true };
+  // 次の節がかぶさる後半で、ヒーローの写真と文字は沈んで消える（黒い幕で覆わない）
+  const st2 = { trigger: hero.parentElement!, start: '25% top', end: '62% top', scrub: true };
+  gsap.to(texts, { opacity: 0, ease: 'none', immediateRender: false, scrollTrigger: { trigger: hero.parentElement!, start: '5% top', end: '30% top', scrub: true } });
   if (it) {
+    gsap.to(it.u.uAlpha!, { value: 0, ease: 'none', scrollTrigger: st2 });
     gsap.to(it.u.uZoom!, { value: 1.16, ease: 'none', scrollTrigger: st });
     gsap.to(it.u.uDim!, { value: 0.62, ease: 'none', scrollTrigger: st });
     gsap.to(it.u.uFlowAmt!, { value: 2.6, ease: 'none', scrollTrigger: st });
