@@ -30,7 +30,10 @@
 @media (min-width: 900px) { :root { --pad: 64px; --gap: 24px; --hh: 84px; } body { font-size: 15.5px; } }
 
 *, *::before, *::after { box-sizing: border-box; }
-html { background: var(--slate); color: var(--paper); -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+html { background: var(--slate); color: var(--paper); -webkit-text-size-adjust: 100%; text-size-adjust: 100%; overflow-x: clip; }
+/* 横ブレ対策: 横方向にページが動かないように。clip はスクロール容器を作らないので sticky は効いたまま */
+main, .ft { overflow-x: clip; max-width: 100%; }
+html, body { overscroll-behavior-x: none; }
 body { margin: 0; font-family: var(--sans); font-size: 16px; line-height: 1.9; letter-spacing: 0.04em; font-feature-settings: 'palt' 0; -webkit-font-smoothing: antialiased; overflow-x: clip; }
 html.lenis, html.lenis body { height: auto; }
 .lenis.lenis-smooth { scroll-behavior: auto !important; }

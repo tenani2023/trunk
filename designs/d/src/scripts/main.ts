@@ -19,7 +19,7 @@ export { gsap, ScrollTrigger };
 /* ---------------- Lenis ---------------- */
 export let lenis: Lenis | null = null;
 if (!RM) {
-  lenis = new Lenis({ duration: 1.25, easing: (t) => 1 - Math.pow(1 - t, 4), smoothWheel: true, syncTouch: false });
+  lenis = new Lenis({ duration: 1.25, easing: (t) => 1 - Math.pow(1 - t, 4), orientation: 'vertical', gestureOrientation: 'vertical', smoothWheel: true, syncTouch: false });
   lenis.on('scroll', ScrollTrigger.update);
   gsap.ticker.add((t) => lenis!.raf(t * 1000));
   gsap.ticker.lagSmoothing(0);

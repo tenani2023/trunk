@@ -327,7 +327,8 @@ if (!RM) {
   const rowsP = document.querySelectorAll<HTMLElement>('[data-pr-row]');
   rowsP.forEach((r) => {
     const parts = r.querySelectorAll('.pr-n, .pr-name, .pr-p');
-    gsap.fromTo(parts, { opacity: 0, x: (i) => (i === 2 ? 24 : -12) }, { opacity: 1, x: 0, duration: 1.2, ease: E.out, stagger: 0.06, scrollTrigger: { trigger: r, start: 'top 90%', once: true } });
+    // 右へはみ出す初期位置（x:+）は横ブレの原因になるので使わない。下から上へだけ動かす
+    gsap.fromTo(parts, { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 1.2, ease: E.out, stagger: 0.06, scrollTrigger: { trigger: r, start: 'top 90%', once: true } });
   });
 }
 
