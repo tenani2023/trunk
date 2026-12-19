@@ -118,6 +118,9 @@ if (heroMiki) {
       const t = heroV && !heroV.paused && heroV.readyState >= 2 ? heroV.currentTime : ((performance.now() - t0) / 1000) % 10.64;
       const pose = t < 3.1 ? 'hero' : t < 6.8 ? 'wind' : t < 7.5 ? 'messy' : t < 8.7 ? 'snip' : 'done';
       ink.setPose(heroMiki, pose);
+      // 風に押されて少しすべり、落ち着くと戻る
+      const push = t < 3.1 ? 0 : t < 4.2 ? (t - 3.1) / 1.1 : t < 6.8 ? 1 : t < 7.6 ? 1 - (t - 6.8) / 0.8 : 0;
+      heroMiki.dx = -push * 22;
       if (wind) {
         const w = t < 3.2 ? 0 : t < 4 ? (t - 3.2) / 0.8 : t < 6.2 ? 1 : t < 6.9 ? 1 - (t - 6.2) / 0.7 : 0;
         wind.prog = clamp01(w * 1.2);
@@ -133,6 +136,12 @@ const strand = ink.items.find((i) => i.el.closest('[data-cut]') && i.kind === 'h
 const tipIt = ink.items.find((i) => i.el.closest('[data-cut]') && i.kind === 'hair-tip');
 const flipIt = ink.items.find((i) => i.el.closest('[data-cut]') && i.kind === 'hair-flip');
 const cutMiki = ink.items.find((i) => i.el.classList.contains('cut__miki'));
+const lockIt = ink.items.find((i) => i.kind === 'hair-lock');
+const gapIt = ink.items.find((i) => i.kind === 'hair-gap');
+const hintIt = ink.items.find((i) => i.kind === 'cut-hint');
+let hintTl: gsap.core.Timeline | null = null;
+[lockIt, gapIt, hintIt].forEach((i) => { if (i) { i.prog = 0; i.tone = i === gapIt ? 0 : 1; } });
+if (lockIt) { lockIt.prog = 1; lockIt.alpha = 0; }
 const cutMsg = document.querySelector<HTMLElement>('[data-cut-msg]');
 const why = document.getElementById('why');
 const groups = [1, 2, 3].map((k) => ink.items.find((i) => i.kind === `hair-${k}`));
@@ -162,7 +171,11 @@ if (cutFig && strand && tipIt && flipIt) {
       .to(strand, { prog: strandEnd, duration: 0.9, ease: 'power1.in' })
       .to(tipIt, { prog: 1, duration: 0.2, ease: 'none' })
       .to(flipIt, { prog: 1, duration: 0.5, ease: 'power2.out' })
-      .call(() => cutFig.classList.add('is-ready'));
+      .call(() => {
+        cutFig.classList.add('is-ready');
+        // 手本：毛先を横切る矢印が、切るまでくり返し描かれる
+        if (hintIt && !cutDone) hintTl = gsap.timeline({ repeat: -1, repeatDelay: 0.6, onUpdate: dirty }).fromTo(hintIt, { prog: 0, alpha: 1 }, { prog: 1, duration: 0.9, ease: 'power1.inOut' }).to(hintIt, { alpha: 0, duration: 0.4 }, '+=0.4');
+      });
   };
   if (motion) ScrollTrigger.create({ trigger: cutFig, start: 'top 70%', once: true, onEnter: showProblem });
   else { showProblem(); tipIt.prog = 1; flipIt.prog = 1; cutFig.classList.add('is-ready'); }
@@ -176,11 +189,19 @@ if (cutFig && strand && tipIt && flipIt) {
     }
     cutDone = true;
     cutFig.classList.add('is-cut');
+    hintTl?.kill();
+    if (hintIt) hintIt.alpha = 0;
     const tl = gsap.timeline({ onUpdate: dirty });
+    // 切る印 → 毛先が毛束になって落ちる → はねが消える → 肩とのすき間
     tl.to(strand, { prog: strand.pd.span[1]![1], duration: 0.3 })
-      .to([tipIt, flipIt], { alpha: 0, dy: 60, duration: 0.8, ease: 'power2.in' }, '+=0.15')
-      .to(strand, { prog: 1, duration: 0.5 });
-    if (!motion) { strand.prog = 1; tipIt.alpha = 0; flipIt.alpha = 0; }
+      .set([tipIt], { alpha: 0 })
+      .set(lockIt ?? {}, { alpha: 1 })
+      .to(lockIt ?? {}, { dy: 140, dx: -30, rot: 0.9, duration: 1.1, ease: 'power2.in' })
+      .to(lockIt ?? {}, { alpha: 0, duration: 0.3 }, '-=0.3')
+      .to(flipIt, { alpha: 0, duration: 0.5 }, '<-0.6')
+      .to(gapIt ?? {}, { prog: 1, duration: 0.8 })
+      .to(strand, { prog: 1, duration: 0.5 }, '<');
+    if (!motion) { strand.prog = 1; tipIt.alpha = 0; flipIt.alpha = 0; if (gapIt) gapIt.prog = 1; }
     say('だから、少し手前で切る。');
     ink.setPose(cutMiki, 'cheerSay');
     setTimeout(() => ink.setPose(cutMiki, 'ruler'), 2600);

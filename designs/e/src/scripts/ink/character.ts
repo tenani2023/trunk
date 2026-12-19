@@ -10,7 +10,7 @@ export interface Pose {
   ra?: number;
   /** 足：0 立つ／1・2 歩く／3 すわる */
   legs?: 0 | 1 | 2 | 3;
-  eyes?: 'open' | 'closed' | 'happy' | 'squint' | 'look';
+  eyes?: 'open' | 'closed' | 'happy' | 'squint' | 'look' | 'wide';
   mouth?: 'smile' | 'o' | 'flat' | 'grin';
   crown?: 'bob' | 'messy' | 'wind';
   item?: 'scissors' | 'scissors-shut' | 'ruler' | 'card' | 'comb' | 'book' | null;
@@ -43,13 +43,13 @@ export function miki2(p: Pose = {}): Drawing {
     : [[172 + 16 * w, 140 - 10 * w], [152, 141], [134, 141]];
   const hemL: Pt[] = crown === 'messy' ? [[86, 140], [76, 150], [66, 138], [58, 148], [52, 140]] : [[86, 141], [68, 141], [52, 140]];
   fill.push([...outer, ...hem.slice(1), [134, 141], [86, 141], ...hemL.slice(1)]);
-  s.push({ p: outer, w: 1.2 });
-  s.push({ p: hem, w: 1.3 }, { p: hemL, w: 1.3 });
+  s.push({ p: outer, w: 1.5 });
+  s.push({ p: hem, w: 1.6 }, { p: hemL, w: 1.6 });
   // 前髪（ぱつん）と顔の横の線
   const bang: Pt[] = crown === 'messy' ? [[74, 80], [86, 88], [96, 78], [108, 90], [120, 78], [134, 88], [146, 80]] : [[74, 80], [110, 82], [146, 80]];
   s.push({ p: [[74, 80], [73, 112], [86, 141]], w: 0.9 }, { p: [[146, 80], [147, 112], [134, 141]], w: 0.9 }, { p: bang, w: 1.05 });
-  // 毛流れ
-  s.push({ p: [[90, 36], [84, 56], [84, 78]], w: 0.45 }, { p: [[118, 30], [118, 54], [116, 78]], w: 0.45 }, { p: [[60, 70], [58, 104], [62, 134]], w: 0.45 }, { p: [[162, 70], [166 + 6 * w, 104], [162 + 10 * w, 132]], w: 0.45 });
+  // つやの輪（光る髪）と、横の毛流れ 1 本ずつ
+  s.push({ p: [[70, 50], [88, 38], [108, 34]], w: 0.55 }, { p: [[60, 86], [59, 118]], w: 0.45 }, { p: [[163 + 6 * w, 86], [165 + 9 * w, 118]], w: 0.45 });
   if (crown === 'wind') s.push({ p: [[196, 70], [212, 64], [222, 70]], w: 0.6 }, { p: [[200, 100], [216, 98]], w: 0.6 }, { p: [[196, 126], [210, 130]], w: 0.55 });
   if (crown === 'messy') s.push({ p: [[150, 34], [166, 18], [172, 24]], w: 0.7 }, { p: [[64, 44], [50, 32]], w: 0.7 }, { p: [[176, 92], [192, 88]], w: 0.6 });
   // てっぺんの芽（木だとわかるしるし）
@@ -61,13 +61,19 @@ export function miki2(p: Pose = {}): Drawing {
   const by = lg === 3 ? 178 : 184;
   const body: Pt[] = [[90, 141], [86, 160], [78, by - 8], [66, by + 2], [88, by - 2], [110, by + 3], [132, by - 2], [154, by + 2], [142, by - 8], [134, 160], [130, 141]];
   fill.push(body);
-  s.push({ p: [[90, 142], [86, 160], [78, by - 8], [66, by + 2]], w: 1.1 }, { p: [[130, 142], [134, 160], [142, by - 8], [154, by + 2]], w: 1.1 });
-  s.push({ p: [[118, 156], [121, 166], [119, 174]], w: 0.45 });
+  s.push({ p: [[90, 142], [86, 160], [78, by - 8], [66, by + 2]], w: 1.35 }, { p: [[130, 142], [134, 160], [142, by - 8], [154, by + 2]], w: 1.35 });
+  // 木の幹：樹皮の線と節
+  s.push({ p: [[100, 152], [98, 166], [100, 176]], w: 0.45 }, { p: [[122, 150], [124, 162]], w: 0.45 }, { p: [[116, 170], [120, 168], [122, 172], [118, 175], [116, 170]], w: 0.45 });
+  // 根っこ
+  s.push({ p: [[66, by + 2], [56, by + 6]], w: 0.7, t: 5 }, { p: [[154, by + 2], [164, by + 6]], w: 0.7, t: 5 });
   // 顔
   const e = p.eyes ?? 'open';
   if (e === 'open' || e === 'look') {
     const dx = e === 'look' ? 4 : 0;
-    s.push({ p: [[98 + dx, 104]], dot: 3.8 }, { p: [[122 + dx, 104]], dot: 3.8 });
+    const dy = e === 'look' ? -2 : 0;
+    s.push({ p: [[97 + dx, 104 + dy]], dot: 4.8 }, { p: [[123 + dx, 104 + dy]], dot: 4.8 });
+  } else if (e === 'wide') {
+    s.push({ p: arc(97, 103, 6, 7, 0, Math.PI * 2, 10), w: 0.7, closed: true }, { p: arc(123, 103, 6, 7, 0, Math.PI * 2, 10), w: 0.7, closed: true }, { p: [[98, 104]], dot: 2.4 }, { p: [[124, 104]], dot: 2.4 });
   } else if (e === 'closed') {
     s.push({ p: [[93, 104], [98, 107], [103, 104]], w: 0.65 }, { p: [[117, 104], [122, 107], [127, 104]], w: 0.65 });
   } else if (e === 'happy') {
@@ -78,9 +84,9 @@ export function miki2(p: Pose = {}): Drawing {
   // ほっぺ（赤ペンの斜線）
   s.push({ p: [[84, 118], [88, 114]], w: 0.5, c: 'red', t: 4 }, { p: [[88, 119], [92, 115]], w: 0.5, c: 'red', t: 4 }, { p: [[128, 118], [132, 114]], w: 0.5, c: 'red', t: 4 }, { p: [[132, 119], [136, 115]], w: 0.5, c: 'red', t: 4 });
   const m = p.mouth ?? 'smile';
-  if (m === 'smile') s.push({ p: [[105, 117], [110, 121], [115, 117]], w: 0.65 });
-  else if (m === 'grin') s.push({ p: [[103, 115], [110, 124], [117, 115], [103, 115]], w: 0.65 });
-  else if (m === 'o') s.push({ p: [[110, 119]], dot: 2.8 });
+  if (m === 'smile') s.push({ p: [[104, 117], [110, 122], [116, 117]], w: 0.75 });
+  else if (m === 'grin') { const g: Pt[] = [[101, 114], [110, 126], [119, 114], [101, 114]]; fill.push(g); s.push({ p: g, w: 0.75 }); }
+  else if (m === 'o') s.push({ p: arc(110, 120, 3.6, 4.6, 0, Math.PI * 2, 8), w: 0.75, closed: true });
   else s.push({ p: [[105, 119], [115, 119]], w: 0.55 });
   // ---- 足（根っこ）
   // 根っこの足：小さな丸。歩くときは片方が上がる
@@ -94,11 +100,12 @@ export function miki2(p: Pose = {}): Drawing {
   // ---- 腕（枝）：肩から角度で伸び、先に小さな手
   const arm = (sx: number, sy: number, deg: number, dir: 1 | -1): Pt => {
     const a = (deg * Math.PI) / 180;
-    const ex = sx + Math.cos(a) * 34 * dir;
-    const ey = sy + Math.sin(a) * 34;
+    const len = deg < 0 ? 44 : 34;
+    const ex = sx + Math.cos(a) * len * dir;
+    const ey = sy + Math.sin(a) * len;
     const mx = (sx + ex) / 2 + (dir > 0 ? 2 : -2);
     const my = (sy + ey) / 2 + 3;
-    s.push({ p: [[sx, sy], [mx, my], [ex, ey]], w: 1.15 });
+    s.push({ p: [[sx, sy], [mx, my], [ex, ey]], w: 1.2, halo: deg < 0 });
     // 小枝の指（2 本）
     const f1 = a - 0.6;
     const f2 = a + 0.5;
@@ -138,26 +145,34 @@ export function miki2(p: Pose = {}): Drawing {
   if (p.fx === 'sparkle') s.push({ p: [[196, 40], [196, 58]], w: 0.6, t: 5 }, { p: [[187, 49], [205, 49]], w: 0.6, t: 5 }, { p: [[24, 70], [24, 82]], w: 0.5, t: 4 }, { p: [[18, 76], [30, 76]], w: 0.5, t: 4 });
   if (p.fx === 'sweat') s.push({ p: [[186, 80], [182, 90], [186, 96], [190, 90], [186, 80]], w: 0.55 });
   if (p.fx === 'note') s.push({ p: [[188, 54], [188, 34], [198, 30]], w: 0.6 }, { p: [[188, 54]], dot: 3.5 });
+  if (p.tilt) {
+    const a = (p.tilt * Math.PI) / 180;
+    const c = Math.cos(a);
+    const sn = Math.sin(a);
+    const rot = ([x, y]: Pt): Pt => [110 + (x - 110) * c - (y - 205) * sn, 205 + (x - 110) * sn + (y - 205) * c];
+    for (const st of s) st.p = st.p.map(rot);
+    for (let i = 0; i < fill.length; i++) fill[i] = fill[i]!.map(rot);
+  }
   return { w: 220, h: 240, s, fill, txt: p.say ? [{ x: 168, y: 44, s: p.say, size: 38, at: 0 }] : undefined };
 }
 
 /** よく使う動き（コマ送り）と速さ */
 export const MIKI: Record<string, { f: Pose[]; fps: number }> = {
   idle: { f: [{}, {}, {}, {}, {}, { eyes: 'closed' }], fps: 3 },
-  hero: { f: [{ eyes: 'look' }, { eyes: 'look' }, { eyes: 'look' }, { eyes: 'closed' }], fps: 3 },
+  hero: { f: [{ eyes: 'look', la: 50, ra: 30 }, { eyes: 'look', la: 50, ra: 30 }, { eyes: 'look', la: 50, ra: 30 }, { eyes: 'closed', la: 50, ra: 30 }], fps: 3 },
   wave: { f: [{ ra: -25, eyes: 'happy', mouth: 'grin' }, { ra: -50, eyes: 'happy', mouth: 'grin' }], fps: 3 },
   walk: { f: [{ legs: 1, la: 62, ra: 22 }, { legs: 2, la: 22, ra: 62 }], fps: 5 },
-  peek: { f: [{ eyes: 'look' }, { eyes: 'look' }, { eyes: 'look' }, { eyes: 'closed' }], fps: 3 },
+  peek: { f: [{ eyes: 'look', la: -80, ra: -80 }, { eyes: 'look', la: -80, ra: -80 }, { eyes: 'look', la: -80, ra: -80 }, { eyes: 'closed', la: -80, ra: -80 }], fps: 3 },
   ruler: { f: [{ item: 'ruler', ra: -12, eyes: 'look', mouth: 'o' }, { item: 'ruler', ra: -8, eyes: 'look', mouth: 'o' }, { item: 'ruler', ra: -12, eyes: 'closed', mouth: 'o' }], fps: 2 },
   'sit-scissors': { f: [{ legs: 3, item: 'scissors', ra: -20 }, { legs: 3, item: 'scissors-shut', ra: -20 }], fps: 3 },
   read: { f: [{ legs: 3, item: 'book', ra: 10, la: 30, eyes: 'look', mouth: 'flat' }, { legs: 3, item: 'book', ra: 10, la: 30, eyes: 'look', mouth: 'flat' }, { legs: 3, item: 'book', ra: 10, la: 30, eyes: 'closed', mouth: 'flat' }], fps: 2 },
   'sit-swing': { f: [{ legs: 3, la: 55, ra: 55, eyes: 'happy' }, { legs: 0, la: 45, ra: 65, eyes: 'open' }], fps: 2 },
   card: { f: [{ item: 'card', ra: -28, mouth: 'grin', eyes: 'happy' }, { item: 'card', ra: -40, mouth: 'grin', eyes: 'open' }], fps: 2 },
   cheer: { f: [{ la: -40, ra: -40, eyes: 'happy', mouth: 'grin', fx: 'sparkle' }, { la: -60, ra: -60, eyes: 'happy', mouth: 'grin' }], fps: 4 },
-  oops: { f: [{ eyes: 'squint', mouth: 'o', fx: 'sweat', la: 20, ra: 20 }, { eyes: 'squint', mouth: 'o', la: 30, ra: 30 }], fps: 4 },
-  wind: { f: [{ crown: 'wind', eyes: 'squint', mouth: 'o', la: 10, ra: -15, say: 'わっ' }, { crown: 'wind', eyes: 'squint', mouth: 'o', la: 5, ra: -25, say: 'わっ' }], fps: 5 },
-  messy: { f: [{ crown: 'messy', eyes: 'look', mouth: 'flat', item: 'scissors', ra: -30, fx: 'sweat' }, { crown: 'messy', eyes: 'open', mouth: 'flat', item: 'scissors', ra: -35 }], fps: 3 },
-  snip: { f: [{ crown: 'messy', eyes: 'squint', mouth: 'grin', item: 'scissors', ra: -45 }, { crown: 'bob', eyes: 'squint', mouth: 'grin', item: 'scissors-shut', ra: -40 }], fps: 6 },
-  done: { f: [{ eyes: 'happy', mouth: 'grin', item: 'scissors-shut', ra: -60, fx: 'sparkle', say: 'よし' }, { eyes: 'happy', mouth: 'grin', item: 'scissors-shut', ra: -50, say: 'よし' }], fps: 3 },
-  cheerSay: { f: [{ la: -40, ra: -40, eyes: 'happy', mouth: 'grin', fx: 'sparkle', say: 'ナイス' }, { la: -60, ra: -60, eyes: 'happy', mouth: 'grin', say: 'ナイス' }], fps: 4 },
+  oops: { f: [{ eyes: 'wide', mouth: 'o', fx: 'sweat', la: -60, ra: -60, tilt: -5 }, { eyes: 'wide', mouth: 'o', la: -50, ra: -70, tilt: -3 }], fps: 4 },
+  wind: { f: [{ crown: 'wind', eyes: 'squint', mouth: 'o', la: -55, ra: -10, tilt: 10, legs: 1, say: 'わっ' }, { crown: 'wind', eyes: 'squint', mouth: 'o', la: -35, ra: -25, tilt: 13, legs: 2, say: 'わっ' }], fps: 5 },
+  messy: { f: [{ crown: 'messy', eyes: 'wide', mouth: 'flat', item: 'scissors', ra: -30, fx: 'sweat' }, { crown: 'messy', eyes: 'wide', mouth: 'flat', item: 'scissors', ra: -36, fx: 'sweat' }], fps: 3 },
+  snip: { f: [{ crown: 'messy', eyes: 'squint', mouth: 'flat', item: 'scissors', ra: -95, tilt: -6 }, { crown: 'messy', eyes: 'squint', mouth: 'flat', item: 'scissors-shut', ra: -88, tilt: -6 }, { crown: 'bob', eyes: 'squint', mouth: 'flat', item: 'scissors', ra: -95, tilt: -6 }, { crown: 'bob', eyes: 'squint', mouth: 'flat', item: 'scissors-shut', ra: -88, tilt: -6 }], fps: 6 },
+  done: { f: [{ eyes: 'happy', mouth: 'grin', item: 'scissors-shut', ra: -70, la: -60, legs: 1, fx: 'sparkle', say: 'よし' }, { eyes: 'happy', mouth: 'grin', item: 'scissors-shut', ra: -60, la: -50, legs: 0, say: 'よし' }], fps: 3 },
+  cheerSay: { f: [{ la: -60, ra: -60, eyes: 'happy', mouth: 'grin', fx: 'sparkle', legs: 1, say: 'ナイス' }, { la: -75, ra: -75, eyes: 'happy', mouth: 'grin', legs: 2, say: 'ナイス' }], fps: 4 },
 };

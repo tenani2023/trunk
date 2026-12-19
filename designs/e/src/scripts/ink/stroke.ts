@@ -23,6 +23,8 @@ export interface StrokeDef {
   wob?: number;
   /** 赤ペン（切るライン・数字） */
   c?: 'red';
+  /** 紙色のふち（髪の上に重なる腕など） */
+  halo?: boolean;
 }
 export interface Drawing {
   w: number;
@@ -328,6 +330,11 @@ export function drawDrawing(ctx: CanvasRenderingContext2D, pd: PrepDrawing, o: D
     const p = o.prog >= 1 ? 1 : (o.prog - a) / (b - a);
     if (p <= 0) continue;
     const red = pd.d.s[i]?.c === 'red' && !PEN.shadow;
+    if (pd.d.s[i]?.halo && PEN.fill && !PEN.shadow) {
+      ctx.fillStyle = PEN.fill;
+      drawStroke(ctx, pd.s[i]!, { ...o, lw: o.lw * 3.6, prog: Math.min(1, p) });
+      ctx.fillStyle = base;
+    }
     if (red) ctx.fillStyle = PEN.red;
     drawStroke(ctx, pd.s[i]!, { ...o, prog: Math.min(1, p) });
     if (red) ctx.fillStyle = base;
