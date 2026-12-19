@@ -62,6 +62,17 @@ export interface Item {
   /** 紙の色で塗る（キャラクター） */
   fill: string | null;
   pose: string;
+  /** その線画だけの canvas（写真・映像と同じ箱の中に置く＝スクロールでずれない） */
+  cv: HTMLCanvasElement | null;
+  ctx: CanvasRenderingContext2D | null;
+  /** canvas の左上（要素の左上からの位置）と大きさ */
+  x0: number;
+  y0: number;
+  cw: number;
+  ch: number;
+  vis: boolean;
+  sizeKey: string;
+  tx: string;
 }
 
 const named: Record<string, () => Drawing> = {
@@ -116,6 +127,8 @@ class Layer {
   overlays: ((ctx: CanvasRenderingContext2D, boil: number) => void)[] = [];
   /** ヘッダーの上に重ねる小さな canvas（ロゴ・予約の丸・下線はヘッダーの背景より上に描く） */
   hd: { el: HTMLElement; cv: HTMLCanvasElement; ctx: CanvasRenderingContext2D } | null = null;
+  io!: IntersectionObserver;
+  ro!: ResizeObserver;
 
   mount(motion: boolean) {
     this.motion = motion;
@@ -127,15 +140,14 @@ class Layer {
     this.resize();
     addEventListener('resize', () => this.resize());
     this.makeGrain();
-    const hd = document.querySelector<HTMLElement>('.hd');
-    if (hd) {
-      const cv = document.createElement('canvas');
-      cv.className = 'ink-hd';
-      cv.setAttribute('aria-hidden', 'true');
-      hd.appendChild(cv);
-      this.hd = { el: hd, cv, ctx: cv.getContext('2d')! };
-      this.sizeHd();
-    }
+    this.io = new IntersectionObserver((es) => {
+      for (const e of es) {
+        const it = this.items.find((i) => i.el === e.target);
+        if (it) it.vis = e.isIntersecting;
+      }
+      this.dirty = true;
+    }, { rootMargin: '240px 0px' });
+    this.ro = new ResizeObserver(() => { for (const it of this.items) it.sizeKey = ''; this.dirty = true; });
     document.documentElement.classList.add('ink-on');
   }
 
@@ -153,8 +165,7 @@ class Layer {
     this.cv.width = Math.round(this.w * this.dpr);
     this.cv.height = Math.round(this.h * this.dpr);
     this.dirty = true;
-    for (const it of this.items) it.dynKey = '';
-    this.sizeHd();
+    for (const it of this.items) { it.dynKey = ''; it.sizeKey = ''; }
   }
 
   makeGrain() {
@@ -174,7 +185,10 @@ class Layer {
   scan(root: ParentNode = document) {
     root.querySelectorAll<HTMLElement>('[data-ink]').forEach((el) => {
       if (this.items.some((i) => i.el === el)) return;
-      this.items.push(this.make(el));
+      const it = this.make(el);
+      this.items.push(it);
+      this.io?.observe(el);
+      this.ro?.observe(el);
     });
     this.dirty = true;
   }
@@ -241,6 +255,15 @@ class Layer {
       inHd: !!el.closest('.hd'),
       fill: kind === 'miki' ? PAPER : null,
       pose: el.dataset.inkPose ?? 'idle',
+      cv: null,
+      ctx: null,
+      x0: 0,
+      y0: 0,
+      cw: 0,
+      ch: 0,
+      vis: false,
+      sizeKey: '',
+      tx: '',
       cover: +(el.dataset.inkCover ?? 0),
       pos: (el.dataset.inkPos ?? '50 50').split(/\s+/).map((v) => +v / 100) as [number, number],
     };
@@ -261,7 +284,13 @@ class Layer {
   }
 
   drop(root: Element) {
-    this.items = this.items.filter((i) => !root.contains(i.el));
+    this.items = this.items.filter((i) => {
+      if (!root.contains(i.el)) return true;
+      i.cv?.remove();
+      this.io?.unobserve(i.el);
+      this.ro?.unobserve(i.el);
+      return false;
+    });
   }
 
   /** 一本の線：[data-thread] の点（"x y" は要素の矩形の割合）を順につなぐ */
@@ -324,65 +353,7 @@ class Layer {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, this.w, this.h);
     const boil = this.motion ? this.boil % 3 : -1;
-    const vh = this.h;
-    // 一本の線
-    if (this.thread && this.thread.on) {
-      const t = this.thread;
-      ctx.fillStyle = INK;
-      ctx.globalAlpha = 0.9;
-      drawStroke(ctx, t.p, { ox: 0, oy: -scrollY, sc: 1, lw: 2.3, prog: t.prog, boil: -1, amp: 0 });
-      ctx.globalAlpha = 1;
-      // ペン先
-      if (t.prog > 0.002 && t.prog < 0.999) {
-        const L = t.p.len * t.prog;
-        let i = 0;
-        while (i < t.p.c.length - 1 && t.p.c[i]! < L) i++;
-        const x = t.p.x[i]!;
-        const y = t.p.y[i]! - scrollY;
-        ctx.beginPath();
-        ctx.arc(x, y, 3.2, 0, Math.PI * 2);
-        ctx.fill();
-      }
-    }
-    const top = this.cv.classList.contains('is-top');
-    let hctx: CanvasRenderingContext2D | null = null;
-    let hr: DOMRect | null = null;
-    if (this.hd) {
-      hctx = this.hd.ctx;
-      hr = this.hd.el.getBoundingClientRect();
-      if (Math.round(hr.height * dpr) !== this.hd.cv.height || Math.round(hr.width * dpr) !== this.hd.cv.width) this.sizeHd();
-      hctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      hctx.clearRect(0, 0, hr.width, hr.height);
-      hctx.translate(-hr.left, -hr.top);
-    }
-    for (const it of this.items) {
-      if (it.hidden || it.prog <= 0 || it.alpha <= 0) continue;
-      const pl = this.place(it, now);
-      if (!pl) continue;
-      const { pd, o, lw } = pl;
-      const ctx = hctx && !top && it.inHd ? hctx : this.ctx;
-      ctx.save();
-      if (it.clip) {
-        const c = it.clip.getBoundingClientRect();
-        ctx.beginPath();
-        ctx.rect(c.left, c.top, c.width, c.height);
-        ctx.clip();
-      }
-      ctx.globalAlpha = it.alpha;
-      if (STILL.has(it.kind)) o.boil = -1;
-      PEN.fill = it.fill;
-      if (it.tone > 0.5) {
-        // チョークの線には薄い縁（明るい映像の上でも読めるように）
-        ctx.fillStyle = `rgba(43,36,28,${0.34 * it.tone})`;
-        PEN.shadow = true;
-        drawDrawing(ctx, pd, { ...o, lw: lw + 2 }, HAND);
-        PEN.shadow = false;
-      }
-      ctx.fillStyle = it.red ? RED : it.tone <= 0 ? INK : it.tone >= 1 ? CHALK : mix(INK, CHALK, it.tone);
-      drawDrawing(ctx, pd, o, HAND);
-      PEN.fill = null;
-      ctx.restore();
-    }
+    for (const it of this.items) this.renderItem(it, now);
     for (const f of this.overlays) f(ctx, boil);
     // ペン先の軌跡
     this.drawTrail(now);
@@ -393,28 +364,17 @@ class Layer {
       writeText(ctx, this.label.s, this.label.x + 16, this.label.y + 30, 15, 1, boil, -0.05, HAND);
       ctx.globalAlpha = 1;
     }
-    // 鉛筆の粒子：線を少しだけ削る
-    if (this.grain) {
-      ctx.globalCompositeOperation = 'destination-out';
-      ctx.globalAlpha = 0.3;
-      ctx.save();
-      ctx.translate((this.boil % 3) * 31, (this.boil % 3) * 17);
-      ctx.fillStyle = this.grain;
-      ctx.fillRect(-100, -100, this.w + 200, this.h + 200);
-      ctx.restore();
-      ctx.globalAlpha = 1;
-      ctx.globalCompositeOperation = 'source-over';
-    }
   }
 
-  /** 図 → 画面の変換（オーバーレイからも使う） */
-  place(it: Item, now = performance.now()) {
-    const r = it.el.getBoundingClientRect();
-    if (r.bottom < -60 || r.top > this.h + 60 || r.width === 0) return null;
-    let bx = r.left + it.box[0] * r.width;
-    let by = r.top + it.box[1] * r.height;
-    let bw = it.box[2] * r.width;
-    let bh = it.box[3] * r.height;
+  /** 線画の位置：要素の左上を原点にした座標（レイアウトの大きさだけを使う。スクロール位置は使わない） */
+  placeLocal(it: Item, now = performance.now()) {
+    const W = it.el.offsetWidth;
+    const H = it.el.offsetHeight;
+    if (!W && !H) return null;
+    let bx = it.box[0] * W;
+    let by = it.box[1] * H;
+    let bw = it.box[2] * W;
+    let bh = it.box[3] * H;
     if (it.cover) {
       const a = it.cover;
       const dw = bw / bh > a ? bw : bh * a;
@@ -435,14 +395,108 @@ class Layer {
     if (it.frames && it.frames.length > 1 && it.prog >= 1 && this.motion) pd = it.frames[Math.floor(now / (1000 / it.fps)) % it.frames.length]!;
     const d = pd.d;
     const sc = (it.dyn ? 1 : Math.min(bw / d.w, bh / d.h)) * it.scale;
-    let ox = bx + (bw - d.w * sc) / 2 + it.dx;
-    let oy = by + (bh - d.h * sc) / 2 + it.dy;
-    if (it.align === 'bottom') oy = by + bh - d.h * sc + it.dy;
-    if (it.align === 'top') oy = by + it.dy;
-    if (it.align === 'left') ox = bx + it.dx;
+    // 自分の箱で切り抜く線画（のぞく幹）だけは、箱の中で動かす。ほかは要素ごと動かす（transform）
+    const inner = it.clip === it.el;
+    const mx = inner ? it.dx : 0;
+    const my = inner ? it.dy : 0;
+    let ox = bx + (bw - d.w * sc) / 2 + mx;
+    let oy = by + (bh - d.h * sc) / 2 + my;
+    if (it.align === 'bottom') oy = by + bh - d.h * sc + my;
+    if (it.align === 'top') oy = by + my;
+    if (it.align === 'left') ox = bx + mx;
     const lw = 2.15 * it.lw * Math.max(0.85, Math.min(2.1, Math.sqrt(sc))) * (it.tone > 0.5 ? 1.12 : 1) * Math.pow(it.scale, 0.32);
     const o: DrawOpts = { ox, oy, sc, lw, prog: it.prog, boil: this.motion ? this.boil % 3 : -1, amp: 0.75, rot: it.rot, cx: d.w / 2, cy: d.h / 2 };
-    return { pd, o, lw };
+    return { pd, o, lw, bx, by, bw, bh, W, H };
+  }
+
+  /** 画面の座標（なぞって切る判定に使う） */
+  place(it: Item, now = performance.now()) {
+    const l = this.placeLocal(it, now);
+    if (!l) return null;
+    const r = it.el.getBoundingClientRect();
+    l.o.ox += r.left;
+    l.o.oy += r.top;
+    return l;
+  }
+
+  /** 要素の中の canvas を、線画がはみ出す分も含めた大きさにする */
+  size(it: Item, l: NonNullable<ReturnType<Layer['placeLocal']>>) {
+    const key = `${l.W}x${l.H}`;
+    if (it.sizeKey === key && it.cv) return;
+    it.sizeKey = key;
+    if (!it.cv) {
+      it.cv = document.createElement('canvas');
+      it.cv.className = 'ink-c';
+      it.cv.setAttribute('aria-hidden', 'true');
+      it.el.appendChild(it.cv);
+      it.ctx = it.cv.getContext('2d');
+    }
+    const M = 16;
+    const extraX = it.kind === 'miki' ? l.bw * 0.45 : 0;
+    const extraY = it.kind === 'miki' ? l.bh * 0.2 : 0;
+    const x0 = Math.min(0, l.bx) - M - (it.kind === 'miki' ? l.bw * 0.3 : 0);
+    const y0 = Math.min(0, l.by) - M - extraY;
+    const x1 = Math.max(l.W, l.bx + l.bw) + M + extraX;
+    const y1 = Math.max(l.H, l.by + l.bh) + M;
+    it.x0 = Math.floor(x0);
+    it.y0 = Math.floor(y0);
+    it.cw = Math.ceil(x1 - x0);
+    it.ch = Math.ceil(y1 - y0);
+    const dpr = this.dpr;
+    it.cv.width = Math.max(1, Math.round(it.cw * dpr));
+    it.cv.height = Math.max(1, Math.round(it.ch * dpr));
+    it.cv.style.cssText = `left:${it.x0}px;top:${it.y0}px;width:${it.cw}px;height:${it.ch}px`;
+  }
+
+  renderItem(it: Item, now: number) {
+    // 要素ごと動かすもの（歩く幹・落ちる毛束・風ですべる幹）
+    if (it.clip !== it.el) {
+      const tx = it.dx || it.dy ? `translate(${it.dx.toFixed(1)}px, ${it.dy.toFixed(1)}px)` : '';
+      if (tx !== it.tx) { it.tx = tx; it.el.style.transform = tx; }
+    }
+    if (!it.vis && it.cv) return;
+    const l = this.placeLocal(it, now);
+    if (!l) return;
+    this.size(it, l);
+    const ctx = it.ctx!;
+    const dpr = this.dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, it.cw, it.ch);
+    if (it.hidden || it.prog <= 0 || it.alpha <= 0 || !it.vis) return;
+    ctx.translate(-it.x0, -it.y0);
+    const { pd, o, lw } = l;
+    ctx.save();
+    if (it.clip) {
+      // 切り抜き：写真の箱と線画の要素の差（どちらも同じ時点の値なので、スクロールしても変わらない）
+      const c = it.clip.getBoundingClientRect();
+      const e = it.el.getBoundingClientRect();
+      const tdx = it.clip === it.el ? 0 : it.dx;
+      const tdy = it.clip === it.el ? 0 : it.dy;
+      ctx.beginPath();
+      ctx.rect(c.left - e.left + tdx, c.top - e.top + tdy, c.width, c.height);
+      ctx.clip();
+    }
+    ctx.globalAlpha = it.alpha;
+    if (STILL.has(it.kind)) o.boil = -1;
+    PEN.fill = it.fill;
+    if (it.tone > 0.5) {
+      ctx.fillStyle = `rgba(43,36,28,${0.34 * it.tone})`;
+      PEN.shadow = true;
+      drawDrawing(ctx, pd, { ...o, lw: lw + 2 }, HAND);
+      PEN.shadow = false;
+    }
+    ctx.fillStyle = it.red ? RED : it.tone <= 0 ? INK : it.tone >= 1 ? CHALK : mix(INK, CHALK, it.tone);
+    drawDrawing(ctx, pd, o, HAND);
+    PEN.fill = null;
+    ctx.restore();
+    if (this.grain && !it.fill) {
+      ctx.globalCompositeOperation = 'destination-out';
+      ctx.globalAlpha = 0.28;
+      ctx.fillStyle = this.grain;
+      ctx.fillRect(it.x0, it.y0, it.cw, it.ch);
+      ctx.globalAlpha = 1;
+      ctx.globalCompositeOperation = 'source-over';
+    }
   }
 
   drawTrail(now: number) {

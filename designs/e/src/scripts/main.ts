@@ -25,14 +25,10 @@ const dirty = () => (ink.dirty = true);
 let lenis: Lenis | null = null;
 if (motion) {
   lenis = new Lenis({ lerp: 0.095, smoothWheel: true });
-  lenis.on('scroll', () => {
-    ScrollTrigger.update();
-    dirty();
-  });
+  lenis.on('scroll', () => ScrollTrigger.update());
   gsap.ticker.add((t) => lenis!.raf(t * 1000));
   gsap.ticker.lagSmoothing(0);
 }
-addEventListener('scroll', dirty, { passive: true });
 gsap.ticker.add(() => ink.tick(performance.now()));
 document.fonts?.load('20px TrunkHand').then(dirty);
 
