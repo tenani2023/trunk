@@ -114,7 +114,7 @@ const rows = [
 </Base>
 <style>
   .wd-hero { position: relative; }
-  .wd-ph { position: relative; height: 64svh; overflow: hidden; background: var(--slate-2); }
+  .wd-ph { touch-action: pan-y; position: relative; height: 64svh; overflow: hidden; background: var(--slate-2); }
   .wd-ph img { width: 100%; height: 100%; object-fit: cover; }
   .wd-gl { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity 0.8s; }
   .wd-gl.on { opacity: 1; }
