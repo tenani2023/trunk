@@ -7,7 +7,7 @@ const groups = await styleGroups();
 const n = (await cards()).length;
 ---
 <Base page="works" title="髪型・施術事例" description="美容室 TRUNK の髪型・施術事例。写真から、髪型・担当・料金・予約へ。">
-  <PageHead k={`髪型から選ぶ — ${n}件`} title="髪型" lead="写真 → 髪型 → 担当 → 料金。気になる一枚から、そのまま予約の相談へ進めます。" art="miki-snip" />
+  <PageHead k={`髪型から選ぶ — ${n}件`} title="髪型" lead="写真 → 髪型 → 担当 → 料金。気になる一枚から、そのまま予約の相談へ進めます。" art="snip" />
   <nav class="chips" aria-label="髪型で絞る">
     {groups.map((g, i) => <a href={`#s-${g.id}`} data-cursor="移動">{g.ja}<span>{g.items.length}</span><i data-ink="circle" data-ink-on="hover" data-ink-seed={i} data-ink-lw="0.7"></i></a>)}
   </nav>

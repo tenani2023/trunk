@@ -30,6 +30,8 @@ export interface Drawing {
   s: StrokeDef[];
   /** 図の中の手書き文字 */
   txt?: { x: number; y: number; s: string; size?: number; rot?: number; at?: number; c?: 'red' }[];
+  /** 紙の色で塗る面（キャラクターを映像の上で読ませる） */
+  fill?: Pt[][];
 }
 
 // --- noise
@@ -294,9 +296,33 @@ export function prepDrawing(d: Drawing, hand?: number): PrepDrawing {
   return { d, s, span };
 }
 
-export const PEN = { red: '#bf4f37', shadow: false };
+export const PEN: { red: string; shadow: boolean; fill: string | null } = { red: '#bf4f37', shadow: false, fill: null };
 export function drawDrawing(ctx: CanvasRenderingContext2D, pd: PrepDrawing, o: DrawOpts, font?: string) {
   const base = ctx.fillStyle;
+  if (pd.d.fill && PEN.fill && !PEN.shadow && o.prog > 0) {
+    const cos = o.rot ? Math.cos(o.rot) : 1;
+    const sin = o.rot ? Math.sin(o.rot) : 0;
+    const cx = o.cx ?? 0;
+    const cy = o.cy ?? 0;
+    const bk = o.boil < 0 ? 0 : o.boil * 17.3;
+    ctx.save();
+    ctx.globalAlpha *= Math.min(1, o.prog * 2.5);
+    ctx.fillStyle = PEN.fill;
+    for (const poly of pd.d.fill) {
+      ctx.beginPath();
+      poly.forEach(([x0, y0], i) => {
+        let x = x0;
+        let y = y0;
+        if (o.rot) { const dx = x - cx; const dy = y - cy; x = cx + dx * cos - dy * sin; y = cy + dx * sin + dy * cos; }
+        const X = o.ox + x * o.sc + (o.boil < 0 ? 0 : noise(i * 0.7 + bk) * o.amp);
+        const Y = o.oy + y * o.sc + (o.boil < 0 ? 0 : noise(i * 0.7 + bk + 50) * o.amp);
+        if (i) ctx.lineTo(X, Y); else ctx.moveTo(X, Y);
+      });
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.restore();
+  }
   for (let i = 0; i < pd.s.length; i++) {
     const [a, b] = pd.span[i]!;
     const p = o.prog >= 1 ? 1 : (o.prog - a) / (b - a);
@@ -336,6 +362,14 @@ export function writeText(ctx: CanvasRenderingContext2D, str: string, x: number,
     ctx.save();
     ctx.translate(cx + noise(i * 3.1 + boil * 7.7) * 0.6 * jw, noise(i * 2.3 + boil * 5.1 + 9) * 0.7 * jw);
     ctx.rotate(noise(i * 1.7 + boil * 3.3) * 0.035 * jw);
+    if (PEN.fill && !PEN.shadow) {
+      const fs = ctx.fillStyle;
+      ctx.lineWidth = Math.max(4, size * 0.28);
+      ctx.lineJoin = 'round';
+      ctx.strokeStyle = PEN.fill;
+      ctx.strokeText(ch, 0, 0);
+      ctx.fillStyle = fs;
+    }
     if (PEN.shadow) {
       ctx.lineWidth = Math.max(2.4, size * 0.13);
       ctx.lineJoin = 'round';

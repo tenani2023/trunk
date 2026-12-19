@@ -7,7 +7,7 @@ import { staffPhoto } from '@/data/r5';
 const tools = ['scissors', 'comb', 'leaf', 'chair'];
 ---
 <Base page="staff" title="スタッフ" description="美容室 TRUNK のスタッフ 4 人。">
-  <PageHead k={`${staff.length}人のスタッフ`} title="スタッフ" lead="得意なことも、話しやすさも、少しずつ違います。相談したいことに近い人を選んでください。" art="miki-wave" />
+  <PageHead k={`${staff.length}人のスタッフ`} title="スタッフ" lead="得意なことも、話しやすさも、少しずつ違います。相談したいことに近い人を選んでください。" art="wave" />
   <ul class="pp__list">
     {staff.map((s, i) => {
       const ph = staffPhoto(s)!;

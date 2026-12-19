@@ -73,7 +73,7 @@ for (const it of byOn('hover')) {
 }
 
 // ---------------------------------------------------------------- 文字は「書かれる」（左から。縦組みは上から）
-const writes = [...document.querySelectorAll<HTMLElement>('.sec-k, .sec-h h2, [data-write], .tl__h > span, .pg-h h1, .pg-k')];
+const writes = [...document.querySelectorAll<HTMLElement>('.sec-k, .sec-h h2, [data-write], .pg-h h1, .pg-k')];
 writes.forEach((el) => el.classList.add('w'));
 if (motion) {
   writes.forEach((el) => {
@@ -98,86 +98,51 @@ document.querySelectorAll<HTMLVideoElement>('video[data-pc]').forEach((v) => {
   }, { rootMargin: '300px' }).observe(v);
 });
 
-// ---------------------------------------------------------------- オープニング＝カルテ（トップ）
-// 読み込みに合わせて、紙の上にカルテを墨で描く → 写真が下から現れ、線が白くなる → ハサミが一度だけ切るラインを進む
-// → 説明の線は消え、毛流れ 2 本と赤い線だけが残る（静かに、ときどき光がすべる）。2 回目は短縮、クリックで飛ばせる。
+// ---------------------------------------------------------------- ロゴ
 const logoIt = ink.items.find((i) => i.kind === 'logo');
-const heroWrites = [...document.querySelectorAll<HTMLElement>('.hero .w')];
-const chart = ink.items.find((i) => i.el.dataset.inkOn === 'chart');
-const quiet = ink.items.find((i) => i.el.dataset.inkOn === 'quiet');
-const chartImg = document.querySelector<HTMLElement>('.hero__img');
-const seeBtn = document.querySelector<HTMLButtonElement>('.hero__see');
-const live = { cut: -1, glide: false, t0: 0, open: true };
-if (logoIt) draw(logoIt, 1, page === 'top' && motion ? 0.7 : 0.6, 0.05);
+if (logoIt) draw(logoIt, 1, 0.7, 0.05);
+const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
 
-function setChart(open: boolean, dur = 0.6) {
-  if (!chart || !quiet) return;
-  live.open = open;
-  if (!motion) {
-    chart.alpha = open ? 1 : 0;
-    quiet.alpha = open ? 0 : 1;
-    dirty();
-    return;
-  }
-  if (open) {
-    chart.prog = 0;
-    chart.alpha = 1;
-    gsap.to(chart, { prog: 1, duration: 1.1, ease: 'power1.inOut', onUpdate: dirty, overwrite: true });
-    gsap.to(quiet, { alpha: 0, duration: 0.4, onUpdate: dirty });
-  } else {
-    gsap.to(chart, { alpha: 0, duration: dur, ease: 'power1.in', onUpdate: dirty, overwrite: true });
-    gsap.to(quiet, { alpha: 1, duration: dur, onUpdate: dirty });
+// ---------------------------------------------------------------- ヒーロー：映像の時間に合わせて、幹が風にあおられ → ぼさぼさ → 自分で切りそろえる
+// 映像（10.6 秒の往復）：0〜2.6 静か／2.6〜6.8 髪が大きく舞う／6.8〜 落ち着く
+const heroFilm = document.querySelector<HTMLElement>('[data-hero-film]');
+const heroV = heroFilm?.querySelector('video');
+const heroMiki = ink.items.find((i) => i.el.classList.contains('hero__miki'));
+const wind = ink.items.find((i) => i.el.classList.contains('hero__wind'));
+if (heroMiki) {
+  if (!motion) ink.setPose(heroMiki, 'done');
+  else {
+    // 映像が無い・まだ読み込み中でも、同じ流れを時計で回す
+    const t0 = performance.now();
+    gsap.ticker.add(() => {
+      const t = heroV && !heroV.paused && heroV.readyState >= 2 ? heroV.currentTime : ((performance.now() - t0) / 1000) % 10.64;
+      const pose = t < 3.1 ? 'hero' : t < 6.8 ? 'wind' : t < 7.5 ? 'messy' : t < 8.7 ? 'snip' : 'done';
+      ink.setPose(heroMiki, pose);
+      if (wind) {
+        const w = t < 3.2 ? 0 : t < 4 ? (t - 3.2) / 0.8 : t < 6.2 ? 1 : t < 6.9 ? 1 - (t - 6.2) / 0.7 : 0;
+        wind.prog = clamp01(w * 1.2);
+        wind.alpha = clamp01(w * 1.5);
+      }
+    });
   }
 }
 
-async function opening() {
-  if (page !== 'top' || !chart || !quiet || !chartImg) return;
-  chart.alpha = 0;
-  chart.prog = 1;
-  chart.tone = 1;
-  quiet.tone = 1;
-  quiet.alpha = 1;
-  if (!motion) { quiet.prog = 1; ink.items.filter((i) => i.kind === 'hair-flip' || i.kind === 'hair-tip').forEach((i) => (i.alpha = 0)); d.classList.add('say-1', 'say-2'); dirty(); return; }
-  quiet.prog = 0;
-  const seen = d.classList.contains('seen');
-  try { sessionStorage.setItem('e7-seen', '1'); } catch {}
-  const img = chartImg as HTMLImageElement;
-  const loaded = img.complete && img.naturalWidth > 0;
-  gsap.set(chartImg, { opacity: loaded ? 1 : 0 });
-  const ready = loaded ? Promise.resolve() : new Promise((r) => { img.addEventListener('load', r, { once: true }); img.addEventListener('error', r, { once: true }); setTimeout(r, 1500); });
-  // 読み込みのあいだ：暗い板の上に一本目の毛束を描きはじめる → 写真が出たら、肩で外へはねる → 切る印 → はねが消える
-  const flip = ink.items.find((i) => i.kind === 'hair-flip');
-  const tip = ink.items.find((i) => i.kind === 'hair-tip');
-  const strandEnd = quiet.pd.span[0]![1];
-  gsap.to(quiet, { prog: strandEnd * 0.5, duration: seen ? 0.3 : 0.6, ease: 'power1.inOut', onUpdate: dirty });
-  await ready;
-  gsap.to(chartImg, { opacity: 1, duration: 0.25, ease: 'none' });
-  const tl = gsap.timeline({ onUpdate: dirty, delay: seen ? 0 : 0.15 });
-  // 1) 毛束が肩まで落ちる  2) 肩に当たって外へはねる（止まる）  3) 手前に切る印  4) 印より先が消える
-  tl.to(quiet, { prog: strandEnd, duration: seen ? 0.3 : 0.6, ease: 'power1.in', overwrite: true });
-  if (tip) { tip.tone = 1; tl.to(tip, { prog: 1, duration: seen ? 0.1 : 0.18, ease: 'none' }); tl.to({}, { duration: seen ? 0 : 0.25 }); }
-  if (flip) { flip.tone = 0; tl.to(flip, { prog: 1, duration: seen ? 0.2 : 0.5, ease: 'power2.out' }); }
-  tl.call(() => d.classList.add('say-1'));
-  tl.to(quiet, { prog: quiet.pd.span[1]![1], duration: seen ? 0.2 : 0.35, ease: 'power1.inOut' }, seen ? '+=0.1' : '+=0.75');
-  tl.to([tip, flip].filter(Boolean), { alpha: 0, duration: 0.6, ease: 'power1.in' }, '+=0.35');
-  tl.call(() => d.classList.add('say-2'));
-  tl.to(quiet, { prog: 1, duration: 0.5, ease: 'power1.inOut' });
-  live.cut = performance.now();
-}
-opening();
-
-// 「この髪の、切り方の理由」：番号の理由を選ぶと、その理由の線だけが写真の上に描かれる
+// ---------------------------------------------------------------- 01 なぞって、切ってみる
+const cutFig = document.querySelector<HTMLElement>('[data-cut]');
+const strand = ink.items.find((i) => i.el.closest('[data-cut]') && i.kind === 'hair-quiet');
+const tipIt = ink.items.find((i) => i.el.closest('[data-cut]') && i.kind === 'hair-tip');
+const flipIt = ink.items.find((i) => i.el.closest('[data-cut]') && i.kind === 'hair-flip');
+const cutMiki = ink.items.find((i) => i.el.classList.contains('cut__miki'));
+const cutMsg = document.querySelector<HTMLElement>('[data-cut-msg]');
 const why = document.getElementById('why');
 const groups = [1, 2, 3].map((k) => ink.items.find((i) => i.kind === `hair-${k}`));
 groups.forEach((g) => { if (g) { g.prog = 0; g.tone = 1; } });
+let cutDone = false;
 function showWhy(k: number | null) {
-  if (!chart || !quiet) return;
-  if (chart.alpha > 0) gsap.to(chart, { alpha: 0, duration: 0.3, onUpdate: dirty, overwrite: true });
-  gsap.to(quiet, { alpha: k ? 0.2 : 1, duration: 0.35, onUpdate: dirty, overwrite: true });
+  if (strand) gsap.to(strand, { alpha: k ? 0.25 : 1, duration: 0.35, onUpdate: dirty, overwrite: 'auto' });
   groups.forEach((g, i) => {
     if (!g) return;
-    if (i + 1 === k) { g.prog = 0; g.alpha = 1; draw(g, 1, 0.55); }
-    else draw(g, 0, 0.2);
+    if (i + 1 === k) { g.prog = 0; g.alpha = 1; draw(g, 1, 0.55); } else draw(g, 0, 0.2);
   });
   why?.querySelectorAll<HTMLButtonElement>('[data-why]').forEach((b) => {
     const on = +b.dataset.why! === k;
@@ -185,104 +150,153 @@ function showWhy(k: number | null) {
     if (on) why.querySelector('.why__p')!.textContent = b.dataset.t ?? '';
   });
 }
-function openWhy(open: boolean) {
-  if (!why) return;
-  why.hidden = !open;
-  seeBtn?.setAttribute('aria-expanded', String(open));
-  d.classList.toggle('why-open', open);
-  showWhy(open ? 1 : null);
-  ScrollTrigger.refresh();
-  dirty();
-}
-seeBtn?.addEventListener('click', () => openWhy(!!why?.hidden));
 why?.querySelectorAll<HTMLButtonElement>('[data-why]').forEach((b) => b.addEventListener('click', () => showWhy(+b.dataset.why!)));
-why?.querySelector('[data-why-close]')?.addEventListener('click', () => { openWhy(false); seeBtn?.focus(); });
+if (cutFig && strand && tipIt && flipIt) {
+  [strand, tipIt, flipIt].forEach((i) => { i.tone = i === flipIt ? 0 : 1; i.prog = motion ? 0 : 1; });
+  const strandEnd = strand.pd.span[0]![1];
+  const say = (t: string) => { if (cutMsg) cutMsg.textContent = t; };
+  // 見えてきたら：毛束が落ちて、肩で外へはねる（ここまでが「問題」）
+  const showProblem = () => {
+    if (!motion) { strand.prog = strandEnd; dirty(); return; }
+    gsap.timeline({ onUpdate: dirty })
+      .to(strand, { prog: strandEnd, duration: 0.9, ease: 'power1.in' })
+      .to(tipIt, { prog: 1, duration: 0.2, ease: 'none' })
+      .to(flipIt, { prog: 1, duration: 0.5, ease: 'power2.out' })
+      .call(() => cutFig.classList.add('is-ready'));
+  };
+  if (motion) ScrollTrigger.create({ trigger: cutFig, start: 'top 70%', once: true, onEnter: showProblem });
+  else { showProblem(); tipIt.prog = 1; flipIt.prog = 1; cutFig.classList.add('is-ready'); }
+  const doCut = (good: boolean) => {
+    if (cutDone) return;
+    if (!good) {
+      say('そこだと切りすぎ。もう少し下を。');
+      ink.setPose(cutMiki, 'oops');
+      setTimeout(() => !cutDone && ink.setPose(cutMiki, 'ruler'), 1400);
+      return;
+    }
+    cutDone = true;
+    cutFig.classList.add('is-cut');
+    const tl = gsap.timeline({ onUpdate: dirty });
+    tl.to(strand, { prog: strand.pd.span[1]![1], duration: 0.3 })
+      .to([tipIt, flipIt], { alpha: 0, dy: 60, duration: 0.8, ease: 'power2.in' }, '+=0.15')
+      .to(strand, { prog: 1, duration: 0.5 });
+    if (!motion) { strand.prog = 1; tipIt.alpha = 0; flipIt.alpha = 0; }
+    say('だから、少し手前で切る。');
+    ink.setPose(cutMiki, 'cheerSay');
+    setTimeout(() => ink.setPose(cutMiki, 'ruler'), 2600);
+  };
+  document.querySelector('[data-cut-btn]')?.addEventListener('click', () => doCut(true));
+  // なぞる：指・マウスの線を描き、毛先（切る印の前後）を横切ったら切れる
+  let path: { x: number; y: number }[] = [];
+  const seg = (a: { x: number; y: number }, b: { x: number; y: number }, c: [number, number], dd: [number, number]) => {
+    const o = (p: { x: number; y: number }, q: { x: number; y: number }, r: { x: number; y: number }) => Math.sign((q.x - p.x) * (r.y - p.y) - (q.y - p.y) * (r.x - p.x));
+    const C = { x: c[0], y: c[1] };
+    const D = { x: dd[0], y: dd[1] };
+    return o(a, b, C) !== o(a, b, D) && o(C, D, a) !== o(C, D, b);
+  };
+  const strandPts = (it: Item, k: number) => {
+    const pl = ink.place(it);
+    if (!pl) return [] as [number, number][];
+    const s2 = pl.pd.s[k]!;
+    const out: [number, number][] = [];
+    for (let i = 0; i < s2.x.length; i += 2) out.push([pl.o.ox + s2.x[i]! * pl.o.sc, pl.o.oy + s2.y[i]! * pl.o.sc]);
+    return out;
+  };
+  const test = () => {
+    if (path.length < 2 || cutDone || !cutFig.classList.contains('is-ready')) return;
+    const tip = [...strandPts(strand, 0).slice(-6), ...strandPts(tipIt, 0)];
+    const upper = strandPts(strand, 0).slice(0, -6);
+    for (let i = 1; i < path.length; i++) {
+      for (let j = 1; j < tip.length; j++) if (seg(path[i - 1]!, path[i]!, tip[j - 1]!, tip[j]!)) return doCut(true);
+      for (let j = 1; j < upper.length; j++) if (seg(path[i - 1]!, path[i]!, upper[j - 1]!, upper[j]!)) { path = []; return doCut(false); }
+    }
+  };
+  cutFig.addEventListener('pointerdown', (e) => { path = [{ x: e.clientX, y: e.clientY }]; });
+  cutFig.addEventListener('pointermove', (e) => {
+    if (!path.length) return;
+    path.push({ x: e.clientX, y: e.clientY });
+    ink.pen(e.clientX, e.clientY);
+    test();
+  });
+  addEventListener('pointerup', () => { path = []; });
+  cutFig.addEventListener('pointercancel', () => { path = []; });
+}
+
+// ---------------------------------------------------------------- 写真の陰から幹がのぞく
+for (const it of ink.items.filter((i) => i.el.dataset.inkOn === 'peek')) {
+  const h = () => it.el.getBoundingClientRect().height;
+  it.prog = 1;
+  it.dy = motion ? h() + 10 : h() * 0.3;
+  if (!motion) continue;
+  ScrollTrigger.create({
+    trigger: it.el.parentElement!, start: 'top 75%', once: true,
+    onEnter: () => {
+      gsap.timeline({ onUpdate: dirty, repeat: -1, repeatDelay: 2.2 })
+        .to(it, { dy: h() * 0.58, duration: 0.5, ease: 'power2.out', delay: 0.3 })
+        .to(it, { dy: h() * 0.3, duration: 0.5, ease: 'back.out(2)', delay: 0.6 })
+        .to(it, { dy: h() * 0.3, duration: 1.6 })
+        .to(it, { dy: h() + 10, duration: 0.4, ease: 'power2.in' });
+    },
+  });
+}
+
+// ---------------------------------------------------------------- スタッフ：幹が写真の下を歩いていく（スクロールに合わせて）
+const walker = ink.items.find((i) => i.el.dataset.inkOn === 'walk');
+if (walker) {
+  walker.prog = 1;
+  const box = walker.el.parentElement!;
+  if (motion) {
+    gsap.fromTo(walker, { dx: 0 }, { dx: () => box.getBoundingClientRect().width - walker.el.getBoundingClientRect().width, ease: 'none', onUpdate: dirty, scrollTrigger: { trigger: box, start: 'top bottom', end: 'bottom top', scrub: 0.6, invalidateOnRefresh: true } });
+  } else walker.dx = 40;
+}
+
+// ---------------------------------------------------------------- サロン：地図の道を幹が歩く（7 秒で一巡、着いたら跳ねる）
+const routeW = ink.items.find((i) => i.el.dataset.inkOn === 'route-walk');
+if (routeW) {
+  routeW.prog = 1;
+  const map = routeW.el.parentElement!;
+  import('./ink/drawings').then((D) => {
+    const red = D.route.s.find((x) => x.c === 'red' && x.dash)!;
+    const pts = red.p;
+    const pos = (t: number) => {
+      const f = t * (pts.length - 1);
+      const i = Math.min(pts.length - 2, Math.floor(f));
+      const k = f - i;
+      return [pts[i]![0] + (pts[i + 1]![0] - pts[i]![0]) * k, pts[i]![1] + (pts[i + 1]![1] - pts[i]![1]) * k] as const;
+    };
+    const place = (t: number) => {
+      const r = map.getBoundingClientRect();
+      const e = routeW.el.getBoundingClientRect();
+      const [x, y] = pos(t);
+      const sx = r.width / 400;
+      routeW.dx = x * sx - e.width / 2 - (e.left - r.left);
+      routeW.dy = y * sx - e.height - (e.top - r.top) + 4;
+    };
+    if (!motion) { place(1); ink.setPose(routeW, 'cheer'); dirty(); return; }
+    const st = { t: 0 };
+    gsap.timeline({ repeat: -1, onUpdate: () => { place(st.t); dirty(); } })
+      .call(() => ink.setPose(routeW, 'walk'))
+      .to(st, { t: 1, duration: 7, ease: 'none' })
+      .call(() => ink.setPose(routeW, 'cheer'))
+      .to(st, { t: 1, duration: 2 });
+  });
+}
 
 // ---------------------------------------------------------------- 映像の帯：スクロールで映像がわずかに寄る
 if (motion) {
-  document.querySelectorAll<HTMLElement>('.tl__film video, .sl__ph video').forEach((v) => {
+  document.querySelectorAll<HTMLElement>('.sl__ph video').forEach((v) => {
     gsap.fromTo(v, { scale: 1.1 }, { scale: 1, ease: 'none', scrollTrigger: { trigger: v.closest('figure'), start: 'top bottom', end: 'bottom top', scrub: true } });
   });
 }
 
-// ---------------------------------------------------------------- 髪型：髪型で選ぶ（赤ペンの丸＝いま選んでいる髪型）
-const wk = document.querySelector<HTMLElement>('[data-wk]');
-if (wk) {
-  const chips = [...wk.querySelectorAll<HTMLButtonElement>('[data-style-chip]')];
-  const items = [...wk.querySelectorAll<HTMLElement>('[data-style]')];
-  const max = () => (isPC() ? 6 : 4);
-  const more = wk.querySelector<HTMLAnchorElement>('[data-wk-more]');
-  const pick = (id: string, anim = true) => {
-    chips.forEach((c) => {
-      const on = c.dataset.styleChip === id;
-      c.setAttribute('aria-pressed', String(on));
-      const ring = ink.get(c.querySelector('[data-ink]'));
-      if (ring) draw(ring, on ? 1 : 0, on ? 0.6 : 0.2);
-    });
-    let n = 0;
-    items.forEach((li) => {
-      const show = (id === 'all' || li.dataset.style === id) && n < max();
-      if (show) n++;
-      li.hidden = !show;
-      if (show && anim && motion) gsap.fromTo(li, { opacity: 0, x: 18 }, { opacity: 1, x: 0, duration: 0.5, delay: n * 0.05, ease: 'power2.out' });
-    });
-    const chip = chips.find((c) => c.dataset.styleChip === id);
-    if (more && chip) {
-      more.href = id === 'all' ? '/works' : `/works#s-${id}`;
-      more.querySelector('span')!.textContent = id === 'all' ? `すべての髪型（${chip.dataset.n}件）` : `${chip.dataset.ja}をすべて見る（${chip.dataset.n}件）`;
-    }
-    ScrollTrigger.refresh();
-    dirty();
-  };
-  chips.forEach((c) => c.addEventListener('click', () => { pick(c.dataset.styleChip!); try { sessionStorage.setItem('e7-style', c.dataset.styleChip!); } catch {} }));
-  let st = 'all';
-  try { st = sessionStorage.getItem('e7-style') || 'all'; } catch {}
-  pick(chips.some((c) => c.dataset.styleChip === st) ? st : 'all', false);
-  ScrollTrigger.create({ trigger: wk, start: 'top 80%', once: true, onEnter: () => pick(chips.find((c) => c.getAttribute('aria-pressed') === 'true')?.dataset.styleChip ?? 'all', false) });
-}
-
-// ---------------------------------------------------------------- スタッフ：写真は少し遅れてついてくる（PC）
+// ---------------------------------------------------------------- 髪型のコラージュ・スタッフ：列ごとに違う速さ（PC）
 if (motion && isPC()) {
-  document.querySelectorAll<HTMLElement>('.pp__it').forEach((li, i) => {
-    gsap.fromTo(li, { y: i % 2 ? 90 : 20 }, { y: i % 2 ? -20 : -40, ease: 'none', scrollTrigger: { trigger: li.parentElement, start: 'top bottom', end: 'bottom top', scrub: true } });
+  document.querySelectorAll<HTMLElement>('.col__it, .pp__it').forEach((li, i) => {
+    gsap.fromTo(li, { y: (i % 3) * 40 + 20 }, { y: (i % 3) * -30, ease: 'none', scrollTrigger: { trigger: li.parentElement, start: 'top bottom', end: 'bottom top', scrub: true } });
   });
 }
 
-// ---------------------------------------------------------------- このページの目次（PC・左端）：手描きの線がいまの位置まで伸び、いまの章を赤ペンで囲む
-const idx = document.querySelector<HTMLElement>('[data-idx]');
-if (idx) {
-  const line = ink.get(idx.querySelector('.idx__line'));
-  const links = [...idx.querySelectorAll<HTMLAnchorElement>('a')];
-  const rings = links.map((a) => ink.get(a.querySelector('[data-ink]')));
-  const secs = links.map((a) => document.querySelector<HTMLElement>(a.hash));
-  let cur = -2;
-  const upd = () => {
-    const y = scrollY + innerHeight * 0.45;
-    let k = -1;
-    secs.forEach((s, i) => { if (s && s.offsetTop <= y) k = i; });
-    const on = scrollY > innerHeight * 0.6;
-    idx.classList.toggle('is-on', on);
-    const al = on ? 1 : 0;
-    if (line) line.alpha += (al - line.alpha) * 0.15;
-    rings.forEach((r) => r && (r.alpha = line?.alpha ?? al));
-    if (line) {
-      const first = secs[0]?.offsetTop ?? 0;
-      const last = secs[secs.length - 1]?.offsetTop ?? 1;
-      const p = Math.max(0.02, Math.min(1, (y - first) / Math.max(1, last - first)));
-      line.prog = motion ? line.prog + (p - line.prog) * 0.2 : p;
-    }
-    if (k !== cur) {
-      if (rings[cur]) draw(rings[cur], 0, 0.2);
-      cur = k;
-      if (rings[cur]) draw(rings[cur], 1, 0.5);
-      links.forEach((a, i) => a.toggleAttribute('aria-current', i === k));
-    }
-    dirty();
-  };
-  gsap.ticker.add(upd);
-  links.forEach((a) => a.addEventListener('click', (e) => { const t = document.querySelector<HTMLElement>(a.hash); if (t && lenis) { e.preventDefault(); lenis.scrollTo(t, { offset: -80 }); } }));
-}
-
+// ---------------------------------------------------------------- 縦の目次（PC）：いまのページを赤ペンで囲む
 // ---------------------------------------------------------------- カーソル（PC）：ペン先と手書きのラベル、通った跡
 if (fine) {
   d.classList.add('fine');

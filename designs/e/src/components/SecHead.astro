@@ -1,0 +1,11 @@
+---
+/** 章の見出し：手書きの番号（赤ペンの丸）→ 小見出し → 書かれる見出し → 下線 */
+interface Props { n: string; k: string; title: string; id: string; seed?: number; lead?: string }
+const { n, k, title, id, seed = 0, lead } = Astro.props;
+---
+<header class="sec-h">
+  <p class="sec-n hand" aria-hidden="true">{n}<i data-ink="circle" data-ink-on="view" data-ink-tone="red" data-ink-seed={seed} data-ink-box="-0.35 -0.2 1.7 1.4" data-ink-lw="0.9"></i></p>
+  <p class="sec-k">{k}</p>
+  <h2 id={id}>{title}<i data-ink="underline" data-ink-on="view" data-ink-box="-0.03 0.86 1.06 0.3" data-ink-seed={seed}></i></h2>
+  {lead && <p class="sec-p">{lead}</p>}
+</header>

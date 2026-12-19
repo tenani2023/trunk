@@ -9,8 +9,15 @@
 import { prepDrawing, drawDrawing, prep, drawStroke, writeText, PEN, type PrepDrawing, type Drawing, type Prep, type Pt, type DrawOpts } from './stroke';
 
 /** 揺らさない線（枠・下線・囲み）：UI は静かに */
-const STILL = new Set(['frame', 'underline', 'circle', 'logo']);
+const STILL = new Set(['logo']);
+const PAPER = '#fbf8f2';
+const poseCache = new Map<string, PrepDrawing[]>();
+export const posePD = (name: string) => {
+  if (!poseCache.has(name)) poseCache.set(name, (MIKI[name] ?? MIKI.idle!).f.map((p) => prepDrawing(miki2(p))));
+  return poseCache.get(name)!;
+};
 import * as D from './drawings';
+import { miki2, MIKI } from './character';
 
 export const INK = '#2b2722';
 export const CHALK = '#fffaf1';
@@ -52,6 +59,9 @@ export interface Item {
   cover: number;
   pos: [number, number];
   inHd: boolean;
+  /** 紙の色で塗る（キャラクター） */
+  fill: string | null;
+  pose: string;
 }
 
 const named: Record<string, () => Drawing> = {
@@ -151,7 +161,7 @@ class Layer {
     const im = c.createImageData(96, 96);
     for (let i = 0; i < im.data.length; i += 4) {
       const v = Math.random();
-      im.data[i + 3] = v > 0.82 ? 150 : v > 0.6 ? 60 : 0;
+      im.data[i + 3] = v > 0.9 ? 120 : v > 0.75 ? 40 : 0;
     }
     c.putImageData(im, 0, 0);
     this.grain = this.ctx.createPattern(g, 'repeat');
@@ -183,7 +193,11 @@ class Layer {
       const [ax, ay, bx, by] = (el.dataset.inkArrow ?? '0 0 1 1').split(/\s+/).map(Number) as [number, number, number, number];
       dyn = (w, h) => ({ w, h, s: D.arrow(ax * w, ay * h, bx * w, by * h, +(el.dataset.inkBend ?? 0.18)) });
     }
-    if (frameSets[kind]) {
+    if (kind === 'miki') {
+      const pose = el.dataset.inkPose ?? 'idle';
+      frames = posePD(pose);
+      pd = frames[0]!;
+    } else if (frameSets[kind]) {
       frames = frameSets[kind]!().map((d) => prepDrawing(d));
       pd = frames[0]!;
     } else if (dyn) {
@@ -205,7 +219,7 @@ class Layer {
       kind,
       pd,
       frames,
-      fps: +(el.dataset.inkFps ?? 3),
+      fps: +(el.dataset.inkFps ?? (kind === 'miki' ? (MIKI[el.dataset.inkPose ?? 'idle'] ?? MIKI.idle!).fps : 3)),
       prog: this.motion ? 0 : 1,
       tone: tone === 'chalk' ? 1 : 0,
       red: tone === 'red',
@@ -222,9 +236,21 @@ class Layer {
       dynKey: '',
       hidden: false,
       inHd: !!el.closest('.hd'),
+      fill: kind === 'miki' ? PAPER : null,
+      pose: el.dataset.inkPose ?? 'idle',
       cover: +(el.dataset.inkCover ?? 0),
       pos: (el.dataset.inkPos ?? '50 50').split(/\s+/).map((v) => +v / 100) as [number, number],
     };
+  }
+
+  /** キャラクターの動きを差しかえる */
+  setPose(it: Item | undefined, name: string) {
+    if (!it || it.pose === name) return;
+    it.pose = name;
+    it.frames = posePD(name);
+    it.pd = it.frames[0]!;
+    it.fps = (MIKI[name] ?? MIKI.idle!).fps;
+    this.dirty = true;
   }
 
   get(el: Element | null) {
@@ -340,7 +366,8 @@ class Layer {
         ctx.clip();
       }
       ctx.globalAlpha = it.alpha;
-      if (STILL.has(it.kind) || (it.prog >= 1 && it.tone < 0.5 && !it.kind.startsWith('miki'))) o.boil = -1;
+      if (STILL.has(it.kind)) o.boil = -1;
+      PEN.fill = it.fill;
       if (it.tone > 0.5) {
         // チョークの線には薄い縁（明るい映像の上でも読めるように）
         ctx.fillStyle = `rgba(43,36,28,${0.34 * it.tone})`;
@@ -350,6 +377,7 @@ class Layer {
       }
       ctx.fillStyle = it.red ? RED : it.tone <= 0 ? INK : it.tone >= 1 ? CHALK : mix(INK, CHALK, it.tone);
       drawDrawing(ctx, pd, o, HAND);
+      PEN.fill = null;
       ctx.restore();
     }
     for (const f of this.overlays) f(ctx, boil);
@@ -365,7 +393,7 @@ class Layer {
     // 鉛筆の粒子：線を少しだけ削る
     if (this.grain) {
       ctx.globalCompositeOperation = 'destination-out';
-      ctx.globalAlpha = 0.5;
+      ctx.globalAlpha = 0.3;
       ctx.save();
       ctx.translate((this.boil % 3) * 31, (this.boil % 3) * 17);
       ctx.fillStyle = this.grain;

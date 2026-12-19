@@ -1,7 +1,7 @@
 ---
 import Base from '~/layouts/Base.astro';
 import PageHead from '~/components/PageHead.astro';
-import { hours, contact, reserveChannels } from '@/data/site';
+import { hours, reserveChannels } from '@/data/site';
 import { staff, getStaff } from '@/data/staff';
 import { getWorks, workPrice, formatYen } from '@/lib/works';
 import { getHairstyle, getConcern, concerns } from '@/data/works';
@@ -18,7 +18,7 @@ const steps = [
 ];
 ---
 <Base page="reserve" title="予約・来店前の相談メモ" description="美容室 TRUNK の予約方法と、来店前の相談メモ。">
-  <PageHead k="予約・来店前の相談メモ" title="予約" lead="上は予約の方法、下は来店前に書いておける相談メモです。メモはこの端末の中だけに残り、お店には送信されません。" art="miki-wave" />
+  <PageHead k="予約・来店前の相談メモ" title="予約" lead="上は予約の方法、下は来店前に書いておける相談メモです。メモはこの端末の中だけに残り、お店には送信されません。" art="card" />
   <section class="memo-w" data-memo data-works={worksJson} data-concerns={JSON.stringify(concerns.map((c) => [c.id, c.short]))} hidden aria-labelledby="memo-h">
     <h2 id="memo-h">来店前の相談メモ</h2>
     <dl class="facts" data-memo-facts></dl>
@@ -39,7 +39,7 @@ const steps = [
   </ol>
   <dl class="info">
     <div><dt>定休日</dt><dd>{hours.closed.value}</dd></div>
-    <div><dt>電話</dt><dd>{contact.phoneDisplay.value}</dd></div>
+    <div><dt>電話</dt><dd>公開時に掲載します</dd></div>
   </dl>
 </Base>
 

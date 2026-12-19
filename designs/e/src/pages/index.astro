@@ -1,139 +1,115 @@
 ---
 import Base from '~/layouts/Base.astro';
+import SecHead from '~/components/SecHead.astro';
 import { Image } from 'astro:assets';
-import { brand, reserveHref, hours, location, area } from '@/data/site';
+import { brand, reserveHref, hours, area } from '@/data/site';
 import { staff } from '@/data/staff';
 import { staffPhoto } from '@/data/r5';
 import { mediaR5ByKey } from '@/data/media-r5';
 import { featuredMenu, formatPrice } from '@/data/menu';
-import { SAMPLE_LABEL, getConcern } from '@/data/works';
-import { getWorks } from '@/lib/works';
-import Card from '~/components/Card.astro';
+import { SAMPLE_LABEL } from '@/data/works';
 import { cards, articles, styleGroups } from '~/lib/data';
+import flipPc from '~/assets/video/flip-pc.mp4';
+import flipSp from '~/assets/video/flip-sp.mp4';
 import beamsPc from '~/assets/video/beams-pc.mp4';
 import beamsSp from '~/assets/video/beams-sp.mp4';
-import shearsPc from '~/assets/video/shears-pc.mp4';
-import shearsSp from '~/assets/video/shears-sp.mp4';
+import flipPcPoster from '~/assets/poster/flip-pc.jpg';
+import flipSpPoster from '~/assets/poster/flip-sp.jpg';
 import beamsPcPoster from '~/assets/poster/beams-pc.jpg';
 import beamsSpPoster from '~/assets/poster/beams-sp.jpg';
-import shearsPcPoster from '~/assets/poster/shears-pc.jpg';
-import shearsSpPoster from '~/assets/poster/shears-sp.jpg';
 
 const back = mediaR5ByKey['hero-back-long']!;
 const all = await cards();
 const groups = await styleGroups();
-const featW = (await getWorks()).find((w) => w.data.hairstyle === 'bob') ?? (await getWorks())[0];
-const feat = featW ? all.find((c) => c.id === featW.id) : undefined;
-const featNotes = featW ? featW.data.concerns.map((x) => getConcern(x).short) : [];
-const featJudgment = featW?.data.judgment ?? '';
+// 髪型ごとに一枚ずつ（コラージュ）
+const picks = groups.map((g) => g.items[0]!).slice(0, 6);
 const cols = (await articles()).slice(0, 3);
 const tools = ['scissors', 'comb', 'leaf', 'chair'];
 ---
 <Base page="top">
+  <!-- ヒーロー：髪をふり上げる映像。下のふちに立つ「幹」が風にあおられ、ぼさぼさになった頭をハサミで切りそろえる -->
   <section class="hero" aria-labelledby="hero-h">
-    <div class="hero__left">
-    <figure class="hero__chart" data-chart>
-      <Image class="hero__img" src={back.src} alt={back.alt} widths={[420, 640, 900, 1200]} sizes="(min-width: 900px) 44vw, 92vw" format="webp" quality={80} loading="eager" fetchpriority="high" style="object-position:50% 75%" />
-      <i class="hero__ink" data-ink="hair" data-ink-on="chart" data-ink-cover="0.8" data-ink-pos="50 75" data-ink-clip=".hero__chart"></i>
-      {[1, 2, 3].map((k) => <i class="hero__ink" data-ink={`hair-${k}`} data-ink-on="why" data-ink-tone="chalk" data-ink-cover="0.8" data-ink-pos="50 75" data-ink-clip=".hero__chart"></i>)}
-      <i class="hero__ink" data-ink="hair-tip" data-ink-on="flip" data-ink-tone="chalk" data-ink-lw="1.3" data-ink-cover="0.8" data-ink-pos="50 75" data-ink-clip=".hero__chart"></i>
-      <i class="hero__ink" data-ink="hair-flip" data-ink-on="flip" data-ink-lw="1.3" data-ink-cover="0.8" data-ink-pos="50 75" data-ink-clip=".hero__chart"></i>
-      <i class="hero__ink" data-ink="hair-quiet" data-ink-on="quiet" data-ink-tone="chalk" data-ink-lw="1.3" data-ink-cover="0.8" data-ink-pos="50 75" data-ink-clip=".hero__chart"></i>
-      <figcaption class="cap">イメージ写真</figcaption>
-      <button class="hero__see" type="button" aria-expanded="false" aria-controls="why">この髪の、切り方の理由</button>
+    <figure class="hero__film" data-film data-hero-film>
+      <video class="hero__v" muted playsinline loop preload="none" poster={flipSpPoster.src} data-pc={flipPc} data-sp={flipSp} data-poster-pc={flipPcPoster.src} data-poster-sp={flipSpPoster.src} aria-hidden="true"></video>
+      <picture class="hero__poster">
+        <source media="(min-width: 900px)" srcset={flipPcPoster.src} />
+        <img src={flipSpPoster.src} alt="暗い背景で、長い髪を大きくふり上げる後ろ姿（イメージ映像）" width="480" height="720" fetchpriority="high" />
+      </picture>
+      <i class="hero__frame" data-ink="frame" data-ink-on="view" data-ink-lw="1.05"></i>
+      <i class="hero__wind" data-ink="flow" data-ink-on="manual" data-ink-tone="chalk" data-ink-clip=".hero__film" data-ink-lines="0.05,0.5 0.25,0.3 0.5,0.22|0.08,0.66 0.3,0.5 0.52,0.44|0.62,0.2 0.8,0.12 0.98,0.18"></i>
+      <i class="hero__miki" data-ink="miki" data-ink-pose="hero" data-ink-on="view" data-ink-align="bottom"></i>
+      <figcaption class="cap">イメージ映像</figcaption>
     </figure>
-    <p class="hero__say" aria-live="polite"><span class="hero__say1">肩に当たる毛先は、外へはねる。</span><span class="hero__say2">だから、少し手前で切る。</span></p>
-    <div class="why" id="why" hidden>
-      <div class="why__tabs" role="tablist" aria-label="切り方の理由">
-        <button type="button" role="tab" data-why="1" aria-selected="false" data-t="右から左へ落ちる流れを生かし、分け目を無理に変えません。"><b>1</b>流れを見る</button>
-        <button type="button" role="tab" data-why="2" aria-selected="false" data-t="表面の長さを残して、広がりを抑える重さをつくります。"><b>2</b>厚みを残す</button>
-        <button type="button" role="tab" data-why="3" aria-selected="false" data-t="肩に当たる手前で長さを決め、外にはねにくくします（この写真なら約2cm）。"><b>3</b>長さを決める</button>
-      </div>
-      <p class="why__p" role="tabpanel" aria-live="polite"></p>
-      <button type="button" class="why__x" data-why-close aria-label="理由を閉じる">閉じる ×</button>
-    </div>
-    </div>
     <div class="hero__copy">
-      <p class="hero__k">{area.city}の{brand.kind} TRUNK</p>
+      <p class="hero__k">{area.pref}{area.city}の{brand.kind} TRUNK</p>
       <h1 class="hero__h" id="hero-h"><span>髪の流れから、</span><span>似合う形へ。</span></h1>
       <p class="hero__lead">{brand.lead}</p>
       <p class="hero__go"><a class="btn btn--fill" href="/works" data-cursor="見る" data-magnetic>髪型を見る</a><a href={reserveHref} data-r5="reserve" data-cursor="予約">予約について</a></p>
     </div>
-    <p class="hero__scroll" aria-hidden="true"><span>scroll</span><i data-ink="arrow" data-ink-on="view" data-ink-arrow="0.5 0 0.5 1" data-ink-bend="0.12" data-ink-lw="0.8"></i></p>
   </section>
 
-  <section class="st" id="st" aria-labelledby="st-h">
-    <header class="sec-h">
-      <p class="sec-k"><span>01</span>カットの考え方</p>
-      <h2 id="st-h">見て、描いて、切る。<i data-ink="underline" data-ink-on="view" data-ink-box="-0.03 0.86 1.06 0.3" data-ink-seed="1"></i></h2>
-      <p class="sec-p">{brand.concept[0]}</p>
-    </header>
-    <div class="st__grid">
-      <figure class="tl__film" data-film>
-        <video class="tl__v" muted playsinline loop preload="none" poster={shearsSpPoster.src} data-pc={shearsPc} data-sp={shearsSp} data-poster-pc={shearsPcPoster.src} data-poster-sp={shearsSpPoster.src} aria-hidden="true"></video>
-        <i class="tl__sc" data-ink="scissors" data-ink-tone="chalk" data-ink-on="view" data-ink-clip=".tl__film" data-ink-lw="1.1"></i>
-        <figcaption class="cap">イメージ映像</figcaption>
+  <!-- 01 切り方の理由：毛先をなぞって切ってみる -->
+  <section class="cut" id="cut" aria-labelledby="cut-h">
+    <SecHead n="01" k="切り方の理由" title="なぞって、切ってみる。" id="cut-h" seed={1} />
+    <div class="cut__grid">
+      <figure class="cut__ph" data-cut>
+        <Image class="cut__img" src={back.src} alt={back.alt} widths={[420, 640, 900]} sizes="(min-width: 900px) 34vw, 92vw" format="webp" quality={78} loading="lazy" style="object-position:50% 75%" />
+        <i class="cut__ink" data-ink="hair-quiet" data-ink-on="cutline" data-ink-tone="chalk" data-ink-lw="1.3" data-ink-cover="0.8" data-ink-pos="50 75" data-ink-clip=".cut__ph"></i>
+        <i class="cut__ink" data-ink="hair-tip" data-ink-on="cutline" data-ink-tone="chalk" data-ink-lw="1.3" data-ink-cover="0.8" data-ink-pos="50 75" data-ink-clip=".cut__ph"></i>
+        <i class="cut__ink" data-ink="hair-flip" data-ink-on="cutline" data-ink-lw="1.3" data-ink-cover="0.8" data-ink-pos="50 75" data-ink-clip=".cut__ph"></i>
+        {[1, 2, 3].map((k) => <i class="cut__ink" data-ink={`hair-${k}`} data-ink-on="why" data-ink-tone="chalk" data-ink-cover="0.8" data-ink-pos="50 75" data-ink-clip=".cut__ph"></i>)}
+        <p class="cut__hint" aria-hidden="true"><span>毛先を、横になぞってみてください</span></p>
+        <i class="cut__miki" data-ink="miki" data-ink-pose="ruler" data-ink-on="view" data-ink-align="bottom"></i>
+        <figcaption class="cap">イメージ写真</figcaption>
       </figure>
-      <ol class="st__list">
-        {[
-          { d: 'm-flow', t: '見る', p: '髪の流れ、つむじ、生えぐせ。まず、髪がどちらへ落ちたいかを見ます。' },
-          { d: 'm-sect', t: '描く', p: '重さを残す場所と、軽くする場所。切る前に、形を線で確かめます。' },
-          { d: 'm-cut', t: '切る', p: '最後の長さは、乾かしたときの形と、毎朝の手間で決めます。' },
-        ].map((x, i) => (
-          <li class="st__it">
-            <i class="st__d" data-ink={x.d} data-ink-on="view" data-ink-lw="0.95"></i>
-            <p class="st__t"><span class="hand">{i + 1}.</span>{x.t}</p>
-            <p class="st__p">{x.p}</p>
-          </li>
-        ))}
-      </ol>
+      <div class="cut__txt">
+        <p class="cut__say" aria-live="polite"><span data-cut-msg>肩に当たる毛先は、外へはねる。</span></p>
+        <p class="cut__alt"><button type="button" class="cut__btn" data-cut-btn>なぞらずに、ここで切る</button></p>
+        <p class="cut__p">{brand.concept[0]}</p>
+        <div class="why" id="why">
+          <div class="why__tabs" role="tablist" aria-label="切り方の理由">
+            <button type="button" role="tab" data-why="1" aria-selected="false" data-t="右から左へ落ちる流れを生かし、分け目を無理に変えません。"><b>1</b>流れを見る</button>
+            <button type="button" role="tab" data-why="2" aria-selected="false" data-t="表面の長さを残して、広がりを抑える重さをつくります。"><b>2</b>厚みを残す</button>
+            <button type="button" role="tab" data-why="3" aria-selected="false" data-t="肩に当たる手前で長さを決め、外にはねにくくします（この写真なら約2cm）。"><b>3</b>長さを決める</button>
+          </div>
+          <p class="why__p" role="tabpanel" aria-live="polite">番号を押すと、その理由の線だけが写真に描かれます。</p>
+        </div>
+      </div>
     </div>
   </section>
 
-  <section class="wk" id="wk" aria-labelledby="wk-h" data-wk>
-    <header class="sec-h">
-      <p class="sec-k"><span>02</span>髪型から選ぶ</p>
-      <h2 id="wk-h">髪型<i data-ink="underline" data-ink-on="view" data-ink-box="-0.05 0.86 1.1 0.3"></i></h2>
-      <p class="sec-p">写真 → 髪型 → 担当 → 料金。気になる一枚から、そのまま予約の相談へ。</p>
-    </header>
-    {feat && (
-      <article class="ft-w">
-        <a class="ft-w__ph" href={feat.href} data-r5="work-link" data-vt data-cursor="見る">
-          <Image data-vt-img src={feat.img.src} alt={feat.img.alt} widths={[420, 640, 900]} sizes="(min-width: 900px) 34vw, 92vw" format="webp" quality={76} loading="lazy" style={feat.img.focus ? `object-position:${feat.img.focus}` : undefined} />
-          {feat.sample && <span class="cap">{SAMPLE_LABEL}</span>}
-        </a>
-        <div class="ft-w__b">
-          <p class="ft-w__k">いちばん新しい{feat.styleJa}の見立て</p>
-          <h3><a href={feat.href} data-cursor="見る">{feat.title}</a></h3>
-          <div class="ft-w__chart" aria-hidden="true"><i data-ink="style-chart" data-ink-style={feat.style} data-ink-notes={featNotes.join('|')} data-ink-on="view"></i></div>
-          <p class="ft-w__j"><span class="hand red">切るときの判断（担当 {feat.staffName ?? '—'}）</span>{featJudgment}</p>
-          <p class="ft-w__m"><span>担当 {feat.staffName ?? '—'}</span><b>{feat.price}</b></p>
-          <p class="ft-w__go"><a class="btn btn--fill" href={`/reserve?work=${feat.id}`} data-r5="reserve" data-cursor="相談">この髪型で相談する</a><small>相談メモを作れます（送信されません）</small></p>
-        </div>
-      </article>
-    )}
-    <div class="wk__chips" role="group" aria-label="髪型で絞る">
-      <button type="button" data-style-chip="all" data-ja="すべて" data-n={all.length} aria-pressed="true">すべて<small>{all.length}</small><i data-ink="circle" data-ink-on="manual" data-ink-tone="red" data-ink-box="-0.16 -0.18 1.32 1.36" data-ink-lw="0.8"></i></button>
-      {groups.map((g, i) => <button type="button" data-style-chip={g.id} data-ja={g.ja} data-n={g.items.length} aria-pressed="false">{g.ja}<small>{g.items.length}</small><i data-ink="circle" data-ink-on="manual" data-ink-tone="red" data-ink-seed={i + 1} data-ink-box="-0.16 -0.18 1.32 1.36" data-ink-lw="0.8"></i></button>)}
-    </div>
-    <ol class="wk__grid">
-      {all.map((c, i) => (
-        <li data-style={c.style}><Card c={c} i={i} /></li>
+  <!-- 02 髪型：散らばった写真を、手描きの線がつなぐ -->
+  <section class="wk" id="wk" aria-labelledby="wk-h">
+    <SecHead n="02" k="髪型から選ぶ" title="気になる髪型から。" id="wk-h" seed={2} lead="写真 → 髪型 → 担当 → 料金。気になる一枚から、そのまま予約の相談へ。" />
+    <ol class="col">
+      {picks.map((c, i) => (
+        <li class={`col__it col__it--${i}`}>
+          <a href={c.href} data-r5="work-link" data-vt data-cursor="見る" class="col__a">
+            <figure class="col__ph">
+              <Image data-vt-img src={c.img.src} alt={c.img.alt} widths={[280, 420, 640]} sizes="(min-width: 900px) 24vw, 46vw" format="webp" quality={74} loading="lazy" style={c.img.focus ? `object-position:${c.img.focus}` : undefined} />
+            </figure>
+            <p class="col__style"><span class="hand">{c.styleJa}</span><i data-ink="circle" data-ink-on="view" data-ink-tone="red" data-ink-seed={i} data-ink-lw="0.85"></i></p>
+            <p class="col__t">{c.title}</p>
+            <p class="col__m"><span>{c.staffName ?? '—'}</span>{c.price && <b>{c.price}</b>}</p>
+            {c.sample && <p class="col__s">{SAMPLE_LABEL}</p>}
+          </a>
+          {i % 2 === 0 && <i class="col__arrow" data-ink="arrow" data-ink-on="view" data-ink-arrow={i % 4 === 0 ? '0.1 0.1 0.9 0.8' : '0.9 0.1 0.15 0.85'} data-ink-bend="0.3" data-ink-lw="0.8"></i>}
+          {i === 1 && <i class="peek col__peek" data-ink="miki" data-ink-pose="peek" data-ink-on="peek" data-ink-clip="" data-ink-align="top"></i>}
+        </li>
       ))}
     </ol>
-    <p class="more"><a href="/works" data-wk-more data-cursor="見る"><span>すべての髪型（{all.length}件）</span><i data-ink="underline" data-ink-on="hover" data-ink-box="0 0.9 1 0.4"></i></a></p>
+    <p class="col__note hand" aria-hidden="true">写真 → 髪型 → 担当 → 料金</p>
+    <p class="more"><a href="/works" data-cursor="見る"><span>すべての髪型（{all.length}件）</span><i data-ink="underline" data-ink-on="hover" data-ink-box="0 0.9 1 0.4"></i></a></p>
   </section>
 
+  <!-- 03 スタッフ：幹が写真のあいだを歩く -->
   <section class="pp" id="pp" aria-labelledby="pp-h">
-    <header class="sec-h">
-      <p class="sec-k"><span>03</span>4人のスタッフ</p>
-      <h2 id="pp-h">担当から選ぶ<i data-ink="underline" data-ink-on="view" data-ink-box="-0.05 0.86 1.1 0.3" data-ink-seed="3"></i></h2>
-    </header>
+    <SecHead n="03" k={`${staff.length}人のスタッフ`} title="担当から選ぶ。" id="pp-h" seed={3} />
     <ul class="pp__list">
       {staff.map((s, i) => {
         const ph = staffPhoto(s)!;
         return (
-          <li class="pp__it" style={`--i:${i}`}>
+          <li class="pp__it">
             <a href={`/staff/${s.id}`} data-r5="staff-link" data-vt data-cursor="会う" class="pp__a">
               <figure class="pp__ph">
                 <Image data-vt-img src={ph.src} alt={ph.alt} widths={[280, 420, 560]} sizes="(min-width: 900px) 20vw, 42vw" format="webp" quality={74} loading="lazy" style={ph.focus ? `object-position:${ph.focus}` : undefined} />
@@ -148,13 +124,12 @@ const tools = ['scissors', 'comb', 'leaf', 'chair'];
         );
       })}
     </ul>
+    <div class="pp__walk" aria-hidden="true"><i data-ink="miki" data-ink-pose="walk" data-ink-on="walk" data-ink-align="bottom"></i><i class="pp__ground" data-ink="flow" data-ink-on="view" data-ink-lines="0,0.96 0.35,0.92 0.7,0.97 1,0.93" data-ink-lw="0.6"></i></div>
   </section>
 
+  <!-- 04 料金：幹が料金の線にすわる -->
   <section class="pr" id="pr" aria-labelledby="pr-h">
-    <header class="sec-h">
-      <p class="sec-k"><span>04</span>料金の目安（税込）</p>
-      <h2 id="pr-h">料金<i data-ink="underline" data-ink-on="view" data-ink-box="-0.05 0.86 1.1 0.3" data-ink-seed="5"></i></h2>
-    </header>
+    <SecHead n="04" k="料金の目安（税込）" title="料金は、先に。" id="pr-h" seed={4} />
     <ul class="pr__list">
       {featuredMenu.map((m, i) => (
         <li class="pr__it">
@@ -162,6 +137,7 @@ const tools = ['scissors', 'comb', 'leaf', 'chair'];
           <i class="pr__dots" data-ink="flow" data-ink-lines="0,0.5 0.5,0.56 1,0.48" data-ink-on="view" data-ink-lw="0.55"></i>
           <span class="pr__y">{formatPrice(m)}</span>
           {m.minutes && <small class="pr__min">{m.minutes}分ほど</small>}
+          {i === 0 && <i class="pr__miki" data-ink="miki" data-ink-pose="sit-scissors" data-ink-on="view" data-ink-align="bottom"></i>}
         </li>
       ))}
     </ul>
@@ -169,44 +145,44 @@ const tools = ['scissors', 'comb', 'leaf', 'chair'];
     <p class="more"><a href="/menu" data-cursor="見る">メニューと料金をすべて見る<i data-ink="underline" data-ink-on="hover" data-ink-box="0 0.9 1 0.4"></i></a></p>
   </section>
 
+  <!-- 05 コラム：幹がノートを読む -->
   <section class="jn" id="jn" aria-labelledby="jn-h">
-    <header class="sec-h">
-      <p class="sec-k"><span>05</span>髪の相談ノート</p>
-      <h2 id="jn-h">コラム<i data-ink="underline" data-ink-on="view" data-ink-box="-0.05 0.86 1.1 0.3" data-ink-seed="7"></i></h2>
-    </header>
-    <ol class="jn__list">
-      {cols.map((a, i) => (
-        <li>
-          <a href={a.href} data-cursor="読む" class="jn__a">
-            <span class="jn__q hand">Q{i + 1}.</span>
-            <span class="jn__t">{a.title}</span>
-            <span class="jn__m">{a.author}　{a.date}</span>
-            <i data-ink="underline" data-ink-on="hover" data-ink-box="0 0.94 1 0.2" data-ink-seed={i}></i>
-          </a>
-        </li>
-      ))}
-    </ol>
+    <SecHead n="05" k="髪の相談ノート" title="よく聞かれること。" id="jn-h" seed={5} />
+    <div class="jn__wrap">
+      <ol class="jn__list">
+        {cols.map((a, i) => (
+          <li>
+            <a href={a.href} data-cursor="読む" class="jn__a">
+              <span class="jn__q hand">Q{i + 1}.</span>
+              <span class="jn__t">{a.title}</span>
+              <span class="jn__m">{a.author}　{a.date}</span>
+              <i data-ink="underline" data-ink-on="hover" data-ink-box="0 0.94 1 0.2" data-ink-seed={i}></i>
+            </a>
+          </li>
+        ))}
+      </ol>
+      <i class="jn__miki" data-ink="miki" data-ink-pose="read" data-ink-on="view" data-ink-align="bottom"></i>
+    </div>
   </section>
 
+  <!-- 06 サロン：梁の上の幹、地図の道を歩く幹 -->
   <section class="sl" id="sl" aria-labelledby="sl-h">
-    <header class="sec-h">
-      <p class="sec-k"><span>06</span>{area.pref}{area.city}</p>
-      <h2 id="sl-h">サロン<i data-ink="underline" data-ink-on="view" data-ink-box="-0.05 0.86 1.1 0.3" data-ink-seed="9"></i></h2>
-    </header>
+    <SecHead n="06" k={`${area.pref}${area.city}`} title="サロンへの道。" id="sl-h" seed={6} />
     <div class="sl__grid">
       <figure class="sl__ph" data-film>
         <video muted playsinline loop preload="none" poster={beamsSpPoster.src} data-pc={beamsPc} data-sp={beamsSp} data-poster-pc={beamsPcPoster.src} data-poster-sp={beamsSpPoster.src} aria-hidden="true"></video>
         <i class="sl__frame" data-ink="frame" data-ink-on="view" data-ink-lw="0.9" data-ink-seed="4"></i>
+        <i class="sl__miki" data-ink="miki" data-ink-pose="sit-swing" data-ink-on="view" data-ink-align="bottom" data-ink-clip=".sl__ph"></i>
         <figcaption class="cap">空間イメージ（店舗ではありません）</figcaption>
       </figure>
       <div class="sl__map" aria-hidden="true">
         <i data-ink="route" data-ink-on="view"></i>
-        <span class="sl__st hand">{location.access.value.split(' ')[0]}</span>
+        <i class="sl__walker" data-ink="miki" data-ink-pose="walk" data-ink-on="route-walk" data-ink-align="bottom"></i>
+        <span class="sl__st hand">駅</span>
         <span class="sl__me hand">TRUNK</span>
       </div>
       <dl class="sl__info">
-        <div><dt>所在地</dt><dd>{location.address.value}</dd></div>
-        <div><dt>アクセス</dt><dd>{location.access.value}</dd></div>
+        <div><dt>場所</dt><dd>{area.pref}{area.city}（住所・地図は公開時に掲載します）</dd></div>
         <div><dt>平日</dt><dd>{hours.weekdays.value}</dd></div>
         <div><dt>土日祝</dt><dd>{hours.weekends.value}</dd></div>
         <div><dt>定休</dt><dd>{hours.closed.value}</dd></div>

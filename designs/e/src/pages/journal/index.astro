@@ -5,7 +5,7 @@ import { articles } from '~/lib/data';
 const list = await articles();
 ---
 <Base page="journal" title="コラム" description="美容室 TRUNK のスタッフによる、髪の相談ノート。">
-  <PageHead k="髪の相談ノート" title="コラム" lead="よく聞かれることに、スタッフが短く答えます。" art="leaf" />
+  <PageHead k="髪の相談ノート" title="コラム" lead="よく聞かれることに、スタッフが短く答えます。" art="read" />
   <ol class="jn__list">
     {list.map((a, i) => (
       <li>

@@ -5,7 +5,7 @@ import { menu, menuNotes, formatPrice } from '@/data/menu';
 import { reserveHref } from '@/data/site';
 ---
 <Base page="menu" title="メニュー・料金" description="美容室 TRUNK のメニューと料金（税込）。">
-  <PageHead k="すべて税込" title="料金" lead="「〜」の付いた料金は、長さや量で変わります。変わる場合は、施術の前にお伝えします。" art="comb" />
+  <PageHead k="すべて税込" title="料金" lead="「〜」の付いた料金は、長さや量で変わります。変わる場合は、施術の前にお伝えします。" art="sit-scissors" />
   <div class="mcs">
     {menu.map((c) => (
       <section class="mc" id={`m-${c.id}`} aria-labelledby={`mh-${c.id}`}>

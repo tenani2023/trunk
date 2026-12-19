@@ -11,7 +11,7 @@ import '@fontsource/zen-kaku-gothic-new/500.css';
 import '@fontsource/instrument-serif/400.css';
 import '@fontsource/instrument-serif/400-italic.css';
 import '~/styles/global.css';
-import { brand, reserveHref, hours, location, contact } from '@/data/site';
+import { brand, reserveHref, hours, area } from '@/data/site';
 import { staff } from '@/data/staff';
 
 interface Props { title?: string; description?: string; page?: string }
@@ -67,6 +67,13 @@ const nav = [
       <a class="hd__menu" href="#site-index" data-r5="menu-open" aria-controls="menu" aria-expanded="false"><span>MENU</span><i aria-hidden="true"></i></a>
     </header>
 
+    <nav class="side" aria-label="サイト内（縦）">
+      {nav.map((n, i) => (
+        <a href={n.href} aria-current={on(n.href) ? 'page' : undefined} data-cursor={n.ja}><span class="side__n hand">{String(i + 1).padStart(2, '0')}</span><span class="side__ja">{n.ja === '髪型' ? '髪型・事例' : n.ja}</span><i data-ink="circle" data-ink-on={on(n.href) ? 'view' : 'hover'} data-ink-tone="red" data-ink-box="-0.5 -0.06 2 1.12" data-ink-lw="0.7" data-ink-seed={i}></i></a>
+      ))}
+      <i class="side__line" data-ink="flow" data-ink-on="view" data-ink-lines="0.5,0 0.42,0.33 0.58,0.66 0.5,1" data-ink-lw="0.6"></i>
+    </nav>
+
     <main id="main">
       <slot />
     </main>
@@ -75,7 +82,7 @@ const nav = [
       <div class="ft__cta">
         <p class="ft__hand" lang="ja">次の髪型を、いっしょに。</p>
         <a class="ft__rsv" href={reserveHref} data-r5="reserve" data-magnetic data-cursor="予約"><span>予約について</span><small>Reserve</small><i data-ink="circle" data-ink-on="view" data-ink-box="-0.06 -0.12 1.12 1.24" data-ink-seed="3"></i></a>
-        <i class="ft__miki" data-ink="miki-wave" data-ink-on="view" data-ink-fps="3" data-ink-align="bottom"></i>
+        <i class="ft__miki" data-ink="miki" data-ink-pose="card" data-ink-on="view" data-ink-align="bottom"></i>
       </div>
       <div class="ft__grid">
         <nav class="ft__nav" id="site-index" aria-label="サイトの目次">
@@ -84,10 +91,10 @@ const nav = [
           <a href="/reserve">予約について</a>
         </nav>
         <dl class="ft__info">
-          <div><dt>所在地</dt><dd>{location.address.value}</dd></div>
+          <div><dt>場所</dt><dd>{area.pref}{area.city}</dd></div>
           <div><dt>営業</dt><dd>平日 {hours.weekdays.value}<br />土日祝 {hours.weekends.value}</dd></div>
           <div><dt>定休</dt><dd>{hours.closed.value}</dd></div>
-          <div><dt>電話</dt><dd>{contact.phoneDisplay.value.replace('（デモ表示）', '')}</dd></div>
+          <div><dt>住所・電話</dt><dd>公開時に掲載します</dd></div>
         </dl>
         <p class="ft__note">このサイトはプレビューです。写真は素材写真（イメージ）で、実際の施術例・お客様・スタッフ・店舗ではありません。店舗情報・料金は仮。予約は送信されません。</p>
       </div>
@@ -109,7 +116,7 @@ const nav = [
         <p>平日 {hours.weekdays.value}　土日祝 {hours.weekends.value}<br />定休 {hours.closed.value}</p>
         <a class="menu__rsv" href={reserveHref} data-r5="reserve">予約について</a>
       </div>
-      <i class="menu__miki" data-ink="miki-wave" data-ink-on="menu" data-ink-fps="3" data-ink-align="bottom"></i>
+      <i class="menu__miki" data-ink="miki" data-ink-pose="wave" data-ink-on="menu" data-ink-align="bottom"></i>
     </div>
 
 

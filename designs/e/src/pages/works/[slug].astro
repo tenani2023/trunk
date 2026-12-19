@@ -53,6 +53,7 @@ const next = all[(all.findIndex((w) => w.id === work.id) + 1) % all.length]!;
       <div class="chart" aria-hidden="true">
         <p class="chart__h">この髪型の見立て</p>
         <i class="chart__d" data-ink="style-chart" data-ink-style={d.hairstyle} data-ink-notes={d.concerns.map((x) => getConcern(x).short).join('|')} data-ink-on="view"></i>
+        <i class="chart__miki" data-ink="miki" data-ink-pose="ruler" data-ink-on="view" data-ink-align="bottom"></i>
         <p class="note">図は説明のためのイメージです（{h.label}・来店時の悩みから）。</p>
       </div>
       <ol class="memo">

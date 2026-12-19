@@ -3,27 +3,28 @@ import Base from '~/layouts/Base.astro';
 import PageHead from '~/components/PageHead.astro';
 import { Image } from 'astro:assets';
 import { mediaR5ByKey } from '@/data/media-r5';
-import { location, hours, contact, area, reserveHref } from '@/data/site';
+import { hours, contact, area, reserveHref } from '@/data/site';
 const imgs = ['space-chairs', 'space-mirror', 'space-light-wall', 'detail-bottles', 'space-floor-light'].map((k) => mediaR5ByKey[k]!);
 ---
 <Base page="salon" title="サロン・アクセス" description={`美容室 TRUNK（${area.pref}${area.city}）の店舗情報。`}>
-  <PageHead k={`${area.pref}${area.city}`} title="サロン" lead="4人の小さなサロンです。営業時間・定休日・アクセスはこちら。" art="chair" />
+  <PageHead k={`${area.pref}${area.city}`} title="サロン" lead="4人の小さなサロンです。営業時間・定休日・アクセスはこちら。" art="walk" />
   <dl class="info">
-    <div><dt>所在地</dt><dd>{location.postal.value}　{location.address.value}</dd></div>
-    <div><dt>アクセス</dt><dd>{location.access.value}</dd></div>
+    <div><dt>場所</dt><dd>{area.pref}{area.city}</dd></div>
+    <div><dt>住所・アクセス</dt><dd>公開時に掲載します</dd></div>
     <div><dt>平日</dt><dd>{hours.weekdays.value}</dd></div>
     <div><dt>土日祝</dt><dd>{hours.weekends.value}</dd></div>
     <div><dt>最終受付</dt><dd>{hours.lastEntry.value}</dd></div>
     <div><dt>定休日</dt><dd>{hours.closed.value}</dd></div>
-    <div><dt>電話</dt><dd>{contact.phoneDisplay.value}</dd></div>
+    <div><dt>電話</dt><dd>公開時に掲載します</dd></div>
     <div><dt>お支払い</dt><dd>{contact.payment.value.join('・')}</dd></div>
   </dl>
   <div class="sl__map" style="max-width:560px;margin:50px var(--m) 0" aria-hidden="true">
     <i data-ink="route" data-ink-on="view"></i>
-    <span class="sl__st hand">{location.access.value.split(' ')[0]}</span>
+    <span class="sl__st hand">駅</span>
+    <i class="sl__walker" data-ink="miki" data-ink-pose="walk" data-ink-on="route-walk" data-ink-align="bottom"></i>
     <span class="sl__me hand">TRUNK</span>
   </div>
-  <p class="note" style="padding:10px var(--m) 0">地図は住所が決まってから載せます。いまの道順の絵はイメージです。</p>
+  <p class="note" style="padding:10px var(--m) 0">地図は住所の公開とあわせて載せます。いまの道順の絵はイメージです。</p>
   <div class="gallery">
     {imgs.map((m, i) => (
       <figure>
