@@ -640,12 +640,12 @@ html:not(.ink-on) .sec-n { border: 1.5px solid var(--red); border-radius: 50%; p
 .hero__frame { inset: 0; z-index: 2; }
 .hero__wind { left: 0; top: 0; width: 100%; height: 60%; z-index: 2; }
 .hero__film .cap { left: 8px; right: auto; }
-.hero__miki { right: 2%; bottom: -6px; width: 38%; max-width: 180px; aspect-ratio: 220 / 240; z-index: 4; }
+.hero__miki { right: 1%; bottom: -6px; width: 46%; max-width: 210px; aspect-ratio: 220 / 240; z-index: 4; }
 .hero__copy { padding: 22px 0 0; }
 @media (min-width: 900px) {
   .hero { height: auto; min-height: 0; display: grid; grid-template-columns: 1fr 26vw; gap: 4vw; align-items: end; padding: 10px var(--m) 30px; }
   .hero__film { height: calc(100svh - var(--hd) - 70px); min-height: 520px; }
-  .hero__miki { right: 4%; width: 200px; max-width: none; }
+  .hero__miki { right: 3%; width: 260px; max-width: none; }
   .hero__copy { padding: 0 0 6px; display: flex; flex-direction: column; gap: 26px; }
   .hero__h { writing-mode: vertical-rl; font-size: clamp(32px, 2.8vw, 44px); line-height: 1.85; letter-spacing: 0.2em; margin: 0; align-self: flex-start; }
   .hero__k { writing-mode: horizontal-tb; position: static; }

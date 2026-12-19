@@ -64,8 +64,6 @@ export function miki2(p: Pose = {}): Drawing {
   s.push({ p: [[90, 142], [86, 160], [78, by - 8], [66, by + 2]], w: 1.35 }, { p: [[130, 142], [134, 160], [142, by - 8], [154, by + 2]], w: 1.35 });
   // 木の幹：樹皮の線と節
   s.push({ p: [[100, 152], [98, 166], [100, 176]], w: 0.45 }, { p: [[122, 150], [124, 162]], w: 0.45 }, { p: [[116, 170], [120, 168], [122, 172], [118, 175], [116, 170]], w: 0.45 });
-  // 根っこ
-  s.push({ p: [[66, by + 2], [56, by + 6]], w: 0.7, t: 5 }, { p: [[154, by + 2], [164, by + 6]], w: 0.7, t: 5 });
   // 顔
   const e = p.eyes ?? 'open';
   if (e === 'open' || e === 'look') {
@@ -172,7 +170,7 @@ export const MIKI: Record<string, { f: Pose[]; fps: number }> = {
   oops: { f: [{ eyes: 'wide', mouth: 'o', fx: 'sweat', la: -60, ra: -60, tilt: -5 }, { eyes: 'wide', mouth: 'o', la: -50, ra: -70, tilt: -3 }], fps: 4 },
   wind: { f: [{ crown: 'wind', eyes: 'squint', mouth: 'o', la: -55, ra: -10, tilt: 10, legs: 1, say: 'わっ' }, { crown: 'wind', eyes: 'squint', mouth: 'o', la: -35, ra: -25, tilt: 13, legs: 2, say: 'わっ' }], fps: 5 },
   messy: { f: [{ crown: 'messy', eyes: 'wide', mouth: 'flat', item: 'scissors', ra: -30, fx: 'sweat' }, { crown: 'messy', eyes: 'wide', mouth: 'flat', item: 'scissors', ra: -36, fx: 'sweat' }], fps: 3 },
-  snip: { f: [{ crown: 'messy', eyes: 'squint', mouth: 'flat', item: 'scissors', ra: -95, tilt: -6 }, { crown: 'messy', eyes: 'squint', mouth: 'flat', item: 'scissors-shut', ra: -88, tilt: -6 }, { crown: 'bob', eyes: 'squint', mouth: 'flat', item: 'scissors', ra: -95, tilt: -6 }, { crown: 'bob', eyes: 'squint', mouth: 'flat', item: 'scissors-shut', ra: -88, tilt: -6 }], fps: 6 },
+  snip: { f: [{ crown: 'messy', eyes: 'squint', mouth: 'flat', item: 'scissors', ra: -62, tilt: -6 }, { crown: 'messy', eyes: 'squint', mouth: 'flat', item: 'scissors-shut', ra: -56, tilt: -6 }, { crown: 'bob', eyes: 'squint', mouth: 'flat', item: 'scissors', ra: -62, tilt: -6 }, { crown: 'bob', eyes: 'squint', mouth: 'flat', item: 'scissors-shut', ra: -56, tilt: -6 }], fps: 6 },
   done: { f: [{ eyes: 'happy', mouth: 'grin', item: 'scissors-shut', ra: -70, la: -60, legs: 1, fx: 'sparkle', say: 'よし' }, { eyes: 'happy', mouth: 'grin', item: 'scissors-shut', ra: -60, la: -50, legs: 0, say: 'よし' }], fps: 3 },
   cheerSay: { f: [{ la: -60, ra: -60, eyes: 'happy', mouth: 'grin', fx: 'sparkle', legs: 1, say: 'ナイス' }, { la: -75, ra: -75, eyes: 'happy', mouth: 'grin', legs: 2, say: 'ナイス' }], fps: 4 },
 };
