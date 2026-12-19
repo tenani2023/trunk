@@ -1,45 +1,73 @@
 ---
-/** 予約について。受付の窓口（URL・電話）が決まるまでは案内だけ（送信はしない）。 */
-import Base from '../layouts/Base.astro';
-import Slate from '../components/Slate.astro';
-import { mediaR5ByKey as M } from '@/data/media-r5';
-import { hours, reserveChannels } from '@/data/site';
+/** 予約について。デモでは予約先が未設定のため、送信は一切しない。設定された予約方法だけを表示する。 */
+import Base from '~/layouts/Base.astro';
+import PageHead from '~/components/PageHead.astro';
+import { reserveChannels, hours } from '@/data/site';
 import { menuNotes } from '@/data/menu';
 import { staff } from '@/data/staff';
+import { getWorks } from '@/lib/works';
+const works = await getWorks();
+const ref = { works: Object.fromEntries(works.map((w) => [w.id, w.data.title])), staff: Object.fromEntries(staff.map((s) => [s.id, s.name])) };
+const nominatable = staff.filter((s) => s.nominatable);
 ---
-<Base title="予約について" chapter="06 — Reserve" description="美容室 TRUNK の予約方法のご案内。">
-  <Slate n="06" en="Reserve" jp="予約について" media={M['space-concrete']!} focus="50% 60%" caption="空間イメージ（店内ではありません）" short>
-    {reserveChannels.length > 0
-      ? <p class="lede">下の窓口から予約できます。</p>
-      : <p class="lede">Web・LINE・お電話での受付方法を、ここでご案内します（準備中）。このページから予約は送信されません。</p>}
-  </Slate>
-  <section class="rs" data-chapter="06 — Reserve">
-    {reserveChannels.length > 0 && (
-      <ul class="ch">{reserveChannels.map((c) => <li><a class="btn" href={c.href} rel="noopener" data-magnetic><span>{c.label}</span><span class="la">→</span></a></li>)}</ul>
+<Base title="予約について" description="TRUNK の予約方法。" page="reserve" tone="light" crumb="Reserve — 予約">
+  <PageHead en="Reserve" ja="予約について" label="Booking" />
+  <section class="rs wrap">
+    <p class="rs-pick mc" data-pick hidden></p>
+    <p class="rs-changes"><a class="tl" href="/works" data-change="work" hidden>髪型を選び直す</a><a class="tl" href="/staff" data-change="staff" hidden>担当を選び直す</a></p>
+    <script is:inline type="application/json" data-pick-ref set:html={JSON.stringify(ref)}></script>
+    {reserveChannels.length > 0 ? (
+      <ul class="rs-ch">{reserveChannels.map((c) => <li><a class="btn" href={c.href} rel="noopener"><span>{c.label}で予約</span><span class="ar">→</span></a></li>)}</ul>
+    ) : (
+      <p class="rs-none">ご予約の受付方法（LINE・予約サイト・電話）は準備中です。このページから予約が送信されることはありません。</p>
     )}
-    <ol class="steps">
-      <li><span class="mono amber">01</span><span class="st-t">担当を決める</span><span class="st-d">指名できるのは {staff.filter((s) => s.nominatable).map((s) => s.name).join('・')}。迷ったら、相談したいことから選べます。</span></li>
-      <li><span class="mono amber">02</span><span class="st-t">時間の目安</span><span class="st-d">{menuNotes[3]}</span></li>
-      <li><span class="mono amber">03</span><span class="st-t">料金の目安</span><span class="st-d">{menuNotes[1]}</span></li>
+    <ol class="rs-steps">
+      <li data-rise><span class="num rs-n">01</span><h2 class="mc">メニューを決める</h2><p class="small mute">迷っていれば「カット」だけで大丈夫です。カラーやパーマは当日に相談して追加できます。</p></li>
+      <li data-rise><span class="num rs-n">02</span><h2 class="mc">担当を選ぶ</h2><p class="small mute">指名できるのは {nominatable.map((s) => s.name).join('・')} の{nominatable.length}人です。指名なしでも、得意なスタッフが担当します。</p></li>
+      <li data-rise><span class="num rs-n">03</span><h2 class="mc">なりたい写真を用意する</h2><p class="small mute">施術事例の髪型の名前を伝えていただくのが一番早いです。避けたい髪型の写真もあると助かります。</p></li>
     </ol>
-    <dl class="credits" data-fx="wipe">
-      <div><dt>Hours<span class="jp">営業時間</span></dt><dd>平日 {hours.weekdays.value}<br />土日祝 {hours.weekends.value}</dd></div>
-      <div><dt>Last entry<span class="jp">最終受付</span></dt><dd>{hours.lastEntry.value}</dd></div>
-      <div><dt>Closed<span class="jp">定休日</span></dt><dd>{hours.closed.value}</dd></div>
+    <dl class="rs-dl">
+      <div><dt class="lbl">Hours</dt><dd>平日 <span class="num">{hours.weekdays.value}</span>／土日祝 <span class="num">{hours.weekends.value}</span></dd></div>
+      <div><dt class="lbl">Last entry</dt><dd>{hours.lastEntry.value}</dd></div>
+      <div><dt class="lbl">Closed</dt><dd>{hours.closed.value}</dd></div>
+      <div><dt class="lbl">Tel</dt><dd class="mute">電話番号は公開時に掲載します。</dd></div>
     </dl>
-    <p class="go"><a class="cue" href="/staff" data-r5="staff-link" data-af>スタッフを見る<span class="mono">Cast</span><span class="arr">→</span></a>　<a class="cue" href="/menu" data-af>料金を見る<span class="mono">Programme</span><span class="arr">→</span></a></p>
+    <ul class="rs-notes small mute">{menuNotes.map((n) => <li>{n}</li>)}</ul>
+    <p class="rs-links"><a class="tl" href="/works" data-r5="work-link">施術事例を見る</a><a class="tl" href="/menu">料金表</a><a class="tl" href="/staff" data-r5="staff-link">スタッフ</a></p>
   </section>
 </Base>
+<script>
+  const q = new URLSearchParams(location.search);
+  const el = document.querySelector<HTMLElement>('[data-pick]');
+  const ref = JSON.parse(document.querySelector('[data-pick-ref]')?.textContent || '{}');
+  const w = q.get('work'), st = q.get('staff');
+  const W = w && ref.works?.[w];
+  const S = st && ref.staff?.[st];
+  if (el && (W || S)) {
+    el.textContent = W ? `選んだ髪型：「${W}」。予約のときに、この髪型の名前をお伝えください。` : `指名：${S}。予約のときに担当の名前をお伝えください。`;
+    el.hidden = false;
+    const ch = document.querySelector<HTMLElement>(W ? '[data-change="work"]' : '[data-change="staff"]');
+    if (ch) ch.hidden = false;
+  }
+</script>
 <style>
-  .rs { padding: 72px var(--pad) 120px; display: grid; gap: 64px; max-width: 1100px; margin: 0 auto; }
-  .ch { display: grid; gap: 12px; }
-  .steps { display: grid; gap: 0; border-top: 1px solid var(--line); }
-  .steps li { display: grid; grid-template-columns: 3em 1fr; gap: 4px 12px; padding: 24px 0; border-bottom: 1px solid var(--line); }
-  .st-t { font-size: 19px; letter-spacing: 0.14em; }
-  .st-d { grid-column: 2; font-size: 14.5px; line-height: 2; color: var(--mute); }
-  .go { display: flex; flex-wrap: wrap; gap: 8px 32px; }
-  @media (min-width: 1024px) {
-    .steps li { grid-template-columns: 4em 14em 1fr; align-items: baseline; }
-    .st-d { grid-column: 3; }
+  .rs { margin: 40px 0 140px; display: grid; gap: 0; }
+  .rs-pick { padding: 18px 20px; border: 1px solid var(--rule-d); font-size: 15px; line-height: 1.9; max-width: 40em; margin-bottom: 20px; }
+  .rs-pick[hidden] { display: none; }
+  .rs-changes { margin: -8px 0 24px; font-size: 13.5px; }
+  .rs-changes [hidden] { display: none; }
+  .rs-none { font-family: var(--mincho); font-size: 17px; line-height: 2; max-width: 30em; }
+  .rs-ch { display: grid; gap: 8px; }
+  .rs-steps { margin-top: 90px; display: grid; gap: 40px; }
+  .rs-steps li { display: grid; grid-template-columns: 3em 1fr; column-gap: 12px; row-gap: 6px; padding-top: 18px; border-top: 1px solid var(--rule-d); }
+  .rs-n { grid-row: 1 / span 2; font-size: 12px; color: var(--fog); padding-top: 6px; }
+  .rs-steps h2 { font-size: clamp(20px, 5.4vw, 28px); line-height: 1.5; }
+  .rs-dl { margin-top: 90px; border-top: 1px solid var(--rule-d); font-size: 14.5px; }
+  .rs-dl div { display: grid; grid-template-columns: 7em 1fr; padding: 14px 0; border-bottom: 1px solid var(--rule-d); }
+  .rs-notes { margin-top: 28px; display: grid; gap: 4px; list-style: '— '; padding-left: 1.4em; }
+  .rs-links { margin-top: 44px; display: flex; flex-wrap: wrap; gap: 26px; font-size: 14px; }
+  @media (min-width: 900px) {
+    .rs-steps { grid-template-columns: repeat(3, 1fr); column-gap: var(--gap); }
+    .rs-dl { max-width: 760px; }
   }
 </style>

@@ -1,0 +1,26 @@
+---
+import { Image } from 'astro:assets';
+import { nav, area, hours } from '@/data/site';
+import { mediaR5ByKey } from '@/data/media-r5';
+// /styles は本体のみの経路。この案では施術事例の一覧に髪型の索引を持たせる
+const items = nav.filter((n) => n.href !== '/styles');
+const pics: Record<string, string> = { '/works': 'style-bob-02', '/staff': 'detail-comb-part', '/menu': 'detail-tools', '/journal': 'detail-cut', '/salon': 'space-floor-light', '/reserve': 'detail-comb-light' };
+---
+<div class="mn" id="menu" role="dialog" aria-modal="true" aria-label="目次" data-menu>
+  <div class="mn-top">
+    <a class="hd-logo" href="/">TRUNK</a>
+    <a class="mn-close" href="#" role="button" data-r5="menu-close" data-menu-close><span class="it">Close</span><span aria-hidden="true">—</span>閉じる</a>
+  </div>
+  <nav class="mn-list" aria-label="主要ナビ" data-r5="nav">
+    <a href="/" data-mn-pic="0"><span class="n">00</span><span class="w">Index</span><span class="j">トップ</span></a>
+    {items.map((n, i) => <a href={n.href} data-mn-pic={i + 1}><span class="n">{String(i + 1).padStart(2, '0')}</span><span class="w">{n.en === 'People' ? 'People' : n.en}</span><span class="j">{n.label}</span></a>)}
+  </nav>
+  <div class="mn-ph" aria-hidden="true">
+    <Image src={mediaR5ByKey['hero-back-long']!.src} alt="" width={520} loading="lazy" data-mn-img="0" />
+    {items.map((n, i) => { const m = mediaR5ByKey[pics[n.href] ?? 'detail-scissors']!; return <Image src={m.src} alt="" width={520} loading="lazy" data-mn-img={i + 1} />; })}
+  </div>
+  <div class="mn-foot">
+    <span>{area.pref}{area.city}の美容室</span>
+    <span>平日 <span class="num">{hours.weekdays.value}</span>／定休 {hours.closed.value}</span>
+  </div>
+</div>

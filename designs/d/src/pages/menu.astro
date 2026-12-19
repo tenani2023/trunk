@@ -1,62 +1,69 @@
 ---
-/** メニュー・料金 = 上映のプログラム（明るい紙）。分類の欧文は幅が伸び、数字は回って止まる。 */
-import Base from '../layouts/Base.astro';
-import Slate from '../components/Slate.astro';
-import { menu, menuNotes, formatPrice } from '@/data/menu';
+import Base from '~/layouts/Base.astro';
+import PageHead from '~/components/PageHead.astro';
+import { Image } from 'astro:assets';
+import { menu, menuNotes, priceGuide, formatPrice } from '@/data/menu';
 import { reserveHref } from '@/data/site';
-import { mediaR5ByKey as M } from '@/data/media-r5';
+import { findMenuItem } from '@/lib/works';
+import { mediaR5ByKey } from '@/data/media-r5';
+import { pad2 } from '~/lib/d';
+const pics: Record<string, string> = { cut: 'detail-scissors', color: 'detail-bottles', perm: 'detail-comb-part', treatment: 'detail-bottle', other: 'detail-tools' };
+const combos = priceGuide.combos.map((c) => { const items = c.items.map(findMenuItem); return { label: c.label, price: items.reduce((n, i) => n + (i?.price ?? 0), 0), from: items.some((i) => i?.from) }; });
 ---
-<Base title="メニュー・料金" chapter="03 — Programme" description="草津の美容室 TRUNK のメニューと料金（税込）。カット・カラー・パーマ・縮毛矯正・トリートメント。">
-  <Slate n="03" en="Programme" jp="メニューと料金" media={M['detail-bottles']!} focus="50% 62%" short>
-    <p class="lede">表示はすべて税込。「〜」は髪の長さ・量・状態で変わります。</p>
-  </Slate>
-  <section class="prog" data-chapter="03 — Programme">
-    <nav class="toc" aria-label="分類">
-      {menu.map((c, i) => <a href={`#${c.id}`} data-af><span class="mono">{String(i + 1).padStart(2, '0')}</span>{c.label}</a>)}
-    </nav>
-    {menu.map((c, i) => (
-      <section class="cat" id={c.id} aria-labelledby={`c-${c.id}`}>
-        <h2 id={`c-${c.id}`} class="cat-h"><span class="mono">Part {String(i + 1).padStart(2, '0')}</span><span class="big cat-en" aria-hidden="true" data-wdth>{c.en}</span><span class="cat-jp">{c.label}</span></h2>
-        {c.lead && <p class="cat-lead">{c.lead}</p>}
-        <dl class="items">
-          {c.items.map((it) => (
-            <div class="it-row" data-fx="wipe">
-              <dt>{it.name}{it.note && <span class="nt">{it.note}</span>}</dt>
-              <dd><span class="la pr">{formatPrice(it)}</span>{it.minutes && <span class="mn mono">{it.minutes} min</span>}</dd>
-            </div>
-          ))}
-        </dl>
-      </section>
-    ))}
-    <ul class="bullets notes">{menuNotes.map((n) => <li>{n}</li>)}</ul>
-    <p class="go"><a class="btn dark" href={reserveHref} data-r5="reserve" data-magnetic data-cursor="book"><span>予約について</span><span class="la">→</span></a></p>
+<Base title="メニュー・料金" description="草津の美容室 TRUNK のメニューと料金（税込）。" page="menu" tone="light" crumb="Price — 料金">
+  <PageHead en="Price" ja="メニュー・料金" label="Price list — tax included" lead="表示はすべて税込です。「〜」の付いた価格は長さ・量・状態で変わります。現在の料金は仮のものです。" />
+  <section class="pg wrap" aria-label="組み合わせの目安">
+    <p class="lbl">Typical totals — 組み合わせの目安</p>
+    <ul class="pg-l">{combos.map((c) => <li><span class="mc">{c.label}</span><span class="num pg-p">{formatPrice(c)}</span></li>)}</ul>
+  </section>
+  {menu.map((c, ci) => (
+    <section class="mc-s wrap grid" aria-labelledby={`m-${c.id}`} data-mcs>
+      <div class="mc-h">
+        <p class="num mute">{pad2(ci + 1)}</p>
+        <h2 id={`m-${c.id}`}><span class="display mc-en">{c.en.charAt(0) + c.en.slice(1).toLowerCase()}</span><span class="mc mc-ja">{c.label}</span></h2>
+        {c.lead && <p class="small mute">{c.lead}</p>}
+        <figure class="plate mono mc-ph"><Image src={mediaR5ByKey[pics[c.id] ?? 'detail-tools']!.src} alt="" width={420} loading="lazy" /><i class="lit"></i></figure>
+      </div>
+      <ol class="mc-l">
+        {c.items.map((it, i) => (
+          <li class="mc-r">
+            <span class="num mc-n">{pad2(i + 1)}</span>
+            <span class="mc-name"><span>{it.name}</span>{(it.minutes || it.note) && <span class="small mute">{it.minutes ? `約${it.minutes}分` : ''}{it.minutes && it.note ? '・' : ''}{it.note ?? ''}</span>}</span>
+            <span class="num mc-p">{formatPrice(it)}</span>
+          </li>
+        ))}
+      </ol>
+    </section>
+  ))}
+  <section class="mn-notes wrap">
+    <ul class="small mute">{menuNotes.map((n) => <li>{n}</li>)}{priceGuide.extras.map((n) => <li>{n}</li>)}</ul>
+    <a class="btn" href={reserveHref} data-r5="reserve"><span>予約について</span><span class="ar">Reserve</span></a>
   </section>
 </Base>
 <style>
-  .prog { position: relative; z-index: 1; background: var(--paper); color: var(--ink); padding: 56px var(--pad) 120px; }
-  .toc { display: flex; flex-wrap: wrap; gap: 4px 20px; padding-bottom: 24px; border-bottom: 1px solid var(--ink); }
-  .toc a { padding: 8px 0; font-size: 14px; letter-spacing: 0.14em; display: flex; gap: 8px; align-items: baseline; }
-  .toc .mono { color: #8a8378; }
-  .cat { padding: 72px 0 8px; }
-  .cat-h { display: grid; gap: 4px; font-weight: 500; }
-  .cat-h .mono { color: #8a8378; }
-  .cat-en { font-size: clamp(72px, 16vw, 220px); }
-  .cat-jp { font-size: 15px; letter-spacing: 0.4em; }
-  .cat-lead { margin-top: 14px; font-size: 13.5px; color: #5c564c; }
-  .items { margin-top: 28px; border-top: 1px solid rgba(11,11,10,.8); }
-  .it-row { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; padding: 16px 0 14px; border-bottom: 1px solid rgba(11,11,10,.16); }
-  .it-row dt { font-size: 15.5px; letter-spacing: 0.08em; line-height: 1.6; }
-  .nt { display: block; font-size: 11.5px; color: #6c665b; letter-spacing: 0.04em; }
-  .it-row dd { display: flex; align-items: baseline; gap: 12px; white-space: nowrap; }
-  .pr { font-size: clamp(24px, 3vw, 38px); font-weight: 700; font-stretch: 75%; font-variant-numeric: tabular-nums; }
-  .mn { color: #8a8378; }
-  .notes { margin-top: 64px; max-width: 40em; color: #5c564c; }
-  .go { margin-top: 48px; }
-  .btn.dark { background: var(--ink); color: var(--paper); }
-  @media (min-width: 1024px) {
-    .prog { padding: 80px 8vw 160px; }
-    .cat { display: grid; grid-template-columns: 5fr 7fr; column-gap: 5vw; padding-top: 112px; }
-    .cat-lead { grid-column: 1; }
-    .items { grid-column: 2; grid-row: 1 / 3; margin-top: 0; align-self: end; }
+  .pg { margin-top: 48px; }
+  .pg-l { margin-top: 14px; border-top: 1px solid var(--rule-d); }
+  .pg-l li { display: flex; justify-content: space-between; align-items: baseline; padding: 14px 0; border-bottom: 1px solid var(--rule-d); font-size: 15px; }
+  .pg-p { font-size: 22px; }
+  .mc-s { margin-top: 110px; row-gap: 26px; }
+  .mc-h { grid-column: 1 / -1; display: grid; gap: 8px; align-content: start; }
+  .mc-h h2 { display: grid; gap: 4px; font-weight: 400; }
+  .mc-en { font-size: clamp(40px, 11vw, 84px); line-height: 0.9; letter-spacing: -0.02em; }
+  .mc-ja { font-size: 16px; }
+  .mc-ph { display: none; aspect-ratio: 4 / 5; width: 60%; margin-top: 20px; }
+  .mc-l { grid-column: 1 / -1; border-top: 1px solid var(--rule-d); }
+  .mc-r { display: grid; grid-template-columns: 2.4em 1fr auto; gap: 8px; align-items: baseline; padding: 18px 0; border-bottom: 1px solid var(--rule-d); }
+  .mc-n { font-size: 11px; color: var(--fog); }
+  .mc-name { display: grid; gap: 2px; font-size: 15.5px; }
+  .mc-p { font-size: clamp(20px, 5vw, 28px); }
+  .mn-notes { margin: 110px 0 140px; display: grid; gap: 34px; justify-items: start; }
+  .mn-notes ul { display: grid; gap: 6px; list-style: '— '; padding-left: 1.4em; max-width: 44em; }
+  @media (min-width: 900px) {
+    .pg { display: grid; grid-template-columns: repeat(12, 1fr); column-gap: var(--gap); }
+    .pg .lbl { grid-column: 1 / span 4; }
+    .pg-l { grid-column: 5 / span 8; margin-top: 0; }
+    .mc-h { grid-column: 1 / span 4; position: sticky; top: calc(var(--hh) + 20px); align-self: start; }
+    .mc-ph { display: block; }
+    .mc-l { grid-column: 6 / span 7; }
   }
 </style>

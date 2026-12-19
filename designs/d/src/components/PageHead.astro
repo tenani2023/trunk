@@ -1,0 +1,29 @@
+---
+/** 下層の見出し: 大きな欧文（一文字ずつ立ち上がる）＋和文の h1＋小さなイタリックのラベル */
+interface Props { en: string; ja: string; label?: string; lead?: string }
+const { en, ja, label = '', lead = '' } = Astro.props;
+---
+<header class="ph wrap" data-ph>
+  <p class="lbl ph-l">{label}</p>
+  <p class="ph-en display" aria-hidden="true">{[...en].map((c) => <span class="ph-c">{c === ' ' ? '\u00a0' : c}</span>)}</p>
+  <div class="ph-row">
+    <h1 class="mc ph-ja">{ja}</h1>
+    {lead && <p class="small mute ph-lead">{lead}</p>}
+  </div>
+  <i class="rule ph-rule"></i>
+</header>
+<style>
+  .ph { padding-top: calc(var(--hh) + 28px); padding-bottom: 0; position: relative; }
+  .ph-l { margin-bottom: 14px; }
+  .ph-en { font-size: clamp(56px, 15vw, 168px); line-height: 0.84; letter-spacing: -0.03em; margin-left: -0.04em; white-space: nowrap; overflow: hidden; padding-bottom: 0.04em; }
+  .ph-c { display: inline-block; }
+  .ph-row { display: grid; gap: 10px; margin-top: 18px; padding-bottom: 20px; }
+  .ph-ja { font-size: clamp(20px, 5.4vw, 30px); letter-spacing: 0.1em; line-height: 1.6; }
+  .ph-lead { max-width: 34em; }
+  @media (min-width: 900px) {
+    .ph { padding-top: calc(var(--hh) + 96px); }
+    .ph-row { grid-template-columns: repeat(12, 1fr); column-gap: var(--gap); align-items: end; }
+    .ph-ja { grid-column: 1 / span 5; }
+    .ph-lead { grid-column: 8 / span 5; }
+  }
+</style>

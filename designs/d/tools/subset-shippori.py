@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-D案: Shippori Mincho B1（SIL OFL 1.1）を、この案で使う文字だけの 1 ファイルにまとめる。
+D案（QUIET LIGHT）: Shippori Mincho B1（SIL OFL 1.1）を、この案で使う文字だけの 1 ファイルにまとめる。
 
 fontsource の分割ファイル（unicode-range ごと約 120 個）を、そのまま使うと 1 ページで
 数十ファイル（〜1 MB）を取りに行くため、分割ファイルを結合 → 使う文字で subset して

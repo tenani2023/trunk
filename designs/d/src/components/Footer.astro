@@ -1,0 +1,30 @@
+---
+import { brand, area, hours, nav, reserveHref } from '@/data/site';
+const links = nav.filter((n) => n.href !== '/styles');
+---
+<footer class="ft" data-ft>
+  <p class="ft-word" aria-hidden="true" data-ft-word><span>T</span><span>R</span><span>U</span><span>N</span><span>K</span></p>
+  <div class="ft-grid">
+    <div>
+      <p class="mc" style="font-size:18px;line-height:1.8">{brand.tagline}</p>
+      <p class="mute small" style="margin-top:10px">{brand.lead}</p>
+      <p style="margin-top:22px"><a class="btn" href={reserveHref} data-r5="reserve"><span>予約について</span><span class="ar">Reserve</span></a></p>
+    </div>
+    <dl>
+      <dt class="lbl">Salon</dt>
+      <dd class="small">{area.pref}{area.city}<br /><span class="mute">住所・電話番号は公開時に掲載します。</span></dd>
+    </dl>
+    <dl>
+      <dt class="lbl">Hours</dt>
+      <dd class="small">平日 <span class="num">{hours.weekdays.value}</span><br />土日祝 <span class="num">{hours.weekends.value}</span><br />定休 {hours.closed.value}</dd>
+    </dl>
+    <nav aria-label="フッターのナビ">
+      <p class="lbl" style="margin-bottom:6px">Index</p>
+      <ul class="small">{links.map((n) => <li><a href={n.href}>{n.label}</a></li>)}</ul>
+    </nav>
+  </div>
+  <div class="ft-legal">
+    <span>{brand.kind} {brand.name} — {area.pref}{area.city}</span>
+    <span>デモサイトです。写真はイメージ（素材写真）、店舗情報・料金は仮のもので、予約は送信されません。</span>
+  </div>
+</footer>

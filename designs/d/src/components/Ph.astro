@@ -1,0 +1,7 @@
+---
+/** 文節ごとに折り返さない単位で包む（Safari でも、ことばの途中で改行しない） */
+import { phrases } from '~/lib/d';
+interface Props { t: string }
+const { t } = Astro.props;
+---
+{phrases(t).map((p) => <span class="ph">{p}</span>)}
