@@ -1,0 +1,11 @@
+---
+/** 下層の見出し：小見出し → 書かれる h1 → 引かれる下線、右上に小さな線画 */
+interface Props { k: string; title: string; lead?: string; art?: string }
+const { k, title, lead, art = 'idle' } = Astro.props;
+---
+<header class="pg-h">
+  <p class="pg-k">{k}</p>
+  <h1>{title}<i data-ink="underline" data-ink-on="first"></i></h1>
+  {lead && <p class="pg-p">{lead}</p>}
+  <i class="pg-miki" data-ink="miki" data-ink-pose={art} data-ink-on="first" data-ink-align="bottom"></i>
+</header>

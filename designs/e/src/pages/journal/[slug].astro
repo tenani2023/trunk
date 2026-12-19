@@ -1,88 +1,51 @@
 ---
 import Base from '~/layouts/Base.astro';
-import Mast from '~/components/Mast.astro';
-import JP from '~/components/JP.astro';
+import Card from '~/components/Card.astro';
 import { Image } from 'astro:assets';
-import { getJournal, findMenuItem } from '@/lib/works';
+import { getJournal, findMenuItem, formatYen, getWorks } from '@/lib/works';
 import { getStaff } from '@/data/staff';
-import { staffPhoto } from '@/data/r5';
 import { reserveHref } from '@/data/site';
-import { SAMPLE_LABEL } from '@/data/works';
 import { render } from 'astro:content';
-import { getEntries, entryOf, ymd, no, p2 } from '~/lib/issue';
+import { toCard } from '~/lib/data';
+import { formatDate } from '@/lib/works';
 import type { GetStaticPaths } from 'astro';
 export const getStaticPaths = (async () => (await getJournal()).map((a) => ({ params: { slug: a.id }, props: { article: a } }))) satisfies GetStaticPaths;
 const { article } = Astro.props;
 const d = article.data;
-const { Content, headings } = await render(article);
-const h2 = headings.filter((h) => h.depth === 2);
-const e = await entryOf('journal', article.id);
-const all = await getEntries();
+const { Content } = await render(article);
 const author = getStaff(d.authorId);
 const reviewer = d.reviewerId ? getStaff(d.reviewerId) : undefined;
-const aPh = author ? staffPhoto(author) : undefined;
-const rel = d.relatedWorks.map((id) => all.find((x) => x.kind === 'work' && x.id === id)).filter((x): x is NonNullable<typeof x> => !!x);
+const works = await getWorks();
+const rel = d.relatedWorks.map((id) => works.find((w) => w.id === id)).filter((w): w is NonNullable<typeof w> => !!w).map(toCard);
 const menuRows = d.relatedMenu.map((n) => ({ n, i: findMenuItem(n) })).filter((x) => x.i);
-const js = all.filter((x) => x.kind === 'journal');
-const next = js[(js.findIndex((x) => x.id === e.id) + 1) % js.length]!;
+const js = await getJournal();
+const next = js[(js.findIndex((a) => a.id === article.id) + 1) % js.length]!;
 ---
-<Base page="journal" title={d.title} folio={`Q.${no(e.no)}`} description={d.answer}>
-  <article class="ar">
-    <header class="pg">
-      <p class="pg__k"><span><b>Q.{no(e.no)}</b>　JOURNAL / コラム</span><span>{ymd(d.date)}　{e.cats.join(' / ')}</span></p>
-      <Mast word="Q&A" variant="page" intro label="質問と答え" />
-      <JP as="h1" class="ar__t pg__h" text={d.title} mode="mask" />
-    </header>
-    <div class="ar__body" style="padding-top:0">
-      <div class="ar__main">
-        <p class="kick"><span>A.</span>結論から</p>
-        <p class="ans">{d.answer}</p>
-        <div class="prose"><Content /></div>
-        {menuRows.length > 0 && (
-          <section aria-labelledby="m-h">
-            <p class="kick" id="m-h"><span>¥</span>関係するメニュー（税込）</p>
-            <ul class="mc__items" style="padding:0;margin-top:10px">
-              {menuRows.map(({ n, i }) => <li class="mc__it"><span class="mc__n">{n}</span><span class="mc__s">{i!.minutes ? `${i!.minutes}分ほど` : ''}</span><span class="mc__y"><i>¥</i>{i!.price.toLocaleString('ja-JP')}{i!.from && <em>〜</em>}</span></li>)}
-            </ul>
-          </section>
-        )}
-      </div>
-      <aside class="ar__side" aria-label="この記事について">
-        {h2.length > 0 && (<nav class="toc" aria-label="この記事の目次"><p class="kick"><span>—</span>CONTENTS</p>{h2.map((h, k) => <a href={`#${h.slug}`}><span>{p2(k + 1)}</span>{h.text}</a>)}</nav>)}
-        <dl class="spec">
-          {author && <div style="grid-column:1/-1"><dt>WRITER 書いた人</dt><dd><a class="who" href={`/staff/${author.id}`} data-r5="staff-link">{aPh && <Image src={aPh.src} alt="" widths={[96]} sizes="40px" format="webp" quality={70} />}<span>{author.name}<small>{author.role}</small></span></a></dd></div>}
-          {reviewer && <div><dt>CHECK 確認</dt><dd>{reviewer.name}</dd></div>}
-          {d.updated && <div><dt>UPDATED 更新</dt><dd>{ymd(d.updated)}</dd></div>}
-        </dl>
-        <div class="cta">
-          <a class="btn" href={reserveHref} data-r5="reserve" data-magnetic><span>相談して予約する</span><i aria-hidden="true">↗</i></a>
-          <p>読んで迷ったことは、そのまま相談してください。</p>
-        </div>
-      </aside>
+<Base page="journal-detail" title={d.title} description={d.answer}>
+  <article class="dt">
+    <figure class="dt__ph">
+      {d.photo ? <><Image data-vt-hero src={d.photo.src} alt={d.photo.alt} widths={[480, 720, 960]} sizes="(min-width: 900px) 40vw, 92vw" format="webp" quality={76} loading="eager" /><figcaption class="cap">イメージ写真</figcaption></> : (
+        <div class="dt__note" aria-hidden="true"><span class="hand">相談ノート（説明の図）</span><i data-ink={d.topics.includes('straight') ? 'front-bangs' : d.topics.includes('color') || d.topics.includes('bleach') ? 'tone-swatch' : 'style-chart'} data-ink-style="bob" data-ink-notes="結べる長さ" data-ink-on="first" data-ink-lw="1"></i></div>
+      )}
+    </figure>
+    <div class="dt__body">
+      <p class="pg-k">髪の相談ノート　{formatDate(d.date)}</p>
+      <h1>{d.title}<i data-ink="underline" data-ink-on="first" style="left:0;right:0;top:100%;height:14px"></i></h1>
+      <p class="ans"><b>こたえ</b>{d.answer}</p>
+      <div class="art"><Content /></div>
+      <dl class="facts">
+        {author && <div><dt>書いた人</dt><dd><a href={`/staff/${author.id}`} data-r5="staff-link">{author.name}（{author.role}）</a></dd></div>}
+        {reviewer && <div><dt>確認</dt><dd><a href={`/staff/${reviewer.id}`} data-r5="staff-link">{reviewer.name}</a></dd></div>}
+        {menuRows.map((m) => <div><dt>関係するメニュー</dt><dd>{m.n}　<b>{formatYen(m.i!)}</b></dd></div>)}
+      </dl>
+      <p class="cta"><a class="btn btn--fill" href={reserveHref} data-r5="reserve" data-magnetic data-cursor="予約">相談して予約する</a><span class="note">予約は送信されません（デモ）。</span></p>
     </div>
-    {rel.length > 0 && (
-      <section class="drag" aria-labelledby="rel-h">
-        <div class="drag__h"><h2 id="rel-h" lang="en">SEE ALSO</h2><p>この話に近い髪型</p></div>
-        <div class="drag__vp" data-cursor="drag">
-          <ul class="drag__tr">
-            {rel.map((r) => (
-              <li class="drag__it">
-                <a href={r.href} data-r5="work-link" data-vt={`w-${r.id}`}>
-                  <span class="drag__ph" data-vt-img><Image src={r.img!.src} alt={r.img!.alt} widths={[320, 480, 640]} sizes="(min-width:1024px) 22vw, 62vw" format="webp" quality={72} style={r.img!.focus ? `object-position:${r.img!.focus}` : undefined} /></span>
-                  <span class="drag__en" lang="en">{r.styleEn}</span>
-                  <span class="drag__t">{r.title}</span>
-                  <span class="drag__m">{SAMPLE_LABEL}</span>
-                </a>
-              </li>
-            ))}
-          </ul>
-        </div>
-      </section>
-    )}
-    <a class="next" data-dark href={next.href} data-cursor="read">
-      <span class="next__k"><span>NEXT QUESTION</span><b>Q.{no(next.no)}</b></span>
-      <span class="next__en" lang="en">NEXT Q.</span>
-      <span class="next__t">{next.title}</span>
-    </a>
   </article>
+  {rel.length > 0 && (
+    <section class="rel" aria-labelledby="jr-h">
+      <header class="sec-h"><p class="sec-k"><span>+</span>この話に近い髪型</p><h2 id="jr-h">髪型</h2></header>
+      <ol class="grid">{rel.map((c, i) => <li><Card c={c} i={i} /></li>)}</ol>
+    </section>
+  )}
+  <a class="next" href={`/journal/${next.id}`} data-cursor="次へ"><small>次のコラム</small><span>{next.data.title}</span></a>
 </Base>

@@ -1,287 +1,196 @@
 ---
 import Base from '~/layouts/Base.astro';
-import Mast from '~/components/Mast.astro';
-import JP from '~/components/JP.astro';
-import Odo from '~/components/Odo.astro';
-import Marquee from '~/components/Marquee.astro';
-import { Image, getImage } from 'astro:assets';
-import type { ImageMetadata } from 'astro';
-import { getIssue, getStyles, worksOf, journalOf, no, p2 } from '~/lib/issue';
-import { getWorks, findMenuItem } from '@/lib/works';
+import SecHead from '~/components/SecHead.astro';
+import { Image } from 'astro:assets';
+import { brand, reserveHref, hours, area } from '@/data/site';
 import { staff } from '@/data/staff';
 import { staffPhoto } from '@/data/r5';
 import { mediaR5ByKey } from '@/data/media-r5';
-import { brand, reserveHref, hours, location } from '@/data/site';
-import { priceGuide, menu } from '@/data/menu';
+import { featuredMenu, formatPrice } from '@/data/menu';
 import { SAMPLE_LABEL } from '@/data/works';
+import { cards, articles, styleGroups } from '~/lib/data';
+import flipPc from '~/assets/video/flip-pc.mp4';
+import flipSp from '~/assets/video/flip-sp.mp4';
+import beamsPc from '~/assets/video/beams-pc.mp4';
+import beamsSp from '~/assets/video/beams-sp.mp4';
+import flipPcPoster from '~/assets/poster/flip-pc.jpg';
+import flipSpPoster from '~/assets/poster/flip-sp.jpg';
+import beamsPcPoster from '~/assets/poster/beams-pc.jpg';
+import beamsSpPoster from '~/assets/poster/beams-sp.jpg';
 
-const issue = await getIssue();
-const styles = await getStyles();
-const works = await worksOf();
-const journal = await journalOf();
-const workData = new Map((await getWorks()).map((w) => [w.id, w.data]));
-const cover = mediaR5ByKey['hero-back-long-tall']!;
-const space = mediaR5ByKey['space-light-wall']!;
-const glOf = async (src: ImageMetadata) => (await getImage({ src, width: 720, format: 'webp', quality: 72 })).src;
-
-// 特集：髪型の違う三件（ボブ・ロング・メンズの最新）
-const feat = ['bob', 'long', 'mens'].map((s) => works.find((w) => w.style === s)!).filter(Boolean);
-const styleRows = await Promise.all(styles.map(async (s) => ({ ...s, gl: await glOf(s.items[0]!.img!.src), focus: s.items[0]!.img!.focus })));
-const people = await Promise.all(staff.map(async (s, i) => {
-  const ph = staffPhoto(s)!;
-  return { s, i, ph, gl: await glOf(ph.src), n: works.filter((w) => w.staffId === s.id).length, first: s.nameEn.split(' ')[0]!.toUpperCase() };
-}));
-const sum = (names: readonly string[]) => {
-  const items = names.map((n) => findMenuItem(n)!);
-  return { price: items.reduce((a, i) => a + i.price, 0), from: items.some((i) => i.from), min: items.reduce((a, i) => a + (i.minutes ?? 0), 0) };
-};
-const prices = [
-  ...priceGuide.single.map((n) => { const i = findMenuItem(n)!; return { label: n, note: '', price: i.price, from: !!i.from, min: i.minutes ?? 0 }; }),
-  ...priceGuide.combos.map((c) => ({ label: c.label, note: c.items.join(' ＋ '), ...sum(c.items) })),
-];
-const yen = (n: number) => n.toLocaleString('ja-JP');
-const spreads = feat.length + 2;
-// どこで切る？：長さの順に（線は下＝長いから、上＝短いへ）。高さは表紙写真の上での目安
-const zoneAt: Record<string, [number, number]> = { long: [0.95, 0.7], medium: [0.7, 0.56], bob: [0.56, 0.42], short: [0.42, 0.25] };
-const cutZones = (await Promise.all(['long', 'medium', 'bob', 'short'].map(async (id) => {
-  const st = styles.find((x) => x.id === id);
-  if (!st) return null;
-  const ex = st.items[0]!;
-  return { id, en: st.en, ja: st.ja, lead: st.lead, n: st.items.length, from: zoneAt[id]![0], to: zoneAt[id]![1], ex: { img: (await getImage({ src: ex.img!.src, width: 240, format: 'webp', quality: 70 })).src, t: ex.title, h: ex.href } };
-}))).filter((x): x is NonNullable<typeof x> => !!x);
-const zoneJa: Record<string, string> = { long: '鎖骨の下より長く', medium: '肩から鎖骨', bob: 'あごから肩', short: '耳まわりからあご' };
-// 相談メモに応える誌面のためのデータ（すべて共有データから）
-const fyWorks = await Promise.all(works.map(async (w) => ({ id: w.id, t: w.title, h: w.href, s: w.style, c: w.concerns ?? [], st: w.staffName, p: w.price ?? '', img: (await getImage({ src: w.img!.src, width: 320, format: 'webp', quality: 68 })).src })));
-const bestStaff = Object.fromEntries(styles.map((st) => {
-  const counts = staff.map((p) => ({ p, n: st.items.filter((w) => w.staffId === p.id).length })).sort((a, b) => b.n - a.n);
-  const top = counts.filter((c) => c.n > 0 && c.n === counts[0]!.n);
-  return [st.id, { people: top.map((c) => ({ name: c.p.name, href: `/staff/${c.p.id}` })), n: counts[0]!.n, ja: st.ja }];
-}));
-const fyJson = JSON.stringify({ works: fyWorks, staff: bestStaff, labels: { style: Object.fromEntries(styles.map((x) => [x.id, x.ja])), concern: Object.fromEntries((await import('@/data/works')).concerns.map((c) => [c.id, c.short])) } });
-const ticks = [{ y: 0.3, l: '耳まわり' }, { y: 0.42, l: 'あご' }, { y: 0.56, l: '肩' }, { y: 0.7, l: '鎖骨の下' }];
-const combo = prices.find((r) => r.label === 'カット＋カラー') ?? prices[2]!;
+const back = mediaR5ByKey['hero-back-long']!;
+const all = await cards();
+const groups = await styleGroups();
+// 髪型ごとに一枚ずつ（コラージュ）
+const picks = groups.map((g) => g.items[0]!).slice(0, 6);
+const cols = (await articles()).slice(0, 3);
+const tools = ['scissors', 'comb', 'leaf', 'chair'];
 ---
-<Base page="top" folio="P.01" description={`草津の美容室 TRUNK。${brand.concept[0]}`}>
-  <!-- 01 COVER -->
-  <section class="cv" data-cover aria-labelledby="cv-h">
-    <div class="cv__ph" data-cover-ph>
-      <figure class="cv__fig" data-gl-cover data-cursor="view">
-        <Image src={cover.src} alt={cover.alt} widths={[480, 720, 960, 1280]} sizes="(min-width:1024px) 40vw, 100vw" format="webp" quality={74} loading="eager" fetchpriority="high" style={`object-position:${cover.focus}`} />
-      </figure>
+<Base page="top">
+  <!-- ヒーロー：髪をふり上げる映像。下のふちに立つ「幹」が風にあおられ、ぼさぼさになった頭をハサミで切りそろえる -->
+  <section class="hero" aria-labelledby="hero-h">
+    <figure class="hero__film" data-film data-hero-film>
+      <video class="hero__v" muted playsinline loop preload="none" poster={flipSpPoster.src} data-pc={flipPc} data-sp={flipSp} data-poster-pc={flipPcPoster.src} data-poster-sp={flipSpPoster.src} aria-hidden="true"></video>
+      <picture class="hero__poster">
+        <source media="(min-width: 900px)" srcset={flipPcPoster.src} />
+        <img src={flipSpPoster.src} alt="暗い背景で、長い髪を大きくふり上げる後ろ姿（イメージ映像）" width="480" height="720" fetchpriority="high" />
+      </picture>
+      <i class="hero__frame" data-ink="frame" data-ink-on="view" data-ink-lw="1.05"></i>
+      <i class="hero__wind" data-ink="flow" data-ink-on="manual" data-ink-tone="chalk" data-ink-clip=".hero__film" data-ink-lines="0.05,0.5 0.25,0.3 0.5,0.22|0.08,0.66 0.3,0.5 0.52,0.44|0.62,0.2 0.8,0.12 0.98,0.18"></i>
+      <i class="hero__miki" data-ink="miki" data-ink-pose="hero" data-ink-on="view" data-ink-align="bottom"></i>
+      <figcaption class="cap">イメージ映像</figcaption>
+    </figure>
+    <div class="hero__copy">
+      <p class="hero__k">{area.pref}{area.city}の{brand.kind} TRUNK</p>
+      <h1 class="hero__h" id="hero-h"><span>髪の流れから、</span><span>似合う形へ。</span></h1>
+      <p class="hero__lead">{brand.lead}</p>
+      <p class="hero__go"><a class="btn btn--fill" href="/works" data-cursor="見る" data-magnetic>髪型を見る</a><a href={reserveHref} data-r5="reserve" data-cursor="予約">予約について</a></p>
     </div>
-    <Mast word="TRUNK" as="h1" variant="cover" intro label="TRUNK — 草津の美容室" class="cv__mast" />
-    <p class="cv__vol"><span>VOL.{no(issue.vol)}</span><span>{issue.year} {issue.season}</span><span>KUSATSU, SHIGA</span></p>
-    <JP as="p" vertical class="cv__copy" text="骨格と、|髪質と、/毎朝の|手間に|合う形を。" mode="mask" />
-    <nav class="cv__toc" aria-label="この号の内容">
-      <p class="cv__tock">IN THIS ISSUE</p>
-      <ol>
-        <li><a href="#styles" data-cursor="go"><b>{p2(issue.nWorks)}</b><span>STYLES</span><em>髪型</em></a></li>
-        <li><a href="#people" data-cursor="go"><b>{p2(issue.nStaff)}</b><span>PEOPLE</span><em>スタッフ</em></a></li>
-        <li><a href="#price" data-cursor="go"><b>¥</b><span>PRICE</span><em>料金</em></a></li>
-        <li><a href="#qa" data-cursor="go"><b>{p2(issue.nJournal)}</b><span>Q&amp;A</span><em>コラム</em></a></li>
-      </ol>
-    </nav>
-    <a class="cv__rsv btn" href={reserveHref} data-r5="reserve" data-magnetic><span>予約する</span><i aria-hidden="true">↗</i></a>
-    <div class="cv__ld" data-ld aria-hidden="true"><span class="cv__ldn" data-ld-n>000</span><span class="cv__ldt">CUTTING THE ISSUE</span><button type="button" data-ld-skip tabindex="-1">SKIP</button></div>
-    <p class="cv__cap">写真はイメージです</p>
   </section>
 
-  <!-- 02 STYLE INDEX（表紙にかぶさって上がってくる） -->
-  <section class="si" id="styles" aria-labelledby="si-h" data-dark>
-    <header class="si__h">
-      <p class="kick"><span>02</span>STYLE INDEX</p>
-      <JP as="h2" id="si-h" class="h2" text="写真の髪型から、|担当・|料金・|予約まで。" mode="comb" />
-      <p class="si__lead">いま載っている {issue.nWorks} の髪型を、長さで引けます。</p>
-    </header>
-    <ol class="si__list">
-      {styleRows.map((s, k) => (
-        <li class="si__i">
-          <a href={`/works?style=${s.id}#index`} data-cursor="view" data-gl={s.gl} data-gl-focus={s.focus} data-r5="work-link">
-            <span class="si__n">{p2(k + 1)}</span>
-            <span class="si__en" data-axis>{s.en}</span>
-            <span class="si__ja">{s.ja}<sup>{p2(s.items.length)}</sup></span>
-            <span class="si__lede">{s.lead}</span>
-            <span class="si__ph" aria-hidden="true"><Image src={s.items[0]!.img!.src} alt="" widths={[240, 480]} sizes="40vw" format="webp" quality={70} style={s.focus ? `object-position:${s.focus}` : undefined} /></span>
-          </a>
-        </li>
-      ))}
-    </ol>
-    <p class="note si__note">写真は{SAMPLE_LABEL}。</p>
-  </section>
-
-  <!-- 03 FEATURE：見開きが横に流れる -->
-  <section class="fs" id="feature" aria-labelledby="fs-h" data-spreads>
-    <div class="fs__pin">
-      <p class="fs__nav"><button type="button" data-spread-prev aria-label="前の見開き">←</button><button type="button" data-spread-next aria-label="次の見開き">→</button></p>
-      <p class="fs__count" aria-hidden="true"><span>SPREAD</span><b data-spread-n>01</b><i>/</i><span>{p2(spreads)}</span></p>
-      <div class="fs__bar" aria-hidden="true"><i data-spread-bar></i></div>
-      <div class="fs__track" data-spread-track data-cursor="drag">
-        <article class="sp sp--open">
-          <p class="kick"><span>03</span>FEATURE</p>
-          <h2 class="sp__big" id="fs-h"><span class="sr">特集：切って、整える。</span><span aria-hidden="true" class="sp__en" data-axis-scrub>CUT,<br />THEN<br />FINISH.</span></h2>
-          <JP vertical class="sp__v" text="トレンドを|なぞるより、/その人の|骨格と|髪質、/毎朝の|手間に|合う形を。" mode="mask" />
-          <ol class="sp__pr" aria-label="切る前に見る三つのこと">
-            <li><b>01</b><p><strong>骨格</strong><span>頭の形と首の長さを見て、切る位置を決める。</span></p></li>
-            <li><b>02</b><p><strong>髪質</strong><span>くせ・量・硬さを、触って確かめる。</span></p></li>
-            <li><b>03</b><p><strong>毎朝の手間</strong><span>乾かすだけで形になるかを、いっしょに決める。</span></p></li>
-          </ol>
-        </article>
-        {feat.map((e, k) => {
-          const d = workData.get(e.id)!;
-          return (
-            <article class="sp sp--work">
-              <a class="sp__ph" href={e.href} data-cursor="view" data-r5="work-link" data-vt={`w-${e.id}`}>
-                <span class="sp__phin" data-vt-img><Image src={e.img!.src} alt={e.img!.alt} widths={[480, 720, 960]} sizes="(min-width:1024px) 36vw, 82vw" format="webp" quality={74} style={e.img!.focus ? `object-position:${e.img!.focus}` : undefined} data-par /></span>
-              </a>
-              <div class="sp__tx">
-                <p class="sp__no">No.<b>{no(e.no)}</b></p>
-                <p class="sp__style" aria-hidden="true" data-axis-scrub>{e.styleEn}</p>
-                <h3 class="sp__t">{e.title}</h3>
-                <p class="sp__j"><span>工夫したこと</span>{d.judgment}</p>
-                <dl class="sp__dl">
-                  <div><dt>担当</dt><dd>{e.staffName}</dd></div>
-                  {e.minutes && <div><dt>時間</dt><dd>{e.minutes}分</dd></div>}
-                  {e.price && <div><dt>料金</dt><dd>{e.price}</dd></div>}
-                </dl>
-                <p class="sp__go"><a href={e.href} data-r5="work-link" data-cursor="go">この髪型を読む →</a><a href={reserveHref} data-r5="reserve" data-cursor="go">予約する ↗</a></p>
-                <p class="note">{SAMPLE_LABEL}</p>
-              </div>
-              <span class="sp__folio" aria-hidden="true">P.{p2(k + 3)}</span>
-            </article>
-          );
-        })}
-        <article class="sp sp--q">
-          <p class="kick"><span>Q.</span>FROM THE JOURNAL</p>
-          <p class="sp__q">「{journal[0]!.title}」</p>
-          <p class="sp__a">{journal[0]!.lead}</p>
-          <a class="sp__qa" href={journal[0]!.href} data-cursor="read">続きを読む →</a>
-        </article>
+  <!-- 01 切り方の理由：毛先をなぞって切ってみる -->
+  <section class="cut" id="cut" aria-labelledby="cut-h">
+    <SecHead n="01" k="切り方の理由" title="なぞって、切ってみる。" id="cut-h" seed={1} />
+    <div class="cut__grid">
+      <figure class="cut__ph" data-cut>
+        <Image class="cut__img" src={back.src} alt={back.alt} widths={[420, 640, 900]} sizes="(min-width: 900px) 34vw, 92vw" format="webp" quality={78} loading="lazy" style="object-position:50% 75%" />
+        <i class="cut__ink" data-ink="hair-quiet" data-ink-on="cutline" data-ink-tone="chalk" data-ink-lw="1.3" data-ink-cover="0.8" data-ink-pos="50 75" data-ink-clip=".cut__ph"></i>
+        <i class="cut__ink" data-ink="hair-tip" data-ink-on="cutline" data-ink-tone="chalk" data-ink-lw="1.3" data-ink-cover="0.8" data-ink-pos="50 75" data-ink-clip=".cut__ph"></i>
+        <i class="cut__ink" data-ink="hair-flip" data-ink-on="cutline" data-ink-lw="1.3" data-ink-cover="0.8" data-ink-pos="50 75" data-ink-clip=".cut__ph"></i>
+        <i class="cut__ink" data-ink="hair-lock" data-ink-on="cutline" data-ink-tone="chalk" data-ink-lw="1.2" data-ink-cover="0.8" data-ink-pos="50 75" data-ink-clip=".cut__ph"></i>
+        <i class="cut__ink" data-ink="hair-gap" data-ink-on="cutline" data-ink-cover="0.8" data-ink-pos="50 75" data-ink-clip=".cut__ph"></i>
+        <i class="cut__ink" data-ink="cut-hint" data-ink-on="cutline" data-ink-tone="chalk" data-ink-cover="0.8" data-ink-pos="50 75" data-ink-clip=".cut__ph"></i>
+        {[1, 2, 3].map((k) => <i class="cut__ink" data-ink={`hair-${k}`} data-ink-on="why" data-ink-tone="chalk" data-ink-cover="0.8" data-ink-pos="50 75" data-ink-clip=".cut__ph"></i>)}
+        <p class="cut__hint" aria-hidden="true"><span>毛先を、横になぞってみてください</span></p>
+        <i class="cut__miki" data-ink="miki" data-ink-pose="ruler" data-ink-on="view" data-ink-align="bottom"></i>
+        <figcaption class="cap">イメージ写真</figcaption>
+      </figure>
+      <div class="cut__txt">
+        <p class="cut__say" aria-live="polite"><span data-cut-msg>肩に当たる毛先は、外へはねる。</span></p>
+        <p class="cut__alt"><button type="button" class="cut__btn" data-cut-btn>なぞらずに、ここで切る</button></p>
+        <p class="cut__p">{brand.concept[0]}</p>
+        <div class="why" id="why">
+          <div class="why__tabs" role="tablist" aria-label="切り方の理由">
+            <button type="button" role="tab" data-why="1" aria-selected="false" data-t="右から左へ落ちる流れを生かし、分け目を無理に変えません。"><b>1</b>流れを見る</button>
+            <button type="button" role="tab" data-why="2" aria-selected="false" data-t="表面の長さを残して、広がりを抑える重さをつくります。"><b>2</b>厚みを残す</button>
+            <button type="button" role="tab" data-why="3" aria-selected="false" data-t="肩に当たる手前で長さを決め、外にはねにくくします（この写真なら約2cm）。"><b>3</b>長さを決める</button>
+          </div>
+          <p class="why__p" role="tabpanel" aria-live="polite">番号を押すと、その理由の線だけが写真に描かれます。</p>
+        </div>
       </div>
     </div>
   </section>
 
-  <!-- 04 WHERE TO CUT：線の高さで髪型が変わる -->
-  <section class="wc" id="cut" aria-labelledby="wc-h" data-wc>
-    <div class="wc__pin">
-      <header class="wc__h">
-        <p class="kick"><span>04</span>WHERE TO CUT</p>
-        <JP as="h2" id="wc-h" class="h2" text="どこで、|切る？" mode="mask" />
-        <p class="wc__lead">スクロールで朱の線が上がります。どこで切るかの目安と、その長さの事例を見ながら、相談したい長さを選べます。</p>
-      </header>
-      <figure class="wc__fig" aria-hidden="true">
-        <span class="wc__ghost"><Image src={cover.src} alt="" widths={[480, 720, 960]} sizes="(min-width:1024px) 30vw, 70vw" format="webp" quality={70} style={`object-position:${cover.focus}`} /></span>
-        <span class="wc__keep"><Image src={cover.src} alt="" widths={[480, 720, 960]} sizes="(min-width:1024px) 30vw, 70vw" format="webp" quality={70} style={`object-position:${cover.focus}`} /></span>
-        <span class="wc__ticks">{ticks.map((t) => <i style={`top:${t.y * 100}%`} data-l={t.l}></i>)}</span>
-        <span class="wc__line"><i></i><small data-wc-ja>鎖骨の下より長く — 長さの目安</small><b data-wc-en>LONG</b></span>
-      </figure>
-      <div class="wc__ex" aria-live="polite"><img data-wc-img alt="" width="120" height="150" /><p><b data-wc-t></b><a data-wc-h href="/works" data-r5="work-link">この事例を読む →</a></p></div>
-      <p class="wc__res" data-wc-res aria-live="polite" hidden></p>
-      <p class="wc__picks"><button type="button" class="wc__pick" data-wc-pick aria-pressed="false">この長さで相談メモに入れる</button>　<button type="button" class="wc__pick" data-wc-undecided aria-pressed="false">長さは未定で相談する</button></p>
-      <p class="wc__cap" data-wc-cap aria-live="polite"></p>
-      <ol class="wc__list">
-        {cutZones.map((z) => (
-          <li data-wc-z data-zj={zoneJa[z.id]} data-id={z.id} data-from={z.from} data-to={z.to} data-en={z.en} data-ex-img={z.ex.img} data-ex-t={z.ex.t} data-ex-h={z.ex.h}>
-            <button type="button" class="wc__b"><span class="wc__en" lang="en">{z.en}</span><span class="wc__ja">{z.ja}</span></button>
-            <span class="wc__d"><b>{z.ja}</b>{z.lead}<a href={`/works?style=${z.id}#index`} data-r5="work-link">事例 {z.n}件 →</a></span>
+  <!-- 02 髪型：散らばった写真を、手描きの線がつなぐ -->
+  <section class="wk" id="wk" aria-labelledby="wk-h">
+    <SecHead n="02" k="髪型から選ぶ" title="気になる髪型から。" id="wk-h" seed={2} lead="写真 → 髪型 → 担当 → 料金。気になる一枚から、そのまま予約の相談へ。" />
+    <ol class="col">
+      {picks.map((c, i) => (
+        <li class={`col__it col__it--${i}`}>
+          <a href={c.href} data-r5="work-link" data-vt data-cursor="見る" class="col__a">
+            <figure class="col__ph">
+              <Image data-vt-img src={c.img.src} alt={c.img.alt} widths={[280, 420, 640]} sizes="(min-width: 900px) 24vw, 46vw" format="webp" quality={74} loading="lazy" style={c.img.focus ? `object-position:${c.img.focus}` : undefined} />
+            </figure>
+            <p class="col__style"><span class="hand">{c.styleJa}</span><i data-ink="circle" data-ink-on="view" data-ink-tone="red" data-ink-seed={i} data-ink-lw="0.85"></i></p>
+            <p class="col__t">{c.title}</p>
+            <p class="col__m"><span>{c.staffName ?? '—'}</span>{c.price && <b>{c.price}</b>}</p>
+            {c.sample && <p class="col__s">{SAMPLE_LABEL}</p>}
+          </a>
+          {i % 2 === 0 && <i class="col__arrow" data-ink="arrow" data-ink-on="view" data-ink-arrow={i % 4 === 0 ? '0.1 0.1 0.9 0.8' : '0.9 0.1 0.15 0.85'} data-ink-bend="0.3" data-ink-lw="0.8"></i>}
+          {i === 1 && <i class="peek col__peek" data-ink="miki" data-ink-pose="peek" data-ink-on="peek" data-ink-clip="" data-ink-align="top"></i>}
+        </li>
+      ))}
+    </ol>
+    <p class="col__note hand" aria-hidden="true">写真 → 髪型 → 担当 → 料金</p>
+    <p class="more"><a href="/works" data-cursor="見る"><span>すべての髪型（{all.length}件）</span><i data-ink="underline" data-ink-on="hover" data-ink-box="0 0.9 1 0.4"></i></a></p>
+  </section>
+
+  <!-- 03 スタッフ：幹が写真のあいだを歩く -->
+  <section class="pp" id="pp" aria-labelledby="pp-h">
+    <SecHead n="03" k={`${staff.length}人のスタッフ`} title="担当から選ぶ。" id="pp-h" seed={3} />
+    <ul class="pp__list">
+      {staff.map((s, i) => {
+        const ph = staffPhoto(s)!;
+        return (
+          <li class="pp__it">
+            <a href={`/staff/${s.id}`} data-r5="staff-link" data-vt data-cursor="会う" class="pp__a">
+              <figure class="pp__ph">
+                <Image data-vt-img src={ph.src} alt={ph.alt} widths={[280, 420, 560]} sizes="(min-width: 900px) 20vw, 42vw" format="webp" quality={74} loading="lazy" style={ph.focus ? `object-position:${ph.focus}` : undefined} />
+                <figcaption class="cap">デモ用プロフィール写真</figcaption>
+              </figure>
+              <i class="pp__tool" data-ink={tools[i]} data-ink-on="view" data-ink-lw="0.9"></i>
+              <p class="pp__name"><span class="hand">{s.name}</span><small>{s.role}</small></p>
+              <p class="pp__tag">{s.tagline}</p>
+              <p class="pp__ask"><span>こんなときに</span>{s.askMe}</p>
+            </a>
+          </li>
+        );
+      })}
+    </ul>
+    <div class="pp__walk" aria-hidden="true"><i data-ink="miki" data-ink-pose="walk" data-ink-on="walk" data-ink-align="bottom"></i><i class="pp__ground" data-ink="flow" data-ink-on="view" data-ink-lines="0,0.96 0.35,0.92 0.7,0.97 1,0.93" data-ink-lw="0.6"></i></div>
+  </section>
+
+  <!-- 04 料金：幹が料金の線にすわる -->
+  <section class="pr" id="pr" aria-labelledby="pr-h">
+    <SecHead n="04" k="料金の目安（税込）" title="料金は、先に。" id="pr-h" seed={4} />
+    <ul class="pr__list">
+      {featuredMenu.map((m, i) => (
+        <li class="pr__it">
+          <span class="pr__n">{m.name}</span>
+          <i class="pr__dots" data-ink="flow" data-ink-lines="0,0.5 0.5,0.56 1,0.48" data-ink-on="view" data-ink-lw="0.55"></i>
+          <span class="pr__y">{formatPrice(m)}</span>
+          {m.minutes && <small class="pr__min">{m.minutes}分ほど</small>}
+          {i === 0 && <i class="pr__miki" data-ink="miki" data-ink-pose="sit-scissors" data-ink-on="view" data-ink-align="bottom"></i>}
+        </li>
+      ))}
+    </ul>
+    <p class="pr__note"><span class="hand red">「〜」</span>は長さ・量で変わります。変わるときは、施術の前にお伝えします。</p>
+    <p class="more"><a href="/menu" data-cursor="見る">メニューと料金をすべて見る<i data-ink="underline" data-ink-on="hover" data-ink-box="0 0.9 1 0.4"></i></a></p>
+  </section>
+
+  <!-- 05 コラム：幹がノートを読む -->
+  <section class="jn" id="jn" aria-labelledby="jn-h">
+    <SecHead n="05" k="髪の相談ノート" title="よく聞かれること。" id="jn-h" seed={5} />
+    <div class="jn__wrap">
+      <ol class="jn__list">
+        {cols.map((a, i) => (
+          <li>
+            <a href={a.href} data-cursor="読む" class="jn__a">
+              <span class="jn__q hand">Q{i + 1}.</span>
+              <span class="jn__t">{a.title}</span>
+              <span class="jn__m">{a.author}　{a.date}</span>
+              <i data-ink="underline" data-ink-on="hover" data-ink-box="0 0.94 1 0.2" data-ink-seed={i}></i>
+            </a>
           </li>
         ))}
       </ol>
-      <p class="note wc__note">写真はイメージです。線と目盛りは、この写真の上での長さの目安で、仕上がりの予測ではありません。</p>
+      <i class="jn__miki" data-ink="miki" data-ink-pose="read" data-ink-on="view" data-ink-align="bottom"></i>
     </div>
   </section>
 
-  <!-- 相談メモに応える：選んだ長さ・悩みに合わせて、事例と担当をこの場で編集し直す（端末の中のメモだけを読む） -->
-  <section class="fy" id="for-you" data-fy data-fy-json={fyJson} aria-live="polite" hidden>
-    <p class="fy__k">FOR YOUR NOTE — あなたの相談メモから</p>
-    <p class="fy__t" data-fy-t></p>
-    <div class="fy__grid">
-      <div class="fy__w" data-fy-w></div>
-      <p class="fy__s" data-fy-s></p>
-    </div>
-  </section>
-
-  <!-- 05 PEOPLE -->
-  <section class="pp" id="people" aria-labelledby="pp-h">
-    <Marquee items={['CONTRIBUTORS', `${issue.nStaff} PEOPLE`, '相談したいことで、担当を選ぶ']} tone="ink" />
-    <header class="pp__h">
-      <p class="kick"><span>05</span>PEOPLE</p>
-      <JP as="h2" id="pp-h" class="h2" text="相談したいことで、|担当を|選べます。" mode="mask" />
-    </header>
-    <ol class="pp__list">
-      {people.map(({ s, i, ph, gl, n, first }) => (
-        <li class="pp__i">
-          <a href={`/staff/${s.id}`} data-r5="staff-link" data-cursor="view" data-gl={gl} data-gl-focus={ph.focus}>
-            <span class="pp__n">{p2(i + 1)}</span>
-            <span class="pp__en" data-axis>{first}</span>
-            <span class="pp__who"><b>{s.name}</b><span>{s.role}{n > 0 && ` ・ 事例 ${n}`}</span></span>
-            <span class="pp__ask">{s.askMe}</span>
-            <span class="pp__sp">{s.specialties.map((x) => <span>{x}</span>)}</span>
-            <span class="pp__ph" aria-hidden="true"><Image src={ph.src} alt="" widths={[240, 480]} sizes="40vw" format="webp" quality={70} style={ph.focus ? `object-position:${ph.focus}` : undefined} /></span>
-          </a>
-        </li>
-      ))}
-    </ol>
-    <p class="note pp__note">写真はイメージです（実在のスタッフではありません）。</p>
-  </section>
-
-  <!-- 05 PRICE -->
-  <section class="pr" id="price" aria-labelledby="pr-h">
-    <header class="pr__h">
-      <p class="kick"><span>06</span>PRICE LIST</p>
-      <JP as="h2" id="pr-h" class="h2" text="料金は、|先に|書いておきます。" mode="comb" />
-      <p class="pr__main">いちばん多い組み合わせ、{combo.label}は <b>¥{yen(combo.price)}{combo.from ? '〜' : ''}</b>（{combo.min}分ほど）。</p>
-      <p class="pr__lead">よく選ばれる組み合わせの目安（税込）。カットは{menu[0]!.lead}「〜」は長さ・量で変わり、変わる場合は施術の前にお伝えします。</p>
-    </header>
-    <ol class="pr__list">
-      {prices.map((r, k) => (
-        <li class="pr__i">
-          <span class="pr__k">{p2(k + 1)}</span>
-          <span class="pr__l">{r.label}{r.note && <small>{r.note}</small>}</span>
-          <span class="pr__m">{r.min ? `${r.min} MIN` : ''}</span>
-          <span class="pr__y"><i>¥</i><Odo value={yen(r.price)} />{r.from && <em>〜</em>}</span>
-        </li>
-      ))}
-    </ol>
-    <p class="pr__more"><a class="lnk" href="/menu" data-cursor="go">料金表をすべて見る →</a></p>
-  </section>
-
-  <!-- 06 Q&A -->
-  <section class="qa" id="qa" aria-labelledby="qa-h">
-    <header class="qa__h">
-      <p class="kick"><span>07</span>Q&amp;A</p>
-      <h2 class="qa__big" id="qa-h"><span class="sr">コラム</span><span aria-hidden="true" data-axis-scrub>ASKED<br />OFTEN.</span></h2>
-    </header>
-    <ol class="qa__list">
-      {journal.map((j) => (
-        <li>
-          <a href={j.href} data-cursor="read">
-            <span class="qa__n">Q.{no(j.no)}</span>
-            <JP as="span" class="qa__q" text={j.title} mode="ink" />
-            <span class="qa__a">{j.lead}</span>
-            <span class="qa__by">{j.staffName}</span>
-          </a>
-        </li>
-      ))}
-    </ol>
-  </section>
-
-  <!-- 07 VISIT -->
-  <section class="vs" aria-labelledby="vs-h" data-dark>
-    <div class="vs__ph" data-clip>
-      <Image src={space.src} alt={space.alt} widths={[480, 720, 960]} sizes="(min-width:1024px) 34vw, 100vw" format="webp" quality={72} style={`object-position:${space.focus}`} data-par />
-    </div>
-    <div class="vs__tx">
-      <p class="kick"><span>08</span>VISIT</p>
-      <JP as="h2" id="vs-h" class="h2" text="光の入る、|小さな店。" mode="mask" />
-      <dl class="vs__dl">
-        <div><dt>所在地</dt><dd>{location.address.value}</dd></div>
-        <div><dt>アクセス</dt><dd>{location.access.value}</dd></div>
-        <div><dt>営業</dt><dd>平日 {hours.weekdays.value}<br />土日祝 {hours.weekends.value}</dd></div>
+  <!-- 06 サロン：梁の上の幹、地図の道を歩く幹 -->
+  <section class="sl" id="sl" aria-labelledby="sl-h">
+    <SecHead n="06" k={`${area.pref}${area.city}`} title="サロンへの道。" id="sl-h" seed={6} />
+    <div class="sl__grid">
+      <figure class="sl__ph" data-film>
+        <video muted playsinline loop preload="none" poster={beamsSpPoster.src} data-pc={beamsPc} data-sp={beamsSp} data-poster-pc={beamsPcPoster.src} data-poster-sp={beamsSpPoster.src} aria-hidden="true"></video>
+        <i class="sl__frame" data-ink="frame" data-ink-on="view" data-ink-lw="0.9" data-ink-seed="4"></i>
+        <i class="sl__miki" data-ink="miki" data-ink-pose="sit-swing" data-ink-on="view" data-ink-align="bottom" data-ink-clip=".sl__ph"></i>
+        <figcaption class="cap">空間イメージ（店舗ではありません）</figcaption>
+      </figure>
+      <div class="sl__map" aria-hidden="true">
+        <i data-ink="route" data-ink-on="view"></i>
+        <i class="sl__walker" data-ink="miki" data-ink-pose="walk" data-ink-on="route-walk" data-ink-align="bottom"></i>
+        <span class="sl__st hand">駅</span>
+        <span class="sl__me hand">TRUNK</span>
+      </div>
+      <dl class="sl__info">
+        <div><dt>場所</dt><dd>{area.pref}{area.city}（住所・地図は公開時に掲載します）</dd></div>
+        <div><dt>平日</dt><dd>{hours.weekdays.value}</dd></div>
+        <div><dt>土日祝</dt><dd>{hours.weekends.value}</dd></div>
         <div><dt>定休</dt><dd>{hours.closed.value}</dd></div>
       </dl>
-      <p><a class="lnk" href="/salon" data-cursor="go">サロン・アクセス →</a></p>
-      <p class="note">空間イメージ（店舗の写真ではありません）</p>
     </div>
+    <p class="more"><a href="/salon" data-cursor="見る">サロン・アクセス<i data-ink="underline" data-ink-on="hover" data-ink-box="0 0.9 1 0.4"></i></a></p>
   </section>
-  <Marquee items={['RESERVE', '予約する', 'RESERVE', '予約する']} href={reserveHref} tone="cut" class="mq--big" label="予約する" r5="reserve" />
 </Base>

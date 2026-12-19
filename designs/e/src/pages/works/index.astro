@@ -1,23 +1,22 @@
 ---
 import Base from '~/layouts/Base.astro';
-import Mast from '~/components/Mast.astro';
-import JP from '~/components/JP.astro';
-import WorkIndex from '~/components/WorkIndex.astro';
-import { worksOf, getStyles, getConcerns, ymd, p2 } from '~/lib/issue';
-import { area } from '@/data/site';
-const works = await worksOf();
-const styles = await getStyles();
-const concerns = await getConcerns();
-const oldest = works[works.length - 1]!;
+import PageHead from '~/components/PageHead.astro';
+import Card from '~/components/Card.astro';
+import { styleGroups, cards } from '~/lib/data';
+const groups = await styleGroups();
+const n = (await cards()).length;
 ---
-<Base title="施術事例" page="works" folio="P.02 — WORKS" description={`${area.city}の美容室 TRUNK の施術事例。写真と、つくり方の判断を記録しています。`}>
-  <header class="pg">
-    <p class="pg__k"><span><b>02</b>　WORKS / 施術事例</span><span>{p2(works.length)} STYLES　{ymd(oldest.date)} — {ymd(works[0]!.date)}</span></p>
-    <Mast word="WORKS" as="h1" variant="page" intro label="施術事例" />
-    <div class="pg__body">
-      <JP as="p" class="h2 pg__h" text="写真と、|そのとき|何を|考えたか。" mode="mask" />
-      <p class="pg__p">一件ごとに、担当・時間・料金の目安と、工夫したことを残しています。髪型と、悩み（朝の手間・似合う長さなど）で絞り込み、文字の目次（INDEX）と写真の版面（PLATES）を切り替えられます。</p>
-    </div>
-  </header>
-  <WorkIndex entries={works} label="施術事例" eager={4} filters={styles.map((s) => ({ id: s.id, en: s.en, ja: s.ja, n: s.items.length }))} concerns={concerns} />
+<Base page="works" title="髪型・施術事例" description="美容室 TRUNK の髪型・施術事例。写真から、髪型・担当・料金・予約へ。">
+  <PageHead k={`髪型から選ぶ — ${n}件`} title="髪型" lead="写真 → 髪型 → 担当 → 料金。気になる一枚から、そのまま予約の相談へ進めます。" art="snip" />
+  <nav class="chips" aria-label="髪型で絞る">
+    {groups.map((g, i) => <a href={`#s-${g.id}`} data-cursor="移動">{g.ja}<span>{g.items.length}</span><i data-ink="circle" data-ink-on="hover" data-ink-seed={i} data-ink-lw="0.7"></i></a>)}
+  </nav>
+  <div data-follow>
+    {groups.map((g, gi) => (
+      <section class="grp" id={`s-${g.id}`} aria-labelledby={`h-${g.id}`}>
+        <header class="grp__h"><h2 id={`h-${g.id}`}>{g.ja}</h2><span>{g.en}</span><p>{g.lead}</p></header>
+        <ol class="grid">{g.items.map((c, i) => <li><Card c={c} i={i} eager={gi === 0 && i < 2} /></li>)}</ol>
+      </section>
+    ))}
+  </div>
 </Base>
