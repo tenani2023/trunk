@@ -2,7 +2,7 @@
 import Base from '~/layouts/Base.astro';
 import Ph from '~/components/Ph.astro';
 import { Image, getImage } from 'astro:assets';
-import { brand, area, hours, reserveHref, location } from '@/data/site';
+import { brand, area, hours, reserveHref } from '@/data/site';
 import { staff } from '@/data/staff';
 import { featuredMenu, formatPrice } from '@/data/menu';
 import { staffPhoto } from '@/data/r5';
@@ -253,7 +253,7 @@ const chars = (s: string) => [...s];
         <li><span class="num">03</span>なりたい髪型の名前を伝える</li>
       </ol>
       <div class="rv-row">
-        <p class="small rv-t">平日 <span class="num">{hours.weekdays.value}</span>／土日祝 <span class="num">{hours.weekends.value}</span><br />定休 {hours.closed.value}　{location.access.value}</p>
+        <p class="small rv-t">平日 <span class="num">{hours.weekdays.value}</span>／土日祝 <span class="num">{hours.weekends.value}</span><br />定休 {hours.closed.value}　{area.pref}{area.city}</p>
         <a class="rv-btn" href={reserveHref} data-r5="reserve" data-magnet data-cursor="Book"><span class="mc">予約方法を見る</span><span class="it">Reserve →</span></a>
       </div>
     </div>

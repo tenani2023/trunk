@@ -2,7 +2,7 @@
 /** 予約について。デモでは予約先が未設定のため、送信は一切しない。設定された予約方法だけを表示する。 */
 import Base from '~/layouts/Base.astro';
 import PageHead from '~/components/PageHead.astro';
-import { reserveChannels, hours, contact } from '@/data/site';
+import { reserveChannels, hours } from '@/data/site';
 import { menuNotes } from '@/data/menu';
 import { staff } from '@/data/staff';
 import { getWorks } from '@/lib/works';
@@ -30,7 +30,7 @@ const nominatable = staff.filter((s) => s.nominatable);
       <div><dt class="lbl">Hours</dt><dd>平日 <span class="num">{hours.weekdays.value}</span>／土日祝 <span class="num">{hours.weekends.value}</span></dd></div>
       <div><dt class="lbl">Last entry</dt><dd>{hours.lastEntry.value}</dd></div>
       <div><dt class="lbl">Closed</dt><dd>{hours.closed.value}</dd></div>
-      <div><dt class="lbl">Tel</dt><dd>{contact.phoneDisplay.value}</dd></div>
+      <div><dt class="lbl">Tel</dt><dd class="mute">電話番号は公開時に掲載します。</dd></div>
     </dl>
     <ul class="rs-notes small mute">{menuNotes.map((n) => <li>{n}</li>)}</ul>
     <p class="rs-links"><a class="tl" href="/works" data-r5="work-link">施術事例を見る</a><a class="tl" href="/menu">料金表</a><a class="tl" href="/staff" data-r5="staff-link">スタッフ</a></p>

@@ -2,7 +2,7 @@
 import Base from '~/layouts/Base.astro';
 import PageHead from '~/components/PageHead.astro';
 import { Image } from 'astro:assets';
-import { brand, location, hours, contact, area, reserveHref } from '@/data/site';
+import { brand, hours, contact, area, reserveHref } from '@/data/site';
 import { mediaR5ByKey } from '@/data/media-r5';
 const shots = ['space-floor-light', 'space-concrete', 'space-mirror'].map((k) => mediaR5ByKey[k]!);
 ---
@@ -15,15 +15,14 @@ const shots = ['space-floor-light', 'space-concrete', 'space-mirror'].map((k) =>
   </section>
   <section class="si wrap grid" aria-label="店舗情報">
     <dl class="si-dl">
-      <div><dt class="lbl">Address</dt><dd>{location.postal.value}<br />{location.address.value}</dd></div>
-      <div><dt class="lbl">Access</dt><dd>{location.access.value}<br /><span class="small mute">{area.pref}{area.city}・{area.region}（{area.nearby.join('・')}からも）</span></dd></div>
+      <div><dt class="lbl">Area</dt><dd>{area.pref}{area.city}<br /><span class="small mute">{area.region}（{area.nearby.join('・')}からも）</span></dd></div>
+      <div><dt class="lbl">Address</dt><dd><span class="mute">住所・アクセスは公開時に掲載します。</span></dd></div>
       <div><dt class="lbl">Hours</dt><dd>平日 <span class="num">{hours.weekdays.value}</span><br />土日祝 <span class="num">{hours.weekends.value}</span><br /><span class="small mute">最終受付 {hours.lastEntry.value}</span></dd></div>
       <div><dt class="lbl">Closed</dt><dd>{hours.closed.value}</dd></div>
-      <div><dt class="lbl">Tel</dt><dd>{contact.phoneDisplay.value}</dd></div>
-      <div><dt class="lbl">Payment</dt><dd>{contact.payment.value.join('・')}</dd></div>
+            <div><dt class="lbl">Payment</dt><dd>{contact.payment.value.join('・')}</dd></div>
     </dl>
     <div class="si-r">
-      <p class="small mute">住所・電話番号・地図は準備中です（表示は仮のものです）。</p>
+      <p class="small mute">住所・電話番号・地図は公開時に掲載します。営業時間などは仮の表示です。</p>
       <a class="btn" href={reserveHref} data-r5="reserve"><span>予約について</span><span class="ar">Reserve</span></a>
     </div>
   </section>
