@@ -55,7 +55,7 @@ const nav = [
 
     <header class="hd">
       <a class="hd__logo" href="/" aria-label="TRUNK トップへ" data-cursor="トップ"><span class="hd__word">TRUNK</span><i data-ink="logo" data-ink-lw="1.25" data-ink-on="logo"></i></a>
-      <nav class="hd__nav" data-r5="nav" aria-label="主要">
+      <nav class="hd__nav" aria-label="主要">
         {nav.map((n) => (
           <a href={n.href} aria-current={on(n.href) ? 'page' : undefined} data-cursor={n.ja}>
             <span>{n.ja}</span><i data-ink="underline" data-ink-on={on(n.href) ? 'view' : 'hover'} data-ink-lw="0.7"></i>
@@ -67,7 +67,7 @@ const nav = [
       <a class="hd__menu" href="#site-index" data-r5="menu-open" aria-controls="menu" aria-expanded="false"><span>MENU</span><i aria-hidden="true"></i></a>
     </header>
 
-    <nav class="side" aria-label="サイト内（縦）">
+    <nav class="side" data-r5="nav" aria-label="主要">
       {nav.map((n, i) => (
         <a href={n.href} aria-current={on(n.href) ? 'page' : undefined} data-cursor={n.ja}><span class="side__n hand">{String(i + 1).padStart(2, '0')}</span><span class="side__ja">{n.ja === '髪型' ? '髪型・事例' : n.ja}</span><i data-ink="circle" data-ink-on={on(n.href) ? 'view' : 'hover'} data-ink-tone="red" data-ink-box="-0.5 -0.06 2 1.12" data-ink-lw="0.7" data-ink-seed={i}></i></a>
       ))}
