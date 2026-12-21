@@ -739,3 +739,6 @@ html:not(.ink-on) .cut__alt { display: none; }
 @media (min-width: 900px) { .ft__miki { right: 20%; width: 200px; height: 220px; } }
 .chart__miki { right: 6px; bottom: 34px; width: 84px; height: 92px; }
 @media (min-width: 900px) { .chart__miki { width: 120px; height: 132px; } }
+
+/* 横あふれの防止（手描きの線の canvas が箱から出て、SP で横に揺れていた）。縦スクロールと sticky は保つ */
+html, main, footer { overflow-x: clip; }

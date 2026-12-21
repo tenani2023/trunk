@@ -194,3 +194,6 @@ html:active-view-transition-type(quick)::view-transition-old(root), html:active-
   .grain { animation: none; }
   html { scroll-behavior: auto; }
 }
+
+/* 横あふれの防止（SP で 5px 横に揺れていた）。縦スクロールと sticky は保つ */
+html, main, footer { overflow-x: clip; }
